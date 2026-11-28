@@ -210,7 +210,51 @@ def _vacio(posicion, aviso):
 
 
 def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | None = None,
-          calibrar: bool = True) -> dict:
+          calibrar: bool = True, testigo: str | None = None, testigo_estria: str | None = None) -> dict:
+    """`testigo` (D-024/D-025, opcional): foto de lado del surco con el testigo de desgaste → añade
+    `testigo_mm` y `dibujo_util_mm`, y aviso si discrepa > 1 mm de `testigo_estria` (o, si no se dice
+    cuál es, de todas las estrías medidas)."""
+    out = _medir(rutas_imagenes, posicion, metodo, calibrar)
+    if testigo:
+        try:
+            _con_testigo(out, testigo, testigo_estria)
+        except Exception as e:  # noqa: BLE001 — el testigo es un extra: nunca tumba la medida principal
+            out["avisos"].append(f"No se pudo leer la foto del testigo ({type(e).__name__}).")
+    return out
+
+
+def _con_testigo(out: dict, ruta: str, estria: str | None) -> None:
+    from nivel3 import testigo as tw
+    from nivel3.imagen import normalizar
+    util, aviso_ingesta = normalizar(ruta)
+    r = tw.medir_foto(util) if util else {"mm": None, "aviso": aviso_ingesta or "No se puede leer la foto del testigo."}
+    mm = r.get("mm")
+    out["testigo_mm"] = round(float(mm), 1) if mm is not None else None
+    out["dibujo_util_mm"] = round(float(r["util_mm"]), 1) if mm is not None else None
+    if r.get("aviso") and r["aviso"] not in out["avisos"]:
+        out["avisos"].append(r["aviso"])
+    if mm is None:
+        return
+    prof = out["profundidad_mm"]
+    if estria in ZONAS:
+        aviso = tw.comprobar(mm, prof.get(estria), f"la estría {estria}")
+    else:
+        medidas = {z: v for z, v in prof.items() if v is not None}
+        cerca = [z for z, v in medidas.items() if abs(v - mm) <= tw.DISCREPANCIA_MM]
+        aviso = None
+        if medidas and not cerca:
+            z, v = min(medidas.items(), key=lambda kv: abs(kv[1] - mm))
+            aviso = tw.comprobar(mm, v, f"la estría más parecida ({z})")
+    if aviso:
+        out["avisos"].append(aviso)
+    texto = (f" Comprobación con el testigo de desgaste (1,6 mm): {_mm_txt(mm)}, dibujo útil "
+             f"{_mm_txt(max(0.0, mm - tw.TWI_MM))}.")
+    if out.get("explicacion"):
+        out["explicacion"] += texto
+
+
+def _medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | None = None,
+           calibrar: bool = True) -> dict:
     posicion = posicion if posicion in POSICIONES else None
     if isinstance(rutas_imagenes, str):
         rutas_imagenes = [rutas_imagenes]

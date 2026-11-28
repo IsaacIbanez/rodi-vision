@@ -115,3 +115,34 @@ def test_peticiones_sincronas_simultaneas_no_se_bloquean(monkeypatch):
         rs = list(ex.map(lambda _: c.post("/api/n3", files=[("imagenes[]", IMG)]), range(4)))
     assert all(r.status_code == 200 for r in rs)
     assert time.time() - t0 < 1.5
+
+
+# ---------------------------------------------------------------- D-024/D-025: foto del testigo
+def _jpg(img):
+    import cv2
+    ok, buf = cv2.imencode(".jpg", img)
+    return buf.tobytes()
+
+
+def test_n3_con_testigo(monkeypatch):
+    monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
+    from nivel3 import sintetico, testigo
+    moneda = _jpg(sintetico.generar(4.0, "limpia", semilla=2))
+    twi, verdad = testigo.sintetica(4.2, semilla=5)
+    r = c.post("/api/n3", files=[("imagenes[]", ("m.jpg", moneda, "image/jpeg")),
+                                 ("testigo", ("t.jpg", _jpg(twi), "image/jpeg"))],
+               data={"posicion": "DI", "testigo_estria": "centro"})
+    d = _ok(r)
+    assert abs(d["testigo_mm"] - verdad) <= 0.3 and abs(d["dibujo_util_mm"] - (verdad - 1.6)) <= 0.3
+    assert not any("no coinciden" in a for a in d["avisos"])  # 4,0 frente a 4,2: coinciden
+
+    twi2, _ = testigo.sintetica(6.5, semilla=6)  # discrepa > 1 mm de la moneda (4,0)
+    d = _ok(c.post("/api/n3", files=[("imagenes[]", ("m.jpg", moneda, "image/jpeg")),
+                                     ("testigo", ("t.jpg", _jpg(twi2), "image/jpeg"))]))
+    assert any("no coinciden" in a for a in d["avisos"])
+
+
+def test_n3_sin_testigo_igual_que_antes():
+    d = _ok(c.post("/api/n3", files=[("imagenes[]", IMG)]))
+    assert "testigo_mm" not in d
+    assert c.post("/api/n3", files=[("imagenes[]", IMG)], data={"testigo_estria": "xx"}).status_code == 400

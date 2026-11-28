@@ -7,6 +7,7 @@ Endpoints (respuesta = JSON del contrato de cada nivel, docs/CONTRATOS.md):
     POST /api/n1   JSON {"texto": "..."}                       → datos del neumático
     POST /api/n2   multipart imagen=<imagen>                   → datos del neumático
     POST /api/n3   multipart imagenes[]=<1-3>, posicion=DI     → profundidad
+                   (+ testigo=<foto del testigo de desgaste>, testigo_estria — opcionales, D-024)
     POST /api/n4   JSON <vehículo>                             → informe
     POST /api/n5   multipart video=<vídeo>                     → {"danos": [...]}
     GET  /api/trabajo/{id}                → estado de un trabajo lanzado con asincrono=1 (n2, n3, n5; D-017)
@@ -66,7 +67,7 @@ def _funcion(nivel: int) -> Optional[Callable[..., Any]]:
     return getattr(modulo, FUNCION_POR_NIVEL[nivel], None)
 
 
-def _calcular(nivel: int, simulado: Callable[[], dict], *args: Any) -> tuple[int, dict]:
+def _calcular(nivel: int, simulado: Callable[[], dict], *args: Any, **kw: Any) -> tuple[int, dict]:
     """(código HTTP, datos) del nivel. Nunca lanza."""
     t0 = time.perf_counter()
     try:
@@ -78,7 +79,7 @@ def _calcular(nivel: int, simulado: Callable[[], dict], *args: Any) -> tuple[int
         datos["_simulado"] = True
     else:
         try:
-            datos = fn(*args)
+            datos = fn(*args, **kw)
         except Exception as e:  # noqa: BLE001
             return _error(nivel, e, t0)
     datos, problemas = validar(nivel, datos)
@@ -89,8 +90,8 @@ def _calcular(nivel: int, simulado: Callable[[], dict], *args: Any) -> tuple[int
     return 200, datos
 
 
-def _ejecutar(nivel: int, simulado: Callable[[], dict], *args: Any) -> JSONResponse:
-    codigo, datos = _calcular(nivel, simulado, *args)
+def _ejecutar(nivel: int, simulado: Callable[[], dict], *args: Any, **kw: Any) -> JSONResponse:
+    codigo, datos = _calcular(nivel, simulado, *args, **kw)
     return JSONResponse(status_code=codigo, content=datos)
 
 
@@ -114,7 +115,8 @@ _CANDADO = threading.Lock()
 MAX_TRABAJOS = 500  # se olvidan los más viejos
 
 
-def _lanzar(nivel: int, simulado: Callable[[], dict], subidas: Optional["_Subidas"], *args: Any) -> JSONResponse:
+def _lanzar(nivel: int, simulado: Callable[[], dict], subidas: Optional["_Subidas"], *args: Any,
+            **kw: Any) -> JSONResponse:
     ident = uuid.uuid4().hex[:12]
     with _CANDADO:
         _TRABAJOS[ident] = {"id": ident, "nivel": nivel, "estado": "pendiente", "creado": time.time()}
@@ -123,7 +125,7 @@ def _lanzar(nivel: int, simulado: Callable[[], dict], subidas: Optional["_Subida
 
     def tarea() -> None:
         try:
-            codigo, datos = _calcular(nivel, simulado, *args)
+            codigo, datos = _calcular(nivel, simulado, *args, **kw)
         finally:
             if subidas is not None:
                 subidas.borrar()
@@ -246,18 +248,33 @@ def n2(imagen: UploadFile = File(...), motor: str = Form("auto"),
 @app.post("/api/n3")
 def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
        imagenes: Optional[list[UploadFile]] = File(None),
-       posicion: Optional[str] = Form(None), asincrono: bool = Form(False)) -> JSONResponse:
+       posicion: Optional[str] = Form(None), asincrono: bool = Form(False),
+       testigo: Optional[UploadFile] = File(None), testigo_estria: Optional[str] = Form(None)) -> JSONResponse:
+    """testigo (opcional, D-024/D-025): foto de lado del surco con el testigo de desgaste → la respuesta
+    añade testigo_mm y dibujo_util_mm (comprobación cruzada). testigo_estria: interior|centro|exterior."""
     fotos = (imagenes_c or []) + (imagenes or [])  # acepta "imagenes[]" (contrato) o "imagenes"
     if not 1 <= len(fotos) <= 3:
         raise HTTPException(400, "Manda entre 1 y 3 fotos")
     posicion = (posicion or "").upper() or None
     if posicion is not None and posicion not in POSICIONES:
         raise HTTPException(400, f"posicion debe ser una de {POSICIONES}")
+    testigo_estria = (testigo_estria or "").strip().lower() or None
+    if testigo_estria is not None and testigo_estria not in ("interior", "centro", "exterior"):
+        raise HTTPException(400, "testigo_estria debe ser interior, centro o exterior")
     with _Subidas() as s:
         rutas = [s.guardar(f, i) for i, f in enumerate(fotos)]
+        kw: dict = {}
+        if testigo is not None and (testigo.filename or "").strip():
+            fn = _funcion(3)
+            try:
+                acepta = fn is not None and "testigo" in inspect.signature(fn).parameters
+            except (TypeError, ValueError):
+                acepta = False
+            if acepta:
+                kw = {"testigo": s.guardar(testigo, 9), "testigo_estria": testigo_estria}
         if asincrono:
-            return _lanzar(3, lambda: _sim_n3(posicion), s.conservar(), rutas, posicion)
-        return _ejecutar(3, lambda: _sim_n3(posicion), rutas, posicion)
+            return _lanzar(3, lambda: _sim_n3(posicion), s.conservar(), rutas, posicion, **kw)
+        return _ejecutar(3, lambda: _sim_n3(posicion), rutas, posicion, **kw)
 
 
 @app.post("/api/n4")
