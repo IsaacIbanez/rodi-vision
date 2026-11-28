@@ -63,6 +63,20 @@
 
   Validación (didac_03/05/14, no usadas para ajustar): auto v2 y barato **15/15**.
 
+  **Con DOT (17:55; 10 de las 14 fotos lo tienen visible) — tabla final de T-002:**
+
+  | Motor | % campos OK (6 campos, DOT incl.) | DOT | Fotos perfectas | Tiempo | Coste/foto |
+  |---|---|---|---|---|---|
+  | `local` | 42/80 (52 %) | 4/10 | 3/14 | 6,7 s | 0 € |
+  | `barato` | 66/80 (82 %) | 6/10 | 8/14 | ~10 s | 0,0006 € |
+  | **`auto` v2** | **67/80 (84 %)** | **7/10** | **9/14** | 6,2 s | 0,0006 € |
+  | `completo` (Flash) | no viable en capa gratuita (~300 s/foto por 429, luego cuota 0) → D-021 | | | | |
+
+  - DOT mal: didac_05 (0920 por 0924) y didac_06 (0923 por 0924) = último dígito del año en relieve pequeño;
+    didac_14 sin leer. Validación (03/05/14): 15/17 campos.
+  - Conclusión: con fotos de la rueda entera a ~1 m el techo está en ~85 %; lo que falta es **foto de cerca**
+    (medida y óvalo del DOT a 30-40 cm). Siguiente medida útil: 10 flancos hechos así.
+
   - Fallan también con el barato: didac_06 (82 por 86), didac_07 (texto diminuto: lee 225/45 ZR17 por 225/50 R18),
     didac_09 (no lee la medida). Las 3 son fotos de la rueda entera a ~1 m: **la foto de cerca al texto manda**
     (protocolo de captura en la app: "acércate hasta que la medida ocupe la mitad de la foto").
