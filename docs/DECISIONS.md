@@ -275,3 +275,13 @@
 - **Decisión:** fotos y vídeo 360° se hacen siempre con la cámara (`capture="environment"`); no se ofrece elegir
   archivos de la galería. Se elimina el plan B "subir un vídeo ya grabado" (el plan B de la demo es `?demo=1`).
 - **Afecta a:** `diseno` (App.tsx, T-022), `app`, `docs/DEMO.md`
+
+## D-023 · N3 vuelve a las 3 estrías (sustituye a D-020 en ese punto)
+- **Fecha:** 2026-11-28 18:00
+- **Quién:** Isaac
+- **Decisión:** la app **captura, mide y muestra las 3 estrías** (interior, centro, exterior) en cada rueda, como
+  pide el reto. Se deshace "solo exterior" de D-020 en: captura N3, `medir()`, protocolo, N4 y pantallas.
+  Se **mantiene** de D-020 el enfoque de producto: "diagnóstico rápido en recepción, lo confirma el mecánico".
+  Si una estría concreta no se puede medir en una foto, sale `null` con aviso "repite la foto" (no "revisión del
+  mecánico" por defecto). Contrato del N3: el de siempre, 3 zonas.
+- **Afecta a:** `n3` (medir 3 zonas), `n3data` (protocolo y captura), `app`/`diseno` (pantallas: 3 estrías), N4.
