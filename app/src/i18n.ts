@@ -97,7 +97,7 @@ const CA: Record<Clave, string> = {
   n3Paso1: 'Neteja amb la mà la zona (pedres, fang).', n3Paso2: "Posa una moneda d'1 € dreta dins el solc, amb la cara paral·lela a les parets.",
   n3Paso3: 'Mòbil arran de la goma, mirant de cara la moneda, a uns 15 cm. Sense flaix.', n3Paso4: 'Una foto per zona (interior, centre, exterior). Si només arribes a una, val.',
   n3Entendido: 'Entesos', n3VerGuia: 'Com fer la foto', n3Toca: 'Ara:', n3ARas: 'arran de la goma', n3EjemploAlt: 'Moneda dreta al solc i mòbil arran de la goma',
-  n3MedirYa: 'Mesurar ja', n3Foto1: 'foto', n3FotoN: 'fotos', n3UnaBasta: 'Si només arribes a una zona (cotxe aparcat), amb 1 foto n'hi ha prou.',
+  n3MedirYa: 'Mesurar ja', n3Foto1: 'foto', n3FotoN: 'fotos', n3UnaBasta: "Si només arribes a una zona (cotxe aparcat), amb 1 foto n'hi ha prou.",
   n3Titulo: 'Mesurar el dibuix', n3Ayuda: "D'1 a 3 fotos amb la moneda i l'app calcula els mm.", n3Midiendo: 'Mesurant amb la moneda…',
   n3Resultado: 'Resultat', n3Otro: 'Mesurar un altre pneumàtic', n3Repetir: 'Repetir les fotos', n3Como: "Com s'ha mesurat",
   datosEjemplo: "Dades d'exemple (sense vídeo)",
