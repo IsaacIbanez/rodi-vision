@@ -127,13 +127,30 @@ def test_proveedor_local(foto, monkeypatch):
     assert r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0
 
 
-def test_auto_local_basta(foto, monkeypatch):
+def test_auto_local_confirmado(foto, monkeypatch):
+    # T-027: el local seguro se confirma con 1 llamada barata; si coinciden, no hay más llamadas.
     _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
-    ll = _llm_falso(monkeypatch, [])
+    ll = _llm_falso(monkeypatch, [BUENA])
     r = api.leer_flanco(str(foto))  # motor="auto" por defecto
-    assert ll == [] and r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0
-    assert r["dot_fecha"] == "3423"
+    assert len(ll) == 1 and r["motor_usado"] == "local+barato" and r.get("confirmado") is True
+    assert 0 < r["coste_estimado_eur"] < 0.001 and r["dot_fecha"] == "3423"
 
+
+def test_auto_sin_red_manda_el_local(foto, monkeypatch):
+    _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+    _llm_falso(monkeypatch, [RuntimeError("sin red")])
+    r = api.leer_flanco(str(foto))
+    assert r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0 and r["ancho_mm"] == 205
+
+
+def test_auto_discrepa_lectura_completa(foto, monkeypatch):
+    # didac_04: el local lee 93Y con confianza alta; el barato lee 98Y -> lectura completa y voto.
+    _ocr_falso(monkeypatch, "225/50 R17 93Y DOT 3423", conf=0.96)
+    b = dict(BUENA, medida="225/50 R17", servicio="98Y")
+    ll = _llm_falso(monkeypatch, [b, b, b, b])
+    r = api.leer_flanco(str(foto))
+    assert len(ll) >= 3 and r["motor_usado"] == "local+barato"
+    assert r["indice_carga"] == 98
 
 def test_auto_recurre_al_barato(foto, monkeypatch):
     _ocr_falso(monkeypatch, "TUBELESS 205/55", conf=0.4)  # sin servicio ni DOT

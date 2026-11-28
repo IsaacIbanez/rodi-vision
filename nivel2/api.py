@@ -296,7 +296,24 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
     if motor == "auto" and lecturas:
         prov = _componer(lecturas, solo_local=True)
         if prov["confianza"] >= UMBRAL_AUTO and all(a != "nada" for a in prov["acuerdo"].values()):
-            motor = "local"  # el local basta: no se gasta nada
+            # El local parece seguro, pero con fotos reales su confianza engaña (T-027): una sola
+            # llamada barata lo confirma. Si coinciden, listo; si no, lectura barata completa y voto.
+            # Sin red (falla la llamada) manda el local.
+            recorte = preproceso.recortar(ruta) or ruta
+            lect, err = _leer(recorte, PROMPT_A, "gemini", modelo or MODELO_BARATO)
+            if lect is None:
+                motor = "local"
+                errores.append(err)
+            else:
+                llamadas += 1
+                lecturas.append((lect, _parsear(lect)))
+                if all(a == "unanime" for a in _votar(lecturas)[1].values()):
+                    motor = "local"  # confirmado: no hace falta más
+                    modelo_llm = modelo or MODELO_BARATO
+                    usado.append("barato")
+                else:
+                    lecturas.pop()  # la A se repite (sale de la caché) dentro de la lectura completa
+                    llamadas -= 1
     if motor in ("barato", "auto", "completo"):
         barato = motor in ("barato", "auto")
         modelo_llm = modelo or (MODELO_BARATO if barato else None)
@@ -312,6 +329,8 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
                             "introduce el código a mano"])
     else:
         out = _componer(lecturas, solo_local=(usado == ["local"]))
+        if usado == ["local", "barato"] and llamadas == 1:
+            out["confirmado"] = True  # el barato ha confirmado la lectura local
     out["motor_usado"] = "+".join(usado)
     out["coste_estimado_eur"] = _coste(modelo_llm, llamadas) if llamadas else 0.0
     out["tiempo_s"] = round(time.perf_counter() - t0, 1)
