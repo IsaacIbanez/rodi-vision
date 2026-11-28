@@ -16,9 +16,13 @@ export function minMm(p?: Profundidad): number | null {
   return v.length ? Math.min(...v) : null
 }
 
+// Colores del semáforo de la presentación de Rodi (slide 8).
 export const COLOR: Record<Estado, string> = {
-  ilegal: '#7a0019', cambiar: '#d62828', planificar: '#f4a300', correcto: '#2a9d4b',
+  ilegal: '#e03c31', cambiar: '#ff7a30', planificar: '#f6d100', correcto: '#3daa5c',
+}
+export const COLOR_TEXTO: Record<Estado, string> = {
+  ilegal: '#fff', cambiar: '#35363a', planificar: '#35363a', correcto: '#fff',
 }
 export const TEXTO_ESTADO: Record<Estado, string> = {
-  ilegal: 'Ilegal', cambiar: 'Cambiar', planificar: 'Planificar cambio', correcto: 'Correcto',
+  ilegal: 'Ilegal', cambiar: 'Cambiar', planificar: 'Planificar', correcto: 'Correcto',
 }

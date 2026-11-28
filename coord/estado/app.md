@@ -1,8 +1,8 @@
 # Estado de app
 
-- **Actualizado:** 2026-11-28 13:58
-- **Ahora:** flujo completo con mock hecho (inicio → DI/DD/TI/TD flanco+banda → 360° → informe), entrada manual en cada paso, confianza/origen, semáforo y cronómetro. Falta probarlo en el móvil.
-- **Siguiente:** prueba en móvil + nota en IDEAS (Producto); luego nivel4/api.py (reglas + tests).
+- **Actualizado:** 2026-11-28 14:08
+- **Ahora:** ✅ Fase 0: flujo completo probado en el móvil de Didac (cámara OK por túnel cloudflared). Estilo Rodi aplicado (presentación): amarillo/antracita, semáforo del slide 8, informe y ficha de daños como el slide 9. Conectada al backend real de orq (proxy /api → :8000).
+- **Siguiente:** nivel4/api.py (reglas + tests) para que /api/n4 deje de ser simulado.
 - **Bloqueado por:** nada.
-- **Necesito de alguien:** Didac → abrir en el móvil por HTTPS (túnel) y decir qué móviles habrá en la demo.
-- **Ofrezco / ya está listo:** app/ (`npm run dev` en app/; sin VITE_API_URL usa mock). Todo pasa por app/src/api.ts.
+- **Necesito de alguien:** —
+- **Ofrezco / ya está listo:** app/: `npm run dev` (usa backend en :8000) o `npm run dev:mock` (sin backend). Móvil: `npx -y cloudflared tunnel --url http://localhost:5173`.

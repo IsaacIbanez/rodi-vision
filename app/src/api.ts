@@ -1,10 +1,13 @@
 // Único punto de acceso al backend (docs/CONTRATOS.md → "Backend").
 // VITE_MOCK=1 → respuestas simuladas con los JSON de ejemplo del contrato.
+// Sin VITE_API_URL usa rutas relativas (/api/...): en dev las pasa el proxy de Vite al backend :8000,
+// y servida por el backend (app/dist) van al mismo origen.
+// Campos multipart según backend/main.py: n2 `foto`, n3 `fotos` (1-3) + `posicion`, n5 `video`.
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
 import { estadoPorMm, minMm } from './reglas'
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
-export const MOCK = import.meta.env.VITE_MOCK === '1' || !import.meta.env.VITE_API_URL
+export const MOCK = import.meta.env.VITE_MOCK === '1'
 
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -74,7 +77,7 @@ export async function interpretar(texto: string): Promise<DatosNeumatico> {
 
 export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
   if (MOCK) { await espera(1200); return { ...DATOS_EJEMPLO } }
-  const fd = new FormData(); fd.append('imagen', imagen)
+  const fd = new FormData(); fd.append('foto', imagen)
   return postForm('/api/n2', fd)
 }
 
@@ -84,7 +87,7 @@ export async function medir(imagenes: File[], posicion: Posicion): Promise<Profu
     const [i, c, e] = MM_EJEMPLO[posicion]
     return { posicion, profundidad_mm: { interior: i, centro: c, exterior: e }, confianza: 0.8, origen: 'auto', avisos: [] }
   }
-  const fd = new FormData(); imagenes.forEach(f => fd.append('imagenes[]', f)); fd.append('posicion', posicion)
+  const fd = new FormData(); imagenes.slice(-3).forEach(f => fd.append('fotos', f)); fd.append('posicion', posicion)
   return postForm('/api/n3', fd)
 }
 
@@ -96,8 +99,11 @@ export async function informe(v: Vehiculo): Promise<Informe> {
 export async function detectarDanos(video: File): Promise<{ danos: Dano[] }> {
   if (MOCK) {
     await espera(1500)
-    return { danos: [{ id: 1, pieza: 'parachoques_delantero', lado: 'delante', tipo: 'rayon', gravedad: 'leve',
-      descripcion: 'Rayón de unos 20 cm', timestamp_s: 3.4, confianza: 0.7 }] }
+    return { danos: [
+      { id: 1, pieza: 'parachoques_delantero', lado: 'delante', tipo: 'rayon', gravedad: 'leve', descripcion: 'Rayón en el parachoques delantero', timestamp_s: 3.4, confianza: 0.7 },
+      { id: 2, pieza: 'puerta_trasera_derecha', lado: 'derecha', tipo: 'golpe', gravedad: 'media', descripcion: 'Golpe en la puerta trasera derecha', timestamp_s: 9.1, confianza: 0.6 },
+      { id: 3, pieza: 'llanta_trasera', lado: 'detras', tipo: 'llanta_rascada', gravedad: 'leve', descripcion: 'Llanta trasera rascada', timestamp_s: 15.0, confianza: 0.5 },
+    ] }
   }
   const fd = new FormData(); fd.append('video', video)
   return postForm('/api/n5', fd)

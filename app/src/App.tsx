@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as api from './api'
-import { COLOR, TEXTO_ESTADO, estadoPorMm, minMm } from './reglas'
+import { COLOR, COLOR_TEXTO, TEXTO_ESTADO, estadoPorMm, minMm } from './reglas'
 import { NOMBRE_POS, POSICIONES, ZONAS } from './types'
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
 import './styles.css'
@@ -44,7 +44,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <b>Rodi Vision</b>
+        <span className="marca"><b>RODI</b> VISION</span>
         {api.MOCK && <span className="mock">MOCK</span>}
         <span className={'crono ' + (seg > 180 ? 'tarde' : '')}>⏱ {Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</span>
       </header>
@@ -53,7 +53,9 @@ export default function App() {
 
       {paso.k === 'inicio' && (
         <section>
+          <span className="etiqueta">Recepción</span>
           <h2>Nueva revisión</h2>
+          <p className="ayuda">4 neumáticos y una vuelta al coche. Menos de 3 minutos.</p>
           <label>Matrícula<input value={veh.matricula} placeholder="1234ABC" autoCapitalize="characters"
             onChange={e => setVeh({ ...veh, matricula: e.target.value.toUpperCase() })} /></label>
           <button className="principal" onClick={() => { setInicio(Date.now()); avanzar() }}>Empezar</button>
@@ -114,7 +116,8 @@ function PasoFlanco({ pos, valor, anterior, onOk }: { pos: Posicion; valor?: Dat
 
   return (
     <section>
-      <h2>{NOMBRE_POS[pos]} · flanco</h2>
+      <span className="etiqueta">{pos} · 1/2 flanco</span>
+      <h2>{NOMBRE_POS[pos]}</h2>
       <p className="ayuda">Haz una foto del lateral del neumático donde se lee la medida (ej. 205/55 R16) y el DOT.</p>
       <Foto texto={img ? '📷 Repetir foto' : '📷 Foto del flanco'} onFoto={foto} />
       {img && <img className="previa" src={img} />}
@@ -151,7 +154,8 @@ function PasoBanda({ pos, onOk }: { pos: Posicion; onOk: (p: Profundidad) => voi
 
   return (
     <section>
-      <h2>{NOMBRE_POS[pos]} · dibujo</h2>
+      <span className="etiqueta">{pos} · 2/2 dibujo</span>
+      <h2>{NOMBRE_POS[pos]}</h2>
       <p className="ayuda">Foto de la banda de rodadura (de frente al dibujo). Puedes hacer varias.</p>
       <Foto texto={`📷 Foto de la banda${fotos.length ? ` (${fotos.length})` : ''}`} onFoto={f => { const n = [...fotos, f]; setFotos(n); medir(n) }} />
       <div className="miniaturas">{fotos.map((f, i) => <img key={i} src={URL.createObjectURL(f)} />)}</div>
@@ -160,7 +164,7 @@ function PasoBanda({ pos, onOk }: { pos: Posicion; onOk: (p: Profundidad) => voi
       <div className="zonas">{ZONAS.map(z => (
         <label key={z}>{z}<input inputMode="decimal" value={mm[z]} placeholder="mm"
           onChange={e => setMm({ ...mm, [z]: e.target.value })} /></label>))}</div>
-      {est && <div className="semaforo" style={{ background: COLOR[est] }}>{TEXTO_ESTADO[est]} · {minMm(final)?.toFixed(1)} mm</div>}
+      {est && <div className="semaforo" style={{ background: COLOR[est], color: COLOR_TEXTO[est] }}>{TEXTO_ESTADO[est]} · {minMm(final)?.toFixed(1)} mm</div>}
       <button className="principal" disabled={cargando || !est} onClick={() => onOk(final)}>Confirmar</button>
     </section>
   )
@@ -177,12 +181,13 @@ function PasoVideo({ onOk }: { onOk: (d: Dano[]) => void }) {
   const lista = danos ?? []
   return (
     <section>
+      <span className="etiqueta">Carrocería</span>
       <h2>Vuelta 360°</h2>
       <p className="ayuda">Graba un vídeo dando una vuelta completa al coche, despacio.</p>
       <Foto video texto="🎥 Grabar vídeo" onFoto={video} />
       {cargando && <p className="cargando">Buscando daños…</p>}
       <ul className="danos">{lista.map(d => (
-        <li key={d.id}><b>#{d.id}</b> {d.pieza.replace(/_/g, ' ')} · {d.tipo} ({d.gravedad}) — {d.descripcion}
+        <li key={d.id}><span className="num">{d.id}</span><span>{d.descripcion} <small className="ayuda">· {d.pieza.replace(/_/g, ' ')} · {d.gravedad}</small></span>
           <button className="x" onClick={() => setDanos(lista.filter(x => x.id !== d.id))}>✕</button></li>))}</ul>
       <div className="fila">
         <input value={nuevo} placeholder="Añadir daño a mano (ej. rayón puerta izq.)" onChange={e => setNuevo(e.target.value)} />
@@ -201,33 +206,59 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[
   useEffect(() => { api.informe(veh).then(setInf, e => setError(String(e))) }, [veh])
   if (error) return <section><p className="avisos">Error: {error}</p></section>
   if (!inf) return <section><p className="cargando">Preparando informe…</p></section>
+  const recs = [...inf.recomendaciones].sort((a, b) => 'abm'.indexOf(a.prioridad[0]) - 'abm'.indexOf(b.prioridad[0]))
   return (
     <section className="informe">
-      <h2>Informe · {veh.matricula || 'sin matrícula'}</h2>
-      <p className="ayuda">Revisión hecha en {Math.floor(seg / 60)} min {seg % 60} s</p>
+      <span className="etiqueta">Informe para el cliente</span>
+      <h2>{veh.matricula || 'Sin matrícula'}</h2>
+      <p className="ayuda">{new Date().toLocaleDateString('es-ES')} · revisión en {Math.floor(seg / 60)} min {seg % 60} s</p>
       <p className="resumen">{inf.resumen_cliente}</p>
-      <table>
-        <thead><tr><th></th><th>Medida</th><th>Dibujo</th><th>Edad</th><th>Estado</th></tr></thead>
-        <tbody>{POSICIONES.map(p => {
-          const n = inf.neumaticos[p], d = veh.neumaticos[p]?.datos
-          return (
-            <tr key={p}>
-              <td><b>{p}</b></td>
-              <td>{d ? medidaTexto(d) : '—'}</td>
-              <td>{n?.min_mm?.toFixed(1) ?? '—'} mm</td>
-              <td>{n?.edad_anyos ?? '—'} a</td>
-              <td>{n?.estado ? <span className="pill" style={{ background: COLOR[n.estado] }}>{TEXTO_ESTADO[n.estado]}</span> : '—'}</td>
-            </tr>)
-        })}</tbody>
-      </table>
-      <h3>Recomendaciones</h3>
-      <ul>{inf.recomendaciones.map(r => <li key={r.codigo} className={'prio-' + r.prioridad}>{r.texto}</li>)}</ul>
-      {danos.length > 0 && <><h3>Daños en la carrocería</h3><ul>{danos.map(d => <li key={d.id}>#{d.id} {d.descripcion}</li>)}</ul></>}
+      <div className="tarjeta">{POSICIONES.map(p => {
+        const n = inf.neumaticos[p], d = veh.neumaticos[p]?.datos
+        const extra = [d && medidaTexto(d), n?.edad_anyos != null && `${n.edad_anyos} años`, n?.estado && TEXTO_ESTADO[n.estado]].filter(Boolean).join(' · ')
+        return (
+          <div className="neum" key={p}>
+            <span className="punto" style={{ background: n?.estado ? COLOR[n.estado] : '#ccc' }} />
+            <span className="nombre">{NOMBRE_POS[p]}<small>{extra}</small>{n?.avisos?.length ? <Avisos a={n.avisos} /> : null}</span>
+            <span className="mm">{n?.min_mm != null ? n.min_mm.toFixed(1).replace('.', ',') + ' mm' : '—'}</span>
+          </div>)
+      })}</div>
+      <div className="recomendacion">{recs.map(r =>
+        <p key={r.codigo} className={r.prioridad}>Recomendación: {r.texto}</p>)}</div>
+      {danos.length > 0 && <>
+        <h3>Ficha de entrada · carrocería</h3>
+        <Coche danos={danos} />
+        <ul className="danos">{danos.map(d => <li key={d.id}><span className="num">{d.id}</span>{d.descripcion}</li>)}</ul>
+      </>}
       <div className="no-print">
-        <button className="secundario" onClick={() => window.print()}>🖨 Imprimir</button>
+        <button className="secundario" onClick={() => window.print()}>🖨 Imprimir / PDF</button>
         <button className="principal" onClick={onNueva}>Nueva revisión</button>
       </div>
     </section>
+  )
+}
+
+// Silueta desde arriba (como el slide 9 de Rodi): el frontal a la derecha.
+const POS_LADO: Record<string, [number, number][]> = {
+  delante: [[285, 60], [285, 100], [270, 35]], detras: [[15, 60], [15, 100], [30, 125]],
+  izquierda: [[110, 18], [190, 18], [150, 18]], derecha: [[110, 142], [190, 142], [150, 142]],
+}
+function Coche({ danos }: { danos: Dano[] }) {
+  const usados: Record<string, number> = {}
+  return (
+    <svg className="coche" viewBox="-10 -10 320 180">
+      <rect x="55" y="-2" width="45" height="14" rx="3" fill="#35363a" /><rect x="205" y="-2" width="45" height="14" rx="3" fill="#35363a" />
+      <rect x="55" y="148" width="45" height="14" rx="3" fill="#35363a" /><rect x="205" y="148" width="45" height="14" rx="3" fill="#35363a" />
+      <rect x="0" y="8" width="300" height="144" rx="40" fill="#f2f2f2" stroke="#999" strokeWidth="2" />
+      <rect x="90" y="35" width="120" height="90" rx="18" fill="none" stroke="#999" strokeWidth="2" />
+      <text x="306" y="84" fontSize="12" fill="#8a8a8a" transform="rotate(90 306 84)" textAnchor="middle">delante</text>
+      {danos.map(d => {
+        const k = POS_LADO[d.lado] ? d.lado : 'delante'; const i = (usados[k] = (usados[k] ?? -1) + 1)
+        const [x, y] = POS_LADO[k][i % 3]
+        return <g key={d.id}><circle cx={x} cy={y} r="14" fill="#e03c31" stroke="#fff" strokeWidth="3" />
+          <text x={x} y={y + 5} fontSize="14" fontWeight="800" fill="#fff" textAnchor="middle">{d.id}</text></g>
+      })}
+    </svg>
   )
 }
 

@@ -1,41 +1,62 @@
+/* Estilo según la presentación de Rodi: amarillo Rodi + antracita, tarjetas gris claro, Fira Sans. */
+:root {
+  --amarillo: #f6d100; --antracita: #35363a; --gris: #f2f2f2; --gris-texto: #8a8a8a;
+  --rojo: #e03c31; --naranja: #ff7a30; --verde: #3daa5c;
+}
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f3f4f6; color: #111; font-size: 17px; }
+body { margin: 0; font-family: 'Fira Sans', system-ui, -apple-system, sans-serif; background: #e9e9e9; color: var(--antracita); font-size: 17px; }
 .app { max-width: 560px; margin: 0 auto; min-height: 100vh; background: #fff; }
-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #0b3d91; color: #fff; position: sticky; top: 0; z-index: 2; }
-.mock { background: #f4a300; color: #000; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
-.crono { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; }
-.crono.tarde { color: #ffb4b4; }
-.progreso { display: flex; gap: 4px; padding: 8px; overflow-x: auto; }
-.progreso span { flex: 1; text-align: center; font-size: 12px; padding: 6px 2px; border-radius: 6px; background: #e5e7eb; color: #555; }
-.progreso .hecho { background: #2a9d4b; color: #fff; }
-.progreso .actual { background: #0b3d91; color: #fff; font-weight: 700; }
+header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--antracita); color: #fff; position: sticky; top: 0; z-index: 2; }
+.marca { font-weight: 900; letter-spacing: .5px; font-size: 18px; }
+.marca b { color: var(--amarillo); }
+.mock { background: var(--naranja); color: #000; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+.crono { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; color: var(--amarillo); }
+.crono.tarde { color: var(--naranja); }
+.progreso { display: flex; gap: 4px; padding: 10px 8px; overflow-x: auto; }
+.progreso span { flex: 1; text-align: center; font-size: 12px; font-weight: 700; padding: 6px 2px; border-radius: 999px; background: var(--gris); color: var(--gris-texto); }
+.progreso .hecho { background: var(--antracita); color: #fff; }
+.progreso .actual { background: var(--amarillo); color: var(--antracita); }
 section { padding: 8px 16px 32px; display: flex; flex-direction: column; gap: 12px; }
-h2 { margin: 8px 0 0; }
-.ayuda { color: #555; margin: 0; }
-label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; text-transform: capitalize; }
-input { font-size: 20px; padding: 12px; border: 2px solid #ccc; border-radius: 10px; width: 100%; }
-button { font-size: 18px; padding: 14px; border-radius: 12px; border: 0; cursor: pointer; }
-button:disabled { opacity: .4; }
-.principal { background: #0b3d91; color: #fff; font-weight: 700; }
-.secundario { background: #e5e7eb; }
-.foto { background: #111; color: #fff; text-align: center; padding: 22px; border-radius: 14px; font-size: 20px; text-transform: none; cursor: pointer; }
-.previa { width: 100%; border-radius: 10px; max-height: 260px; object-fit: cover; }
+h2 { margin: 8px 0 0; font-weight: 900; font-size: 26px; line-height: 1.1; }
+h3 { margin: 8px 0 0; font-weight: 800; }
+.etiqueta { align-self: flex-start; background: var(--amarillo); color: var(--antracita); font-weight: 800; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+.ayuda { color: var(--gris-texto); margin: 0; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; text-transform: capitalize; }
+input { font-size: 20px; padding: 12px; border: 2px solid #d8d8d8; border-radius: 12px; width: 100%; font-family: inherit; background: var(--gris); }
+input:focus { outline: none; border-color: var(--amarillo); background: #fff; }
+button { font-size: 18px; padding: 15px; border-radius: 14px; border: 0; cursor: pointer; font-family: inherit; font-weight: 700; }
+button:disabled { opacity: .35; }
+.principal { background: var(--amarillo); color: var(--antracita); font-weight: 800; }
+.secundario { background: var(--gris); color: var(--antracita); }
+.foto { background: var(--antracita); color: #fff; text-align: center; padding: 24px; border-radius: 16px; font-size: 20px; text-transform: none; cursor: pointer; }
+.foto::first-letter { color: var(--amarillo); }
+.previa { width: 100%; border-radius: 14px; max-height: 260px; object-fit: cover; }
 .miniaturas { display: flex; gap: 6px; flex-wrap: wrap; }
-.miniaturas img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; }
-.cargando { color: #0b3d91; font-weight: 600; }
-.lectura { background: #f3f4f6; padding: 10px; border-radius: 10px; }
-.conf { font-size: 13px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
-.conf.alta { background: #d1fadf; } .conf.media { background: #fff1c2; } .conf.baja { background: #ffd6d6; }
-.avisos { color: #9a3412; margin: 6px 0 0; padding-left: 18px; }
-.zonas { display: flex; gap: 8px; } .zonas label { flex: 1; } .zonas input { text-align: center; }
-.semaforo { color: #fff; text-align: center; font-size: 22px; font-weight: 800; padding: 16px; border-radius: 12px; }
-.danos { padding-left: 18px; } .danos li { margin-bottom: 6px; }
-.x { padding: 2px 8px; font-size: 14px; margin-left: 6px; background: #eee; }
+.miniaturas img { width: 70px; height: 70px; object-fit: cover; border-radius: 8px; }
+.cargando { color: var(--antracita); font-weight: 700; }
+.cargando::before { content: '● '; color: var(--amarillo); }
+.lectura { background: var(--gris); padding: 12px; border-radius: 14px; }
+.conf { font-size: 13px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; font-weight: 700; }
+.conf.alta { background: #d6f0dd; } .conf.media { background: #fff3b0; } .conf.baja { background: #ffd9d4; }
+.avisos { color: #b4401f; margin: 6px 0 0; padding-left: 18px; }
+.zonas { display: flex; gap: 8px; } .zonas label { flex: 1; } .zonas input { text-align: center; font-weight: 800; }
+.semaforo { text-align: center; font-size: 22px; font-weight: 900; padding: 16px; border-radius: 14px; }
+.danos { padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.danos li { background: var(--gris); border-radius: 12px; padding: 10px; display: flex; gap: 8px; align-items: center; }
+.num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--rojo); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 14px; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--rojo); }
+.x { padding: 4px 10px; font-size: 14px; margin-left: auto; background: #fff; }
 .fila { display: flex; gap: 6px; } .fila button { width: 60px; }
-.informe table { width: 100%; border-collapse: collapse; font-size: 15px; }
-.informe th, .informe td { border-bottom: 1px solid #ddd; padding: 8px 4px; text-align: left; }
-.pill { color: #fff; padding: 3px 8px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
-.resumen { font-size: 19px; background: #eef4ff; padding: 12px; border-radius: 10px; margin: 0; }
-.prio-alta { color: #b91c1c; font-weight: 700; }
+/* Informe (slide 9 de Rodi) */
+.resumen { font-size: 18px; margin: 0; }
+.tarjeta { background: var(--gris); border-radius: 18px; padding: 8px 16px; }
+.neum { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #e2e2e2; }
+.neum:last-child { border-bottom: 0; }
+.punto { flex: none; width: 22px; height: 22px; border-radius: 50%; }
+.neum .nombre { flex: 1; } .neum .nombre small { display: block; color: var(--gris-texto); font-size: 13px; }
+.neum .mm { font-weight: 800; font-size: 19px; white-space: nowrap; }
+.recomendacion { background: var(--antracita); color: var(--amarillo); border-radius: 14px; padding: 16px; font-weight: 800; font-size: 18px; }
+.recomendacion p { margin: 0 0 6px; } .recomendacion p:last-child { margin: 0; }
+.recomendacion .baja { color: #fff; font-weight: 600; }
+.coche { width: 100%; max-width: 360px; align-self: center; }
 .no-print { display: flex; flex-direction: column; gap: 8px; }
-@media print { header, .progreso, .no-print { display: none; } .app { max-width: none; } }
+@media print { header, .progreso, .no-print { display: none; } .app { max-width: none; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
