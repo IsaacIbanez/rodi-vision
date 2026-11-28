@@ -8,10 +8,12 @@ Calls ONLY levelX.api (D-005). Input format (Rodi answered #1: any output format
   Level 1  folder with one .txt per element (the transcribed code), or a single .txt/.csv with
            one code per line (id = line number).
   Level 2  folder with one image per element.
-  Level 3  folder with one SUBFOLDER per tyre (1-3 photos inside) or one image per tyre. Photos
-           are wear-indicator side photos (D-030). The position (DI/DD/TI/TD) comes from the name
-           if present. With 3 photos, interior/centre/exterior order comes from the name
-           (int|cen|ext, i|c|e, 1|2|3).
+  Level 3  folder with one SUBFOLDER per tyre or one file per tyre (D-030: no coins):
+           - wear-indicator side photos: each photo measures the groove named in its file name
+             (int|cen|ext, interior|centro|exterior, i|c|e, 1|2|3); a tyre folder with 3 photos gives the
+             3 grooves. A photo without a groove in its name is measured as the centre groove.
+           - ToF depth captures: the .json saved by escaneo.html (capturas_xr), alone or in the tyre folder.
+           The position (DI/DD/TI/TD) comes from the folder/file name if present.
   Level 4  folder with one vehicle .json per element.
   Level 5  folder with one video per element.
 
@@ -82,6 +84,65 @@ def ordenar_zonas(photos: list[Path]) -> list[Path]:
     return photos
 
 
+ZONES = ("interior", "centro", "exterior")
+
+
+def _groove_of(p: Path) -> str | None:
+    chunks = [t for t in re.split(r"[^a-z0-9]+", p.stem.lower()) if t]
+    z = next((_GROOVE_BY_WORD[t] for t in chunks if t in _GROOVE_BY_WORD and len(t) > 1),
+             next((_GROOVE_BY_WORD[t] for t in chunks if t in _GROOVE_BY_WORD), None))
+    return ZONES[z] if z is not None else None
+
+
+def _accepts(fn: Callable[..., Any], param: str) -> bool:
+    import inspect
+    try:
+        return param in inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def _level3(photos: list[Path], pos: str | None, xr: Path | None = None) -> Callable[[Callable[..., Any]], Any]:
+    """Call for one tyre (D-030): ToF capture if present; otherwise one wear-indicator photo per groove, each
+    measured on its own groove and merged into the 3-zone answer. Level functions that do not know
+    `testigo_estria` / `capturas_xr` (older code, test doubles) get the plain call `f(photos, pos)`."""
+    def call(f: Callable[..., Any]) -> Any:
+        if xr is not None and _accepts(f, "capturas_xr"):
+            return f([str(p) for p in photos], pos, capturas_xr=str(xr))
+        if not photos or not _accepts(f, "testigo_estria"):
+            return f([str(p) for p in photos], pos)
+        grooves = [_groove_of(p) for p in photos]
+        if len(photos) == 3 and any(g is None for g in grooves):
+            grooves = list(ZONES)  # 3 unnamed photos: interior, centre, exterior in (sorted) order
+        merged: dict | None = None
+        per_groove: dict = {}
+        for p, g in zip(photos, grooves):
+            g = g or "centro"
+            r = f([str(p)], pos, testigo_estria=g)
+            if merged is None:
+                merged = dict(r)
+                merged["profundidad_mm"] = {z: None for z in ZONES}
+                merged["avisos"] = []
+            mm = (r.get("profundidad_mm") or {}).get(g)
+            merged["profundidad_mm"][g] = mm
+            per_groove[g] = {k: r.get(k) for k in ("testigo_mm", "dibujo_util_mm", "confianza") if k in r}
+            for a in r.get("avisos") or []:
+                if "sin medida" in a and len(photos) > 1:
+                    continue  # recomputed below for the whole tyre
+                if a not in merged["avisos"]:
+                    merged["avisos"].append(a)
+        measured = [g for g in ZONES if merged["profundidad_mm"][g] is not None]
+        missing = [g for g in ZONES if merged["profundidad_mm"][g] is None]
+        if len(photos) > 1 and missing:
+            merged["avisos"].append("Estrías sin medida: " + ", ".join(missing) + " (falta su foto o no se distingue "
+                                    "el testigo).")
+        confs = [per_groove[g].get("confianza") for g in measured if per_groove.get(g, {}).get("confianza") is not None]
+        merged["confianza"] = min(confs) if confs else 0.0
+        merged["por_estria"] = per_groove
+        return merged
+    return call
+
+
 def descubrir(nivel: int, entrada: Path) -> list[Elemento]:
     """Turns the input into a list of (id, call)."""
     if nivel == 1:
@@ -101,11 +162,14 @@ def descubrir(nivel: int, entrada: Path) -> list[Elemento]:
         elements: list[Elemento] = []
         for p in ([entrada] if entrada.is_file() else _visible(entrada)):
             if p.is_dir():
-                photos = [str(x) for x in ordenar_zonas([x for x in _visible(p) if x.suffix.lower() in EXT_IMAGEN])[:3]]
-                if photos:
-                    elements.append((p.name, (lambda f, photos=photos, pos=posicion_desde_nombre(p.name): f(photos, pos))))
+                photos = ordenar_zonas([x for x in _visible(p) if x.suffix.lower() in EXT_IMAGEN])[:3]
+                xr = next((x for x in _visible(p) if x.suffix.lower() == ".json"), None)
+                if photos or xr:
+                    elements.append((p.name, _level3(photos, posicion_desde_nombre(p.name), xr)))
             elif p.suffix.lower() in EXT_IMAGEN:
-                elements.append((p.stem, (lambda f, p=p, pos=posicion_desde_nombre(p.stem): f([str(p)], pos))))
+                elements.append((p.stem, _level3([p], posicion_desde_nombre(p.stem))))
+            elif p.suffix.lower() == ".json":
+                elements.append((p.stem, _level3([], posicion_desde_nombre(p.stem), p)))
         return elements
 
     if nivel == 4:

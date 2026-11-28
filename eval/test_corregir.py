@@ -107,3 +107,45 @@ def test_output_folder_with_summary(tmp_path):
     r = json.loads((tmp_path / "out" / "_resumen.json").read_text(encoding="utf-8"))
     assert r["total"] == 2 and r["elementos"] == ["a", "b"]
     assert (tmp_path / "out" / "a.json").is_file()
+
+
+
+# ---------------------------------------------------------------- T-096: level 3 after D-030 (wear indicator / ToF)
+def _fake_medir(values):
+    """Level-3 double that knows testigo_estria / capturas_xr, like nivel3.api.medir."""
+    calls = []
+
+    def medir(rutas, posicion=None, testigo_estria=None, capturas_xr=None):
+        calls.append((len(rutas), testigo_estria, capturas_xr))
+        prof = {z: None for z in ("interior", "centro", "exterior")}
+        if capturas_xr:
+            prof = {"interior": 5.0, "centro": 5.1, "exterior": 4.9}
+            return {"posicion": posicion, "profundidad_mm": prof, "confianza": 0.7, "origen": "auto", "avisos": [],
+                    "metodo_usado": "tof"}
+        prof[testigo_estria] = values.get(testigo_estria)
+        return {"posicion": posicion, "profundidad_mm": prof, "confianza": 0.8, "origen": "auto",
+                "avisos": [f"Estrías x e y sin medida: usa el escáner ToF o la foto de su testigo."],
+                "metodo_usado": "testigo", "testigo_mm": values.get(testigo_estria)}
+    return medir, calls
+
+
+def test_level3_one_indicator_photo_per_groove(tmp_path):
+    d = tmp_path / "R01_DI"
+    d.mkdir()
+    for n in ("R01_ext.jpg", "R01_int.jpg", "R01_cen.jpg"):
+        (d / n).write_bytes(b"")
+    medir, calls = _fake_medir({"interior": 6.1, "centro": 5.2, "exterior": 4.0})
+    r = corregir(3, tmp_path, medir)["resultados"]["R01_DI"]
+    assert r["profundidad_mm"] == {"interior": 6.1, "centro": 5.2, "exterior": 4.0}
+    assert sorted(c[1] for c in calls) == ["centro", "exterior", "interior"] and all(c[0] == 1 for c in calls)
+    assert set(r["por_estria"]) == {"interior", "centro", "exterior"} and r["posicion"] == "DI"
+    assert not any("sin medida" in a for a in r["avisos"])
+
+
+def test_level3_single_photo_groove_from_name_and_tof_json(tmp_path):
+    (tmp_path / "R02_TD_ext.jpg").write_bytes(b"")
+    (tmp_path / "R03_DD.json").write_text("{}", encoding="utf-8")
+    medir, calls = _fake_medir({"exterior": 3.3})
+    res = corregir(3, tmp_path, medir)["resultados"]
+    assert res["R02_TD_ext"]["profundidad_mm"]["exterior"] == 3.3 and res["R02_TD_ext"]["posicion"] == "TD"
+    assert res["R03_DD"]["metodo_usado"] == "tof" and res["R03_DD"]["posicion"] == "DD"

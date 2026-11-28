@@ -22,14 +22,18 @@ python -m eval.corregir --nivel N --entrada <folder|file> --salida out/        #
 |---|---|---|
 | 1 | a `.txt`/`.csv` with one code per line, or a folder with one `.txt` per element | line number (`0001`) or `.txt` name |
 | 2 | one sidewall image, or a folder of images | image name |
-| 3 | a folder with **one subfolder per tyre** (1-3 photos) or one image per tyre | subfolder / image name |
+| 3 | a folder with **one subfolder per tyre** (1-3 wear-indicator photos and/or one ToF `.json`), or one photo / one ToF `.json` per tyre | subfolder / file name |
 | 4 | one vehicle `.json` (N4 contract), or a folder of `.json` | `.json` name |
 | 5 | one video, or a folder of videos | video name |
 
-N3 (D-030, no coins): the photos are **wear-indicator side photos**; each one measures one groove (centre by
-default). The position (DI/DD/TI/TD) comes from the name if it appears as a word (`car1_DI`). With 3 photos,
-interior → centre → exterior order comes from the photo names (`int|cen|ext`, `interior|centro|exterior`,
-`1|2|3`), otherwise alphabetical. ToF depth captures go through `/api/n3` (`capturas_xr`), not this script.
+N3 (D-030, no coins; T-096):
+- **Wear-indicator side photos**: each photo measures the groove named in its file name (`int|cen|ext`,
+  `interior|centro|exterior`, `i|c|e`, `1|2|3`; centre if the name says nothing). A tyre folder with 3 photos
+  gives the 3 grooves (3 unnamed photos = interior, centre, exterior in alphabetical order); the answer adds
+  `por_estria` (`testigo_mm`, `dibujo_util_mm`, `confianza` per groove).
+- **ToF depth captures**: the `.json` saved by escaneo.html / the app (`capturas_xr`), as a file per tyre or inside
+  the tyre folder; if the folder also has wear-indicator photos, they are the fallback when ToF resolves nothing.
+- The position (DI/DD/TI/TD) comes from the name if it appears as a word (`car1_DI`, `R02_TD_ext.jpg`).
 
 ## Reproducible examples (checked 2026-11-28 on Windows, Python 3.11)
 
@@ -47,12 +51,16 @@ python -m eval.corregir --nivel 2 --entrada data/sintetico/nivel2/sint_00_limpia
 # ✅ 1 element, ~4 s → 185/60 R18 98T, DOT week 47 of 2025, "motor_usado": "local"
 ```
 
-**Level 3** — depth from the wear indicator (synthetic TWI side views):
+**Level 3** — wear indicator (synthetic TWI side views, one per groove) and a real ToF capture:
 ```bash
-python -c "import cv2; from nivel3.testigo import sintetica as s; import os; os.makedirs('n3/car1_DI', exist_ok=True); im=s(4.2, semilla=4); cv2.imwrite('n3/car1_DI/cen.jpg', im[0] if isinstance(im, tuple) else im); im=s(1.9, semilla=4); cv2.imwrite('n3/car2_TD.jpg', im[0] if isinstance(im, tuple) else im)"
-python -m eval.corregir --nivel 3 --entrada n3 --salida out3.json
-# ✅ Level 3: 2 elements, ~0.2 s/element → car1_DI: centre 4.2 mm, car2_TD: centre 1.9 mm,
-#    "metodo_usado": "testigo" (the other grooves: null + "use the ToF scanner or their indicator photo")
+python -c "import cv2, os; from nivel3.testigo import sintetica as s; os.makedirs('n3/R01_DI', exist_ok=True); [cv2.imwrite(f'n3/R01_DI/R01_{z}.jpg', s(mm, semilla=k)[0]) for k, (z, mm) in enumerate([('int', 6.2), ('cen', 4.8), ('ext', 2.9)], 1)]; cv2.imwrite('n3/R02_TD_ext.jpg', s(3.6, semilla=9)[0])"
+cp data/propio/nivel3/tof/R02_DI.json n3/R03_DI.json      # real ToF file (escaneo.html)
+python -m eval.corregir --nivel 3 --entrada n3 --salida out3/
+# ✅ Level 3: 3 elements, 0 with error, ~0.8 s/element →
+#    R01_DI: {"interior": 6.2, "centro": 4.8, "exterior": 2.9}, "metodo_usado": "testigo", "por_estria": {...}
+#    R02_TD_ext: exterior 3.6 (the other two null: "sin medida…")
+#    R03_DI: "metodo_usado": "tof", all null + "El sensor de profundidad no distingue las estrías…" (honest:
+#            ARCore depth at ~20-30 cm does not resolve grooves; see docs/IDEAS.md N3)
 ```
 
 **Level 4** — vehicle report (local templates by default, D-032; LLM wording only with `RODI_N4_LLM=1`):
