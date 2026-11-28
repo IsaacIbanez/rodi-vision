@@ -20,6 +20,7 @@ from __future__ import annotations
 import difflib
 import hashlib
 import os
+from concurrent.futures import ThreadPoolExecutor, wait
 import re
 from pathlib import Path
 from typing import Optional
@@ -140,20 +141,47 @@ def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[f
     return res
 
 
-def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lote: int = 6) -> tuple[list[dict], list[str]]:
-    """Damages found batch by batch on sampled sharp frames (raw dicts in the whole-video format)."""
+HILOS = int(os.environ.get("RODI_N5_HILOS", "4"))      # parallel model calls (free tier: keep the per-minute rate low)
+LOTE = int(os.environ.get("RODI_N5_LOTE", "6"))         # sampled frames per model call
+PLAZO_S = float(os.environ.get("RODI_N5_PLAZO_S", "90"))  # whole frame pass gives up after this (what came back is kept)
+
+
+def _pedir_lote(grupo: list[tuple[float, Path]], proveedor: str, modelo: Optional[str]):
+    etiquetas = ", ".join(f"fotograma {j + 1} (t={t:.1f} s)" for j, (t, _) in enumerate(grupo))
+    prompt = PROMPT_FRAMES.replace("{n}", str(len(grupo))).replace("{etiquetas}", etiquetas)
+    return llm.pedir_json(prompt, imagenes=[str(pth) for _, pth in grupo], proveedor=proveedor, modelo=modelo)
+
+
+def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lote: int | None = None) -> tuple[list[dict], list[str]]:
+    """Damages found on sampled sharp frames, batches sent in parallel (T-114). A failed or late batch never fails
+    the video: the others are kept and a warning says part of the video was not analysed."""
     muestras = _muestrear(ruta)
-    danos, avisos = [], []
+    lote = lote or LOTE
+    grupos = [muestras[k:k + lote] for k in range(0, len(muestras), lote)]
+    respuestas: dict[int, object] = {}
+    fallidos = 0
+    pool = ThreadPoolExecutor(max_workers=max(1, HILOS))
+    try:
+        futuros = {pool.submit(_pedir_lote, g, proveedor, modelo): i for i, g in enumerate(grupos)}
+        hechos, pendientes = wait(futuros, timeout=PLAZO_S)
+        for f in hechos:
+            try:
+                respuestas[futuros[f]] = f.result()
+            except Exception:  # noqa: BLE001 — one failed batch must not lose the others
+                fallidos += 1
+        fallidos += len(pendientes)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    avisos = []
+    if fallidos:
+        avisos.append(f"{fallidos} de {len(grupos)} tramos del vídeo no se pudieron analizar: "
+                      "revisa esa parte a mano o repite la grabación.")
+    danos: list[dict] = []
     lotes: list[dict] = []
-    for k in range(0, len(muestras), lote):
-        grupo = muestras[k:k + lote]
-        etiquetas = ", ".join(f"fotograma {j + 1} (t={t:.1f} s)" for j, (t, _) in enumerate(grupo))
-        prompt = PROMPT_FRAMES.replace("{n}", str(len(grupo))).replace("{etiquetas}", etiquetas)
-        try:
-            r = llm.pedir_json(prompt, imagenes=[str(pth) for _, pth in grupo], proveedor=proveedor, modelo=modelo)
-        except Exception as e:  # noqa: BLE001 — one failed batch must not lose the others
-            avisos.append(f"Un tramo del vídeo no se pudo analizar ({type(e).__name__}).")
+    for i, grupo in enumerate(grupos):
+        if i not in respuestas:
             continue
+        r = respuestas[i]
         if isinstance(r, list):
             r = {"danos": r}
         if not isinstance(r, dict):
@@ -418,10 +446,24 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     ruta = Path(ruta_video)
     if not ruta.is_file():
         return {"danos": [], "avisos": [f"No se encuentra el vídeo: {ruta_video}"]}
+    por_frames = os.environ.get("RODI_N5_MODO", "frames") == "frames"
+    # T-114: the frame pass runs while the whole-video pass (upload + walk-around/plate/vehicle) is in flight.
+    fondo = ThreadPoolExecutor(max_workers=1)
+    fut_frames = fondo.submit(_danos_por_fotogramas, ruta, proveedor, modelo) if por_frames else None
+    fondo.shutdown(wait=False)
     try:
         resp = llm.pedir_json(PROMPT, video=ruta, proveedor=proveedor, modelo=modelo)
+        error_video = None
     except Exception as e:  # no key, quota, unreadable video, D-006... -> never raises
-        return {"danos": [], "avisos": [f"No se pudo analizar el vídeo ({type(e).__name__}): "
+        resp, error_video = {}, e
+    danos_f, avisos_f = [], []
+    if fut_frames is not None:
+        try:
+            danos_f, avisos_f = fut_frames.result()
+        except Exception:  # noqa: BLE001
+            pass
+    if error_video is not None and not danos_f:
+        return {"danos": [], "avisos": [f"No se pudo analizar el vídeo ({type(error_video).__name__}): "
                                         "repite la grabación o anota los daños a mano"]}
 
     if isinstance(resp, list):
@@ -431,10 +473,11 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     duracion = _duracion(ruta)
     recorrido = _recorrido(resp.get("recorrido"))
     avisos: list[str] = []
+    if error_video is not None:
+        avisos.append("No se pudo leer la matrícula ni el recorrido del vídeo; los daños sí se han analizado.")
     # T-092: damages from sharp sampled frames, batch by batch (the whole-video pass is too conservative: it
     # found 1 of 11 damages on Rodi's sheets); the whole-video answer keeps the walk-around, plate and vehicle.
-    if os.environ.get("RODI_N5_MODO", "frames") == "frames":
-        danos_f, avisos_f = _danos_por_fotogramas(ruta, proveedor, modelo)
+    if por_frames:
         resp["danos"] = danos_f
         avisos += avisos_f
 
@@ -492,6 +535,7 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     # T-108: precision post-processing — canonical names, duplicate merge (also adjacent parts), and a
     # "deformation or reflection?" second look at each dent/knock on its frame (RODI_N5_SIN_VERIFICAR=1 = off).
     from nivel5.postproceso import limpiar
+    _precalentar_verificacion(danos)
     danos = limpiar(danos, frames_dir=DIR_FRAMES)
     out: dict = {"danos": danos, "avisos": avisos}
     mat = resp.get("matricula")
@@ -506,6 +550,27 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     if duracion and duracion < 8:
         avisos.append("Vídeo muy corto: da la vuelta completa al coche (20-60 s)")
     return out
+
+
+def _precalentar_verificacion(danos: list[dict]) -> None:
+    """T-114: limpiar() checks each dent/knock with one model call, one after another. Run the same calls first in
+    parallel (identical prompt + frame → limpiar() then reads them from the LLM cache). Never raises."""
+    try:
+        from nivel5 import postproceso as pp
+        if os.environ.get("RODI_N5_SIN_VERIFICAR") == "1" or not llm.disponible():
+            return
+        candidatos = []
+        for d in danos:
+            c = dict(d)
+            c["pieza"] = pp.canonical(c.get("pieza"))
+            if c.get("tipo") in pp.CHECK_TYPES and pp._frame_path(c, DIR_FRAMES) is not None:
+                candidatos.append(c)
+        if len(candidatos) < 2:
+            return
+        with ThreadPoolExecutor(max_workers=max(1, HILOS)) as pool:
+            list(pool.map(lambda c: pp._looks_real(c, DIR_FRAMES), candidatos))
+    except Exception:  # noqa: BLE001 — only a speed-up
+        return
 
 
 # ------------------------------------------------------------------ check-in vs. check-out

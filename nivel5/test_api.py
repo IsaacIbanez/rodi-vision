@@ -1,3 +1,4 @@
+from pathlib import Path
 import numpy as np
 import pytest
 
@@ -188,3 +189,26 @@ def test_two_lateral_stretches_get_opposite_sides():
     assert danos[0]["pieza"] == "puerta_delantera_derecha"  # second stretch flipped to 'derecha'
     assert danos[1]["pieza"] == "puerta_trasera_izquierda"  # first stretch is 'izquierda'
     assert danos[2]["pieza"] == "capo"
+
+
+
+def test_one_failed_batch_never_fails_the_video(video, monkeypatch):
+    """T-114: batches run in parallel; one that raises is reported as a warning, the others are kept."""
+    monkeypatch.setenv("RODI_N5_MODO", "frames")
+    monkeypatch.setenv("RODI_N5_SIN_VERIFICAR", "1")
+    muestras = [(i * 0.6, Path(f"f{i}.jpg")) for i in range(12)]  # 2 batches of 6
+    monkeypatch.setattr(api, "_muestrear", lambda ruta: muestras)
+
+    def fake(prompt, imagenes=(), video=None, **k):
+        if video is not None:
+            raise RuntimeError("upload failed")  # whole-video pass down too: frames still answer
+        if "f0.jpg" in imagenes[0]:
+            raise RuntimeError("429 quota")
+        return {"vista": "frontal", "frontal_en_la_imagen": None, "danos": [
+            {"fotograma": 1, "pieza": "capo", "tipo": "rayon", "gravedad": "leve", "confianza": 0.7}]}
+
+    monkeypatch.setattr(api.llm, "pedir_json", fake)
+    r = api.detectar(str(video), guardar_frames=False)
+    assert [d["pieza"] for d in r["danos"]] == ["capo"]
+    assert any("1 de 2 tramos" in a for a in r["avisos"]), r["avisos"]
+    assert any("matrícula" in a for a in r["avisos"]), r["avisos"]
