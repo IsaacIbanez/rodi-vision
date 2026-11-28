@@ -10,14 +10,14 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--superficie-hundida); color: var(--tinta); font-family: var(--font-sans); font-size: 17px; line-height: 24px; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
-.app { max-width: 560px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; background: var(--fondo); }
+.app { display: flex; flex-direction: column; max-width: 560px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; background: var(--fondo); }
 :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Cabecera ---------- */
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 6px 12px; background: var(--antracita); color: var(--sobre-oscuro); }
 header :focus-visible { outline-color: var(--amarillo); }
-header button { min-width: var(--tactil); min-height: var(--tactil); border-radius: var(--radio-sm); box-shadow: none; }
+header button:where(:not([class^="rv-"])) { min-width: var(--tactil); min-height: var(--tactil); border-radius: var(--radio-sm); box-shadow: none; }
 header .marca { font-weight: 900; font-size: 18px; line-height: 20px; letter-spacing: 0.04em; white-space: nowrap; }
 header .marca b { color: var(--amarillo); }
 .mock { padding: 2px 6px; border-radius: var(--radio-sm); background: var(--cambiar); color: var(--tinta); font-size: 10px; line-height: 14px; font-weight: 800; letter-spacing: 0.06em; }
@@ -39,9 +39,9 @@ header .marca b { color: var(--amarillo); }
 .progreso span[style]::after { content: ""; position: absolute; z-index: -1; left: -1px; right: -1px; bottom: -1px; height: 6px; background: var(--superficie); }
 
 /* ---------- Pantalla y textos ---------- */
-section { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-6); }
-h2 { margin: 0; font-weight: 900; font-size: 28px; line-height: 30px; letter-spacing: -0.01em; text-wrap: balance; }
-h3 { margin: var(--space-2) 0 0; font-weight: 800; font-size: 19px; line-height: 24px; }
+section:where(:not([class^="rv-"])) { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-6); }
+h2:where(:not([class^="rv-"])) { margin: 0; font-weight: 900; font-size: 28px; line-height: 30px; letter-spacing: -0.01em; text-wrap: balance; }
+h3:where(:not([class^="rv-"])) { margin: var(--space-2) 0 0; font-weight: 800; font-size: 19px; line-height: 24px; }
 .etiqueta { align-self: flex-start; padding: 4px 12px; border-radius: var(--radio-pill); background: var(--amarillo); color: var(--tinta); font-weight: 800; font-size: 12px; line-height: 16px; letter-spacing: 0.12em; text-transform: uppercase; }
 .ayuda { margin: 0; color: var(--tinta-suave); font-size: 15px; line-height: 20px; }
 .separador { display: flex; align-items: center; gap: var(--space-3); color: var(--tinta-suave); font-size: 15px; line-height: 20px; }
@@ -49,12 +49,13 @@ h3 { margin: var(--space-2) 0 0; font-weight: 800; font-size: 19px; line-height:
 .informe h2 { font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.04em; }
 
 /* ---------- Campos ---------- */
-label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px; line-height: 20px; }
-input { width: 100%; min-height: var(--boton); padding: 0 14px; border: 2px solid var(--borde-fuerte); border-radius: var(--radio-md); background: var(--superficie); color: var(--tinta); font-family: inherit; font-weight: 600; font-size: 20px; }
-input:focus { outline: none; border-color: var(--tinta); box-shadow: 0 0 0 3px var(--amarillo); }
+/* :where(...) = las reglas base no pisan a los componentes rv-* */
+label:where(:not([class^="rv-"])) { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 15px; line-height: 20px; }
+input:where(:not([class^="rv-"])) { width: 100%; min-height: var(--boton); padding: 0 14px; border: 2px solid var(--borde-fuerte); border-radius: var(--radio-md); background: var(--superficie); color: var(--tinta); font-family: inherit; font-weight: 600; font-size: 20px; }
+input:where(:not([class^="rv-"])):focus { outline: none; border-color: var(--tinta); box-shadow: 0 0 0 3px var(--amarillo); }
 input::placeholder { color: var(--borde-fuerte); }
 /* La matrícula, dentro de su placa (inicio y entrega) */
-input[autocapitalize="characters"] { min-height: 64px; padding: 0 8px 0 42px; border-color: var(--tinta); border-radius: var(--radio-sm); background: linear-gradient(90deg, var(--info) 34px, var(--superficie) 34px); font-family: var(--font-mono); font-weight: 700; font-size: 30px; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
+input[autocapitalize="characters"]:where(:not(.rv-matricula *)) { min-height: 64px; padding: 0 8px 0 42px; border-color: var(--tinta); border-radius: var(--radio-sm); background: linear-gradient(90deg, var(--info) 34px, var(--superficie) 34px); font-family: var(--font-mono); font-weight: 700; font-size: 30px; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
 /* Lo grabado en la goma: medida y DOT */
 input[placeholder="205/55 R16 91V"], input[maxlength="4"] { font-family: var(--font-mono); font-weight: 500; }
 .zonas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
@@ -62,7 +63,7 @@ input[placeholder="205/55 R16 91V"], input[maxlength="4"] { font-family: var(--f
 .zonas input { padding: 0 4px; text-align: center; font-weight: 900; font-size: 24px; }
 
 /* ---------- Botones ---------- */
-button { min-height: var(--boton); padding: 8px 20px; border: 0; border-radius: var(--radio-md); background: var(--superficie-hundida); color: var(--tinta); font-family: inherit; font-weight: 800; font-size: 18px; line-height: 22px; cursor: pointer; transition: transform .08s; }
+button:where(:not([class^="rv-"])) { min-height: var(--boton); padding: 8px 20px; border: 0; border-radius: var(--radio-md); background: var(--superficie-hundida); color: var(--tinta); font-family: inherit; font-weight: 800; font-size: 18px; line-height: 22px; cursor: pointer; transition: transform .08s; }
 button:active { transform: translateY(2px); }
 button:disabled { opacity: .4; cursor: default; }
 .principal { background: var(--amarillo); box-shadow: inset 0 -4px 0 var(--amarillo-oscuro); }
@@ -221,7 +222,7 @@ section > .principal:last-child { position: sticky; bottom: 12px; z-index: 3; bo
 .pie { margin: var(--space-2) 0 0; text-align: center; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.1em; color: var(--tinta-suave); }
 
 @media print {
-  header, .progreso, .no-print { display: none; }
+  header, .progreso, .rv-pasos, .rv-barra, .no-print { display: none; }
   body, .app { background: #fff; }
   .app { max-width: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

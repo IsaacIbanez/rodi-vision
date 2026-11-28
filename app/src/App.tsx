@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import * as api from './api'
-import { COLOR, COLOR_TEXTO, estadoPorMm, minMm } from './reglas'
+import { estadoPorMm, minMm } from './reglas'
 import { POSICIONES, ZONAS } from './types'
-import { idioma, nombrePos, setIdioma, t, textoEstado } from './i18n'
+import { idioma, nombrePos, setIdioma, t, type Idioma } from './i18n'
 import type { DatosNeumatico, Informe, Posicion, Profundidad, Vehiculo } from './types'
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
@@ -14,10 +14,12 @@ import { Salida } from './salida'
 import { CapturaN3 } from './capturaN3'
 import { MedidaN3 } from './medidaN3'
 import { borrarSesion, cargar, guardar } from './sesion'
+import { Aviso, Barra, Cabecera, Estado, Icono, Pasos, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
 import './styles.css'
 
 // Flujo rápido (< 3 min): una pantalla por neumático con las dos fotos; la IA trabaja en
 // segundo plano mientras el recepcionista sigue, y al final se revisa todo en una pantalla.
+// El marcado sigue el diseño de docs/DISENO.md (componentes en ./ui, clases rv-*).
 type Paso =
   | { k: 'inicio' }
   | { k: 'captura'; pos: Posicion }
@@ -54,9 +56,12 @@ export default function App() {
   useEffect(() => { leerEnlace().then(setCompartido) }, [])
   if (compartido === undefined) return null
   if (compartido) return (
-    <div className="app"><header><span className="marca"><b>RODI</b> VISION</span></header>
+    <div className="app rv">
+      <header className="rv-cabecera"><span className="rv-marca"><b>RODI</b> VISION</span></header>
       <VistaInforme x={compartido} />
-      <section className="no-print"><button className="secundario" onClick={() => window.print()}>{t('imprimir')}</button></section>
+      <section className="rv-seccion rv-fija no-print">
+        <button className="rv-boton secundario" onClick={() => window.print()}><Icono n="imprimir" />{t('imprimir')}</button>
+      </section>
     </div>)
   return <Asistente />
 }
@@ -85,6 +90,7 @@ function Asistente() {
   const [, setLang] = useState(idioma())
   const [modoSalida, setModoSalida] = useState(s0.modoSalida ?? false)
   const [modoN3, setModoN3] = useState(false)
+  const [ajustes, setAjustes] = useState(false)
   const [motor, setMotor] = useState(api.motorN2())
   useEffect(() => { guardar('asistente', { paso, inicio, fin, matricula, neums, danos, modoSalida }) },
     [paso, inicio, fin, matricula, neums, danos, modoSalida])
@@ -94,20 +100,20 @@ function Asistente() {
   const restaurando = useRef(false)
   const vistaActual = useRef('')
   useEffect(() => {
-    const vista = { paso, modoSalida, modoN3 }
+    const vista = { paso, modoSalida, modoN3, ajustes }
     vistaActual.current = JSON.stringify(vista)
     if (restaurando.current) { restaurando.current = false; return }
     const previa = history.state?.vista
     if (JSON.stringify(previa) === JSON.stringify(vista)) return
     if (previa) history.pushState({ vista }, '')
     else history.replaceState({ vista }, '')
-  }, [paso, modoSalida, modoN3])
+  }, [paso, modoSalida, modoN3, ajustes])
   useEffect(() => {
     const alVolver = (e: PopStateEvent) => {
       const v = e.state?.vista
       if (!v || JSON.stringify(v) === vistaActual.current) return
       restaurando.current = true
-      setPaso(v.paso); setModoSalida(v.modoSalida); setModoN3(v.modoN3)
+      setPaso(v.paso); setModoSalida(v.modoSalida); setModoN3(v.modoN3); setAjustes(!!v.ajustes)
     }
     addEventListener('popstate', alVolver)
     return () => removeEventListener('popstate', alVolver)
@@ -117,6 +123,7 @@ function Asistente() {
   const seg = inicio ? Math.max(0, Math.floor(((fin ?? ahora) - inicio) / 1000)) : 0
   const avanzar = () => setPaso(p => { const s = siguiente(p); if (s.k === 'informe') setFin(Date.now()); return s })
   const cambiar = (pos: Posicion, c: Partial<Neum>) => setNeums(n => ({ ...n, [pos]: { ...n[pos], ...c } }))
+  const cambiarIdioma = (i: Idioma) => { setIdioma(i); setLang(i) }
 
   // Llamadas a la IA en segundo plano
   const lanzarFlanco = (pos: Posicion, f: File) => {
@@ -140,65 +147,104 @@ function Asistente() {
   }
   const nueva = () => {
     setMatricula(''); setNeums(neumsVacios()); setDanos([]); POSICIONES.forEach(p => delete fotosBanda[p])
-    setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false)
+    setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false); setAjustes(false)
     borrarSesion()
   }
 
-  return (
-    <div className="app">
-      <header>
-        <button className="marca" style={{ background: 'none', color: 'inherit', padding: 0, fontSize: 18, fontWeight: 900 }} title={t('irInicio')} onClick={() => { setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false) }}><b>RODI</b> VISION</button>
-        {api.MOCK && <span className="mock">MOCK</span>}
-        <button className="idioma" onClick={() => { const n = idioma() === 'ca' ? 'es' : 'ca'; setIdioma(n); setLang(n) }}>{idioma() === 'ca' ? 'ES' : 'CA'}</button>
-        <span className={'crono ' + (seg > 180 ? 'tarde' : '')}>⏱ {Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</span>
-        <button className="reiniciar" style={{ background: 'none', color: '#fff', padding: '0 4px', fontSize: 22 }} title={t('reiniciar')} aria-label={t('reiniciar')} onClick={() => { if (confirm(t('confirmReiniciar'))) nueva() }}>↺</button>
-      </header>
-      {!modoSalida && !modoN3 && <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '✓', '360°', t('informe')].map((n, i) => {
-        const pos = POSICIONES[i - 1]; const est = pos ? estadoNeum(neums[pos]) : undefined
-        return <span key={n} className={i < numPaso(paso) ? 'hecho' : i === numPaso(paso) ? 'actual' : ''}
-          style={est && i < numPaso(paso) ? { boxShadow: `inset 0 -4px 0 ${COLOR[est]}` } : undefined}>{n}</span>
-      })}</div>}
+  // Pasos: un neumático ya fotografiado cuya lectura sigue en marcha se ve «procesando» (D-017)
+  const n = numPaso(paso)
+  const pasos = [t('inicio'), 'DI', 'DD', 'TI', 'TD', t('revisa'), '360°', t('informe')].map((nombre, i) => {
+    const pos = POSICIONES[i - 1] as Posicion | undefined
+    const calculando = !!pos && (neums[pos].procDatos === 'pend' || neums[pos].procProf === 'pend')
+    const fase: FasePaso = i === n ? 'actual' : i > n ? 'pendiente' : calculando ? 'procesando' : 'hecho'
+    return { nombre, fase, semaforo: pos ? estadoNeum(neums[pos]) : null }
+  })
+  const recepcion = !modoSalida && !modoN3 && !ajustes
 
-      {modoSalida && <Salida onSalir={nueva} />}
-      {modoN3 && <MedidaN3 onSalir={nueva} />}
-      {!modoSalida && !modoN3 && paso.k === 'inicio' && (
-        <section>
-          <span className="etiqueta">{t('recepcion')}</span>
-          <h2>{t('nueva')}</h2>
-          <p className="ayuda">{t('intro')}</p>
-          <label>{t('matricula')}<input value={matricula} placeholder="1234ABC" autoCapitalize="characters"
-            onChange={e => setMatricula(e.target.value.toUpperCase().replace(/\s/g, ''))} /></label>
-          <button className="principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}</button>
-          <div className="separador">{t('o')}</div>
-          <button className="secundario" onClick={() => setModoSalida(true)}>🚗 {t('irSalida')}</button>
-          <button className="secundario" onClick={() => setModoN3(true)}>📏 {t('irN3')}</button>
-          <details className="ajustes">
-            <summary>⚙ {t('ajustes')}</summary>
-            <span className="ayuda">{t('motorN2')}</span>
-            <div className="lados">{(['local', 'barato', 'auto'] as const).map(m =>
-              <button key={m} className={m === motor ? 'activo' : ''} onClick={() => { api.setMotorN2(m); setMotor(m) }}>{t(`motor_${m}`)}</button>)}</div>
-          </details>
+  return (
+    <div className="app rv">
+      <Cabecera seg={seg} mock={api.MOCK}
+        textos={{ inicio: t('irInicio'), reiniciar: t('reiniciar'), ajustes: t('ajustes') }}
+        onInicio={() => { setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false); setAjustes(false) }}
+        onReiniciar={() => { if (confirm(t('confirmReiniciar'))) nueva() }}
+        onAjustes={() => setAjustes(true)} />
+      {recepcion && <Pasos pasos={pasos} etiqueta={t('pasos')} />}
+
+      {ajustes && <PantallaAjustes motor={motor} onMotor={m => { api.setMotorN2(m); setMotor(m) }} onIdioma={cambiarIdioma} onCerrar={() => setAjustes(false)} />}
+      {!ajustes && modoSalida && <Salida onSalir={nueva} />}
+      {!ajustes && modoN3 && <MedidaN3 onSalir={nueva} />}
+      {recepcion && paso.k === 'inicio' && <>
+        <section className="rv-seccion">
+          <span className="rv-etiqueta">{t('recepcion')}</span>
+          <h2 className="rv-titulo">{t('nueva')}</h2>
+          <p className="rv-ayuda">{t('intro')}</p>
+          <label className="rv-campo">{t('matricula')}
+            <span className="rv-matricula"><input value={matricula} placeholder="1234 ABC" autoCapitalize="characters" autoComplete="off"
+              onChange={e => setMatricula(e.target.value.toUpperCase().replace(/\s/g, ''))} /></span>
+          </label>
+          <Aviso tipo="info" icono="moneda">{t('tenMoneda')}</Aviso>
+          <div className="rv-separador">{t('o')}</div>
+          <button className="rv-boton fila" onClick={() => setModoSalida(true)}><Icono n="coche" /><span>{t('irSalida')}</span><Icono n="chevron" t="s" /></button>
+          <button className="rv-boton fila" onClick={() => setModoN3(true)}><Icono n="regla" /><span>{t('irN3')}</span><Icono n="chevron" t="s" /></button>
         </section>
-      )}
-      {!modoSalida && !modoN3 && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
+        <Barra><button className="rv-boton principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}<Icono n="flecha" /></button></Barra>
+      </>}
+      {recepcion && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
         onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={f => lanzarBanda(paso.pos, f)} onSiguiente={avanzar} />}
-      {!modoSalida && !modoN3 && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
-      {!modoSalida && !modoN3 && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
-      {!modoSalida && !modoN3 && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} />}
+      {recepcion && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
+      {recepcion && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
+      {recepcion && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} onIdioma={cambiarIdioma} />}
     </div>
   )
 }
 
 const estadoNeum = (n: Neum) => estadoPorMm(minMm(n.prof))
 
+// ---------------------------------------------------------------- ajustes (D-019)
+const IDIOMAS: [Idioma, string][] = [['ca', 'Català'], ['es', 'Castellano']]
+const AYUDA_MOTOR = { local: 'motorAyuda_local', barato: 'motorAyuda_barato', auto: 'motorAyuda_auto', completo: 'motorAyuda_barato' } as const
+
+function SelectorIdioma({ onIdioma, etiqueta }: { onIdioma: (i: Idioma) => void; etiqueta?: string }) {
+  return (
+    <div className="rv-segmentos" role="group" aria-label={etiqueta}>
+      {IDIOMAS.map(([id, nombre]) => <button key={id} aria-pressed={id === idioma()} onClick={() => onIdioma(id)}>{nombre}</button>)}
+    </div>
+  )
+}
+
+/** Idioma y motor de lectura del flanco. El motor no se enseña en las pantallas de trabajo. */
+function PantallaAjustes({ motor, onMotor, onIdioma, onCerrar }: {
+  motor: api.MotorN2; onMotor: (m: api.MotorN2) => void; onIdioma: (i: Idioma) => void; onCerrar: () => void
+}) {
+  return <>
+    <section className="rv-seccion">
+      <h2 className="rv-titulo">{t('ajustes')}</h2>
+      <div className="rv-campo">{t('idiomaLabel')}<SelectorIdioma onIdioma={onIdioma} /></div>
+      <div className="rv-campo">{t('motorN2')}
+        <div className="rv-segmentos" role="group">
+          {(['local', 'barato', 'auto'] as const).map(m =>
+            <button key={m} aria-pressed={m === motor} onClick={() => onMotor(m)}>{t(`motor_${m}`)}</button>)}
+        </div>
+        <p className="rv-ayuda rv-normal">{t(AYUDA_MOTOR[motor])}</p>
+      </div>
+      <Aviso tipo="info">{t('ajustesInfo')}</Aviso>
+    </section>
+    <Barra><button className="rv-boton principal" onClick={onCerrar}>{t('hecho')}</button></Barra>
+  </>
+}
+
+// ---------------------------------------------------------------- piezas compartidas
 function Confianza({ c, origen }: { c: number; origen: string }) {
+  if (origen === 'manual') return <span className="rv-chip"><Icono n="lapiz" t="s" />{t('manual')}</span>
   const nivel = c >= 0.8 ? 'alta' : c >= 0.5 ? 'media' : 'baja'
-  return <span className={'conf ' + nivel}>{origen === 'manual' ? '✍ ' + t('manual') : `🤖 ${Math.round(c * 100)}%`}</span>
+  return <span className={'rv-chip ' + nivel}>{Math.round(c * 100)}%</span>
 }
+/** Avisos de una lectura o del informe, uno debajo de otro. */
 export function Avisos({ a }: { a: string[] }) {
-  return a.length ? <ul className="avisos">{a.map(x => <li key={x}>⚠ {x}</li>)}</ul> : null
+  return a.length ? <ul className="rv-notas">{a.map(x => <li key={x}><Icono n="alerta" t="s" /><span>{x}</span></li>)}</ul> : null
 }
-export function Foto({ texto, onFoto, video, className = 'foto' }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string }) {
+/** Botón que abre la cámara (o la galería). Comprueba la calidad de la foto en el móvil antes de darla por buena. */
+export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro' }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string }) {
   const [revision, setRevision] = useState<{ f: File; c?: Calidad }>()
   const elegir = async (f: File) => {
     if (video) return onFoto(f)
@@ -213,13 +259,16 @@ export function Foto({ texto, onFoto, video, className = 'foto' }: { texto: Reac
         onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
     </label>
   )
-  if (revision && !revision.c) return <p className="cargando">{t('analizando')}</p>
+  if (revision && !revision.c) return <p className="rv-ancha"><Procesando>{t('analizando')}</Procesando></p>
   if (revision?.c?.problema) return (
-    <div className="calidad">
-      <img className="previa" src={URL.createObjectURL(revision.f)} />
-      <p>⚠ {t(revision.c.problema)}</p>
-      {entrada(t('repetir'), 'foto')}
-      <button className="secundario" onClick={() => { const f = revision.f; setRevision(undefined); onFoto(f) }}>{t('usarIgual')}</button>
+    <div className="rv-aviso grande rv-ancha">
+      <Icono n="alerta" t="l" />
+      <div className="rv-aviso-cuerpo">
+        <p>{t(revision.c.problema)}</p>
+        <img className="rv-previa" src={URL.createObjectURL(revision.f)} alt="" />
+        {entrada(<><Icono n="camara" />{t('repetir')}</>, 'rv-boton principal')}
+        <button className="rv-boton" onClick={() => { const f = revision.f; setRevision(undefined); onFoto(f) }}>{t('usarIgual')}</button>
+      </div>
     </div>
   )
   return entrada(texto, className)
@@ -241,22 +290,31 @@ function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
     const tm = setTimeout(onSiguiente, 700)
     return () => clearTimeout(tm)
   }, [hecho.flanco, hecho.banda])
-  return (
-    <section>
-      <span className="etiqueta">{pos} · {POSICIONES.indexOf(pos) + 1}/4</span>
-      <h2>{nombrePos(pos)}</h2>
-      <p className="ayuda">{t('ayudaCaptura')}</p>
-      <Foto className={'foto flanco ' + (hecho.flanco ? 'ok' : '')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
-        texto={<><span className="icono">{hecho.flanco ? '✓' : '1'}</span>{t('fotoFlanco')}<small>{t('ayudaFlancoCorta')}</small></>} />
-      <h3>2 · {t('dibujoMoneda')}</h3>
+  const leido = n.datos ? medidaTexto(n.datos) : ''
+  return <>
+    <section className="rv-seccion">
+      <span className="rv-etiqueta">{pos} · {POSICIONES.indexOf(pos) + 1}/4</span>
+      <h2 className="rv-titulo">{nombrePos(pos)}</h2>
+      <Foto className={'rv-captura ' + (hecho.flanco ? 'ok' : 'toca')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
+        texto={<>
+          <span className="rv-captura-num"><Icono n={hecho.flanco ? 'check' : 'camara'} /></span>
+          <span>{t('fotoFlanco')}
+            <small>{!hecho.flanco ? t('ayudaFlancoCorta')
+              : n.procDatos === 'pend' ? <Procesando>{t('leyendo')}</Procesando>
+              : leido ? <span className="rv-codigo">{leido}</span> : t('ayudaFlancoCorta')}</small>
+          </span>
+        </>} />
+      <h3 className="rv-subtitulo">{t('dibujoMoneda')}</h3>
       {hecho.banda
-        ? <p className="lectura valido">✓ {t('n3Hecho')}</p>
-        : <CapturaN3 Foto={Foto} onFotos={fs => { onBanda(fs); setHecho(h => ({ ...h, banda: true })) }} />}
-      {hecho.flanco && hecho.banda
-        ? <p className="cargando">{t('siguienteNeum')}</p>
-        : <button className="secundario" onClick={onSiguiente}>{t('saltarNeum')}</button>}
+        ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
+        : <CapturaN3 Foto={Foto} destacar={hecho.flanco} onFotos={fs => { onBanda(fs); setHecho(h => ({ ...h, banda: true })) }} />}
     </section>
-  )
+    <Barra>
+      {hecho.flanco && hecho.banda
+        ? <Procesando>{t('siguienteNeum')}</Procesando>
+        : <button className="rv-boton" onClick={onSiguiente}>{t('saltarNeum')}</button>}
+    </Barra>
+  </>
 }
 
 // ---------------------------------------------------------------- revisión de los 4 neumáticos
@@ -266,49 +324,64 @@ function PasoRevision({ neums, cambiar, onOk }: { neums: Neums; cambiar: (p: Pos
   const modelo = POSICIONES.map(p => neums[p].datos).find(d => d && medidaTexto(d))
   const sinMedida = POSICIONES.filter(p => !neums[p].datos || !medidaTexto(neums[p].datos!))
   const faltan = POSICIONES.filter(p => minMm(neums[p].prof) == null)
-  return (
-    <section>
-      <span className="etiqueta">{t('revisa')}</span>
-      <h2>{t('revisaTitulo')}</h2>
-      <p className="ayuda">{pendientes ? `${t('procesando')} (${pendientes})…` : t('revisaAyuda')}</p>
-      {faltan.length > 0 && !pendientes && <p className="error">⚠ {t('faltanDatos')} {faltan.join(', ')}</p>}
+  return <>
+    <section className="rv-seccion">
+      <span className="rv-etiqueta">{t('revisa')}</span>
+      <h2 className="rv-titulo">{t('revisaTitulo')}</h2>
+      <p className="rv-ayuda">{t('revisaAyuda')}</p>
+      {pendientes > 0 && <Procesando>{t('procesando')} ({pendientes})…</Procesando>}
+      {faltan.length > 0 && !pendientes && <Aviso tipo="error">{t('faltanDatos')} {faltan.join(', ')}</Aviso>}
       {modelo && sinMedida.length > 0 && sinMedida.length < 4 &&
-        <button className="secundario" onClick={() => sinMedida.forEach(p => cambiar(p, { datos: { ...modelo, dot: null, origen: 'manual', avisos: [], confianza: 1 } }))}>
+        <button className="rv-boton secundario" onClick={() => sinMedida.forEach(p => cambiar(p, { datos: { ...modelo, dot: null, origen: 'manual', avisos: [], confianza: 1 } }))}>
           {t('copiarMedida')} ({medidaTexto(modelo)})</button>}
       {POSICIONES.map(p => editando === p
         ? <Editor key={p} pos={p} n={neums[p]} onGuardar={c => { cambiar(p, c); setEditando(undefined) }} onCancelar={() => setEditando(undefined)} />
         : <TarjetaNeum key={p} pos={p} n={neums[p]} onEditar={() => setEditando(p)} />)}
-      <button className="principal" disabled={!!editando} onClick={onOk}>{t('continuar360')}</button>
     </section>
-  )
+    <Barra><button className="rv-boton principal" disabled={!!editando} onClick={onOk}>{t('continuar360')}<Icono n="flecha" /></button></Barra>
+  </>
 }
 
 function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: () => void }) {
+  const [verMotor, setVerMotor] = useState(false)   // D-019: el motor solo se ve al tocar el icono
   const est = estadoNeum(n); const mm = minMm(n.prof)
-  const zonas = n.prof ? ZONAS.map(z => n.prof!.profundidad_mm[z]?.toFixed(1) ?? '–').join(' · ') : ''
   const avisos = [...(n.datos?.avisos ?? []), ...(n.prof?.avisos ?? [])]
+  const codigo = n.datos ? medidaTexto(n.datos) : ''
+  const calculando = n.procDatos === 'pend' || n.procProf === 'pend'
   return (
-    <div className="rev" onClick={onEditar}>
-      <div className="rev-cab">
-        <b>{pos}</b> <span className="rev-nombre">{nombrePos(pos)}</span>
-        {est ? <span className="pill" style={{ background: COLOR[est], color: COLOR_TEXTO[est] }}>{textoEstado(est)} · {mm!.toFixed(1)} mm</span>
-          : n.procProf === 'pend' ? <span className="pill gris">⏳</span> : <span className="pill gris">{t('falta')}</span>}
+    <article className="rv-tarjeta rv-tocable" aria-busy={calculando || undefined} onClick={onEditar}>
+      <div className="rv-neumatico-cab">
+        <span className="rv-pos">{pos}</span>
+        <span className="rv-neumatico-nombre">{nombrePos(pos)}</span>
+        {est ? <Estado estado={est} mm={mm} />
+          : n.procProf === 'pend' ? <Procesando>{t('midiendo')}</Procesando>
+          : <span className="rv-estado">{t('falta')}</span>}
       </div>
-      <div className="rev-linea">
-        <span>{n.procDatos === 'pend' ? '⏳ ' + t('leyendo') : n.datos && medidaTexto(n.datos) ? medidaTexto(n.datos) : <i>{t('sinMedida')}</i>}
-          {n.datos?.dot?.anyo ? ` · DOT ${dotTexto(n.datos)}` : ''}</span>
-        {n.datos && <Confianza c={n.datos.confianza} origen={n.datos.origen} />}
+      <div className="rv-linea">
+        {n.procDatos === 'pend' ? <Procesando>{t('leyendo')}</Procesando>
+          : codigo ? <span className="rv-codigo">{codigo}{n.datos?.dot?.anyo ? ` · DOT ${dotTexto(n.datos)}` : ''}</span>
+          : <span className="rv-ayuda">{t('sinMedida')}</span>}
+        {n.datos && n.procDatos !== 'pend' && <Confianza c={n.datos.confianza} origen={n.datos.origen} />}
       </div>
-      {n.datos?.motor_usado && <MotorInsignia d={n.datos} />}
-      <div className="rev-linea">
-        <span>{n.procProf === 'pend' ? '⏳ ' + t('midiendo') : zonas ? `${zonas} mm` : <i>{t('sinDibujo')}</i>}</span>
-        {n.prof && <Confianza c={n.prof.confianza} origen={n.prof.origen} />}
-      </div>
+      {n.prof
+        ? <>
+          <Zonas mm={n.prof.profundidad_mm} compacta />
+          <div className="rv-linea"><span className="rv-ayuda rv-capital">{t('dibujo')}</span><Confianza c={n.prof.confianza} origen={n.prof.origen} /></div>
+        </>
+        : n.procProf === 'pend' ? <div className="rv-esqueleto rv-esqueleto-zonas" />
+        : <span className="rv-ayuda">{t('sinDibujo')}</span>}
       {n.prof && <Anotada p={n.prof} />}
-      {(n.procDatos === 'error' || n.procProf === 'error') && <p className="error">⚠ {t('errorRed')}</p>}
-      <Avisos a={avisos} />
-      <span className="rev-editar">✏️ {t('editar')}</span>
-    </div>
+      {(n.procDatos === 'error' || n.procProf === 'error') && <Aviso tipo="error">{t('errorRed')}</Aviso>}
+      {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
+      <div className="rv-tarjeta-pie">
+        {n.datos?.motor_usado
+          ? <button className="rv-icono-boton" aria-expanded={verMotor} aria-label={t('verMotor')}
+              onClick={e => { e.stopPropagation(); setVerMotor(v => !v) }}><Icono n="info" /></button>
+          : <span />}
+        <button className="rv-boton enlace" onClick={e => { e.stopPropagation(); onEditar() }}><Icono n="lapiz" t="s" />{t('editar')}</button>
+      </div>
+      {verMotor && n.datos?.motor_usado && <div className="rv-linea"><MotorInsignia d={n.datos} /></div>}
+    </article>
   )
 }
 
@@ -345,31 +418,37 @@ function Editor({ pos, n, onGuardar, onCancelar }: { pos: Posicion; n: Neum; onG
   const prov = { posicion: pos, profundidad_mm: { interior: num(mm.interior), centro: num(mm.centro), exterior: num(mm.exterior) }, confianza: 1, origen: 'manual' as const, avisos: [] }
   const est = estadoPorMm(minMm(prov))
   return (
-    <div className="rev editando">
-      <div className="rev-cab"><b>{pos}</b> <span className="rev-nombre">{nombrePos(pos)}</span></div>
-      {n.fotoFlanco?.startsWith('blob:') && <img className="previa" src={n.fotoFlanco} />}
-      <label>{t('medida')}<input value={medida} placeholder="205/55 R16 91V" onChange={e => setMedida(e.target.value)} /></label>
-      <label>{t('dotLabel')}<input value={dot} placeholder="3423" inputMode="numeric" maxLength={4} onChange={e => setDot(e.target.value)} /></label>
-      {!igualAuto && manual && <Entendido d={manual} />}
-      <div className="zonas">{ZONAS.map(z => (
-        <label key={z}>{t(z)}<input inputMode="decimal" value={mm[z]} placeholder="mm" onChange={e => setMm({ ...mm, [z]: e.target.value })} /></label>))}</div>
-      {est && <div className="semaforo" style={{ background: COLOR[est], color: COLOR_TEXTO[est] }}>{textoEstado(est)} · {minMm(prov)?.toFixed(1)} mm</div>}
-      <div className="fila2">
-        <button className="secundario" onClick={onCancelar}>{t('cancelar')}</button>
-        <button className="principal" onClick={guardar}>{t('guardar')}</button>
+    <article className="rv-tarjeta editando">
+      <div className="rv-neumatico-cab">
+        <span className="rv-pos">{pos}</span>
+        <span className="rv-neumatico-nombre">{nombrePos(pos)}</span>
+        {est && <Estado estado={est} mm={minMm(prov)} />}
       </div>
-    </div>
+      {n.fotoFlanco?.startsWith('blob:') && <img className="rv-previa" src={n.fotoFlanco} alt="" />}
+      <label className="rv-campo">{t('medida')}<input className="rv-entrada codigo" value={medida} placeholder="205/55 R16 91V" onChange={e => setMedida(e.target.value)} /></label>
+      <label className="rv-campo">{t('dotLabel')}<input className="rv-entrada codigo" value={dot} placeholder="3423" inputMode="numeric" maxLength={4} onChange={e => setDot(e.target.value)} /></label>
+      {!igualAuto && manual && <Entendido d={manual} />}
+      <div className="rv-zonas">{ZONAS.map(z => (
+        <label key={z} className="rv-campo rv-capital">{t(z)}<input className="rv-entrada mm" inputMode="decimal" value={mm[z]} placeholder="mm" onChange={e => setMm({ ...mm, [z]: e.target.value })} /></label>))}</div>
+      <div className="rv-botones">
+        <button className="rv-boton" onClick={onCancelar}>{t('cancelar')}</button>
+        <button className="rv-boton principal" onClick={guardar}>{t('guardar')}</button>
+      </div>
+    </article>
   )
 }
 
+/** Motor que ha leído el flanco, coste y tiempo. D-019: no se enseña por defecto; se muestra a demanda. */
 export function MotorInsignia({ d }: { d: DatosNeumatico }) {
-  // D-019: el motor no se ve por defecto; un icono discreto y el detalle al tocarlo.
   const local = d.motor_usado === 'local'
   const tiempo = d.tiempo_s ?? d.segundos
-  return <details className={'insignia ' + (local ? 'local' : 'nube')} onClick={e => e.stopPropagation()}>
-    <summary aria-label={t('verMotor')}>{local ? '🖥' : '☁'}</summary>
-    {local ? t('motorLocal') : t('motorNube') + ` (${d.motor_usado})`} · {(d.coste_estimado_eur ?? 0).toFixed(4).replace('.', ',')} €
-    {tiempo != null && ` · ${tiempo.toFixed(1)} s`}</details>
+  return (
+    <span className={'rv-chip rv-chip-largo ' + (local ? 'local' : 'nube')}>
+      <Icono n={local ? 'chip' : 'nube'} t="s" />
+      {local ? t('motorLocal') : t('motorNube') + ` (${d.motor_usado})`} · {(d.coste_estimado_eur ?? 0).toFixed(4).replace('.', ',')} €
+      {tiempo != null && ` · ${tiempo.toFixed(1).replace('.', ',')} s`}
+    </span>
+  )
 }
 
 /** Imagen anotada del N3 (cómo se ha medido) y su explicación, si el N3 la devuelve. */
@@ -378,10 +457,10 @@ export function Anotada({ p }: { p: Profundidad }) {
   if (!imgs.length && !p.explicacion) return null
   const src = (x: string) => x.startsWith('data:') || x.startsWith('/') ? x : '/' + x
   return (
-    <div className="anotada" onClick={e => e.stopPropagation()}>
+    <figure className="rv-anotada" onClick={e => e.stopPropagation()}>
       {imgs.map((x, i) => <img key={i} src={src(x)} alt="" />)}
-      {p.explicacion && <p className="ayuda">{p.explicacion}</p>}
-    </div>
+      {p.explicacion && <figcaption>{p.explicacion}</figcaption>}
+    </figure>
   )
 }
 
@@ -393,10 +472,10 @@ function Entendido({ d }: { d: DatosNeumatico }) {
     d.dot?.anyo && `${t('fabricado')} ${d.dot.anyo}`,
   ].filter(Boolean)
   return (
-    <div className={'lectura ' + (d.avisos.length ? 'dudoso' : 'valido')}>
-      {partes.length ? '✓ ' + partes.join(' · ') : '—'}
+    <Aviso tipo={d.avisos.length ? undefined : 'ok'}>
+      <p>{partes.length ? partes.join(' · ') : '—'}</p>
       <Avisos a={d.avisos} />
-    </div>
+    </Aviso>
   )
 }
 
@@ -433,36 +512,40 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
     setDanos([...lista, { id: Math.max(0, ...lista.map(x => x.id)) + 1, lado, pieza: 'otra', tipo: 'otro', descripcion: nuevo, confianza: 1 }])
     setNuevo('')
   }
-  return (
-    <section>
-      <span className="etiqueta">{t('carroceria')}</span>
-      <h2>{titulo ?? t('vuelta')}</h2>
-      <p className="ayuda">{t('ayudaVideo')}</p>
+  return <>
+    <section className="rv-seccion">
+      <span className="rv-etiqueta">{t('carroceria')}</span>
+      <h2 className="rv-titulo">{titulo ?? t('vuelta')}</h2>
+      <p className="rv-ayuda">{t('ayudaVideo')}</p>
       {grabadora
         ? <Grabadora onVideo={f => { setGrabadora(false); video(f) }} onCancelar={() => setGrabadora(false)} />
         : <>
-          <Foto video texto={t('grabar')} onFoto={video} />
-          {puedeGrabar() && <button className="secundario" onClick={() => setGrabadora(true)}>{t('grabarApp')}</button>}
-          {api.MOCK && <button className="secundario" onClick={() => video(new File([], 'ejemplo.mp4', { type: 'video/mp4' }))}>🧪 {t('datosEjemplo')}</button>}
+          <Foto video className="rv-boton oscuro" texto={<><Icono n="video" />{t('grabar')}</>} onFoto={video} />
+          {puedeGrabar() && <button className="rv-boton secundario" onClick={() => setGrabadora(true)}>{t('grabarApp')}</button>}
+          {api.MOCK && <button className="rv-boton" onClick={() => video(new File([], 'ejemplo.mp4', { type: 'video/mp4' }))}>{t('datosEjemplo')}</button>}
         </>}
-      {cargando && <p className="cargando">{t('buscando')}</p>}
-      {error && <p className="error">⚠ {error}</p>}
-      <Avisos a={avisos} />
+      {cargando && <Procesando>{t('buscando')}</Procesando>}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
       {danos && <>
-        <h3>{t('ficha')}</h3>
+        <h3 className="rv-subtitulo">{t('ficha')}</h3>
         <Coche danos={lista} />
-        {lista.length === 0 && <p className="ayuda">{t('sinDanos')}</p>}
+        {lista.length === 0 && <p className="rv-ayuda">{t('sinDanos')}</p>}
       </>}
       <ListaDanos danos={lista} onBorrar={id => setDanos(lista.filter(x => x.id !== id))} />
-      <div className="lados">{LADOS.map(l =>
-        <button key={l} className={l === lado ? 'activo' : ''} onClick={() => setLado(l)}>{t(l)}</button>)}</div>
-      <div className="fila">
-        <input value={nuevo} placeholder={t('anadirDano')} onChange={e => setNuevo(e.target.value)} />
-        <button className="secundario" disabled={!nuevo} onClick={anadir}>+</button>
+      <div className="rv-segmentos" role="group">{LADOS.map(l =>
+        <button key={l} aria-pressed={l === lado} onClick={() => setLado(l)}>{t(l)}</button>)}</div>
+      <div className="rv-fila">
+        <input className="rv-entrada rv-entrada-texto" value={nuevo} placeholder={t('anadirDano')} aria-label={t('anadirDano')} onChange={e => setNuevo(e.target.value)} />
+        <button className="rv-boton rv-boton-cuadrado" disabled={!nuevo} aria-label={t('anadir')} onClick={anadir}><Icono n="mas" /></button>
       </div>
-      <button className="principal" onClick={() => onOk(lista)}>{cargando ? t('sinEsperar') : danos ? (textoOk ?? t('verInforme')) : t('saltar')}</button>
     </section>
-  )
+    <Barra>
+      <button className="rv-boton principal" onClick={() => onOk(lista)}>
+        {cargando ? t('sinEsperar') : danos ? (textoOk ?? t('verInforme')) : t('saltar')}<Icono n="flecha" />
+      </button>
+    </Barra>
+  </>
 }
 
 export function textoError(e: unknown): string {
@@ -472,10 +555,11 @@ export function textoError(e: unknown): string {
 }
 
 // ---------------------------------------------------------------- informe
-function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoFicha[]; seg: number; onNueva: () => void }) {
+function PasoInforme({ veh, danos, seg, onNueva, onIdioma }: { veh: Vehiculo; danos: DanoFicha[]; seg: number; onNueva: () => void; onIdioma: (i: Idioma) => void }) {
   const [inf, setInf] = useState<Informe>()
   const [error, setError] = useState<string>()
   const [qr, setQr] = useState<{ url: string; img: string }>()
+  const [qrFallo, setQrFallo] = useState(false)
   const lang = idioma()
   const clave = JSON.stringify(veh)   // se recalcula si llegan resultados pendientes
   const pedir = () => { setError(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }
@@ -483,58 +567,78 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
   // Ficha de entrada guardada en el navegador para comparar en la salida
   const fechaEntrada = useRef(new Date().toISOString()).current
   useEffect(() => { guardarFicha({ matricula: veh.matricula, fecha: fechaEntrada, danos }) }, [danos])
-  if (error) return <section><p className="error">⚠ {error}</p><button className="principal" onClick={pedir}>{t('reintentar')}</button></section>
-  if (!inf) return <section><p className="cargando">{t('preparando')}</p></section>
-  const datos: InformeCompartido = {
-    matricula: veh.matricula, fecha: new Date().toISOString(), seg,
+  const datos = (i: Informe): InformeCompartido => ({
+    matricula: veh.matricula, fecha: fechaEntrada, seg,
     medidas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos ? medidaTexto(veh.neumaticos[p]!.datos!) : ''])),
-    inf, danos: danos.map(({ id, lado, descripcion, pieza, gravedad, miniatura }) => ({ id, lado, descripcion, pieza, gravedad, miniatura })),
+    inf: i, danos: danos.map(({ id, lado, descripcion, pieza, gravedad, miniatura }) => ({ id, lado, descripcion, pieza, gravedad, miniatura })),
+  })
+  const generarQr = async (i: Informe) => {
+    const url = await crearEnlace(datos(i))
+    return { url, img: await QRCode.toDataURL(url, { errorCorrectionLevel: 'L', margin: 1, width: 320 }) }
   }
-  const generarQr = async () => {
-    const url = await crearEnlace(datos)
-    setQr({ url, img: await QRCode.toDataURL(url, { errorCorrectionLevel: 'L', margin: 1, width: 320 }) })
-  }
-  return (
-    <>
-      <VistaInforme x={datos} />
-      <section className="no-print" style={{ paddingTop: 0 }}>
-        {qr && <div className="qr"><img src={qr.img} /><p className="ayuda">{t('qrAyuda')}</p>
-          <a href={qr.url} target="_blank">{t('abrirEnlace')}</a></div>}
-        {!qr && <button className="secundario" onClick={generarQr}>{t('qr')}</button>}
-        <button className="secundario" onClick={() => window.print()}>{t('imprimir')}</button>
-        <button className="principal" onClick={onNueva}>{t('nueva')}</button>
-      </section>
-    </>
-  )
+  // El QR sale solo en cuanto hay informe: es lo que se lleva el cliente.
+  useEffect(() => {
+    if (!inf) return
+    let vivo = true
+    setQrFallo(false)
+    generarQr(inf).then(q => { if (vivo) setQr(q) }, e => { console.error(e); if (vivo) setQrFallo(true) })
+    return () => { vivo = false }
+  }, [inf, danos])
+  if (error) return <>
+    <section className="rv-seccion"><Aviso tipo="error">{error}</Aviso></section>
+    <Barra><button className="rv-boton principal" onClick={pedir}>{t('reintentar')}</button></Barra>
+  </>
+  if (!inf) return <section className="rv-seccion"><Procesando>{t('preparando')}</Procesando></section>
+  return <>
+    <VistaInforme x={datos(inf)} bajoFecha={<div className="no-print"><SelectorIdioma onIdioma={onIdioma} etiqueta={t('idiomaInforme')} /></div>} />
+    <section className="rv-seccion rv-fija no-print">
+      {qr && <div className="rv-qr rv-qr-grande">
+        <img src={qr.img} alt="QR" />
+        <div><b>{t('informeMovil')}</b><p className="rv-ayuda">{t('qrAyuda')}</p>
+          <a href={qr.url} target="_blank" rel="noreferrer">{t('abrirEnlace')}</a></div>
+      </div>}
+      {qrFallo && <button className="rv-boton secundario" onClick={() => { setQrFallo(false); generarQr(inf).then(setQr, () => setQrFallo(true)) }}><Icono n="qr" />{t('qr')}</button>}
+    </section>
+    <Barra>
+      <div className="rv-botones">
+        <button className="rv-boton" aria-label={t('imprimir')} onClick={() => window.print()}><Icono n="imprimir" /></button>
+        <button className="rv-boton principal" onClick={onNueva}>{t('nueva')}</button>
+      </div>
+    </Barra>
+  </>
 }
 
-export function VistaInforme({ x }: { x: InformeCompartido }) {
+export function VistaInforme({ x, bajoFecha }: { x: InformeCompartido; bajoFecha?: React.ReactNode }) {
   const { inf } = x
   const recs = [...inf.recomendaciones].sort((a, b) => 'abm'.indexOf(a.prioridad[0]) - 'abm'.indexOf(b.prioridad[0]))
   return (
-    <section className="informe">
-      <span className="etiqueta">{t('informeCliente')}</span>
-      <h2>{x.matricula || t('sinMatricula')}</h2>
-      <p className="ayuda">{new Date(x.fecha).toLocaleDateString(idioma() === 'ca' ? 'ca-ES' : 'es-ES')} · {t('revisionEn')} {Math.floor(x.seg / 60)} min {x.seg % 60} s</p>
-      <p className="resumen">{inf.resumen_cliente}</p>
-      <div className="tarjeta">{POSICIONES.map(p => {
+    <section className="rv-seccion informe">
+      <span className="rv-etiqueta">{t('informeCliente')}</span>
+      <h2 className="rv-titulo rv-matricula-titulo">{x.matricula || t('sinMatricula')}</h2>
+      <p className="rv-ayuda">{new Date(x.fecha).toLocaleDateString(idioma() === 'ca' ? 'ca-ES' : 'es-ES')} · {t('revisionEn')} {Math.floor(x.seg / 60)} min {x.seg % 60} s</p>
+      {bajoFecha}
+      <p className="rv-resumen">{inf.resumen_cliente}</p>
+      <div className="rv-tarjeta rv-sin-hueco">{POSICIONES.map(p => {
         const n = inf.neumaticos[p]
-        const extra = [x.medidas[p], n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} ${t('anyos')}`, n?.estado && textoEstado(n.estado)].filter(Boolean).join(' · ')
+        const extra = [x.medidas[p], n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} ${t('anyos')}`].filter(Boolean).join(' · ')
         return (
-          <div className="neum" key={p}>
-            <span className="punto" style={{ background: n?.estado ? COLOR[n.estado] : '#ccc' }} />
-            <span className="nombre">{nombrePos(p)}<small>{extra}</small>{n?.avisos?.length ? <Avisos a={n.avisos} /> : null}</span>
-            <span className="mm">{n?.min_mm != null ? n.min_mm.toFixed(1).replace('.', ',') + ' mm' : '—'}</span>
+          <div className="rv-informe-fila" key={p}>
+            <span className="rv-informe-nombre">{nombrePos(p)}</span>
+            <span className="rv-informe-mm">{n?.min_mm != null ? <>{mmTexto(n.min_mm)} <small>mm</small></> : '—'}</span>
+            <span className="rv-informe-extra">{n?.estado && <Estado estado={n.estado} />}{extra && <span>{extra}</span>}</span>
+            {n?.avisos?.length ? <div className="rv-informe-extra"><Avisos a={n.avisos} /></div> : null}
           </div>)
       })}</div>
-      {recs.length > 0 && <div className="recomendacion">{recs.map(r =>
-        <p key={r.codigo} className={r.prioridad}>{t('recomendacion')} {r.texto}</p>)}</div>}
+      {recs.length > 0 && <div className="rv-recomendacion">
+        <span className="rv-recomendacion-cab">{t('recomendacion').replace(':', '')}</span>
+        {recs.map(r => <p key={r.codigo} className={r.prioridad === 'baja' ? 'baja' : undefined}>{r.texto}</p>)}
+      </div>}
       {x.danos.length > 0 && <>
-        <h3>{t('ficha')}</h3>
+        <h3 className="rv-subtitulo">{t('ficha')}</h3>
         <Coche danos={x.danos} />
         <ListaDanos danos={x.danos} />
       </>}
-      <p className="pie">RODI MOTOR SERVICES · {t('pieInforme')}</p>
+      <p className="rv-pie">RODI MOTOR SERVICES · {t('pieInforme')}</p>
     </section>
   )
 }

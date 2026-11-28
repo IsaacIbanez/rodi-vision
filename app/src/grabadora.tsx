@@ -3,6 +3,7 @@
 // ofrece la cámara nativa (<input capture>) como antes.
 import { useEffect, useRef, useState } from 'react'
 import { t } from './i18n'
+import { Aviso } from './ui'
 
 const MAX_SEG = 40
 
@@ -58,15 +59,15 @@ export function Grabadora({ onVideo, onCancelar }: { onVideo: (f: File) => void;
   }
   const parar = () => { if (rec.current?.state === 'recording') rec.current.stop(); setGrabando(false) }
 
-  if (error) return <div className="calidad"><p>⚠ {error}</p><button className="secundario" onClick={onCancelar}>{t('camaraNativa')}</button></div>
+  if (error) return <Aviso><p>{error}</p><button className="rv-boton" onClick={onCancelar}>{t('camaraNativa')}</button></Aviso>
   return (
     <div className="grabadora">
       <video ref={vid} muted playsInline />
-      {grabando ? <span className="rec">● {seg}s / {MAX_SEG}s</span> : <span className="consejo">{t('consejoGrabar')}</span>}
+      {grabando ? <span className="rec">{seg} s / {MAX_SEG} s</span> : <span className="consejo">{t('consejoGrabar')}</span>}
       {!grabando
-        ? <button className="principal" onClick={empezar}>⏺ {t('empezarGrabar')}</button>
-        : <button className="principal" onClick={parar}>⏹ {t('pararGrabar')}</button>}
-      {!grabando && <button className="secundario" onClick={onCancelar}>{t('camaraNativa')}</button>}
+        ? <button className="rv-boton principal" onClick={empezar}>{t('empezarGrabar')}</button>
+        : <button className="rv-boton principal" onClick={parar}>{t('pararGrabar')}</button>}
+      {!grabando && <button className="rv-boton" onClick={onCancelar}>{t('camaraNativa')}</button>}
     </div>
   )
 }

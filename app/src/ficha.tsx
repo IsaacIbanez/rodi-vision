@@ -3,13 +3,14 @@
 // (fotograma en `timestamp_s`), sin pedir nada más al backend.
 import type { Dano } from './types'
 import { t } from './i18n'
+import { Icono } from './ui'
 
 export type DanoFicha = Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Dano> & {
   miniatura?: string
   marca?: 'nuevo' | 'agravado' | 'ya'   // comparación entrada/salida
   gravedad_antes?: string
 }
-const COLOR_MARCA = { nuevo: '#e03c31', agravado: '#ff7a30', ya: '#9a9a9a' }
+const CLASE_MARCA = { nuevo: '', agravado: ' peor', ya: ' ya' } as const
 
 // Coordenadas en un coche de 300×144 con el frontal a la DERECHA (x=300).
 // x a lo largo del coche según la pieza (lista cerrada de n12 en nivel5/README.md).
@@ -49,17 +50,24 @@ function posiciones(danos: DanoFicha[]): [number, number][] {
 export function Coche({ danos }: { danos: DanoFicha[] }) {
   const pos = posiciones(danos)
   return (
-    <svg className="coche" viewBox="-24 -24 348 208" role="img" aria-label={t('ficha')}>
-      {[[55, -2], [205, -2], [55, 148], [205, 148]].map(([x, y]) =>
-        <rect key={`${x}${y}`} x={x} y={y} width="45" height="14" rx="3" fill="#35363a" />)}
-      <rect x="0" y="8" width="300" height="144" rx="40" fill="#f2f2f2" stroke="#999" strokeWidth="2" />
-      <rect x="90" y="35" width="120" height="90" rx="18" fill="none" stroke="#999" strokeWidth="2" />
-      <text x="150" y="178" fontSize="11" fill="#8a8a8a" textAnchor="middle">{t('delante')} →</text>
+    <svg className="rv-coche" viewBox="-24 -22 348 208" role="img" aria-label={t('ficha')}>
+      {[[52, -2], [204, -2], [52, 148], [204, 148]].map(([x, y]) =>
+        <rect key={`${x}${y}`} className="rv-coche-rueda" x={x} y={y} width="48" height="14" rx="4" />)}
+      <path className="rv-coche-tinta" d="M212 9l5-11h11l-4 11zM212 151l5 11h11l-4-11z" />
+      <rect className="rv-coche-chapa" x="0" y="8" width="300" height="144" rx="44" />
+      <path className="rv-coche-linea" d="M214 26q22 54 0 108M92 28q-16 52 0 104" />
+      <rect className="rv-coche-techo" x="104" y="32" width="96" height="96" rx="18" />
+      <rect className="rv-coche-faro" x="284" y="30" width="9" height="26" rx="4.5" />
+      <rect className="rv-coche-faro" x="284" y="104" width="9" height="26" rx="4.5" />
+      <text className="rv-coche-rotulo" x="150" y="182" textAnchor="middle">{t('delante')} →</text>
       {danos.map((d, i) => {
         const [x, y] = pos[i]
-        const color = d.marca ? COLOR_MARCA[d.marca] : '#e03c31'
-        return <g key={d.id}><circle cx={x} cy={y} r={d.marca === 'nuevo' ? 16 : 14} fill={color} stroke="#fff" strokeWidth="3" />
-          <text x={x} y={y + 5} fontSize="14" fontWeight="800" fill="#fff" textAnchor="middle">{d.id}</text></g>
+        // La forma cambia además del color: círculo rojo = nuevo, cuadrado naranja = peor, círculo gris = ya estaba
+        return (
+          <g key={d.id} className={'rv-coche-dano' + CLASE_MARCA[d.marca ?? 'nuevo']}>
+            {d.marca === 'agravado' ? <rect x={x - 14} y={y - 14} width="28" height="28" rx="7" /> : <circle cx={x} cy={y} r="15" />}
+            <text x={x} y={y + 5} textAnchor="middle">{d.id}</text>
+          </g>)
       })}
     </svg>
   )
@@ -83,15 +91,17 @@ export async function fotograma(video: File, seg: number, ancho = 320): Promise<
 
 export function ListaDanos({ danos, onBorrar }: { danos: DanoFicha[]; onBorrar?: (id: number) => void }) {
   return (
-    <ul className="danos">{danos.map(d => (
-      <li key={d.id}>
-        <span className="num" style={d.marca ? { background: COLOR_MARCA[d.marca], boxShadow: 'none' } : undefined}>{d.id}</span>
-        {(d.miniatura || d.frame) && <img className="mini" src={d.miniatura ?? '/' + d.frame} alt="" onError={e => (e.currentTarget.style.display = 'none')} />}
-        <span className="dano-txt">{d.marca && d.marca !== 'ya' && <b className={'marca ' + d.marca}>{t(d.marca === 'nuevo' ? 'marcaNuevo' : 'marcaAgravado')}</b>}{d.descripcion}
-          {d.gravedad && <small className={'grav ' + d.gravedad}>{t(d.gravedad)}</small>}
-          {d.confianza != null && d.confianza < 1 && <small className="ayuda"> · {Math.round(d.confianza * 100)}%</small>}
+    <ul className="rv-danos">{danos.map(d => (
+      <li key={d.id} className="rv-dano">
+        <span className={'rv-dano-num' + CLASE_MARCA[d.marca ?? 'nuevo']}>{d.id}</span>
+        {(d.miniatura || d.frame) && <img className="rv-dano-foto" src={d.miniatura ?? '/' + d.frame} alt="" onError={e => (e.currentTarget.style.display = 'none')} />}
+        <span className="rv-dano-txt">
+          {d.marca && d.marca !== 'ya' && <span className={'rv-chip ' + (d.marca === 'nuevo' ? 'nuevo' : 'peor')}>{t(d.marca === 'nuevo' ? 'marcaNuevo' : 'marcaAgravado')}</span>}
+          {d.descripcion}
+          {d.gravedad && <> <span className={'rv-chip' + (d.gravedad === 'grave' ? ' baja' : d.gravedad === 'media' ? ' media' : '')}>{t(d.gravedad)}</span></>}
+          {d.confianza != null && d.confianza < 1 && <small className="rv-ayuda"> · {Math.round(d.confianza * 100)}%</small>}
         </span>
-        {onBorrar && <button className="x" onClick={() => onBorrar(d.id)} aria-label="✕">✕</button>}
+        {onBorrar && <button className="rv-dano-x" onClick={() => onBorrar(d.id)} aria-label={`${t('quitarDano')} ${d.id}`}><Icono n="x" t="s" /></button>}
       </li>))}
     </ul>
   )

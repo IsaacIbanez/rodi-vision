@@ -6,6 +6,7 @@ import { t, idioma } from './i18n'
 import { Coche, ListaDanos, type DanoFicha } from './ficha'
 import { compararLocal, leerFicha, listarFichas, marcar, normalizarMatricula, type Comparacion, type FichaEntrada } from './fichas'
 import { Avisos, PasoVideo, textoError } from './App'
+import { Aviso, Barra, Icono, Procesando } from './ui'
 
 export function Salida({ onSalir }: { onSalir: () => void }) {
   const [matricula, setMatricula] = useState('')
@@ -41,49 +42,56 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
   if (fase === 'video') return <PasoVideo clave="video-salida" titulo={t('vueltaSalida')} textoOk={t('comparar')} onOk={comparar} />
 
   if (fase === 'resultado') {
-    if (!resultado) return <section><p className="cargando">{t('comparando')}</p></section>
+    if (!resultado) return <section className="rv-seccion"><Procesando>{t('comparando')}</Procesando></section>
     const nuevos = resultado.danos.filter(d => d.marca === 'nuevo').length
     const agravados = resultado.danos.filter(d => d.marca === 'agravado').length
-    return (
-      <section className="informe">
-        <span className="etiqueta">{t('salida')}</span>
-        <h2>{matricula}</h2>
-        <p className="ayuda">{t('entradaDel')} {entrada ? fecha(entrada.fecha) : '—'} · {t('salidaDel')} {fecha(new Date().toISOString())}</p>
-        <div className={'veredicto ' + (nuevos ? 'malo' : agravados ? 'medio' : 'bueno')}>
-          {nuevos ? `⚠ ${nuevos} ${t(nuevos === 1 ? 'danoNuevo1' : 'danoNuevoN')}` : agravados ? `⚠ ${agravados} ${t('agravadosN')}` : `✓ ${t('sinNuevos')}`}
+    return <>
+      <section className="rv-seccion informe">
+        <span className="rv-etiqueta">{t('salida')}</span>
+        <h2 className="rv-titulo rv-matricula-titulo">{matricula}</h2>
+        <p className="rv-ayuda">{t('entradaDel')} {entrada ? fecha(entrada.fecha) : '—'} · {t('salidaDel')} {fecha(new Date().toISOString())}</p>
+        <div className={'rv-veredicto ' + (nuevos ? 'malo' : agravados ? 'medio' : 'bueno')}>
+          <Icono n={nuevos || agravados ? 'alerta' : 'check'} t="l" />
+          {nuevos ? `${nuevos} ${t(nuevos === 1 ? 'danoNuevo1' : 'danoNuevoN')}` : agravados ? `${agravados} ${t('agravadosN')}` : t('sinNuevos')}
         </div>
         <Coche danos={resultado.danos} />
-        <div className="leyenda"><span><i style={{ background: '#e03c31' }} />{t('marcaNuevo')}</span><span><i style={{ background: '#ff7a30' }} />{t('marcaAgravado')}</span><span><i style={{ background: '#9a9a9a' }} />{t('marcaYa')}</span></div>
+        <div className="rv-leyenda"><span><i />{t('marcaNuevo')}</span><span><i className="peor" />{t('marcaAgravado')}</span><span><i className="ya" />{t('marcaYa')}</span></div>
         <ListaDanos danos={resultado.danos} />
         <Avisos a={resultado.avisos} />
-        {error && <p className="error">⚠ {error}</p>}
-        {resultado.local && <p className="ayuda">{t('comparadoLocal')}</p>}
-        <div className="no-print">
-          <button className="secundario" onClick={() => window.print()}>{t('imprimir')}</button>
-          <button className="principal" onClick={onSalir}>{t('nueva')}</button>
-        </div>
+        {error && <Aviso tipo="error">{error}</Aviso>}
+        {resultado.local && <p className="rv-ayuda">{t('comparadoLocal')}</p>}
       </section>
-    )
+      <Barra>
+        <div className="rv-botones">
+          <button className="rv-boton" aria-label={t('imprimir')} onClick={() => window.print()}><Icono n="imprimir" /></button>
+          <button className="rv-boton principal" onClick={onSalir}>{t('nueva')}</button>
+        </div>
+      </Barra>
+    </>
   }
 
-  return (
-    <section>
-      <span className="etiqueta">{t('salida')}</span>
-      <h2>{t('salidaTitulo')}</h2>
-      <p className="ayuda">{t('salidaAyuda')}</p>
-      <label>{t('matricula')}<input value={matricula} placeholder="1234ABC" autoCapitalize="characters"
-        onChange={e => { setMatricula(e.target.value.toUpperCase()); setEntrada(undefined); setError(undefined) }} /></label>
-      <button className="secundario" disabled={!matricula} onClick={() => buscar()}>{t('buscarFicha')}</button>
-      {recientes.length > 0 && !entrada && <div className="recientes">{recientes.map(f =>
-        <button key={f.matricula} className="chip" onClick={() => buscar(f.matricula)}>{f.matricula} · {fecha(f.fecha)}</button>)}</div>}
-      {error && <p className="error">⚠ {error}</p>}
+  return <>
+    <section className="rv-seccion">
+      <span className="rv-etiqueta">{t('salida')}</span>
+      <h2 className="rv-titulo">{t('salidaTitulo')}</h2>
+      <p className="rv-ayuda">{t('salidaAyuda')}</p>
+      <label className="rv-campo">{t('matricula')}
+        <span className="rv-matricula"><input value={matricula} placeholder="1234 ABC" autoCapitalize="characters" autoComplete="off"
+          onChange={e => { setMatricula(e.target.value.toUpperCase()); setEntrada(undefined); setError(undefined) }} /></span>
+      </label>
+      <button className="rv-boton secundario" disabled={!matricula} onClick={() => buscar()}>{t('buscarFicha')}</button>
+      {recientes.length > 0 && !entrada && <div className="rv-recientes">{recientes.map(f =>
+        <button key={f.matricula} className="rv-chip-boton" onClick={() => buscar(f.matricula)}><span className="rv-codigo">{f.matricula}</span> · {fecha(f.fecha)}</button>)}</div>}
+      {error && <Aviso tipo="error">{error}</Aviso>}
       {entrada && <>
-        <p className="lectura valido">✓ {t('fichaDe')} {fecha(entrada.fecha)} · {entrada.danos.length} {t('danosRegistrados')}</p>
+        <Aviso tipo="ok">{t('fichaDe')} {fecha(entrada.fecha)} · {entrada.danos.length} {t('danosRegistrados')}</Aviso>
         <Coche danos={entrada.danos} />
         <ListaDanos danos={entrada.danos} />
       </>}
-      <button className="principal" disabled={!matricula} onClick={() => setFase('video')}>{t('grabarSalida')}</button>
-      <button className="secundario" onClick={onSalir}>{t('cancelar')}</button>
     </section>
-  )
+    <Barra>
+      <button className="rv-boton principal" disabled={!matricula} onClick={() => setFase('video')}><Icono n="video" />{t('grabarSalida')}</button>
+      <button className="rv-boton" onClick={onSalir}>{t('cancelar')}</button>
+    </Barra>
+  </>
 }

@@ -16,12 +16,13 @@ export function minMm(p?: Profundidad): number | null {
   return v.length ? Math.min(...v) : null
 }
 
-// Colores del semáforo de la presentación de Rodi (slide 8).
+// Colores del semáforo de Rodi (slide 8), con el rojo y el verde oscurecidos para cumplir contraste AA
+// con texto blanco. Son los mismos valores que los tokens de ui/tokens.css (docs/DISENO.md).
 export const COLOR: Record<Estado, string> = {
-  ilegal: '#e03c31', cambiar: '#ff7a30', planificar: '#f6d100', correcto: '#3daa5c',
+  ilegal: '#c8281e', cambiar: '#f26a1b', planificar: '#f6d100', correcto: '#197a3e',
 }
 export const COLOR_TEXTO: Record<Estado, string> = {
-  ilegal: '#fff', cambiar: '#35363a', planificar: '#35363a', correcto: '#fff',
+  ilegal: '#fff', cambiar: '#1f2023', planificar: '#1f2023', correcto: '#fff',
 }
 export const TEXTO_ESTADO: Record<Estado, string> = {
   ilegal: 'Ilegal', cambiar: 'Cambiar', planificar: 'Planificar', correcto: 'Correcto',
