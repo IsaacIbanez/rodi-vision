@@ -7,6 +7,7 @@ import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } f
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
+import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
 import './styles.css'
 
 type Paso =
@@ -49,7 +50,7 @@ function Asistente() {
   const [ahora, setAhora] = useState(Date.now())
   const [fin, setFin] = useState<number>()
   const [veh, setVeh] = useState<Vehiculo>({ matricula: '', neumaticos: {} })
-  const [danos, setDanos] = useState<Dano[]>([])
+  const [danos, setDanos] = useState<DanoFicha[]>([])
   const [, setLang] = useState(idioma())
 
   useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 500); return () => clearInterval(t) }, [])
@@ -232,19 +233,36 @@ function PasoBanda({ pos, onOk }: { pos: Posicion; onOk: (p: Profundidad) => voi
   )
 }
 
-function PasoVideo({ onOk }: { onOk: (d: Dano[]) => void }) {
-  const [danos, setDanos] = useState<Dano[]>()
+const LADOS = ['delante', 'izquierda', 'derecha', 'detras'] as const
+
+function PasoVideo({ onOk }: { onOk: (d: DanoFicha[]) => void }) {
+  const [danos, setDanos] = useState<DanoFicha[]>()
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string>()
   const [nuevo, setNuevo] = useState('')
+  const [lado, setLado] = useState<typeof LADOS[number]>('delante')
+  const [avisos, setAvisos] = useState<string[]>([])
   const video = async (f: File) => {
-    setError(undefined)
+    setError(undefined); setAvisos([])
     const mb = f.size / 1e6
     if (mb > api.MAX_VIDEO_MB) { setError(t('videoGrande').replace('{mb}', mb.toFixed(0))); return }
     setCargando(true)
-    try { setDanos((await api.detectarDanos(f)).danos) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
+    try {
+      const res = await api.detectarDanos(f)
+      const r = res.danos.map((d, i) => ({ ...d, id: i + 1 })) as DanoFicha[]
+      setDanos(r); setAvisos(res.avisos ?? [])
+      // Fotos de cada daño, sacadas del propio vídeo en el móvil
+      for (const d of r) if (d.timestamp_s != null) {
+        const m = await fotograma(f, d.timestamp_s)
+        if (m) setDanos(prev => prev?.map(x => x.id === d.id ? { ...x, miniatura: m } : x))
+      }
+    } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
   }
   const lista = danos ?? []
+  const anadir = () => {
+    setDanos([...lista, { id: Math.max(0, ...lista.map(x => x.id)) + 1, lado, pieza: 'otra', tipo: 'otro', descripcion: nuevo, confianza: 1 }])
+    setNuevo('')
+  }
   return (
     <section>
       <span className="etiqueta">{t('carroceria')}</span>
@@ -253,14 +271,18 @@ function PasoVideo({ onOk }: { onOk: (d: Dano[]) => void }) {
       <Foto video texto={t('grabar')} onFoto={video} />
       {cargando && <p className="cargando">{t('buscando')}</p>}
       {error && <p className="error">⚠ {error}</p>}
-      <ul className="danos">{lista.map(d => (
-        <li key={d.id}><span className="num">{d.id}</span><span>{d.descripcion} <small className="ayuda">· {d.pieza.replace(/_/g, ' ')} · {d.gravedad}</small></span>
-          <button className="x" onClick={() => setDanos(lista.filter(x => x.id !== d.id))}>✕</button></li>))}</ul>
+      <Avisos a={avisos} />
+      {danos && <>
+        <h3>{t('ficha')}</h3>
+        <Coche danos={lista} />
+        {lista.length === 0 && <p className="ayuda">{t('sinDanos')}</p>}
+      </>}
+      <ListaDanos danos={lista} onBorrar={id => setDanos(lista.filter(x => x.id !== id))} />
+      <div className="lados">{LADOS.map(l =>
+        <button key={l} className={l === lado ? 'activo' : ''} onClick={() => setLado(l)}>{t(l)}</button>)}</div>
       <div className="fila">
         <input value={nuevo} placeholder={t('anadirDano')} onChange={e => setNuevo(e.target.value)} />
-        <button className="secundario" disabled={!nuevo} onClick={() => {
-          setDanos([...lista, { id: Math.max(0, ...lista.map(x => x.id)) + 1, pieza: 'otra', lado: 'delante', tipo: 'otro', gravedad: 'leve', descripcion: nuevo, confianza: 1 }]); setNuevo('')
-        }}>+</button>
+        <button className="secundario" disabled={!nuevo} onClick={anadir}>+</button>
       </div>
       <button className="principal" onClick={() => onOk(lista)}>{cargando ? t('sinEsperar') : danos ? t('verInforme') : t('saltar')}</button>
     </section>
@@ -273,7 +295,7 @@ function textoError(e: unknown): string {
   return m === 'timeout' ? t('errTimeout') : m === 'grande' ? t('errGrande') : t('errorRed')
 }
 
-function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[]; seg: number; onNueva: () => void }) {
+function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoFicha[]; seg: number; onNueva: () => void }) {
   const [inf, setInf] = useState<Informe>()
   const [error, setError] = useState<string>()
   const [qr, setQr] = useState<{ url: string; img: string }>()
@@ -284,7 +306,7 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[
   const datos: InformeCompartido = {
     matricula: veh.matricula, fecha: new Date().toISOString(), seg,
     medidas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos ? medidaTexto(veh.neumaticos[p]!.datos!) : ''])),
-    inf, danos: danos.map(({ id, lado, descripcion }) => ({ id, lado, descripcion })),
+    inf, danos: danos.map(({ id, lado, descripcion, pieza, gravedad, miniatura }) => ({ id, lado, descripcion, pieza, gravedad, miniatura })),
   }
   const generarQr = async () => {
     const url = await crearEnlace(datos)
@@ -328,33 +350,9 @@ export function VistaInforme({ x }: { x: InformeCompartido }) {
       {x.danos.length > 0 && <>
         <h3>{t('ficha')}</h3>
         <Coche danos={x.danos} />
-        <ul className="danos">{x.danos.map(d => <li key={d.id}><span className="num">{d.id}</span>{d.descripcion}</li>)}</ul>
+        <ListaDanos danos={x.danos} />
       </>}
     </section>
-  )
-}
-
-// Silueta desde arriba (como el slide 9 de Rodi): el frontal a la derecha.
-const POS_LADO: Record<string, [number, number][]> = {
-  delante: [[285, 60], [285, 100], [270, 35]], detras: [[15, 60], [15, 100], [30, 125]],
-  izquierda: [[110, 18], [190, 18], [150, 18]], derecha: [[110, 142], [190, 142], [150, 142]],
-}
-function Coche({ danos }: { danos: Pick<Dano, 'id' | 'lado'>[] }) {
-  const usados: Record<string, number> = {}
-  return (
-    <svg className="coche" viewBox="-10 -10 320 180">
-      <rect x="55" y="-2" width="45" height="14" rx="3" fill="#35363a" /><rect x="205" y="-2" width="45" height="14" rx="3" fill="#35363a" />
-      <rect x="55" y="148" width="45" height="14" rx="3" fill="#35363a" /><rect x="205" y="148" width="45" height="14" rx="3" fill="#35363a" />
-      <rect x="0" y="8" width="300" height="144" rx="40" fill="#f2f2f2" stroke="#999" strokeWidth="2" />
-      <rect x="90" y="35" width="120" height="90" rx="18" fill="none" stroke="#999" strokeWidth="2" />
-      <text x="306" y="84" fontSize="12" fill="#8a8a8a" transform="rotate(90 306 84)" textAnchor="middle">{t('delante')}</text>
-      {danos.map(d => {
-        const k = POS_LADO[d.lado] ? d.lado : 'delante'; const i = (usados[k] = (usados[k] ?? -1) + 1)
-        const [x, y] = POS_LADO[k][i % 3]
-        return <g key={d.id}><circle cx={x} cy={y} r="14" fill="#e03c31" stroke="#fff" strokeWidth="3" />
-          <text x={x} y={y + 5} fontSize="14" fontWeight="800" fill="#fff" textAnchor="middle">{d.id}</text></g>
-      })}
-    </svg>
   )
 }
 

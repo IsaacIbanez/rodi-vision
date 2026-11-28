@@ -67,3 +67,9 @@ button:disabled { opacity: .35; }
 .qr img { width: 280px; height: 280px; image-rendering: pixelated; }
 .lectura.valido { background: #e3f4e8; } .lectura.dudoso { background: #fff3e0; }
 .error { background: #ffe5e2; color: #8f1d14; border-radius: 12px; padding: 10px 12px; margin: 0; font-weight: 600; }
+.mini { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
+.dano-txt { flex: 1; }
+.grav { margin-left: 6px; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+.grav.leve { background: #fff3b0; } .grav.media { background: #ffd2b8; } .grav.grave { background: #e03c31; color: #fff; }
+.lados { display: flex; gap: 6px; } .lados button { flex: 1; padding: 8px 4px; font-size: 14px; background: var(--gris); }
+.lados button.activo { background: var(--antracita); color: var(--amarillo); }

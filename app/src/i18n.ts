@@ -28,7 +28,8 @@ const ES = {
   qr: '📱 QR para el cliente', qrAyuda: 'El cliente lo escanea con su móvil y se lleva el informe.', abrirEnlace: 'Abrir el enlace', fabricado: 'fabricado en',
   videoGrande: 'El vídeo pesa {mb} MB y no se puede enviar: graba uno más corto (unos 20 s) o sigue sin vídeo.',
   sinEsperar: 'Seguir sin esperar', errTimeout: 'El servidor tarda demasiado. Puedes seguir a mano.',
-  errGrande: 'El archivo es demasiado grande.', reintentar: 'Reintentar',
+  errGrande: 'El archivo es demasiado grande.', reintentar: 'Reintentar', sinDanos: 'No se han detectado daños. Añádelos a mano si ves alguno.',
+  izquierda: 'izquierda', derecha: 'derecha', detras: 'detrás', leve: 'leve', media: 'media', grave: 'grave',
 }
 type Clave = keyof typeof ES
 
@@ -57,7 +58,8 @@ const CA: Record<Clave, string> = {
   qr: '📱 QR per al client', qrAyuda: "El client l'escaneja amb el seu mòbil i s'emporta l'informe.", abrirEnlace: "Obrir l'enllaç", fabricado: 'fabricat el',
   videoGrande: "El vídeo pesa {mb} MB i no es pot enviar: grava'n un de més curt (uns 20 s) o continua sense vídeo.",
   sinEsperar: 'Continuar sense esperar', errTimeout: 'El servidor triga massa. Pots continuar a mà.',
-  errGrande: "L'arxiu és massa gran.", reintentar: 'Tornar-ho a provar',
+  errGrande: "L'arxiu és massa gran.", reintentar: 'Tornar-ho a provar', sinDanos: "No s'han detectat danys. Afegeix-los a mà si en veus algun.",
+  izquierda: 'esquerra', derecha: 'dreta', detras: 'darrere', leve: 'lleu', media: 'mitjà', grave: 'greu',
 }
 
 const DICC: Record<Idioma, Record<Clave, string>> = { es: ES, ca: CA }

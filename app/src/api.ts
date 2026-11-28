@@ -103,7 +103,7 @@ export async function informe(v: Vehiculo): Promise<Informe> {
   return postJson('/api/n4', v)
 }
 
-export async function detectarDanos(video: File): Promise<{ danos: Dano[] }> {
+export async function detectarDanos(video: File): Promise<{ danos: Dano[]; avisos?: string[] }> {
   if (MOCK) {
     await espera(1500)
     return { danos: [

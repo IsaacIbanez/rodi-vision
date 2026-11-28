@@ -8,7 +8,7 @@ export interface InformeCompartido {
   seg: number                      // duración de la revisión
   medidas: Record<string, string>  // posición → "205/55 R16 91V"
   inf: Informe
-  danos: Pick<Dano, 'id' | 'lado' | 'descripcion'>[]
+  danos: (Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Pick<Dano, 'pieza' | 'gravedad'>> & { miniatura?: string })[]
 }
 
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -20,7 +20,9 @@ async function transformar(datos: Uint8Array, flujo: CompressionStream | Decompr
 }
 
 export async function crearEnlace(x: InformeCompartido): Promise<string> {
-  const comp = await transformar(new TextEncoder().encode(JSON.stringify(x)), new CompressionStream('deflate-raw'))
+  // Las fotos no caben en un QR: el enlace lleva solo el texto.
+  const sinFotos = { ...x, danos: x.danos.map(({ miniatura: _, ...d }) => d) }
+  const comp = await transformar(new TextEncoder().encode(JSON.stringify(sinFotos)), new CompressionStream('deflate-raw'))
   return `${location.origin}${location.pathname}#r=${b64url(comp)}`
 }
 
