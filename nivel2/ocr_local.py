@@ -1,0 +1,186 @@
+"""Plan B del N2 sin APIs externas (D-010): OCR en CPU en el propio portátil.
+
+    leer(ruta) -> {"texto": str, "confianza": 0-1, "avisos": [str]}   (nunca lanza)
+
+Autor: n3 (carpeta de n12, acordado por mensaje). `leer_flanco(..., proveedor="local")` lo
+llama sobre el recorte (A), el realce CLAHE (B) y el desenrollado polar (C) y vota.
+
+Motor: el primero instalado de RapidOCR (`pip install rapidocr_onnxruntime`, recomendado:
+PaddleOCR en onnxruntime, sin torch), EasyOCR o Tesseract (pytesseract + binario).
+Fuerza uno con RODI_OCR=rapid|easy|tesseract.
+
+El texto del flanco es goma negra en relieve sobre goma negra: además de la imagen tal cual,
+se prueban variantes que convierten el relieve en contraste (CLAHE y "luz rasante sintética":
+gradiente direccional, como la sombra que deja una linterna de lado) y la imagen girada 180°
+(la mitad inferior del flanco sale boca abajo). Se queda la lectura que más campos del N1
+reconoce; a igualdad, la de mayor confianza del OCR.
+"""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+_MOTOR = None  # (nombre, función(img_bgr) -> [(texto, conf, (x, y))])
+LADO_MAX = 1600
+
+
+def _cv():
+    import cv2
+    import numpy as np
+    return cv2, np
+
+
+# ---------------------------------------------------------------- motores OCR
+def _motor_rapid():
+    from rapidocr_onnxruntime import RapidOCR
+    eng = RapidOCR()
+
+    def f(img):
+        res, _ = eng(img)
+        out = []
+        for caja, txt, conf in res or []:
+            xs, ys = [p[0] for p in caja], [p[1] for p in caja]
+            out.append((txt, float(conf), (min(xs), min(ys), max(ys) - min(ys))))
+        return out
+    return f
+
+
+def _motor_easy():
+    import easyocr
+    eng = easyocr.Reader(["en"], gpu=False, verbose=False)
+
+    def f(img):
+        out = []
+        for caja, txt, conf in eng.readtext(img):
+            xs, ys = [p[0] for p in caja], [p[1] for p in caja]
+            out.append((txt, float(conf), (min(xs), min(ys), max(ys) - min(ys))))
+        return out
+    return f
+
+
+def _motor_tesseract():
+    import pytesseract
+    pytesseract.get_tesseract_version()  # falla si no está el binario
+
+    def f(img):
+        d = pytesseract.image_to_data(img, config="--psm 11", output_type=pytesseract.Output.DICT)
+        out = []
+        for txt, conf, x, y, h in zip(d["text"], d["conf"], d["left"], d["top"], d["height"]):
+            if txt.strip() and float(conf) >= 0:
+                out.append((txt, float(conf) / 100, (x, y, h)))
+        return out
+    return f
+
+
+_MOTORES = {"rapid": _motor_rapid, "easy": _motor_easy, "tesseract": _motor_tesseract}
+
+
+def motor():
+    """(nombre, fn) del primer motor disponible, o (None, None)."""
+    global _MOTOR
+    if _MOTOR is None:
+        pedido = os.environ.get("RODI_OCR", "").strip().lower()
+        orden = [pedido] if pedido in _MOTORES else list(_MOTORES)
+        _MOTOR = (None, None)
+        for n in orden:
+            try:
+                _MOTOR = (n, _MOTORES[n]())
+                break
+            except Exception:  # noqa: BLE001 — no instalado o sin binario
+                continue
+    return _MOTOR
+
+
+# ---------------------------------------------------------------- imagen
+def _cargar(ruta):
+    cv2, np = _cv()
+    img = cv2.imdecode(np.fromfile(str(ruta), np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    try:  # fotos de móvil: respeta la orientación EXIF
+        from PIL import Image
+        with Image.open(ruta) as im:
+            o = im.getexif().get(0x0112, 1)
+        giro = {3: cv2.ROTATE_180, 6: cv2.ROTATE_90_CLOCKWISE, 8: cv2.ROTATE_90_COUNTERCLOCKWISE}
+        if o in giro:
+            img = cv2.rotate(img, giro[o])
+    except Exception:  # noqa: BLE001
+        pass
+    h, w = img.shape[:2]
+    e = LADO_MAX / max(h, w)
+    if e < 1:
+        img = cv2.resize(img, (int(w * e), int(h * e)), interpolation=cv2.INTER_AREA)
+    return img
+
+
+def rasante(gris, angulo_deg: float = 135.0):
+    """Relieve → contraste: derivada direccional (luz de lado) normalizada a 0-255."""
+    cv2, np = _cv()
+    g = cv2.GaussianBlur(gris, (3, 3), 0).astype(np.float32)
+    gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    a = np.deg2rad(angulo_deg)
+    d = gx * np.cos(a) + gy * np.sin(a)
+    lim = np.percentile(np.abs(d), 99) + 1e-6
+    return np.clip(128 + 127 * d / lim, 0, 255).astype(np.uint8)
+
+
+def variantes(img):
+    """[(nombre, img_bgr)] en orden de prioridad (la primera gana empates)."""
+    cv2, _ = _cv()
+    gris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8)).apply(gris)
+    vs = [("tal_cual", img), ("clahe", cv2.cvtColor(clahe, cv2.COLOR_GRAY2BGR)),
+          ("rasante", cv2.cvtColor(rasante(gris), cv2.COLOR_GRAY2BGR))]
+    vs += [(f"{n}_180", cv2.rotate(v, cv2.ROTATE_180)) for n, v in vs[:2]]
+    return vs
+
+
+# ---------------------------------------------------------------- lectura
+def _a_texto(cajas) -> str:
+    """Ordena por líneas (y) y dentro de cada línea por x."""
+    if not cajas:
+        return ""
+    alto = sorted(c[2][2] for c in cajas)[len(cajas) // 2] or 10
+    filas = sorted(cajas, key=lambda c: (round(c[2][1] / (alto * 0.8)), c[2][0]))
+    return re.sub(r"\s+", " ", " ".join(t for t, _, _ in filas)).strip()
+
+
+def _campos(texto: str) -> int:
+    """Cuántos grupos del N1 salen del texto (medida, servicio, dot)."""
+    try:
+        from nivel1.api import interpretar
+        p = interpretar(texto)
+    except Exception:  # noqa: BLE001
+        return 0
+    return (p.get("ancho_mm") is not None and p.get("llanta_pulgadas") is not None) \
+        + (p.get("indice_carga") is not None) + (p.get("dot") is not None)
+
+
+def leer(ruta_imagen) -> dict:
+    nombre, fn = motor()
+    if fn is None:
+        return {"texto": "", "confianza": 0.0,
+                "avisos": ["OCR local no instalado: pip install rapidocr_onnxruntime"]}
+    try:
+        img = _cargar(Path(ruta_imagen))
+        if img is None:
+            return {"texto": "", "confianza": 0.0, "avisos": ["No se puede abrir la imagen."]}
+        mejor = None  # (campos, conf, texto, variante)
+        for var, im in variantes(img):
+            cajas = fn(im)
+            texto = _a_texto(cajas)
+            conf = sum(c for _, c, _ in cajas) / len(cajas) if cajas else 0.0
+            clave = (_campos(texto), conf, texto, var)
+            if mejor is None or clave[:2] > mejor[:2]:
+                mejor = clave
+            if clave[0] >= 3:  # medida + servicio + DOT: no hace falta seguir
+                break
+        campos, conf, texto, var = mejor
+        avisos = [] if texto else ["El OCR local no ha encontrado texto: repite la foto con luz de lado."]
+        if texto and campos == 0:
+            avisos.append("El OCR local no reconoce medida ni DOT en el texto leído.")
+        return {"texto": texto, "confianza": round(conf * (0.5 + campos / 6), 2), "avisos": avisos,
+                "motor": nombre, "variante": var}
+    except Exception as e:  # noqa: BLE001 — el contrato prohíbe propagar
+        return {"texto": "", "confianza": 0.0, "avisos": [f"OCR local falló ({type(e).__name__})."]}
