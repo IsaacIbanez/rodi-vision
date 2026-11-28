@@ -194,3 +194,12 @@
   dos motores y a ayudar a `n3` y `app`. Se retomará después con esas notas. `app` mantiene la ficha N5 que
   ya tiene (con entrada manual), sin trabajo nuevo de N5.
 - **Afecta a:** `n12`, `app`
+
+## D-016 · N3 sin profundímetro: la moneda es la referencia
+- **Fecha:** 2026-11-28 16:00
+- **Quién:** Isaac (lo dice Rodi)
+- **Decisión:** no buscamos más el profundímetro. La referencia de profundidad es la **moneda de 1 €** (borde
+  dorado ≈ 3,5 mm) metida en el surco, como propone Rodi. Para estimar nuestro error usamos, si en el stand de
+  Rodi hay profundímetro, sus medidas; si no, comparamos con la lectura visual de la moneda y los testigos de
+  desgaste (1,6 mm). El LiDAR queda como pregunta #8 a Rodi (no se programa nada hasta la respuesta).
+- **Afecta a:** `n3`, `n3data`, `app`
