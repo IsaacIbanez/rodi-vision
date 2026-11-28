@@ -87,3 +87,27 @@ imprimir_decisiones_nuevas() {
   git show "$ref:docs/DECISIONS.md" | tail -n "+$((antes + 1))"
   return 0
 }
+
+TAREA_PILOTO="$GITDIR/rodi-tarea-piloto"
+
+# Para /piloto: imprime la tarea indicando si es NUEVA/CAMBIADA respecto al último ciclo
+# del piloto (marca propia, independiente de la del hook). Devuelve 0 si es nueva/cambiada.
+imprimir_tarea_piloto() {
+  local ref="$1" hash antes
+  hash="$(git rev-parse --quiet --verify "$ref:coord/tareas/$YO.md" 2>/dev/null)" || {
+    echo "TAREA: ninguna asignada todavía (coord/tareas/$YO.md no existe)."; return 1; }
+  antes="$(cat "$TAREA_PILOTO" 2>/dev/null)"
+  echo "$hash" > "$TAREA_PILOTO"
+  if [ "$hash" = "$antes" ]; then
+    echo "TAREA: sin cambios desde el último ciclo (coord/tareas/$YO.md). Sigue con ella si no está hecha."
+    return 1
+  fi
+  echo "TAREA: NUEVA O CAMBIADA → empieza/reajusta tu trabajo ya (coord/tareas/$YO.md):"
+  git show "$ref:coord/tareas/$YO.md" | head -120
+  return 0
+}
+
+# ¿Tengo archivo de estado publicado?
+tengo_estado() {
+  git cat-file -e "$1:coord/estado/$YO.md" 2>/dev/null
+}

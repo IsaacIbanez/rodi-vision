@@ -72,7 +72,8 @@ Los Claudes no se ven entre sí: **el repo es el canal**. Todo lo que no esté s
 | Fijar una decisión | `/decision <texto>` | `docs/DECISIONS.md` + aviso a todos |
 | Contexto común | automático (`CLAUDE.md`) | `CLAUDE.md`, `docs/` |
 | Repartir / revisar (solo cuenta Max) | `/orquestar reparto` · `/orquestar revision` | `coord/tareas/<id>.md` + decisiones + avisos |
-| Ponerse con lo asignado | decir a Claude "empieza con mi tarea" | `coord/tareas/<id>.md` |
+| Trabajar solo (tareas, mensajes, estado) | `/loop /piloto` una vez por sesión | `coord/tareas/<id>.md`, buzón, estado |
+| Seguir y reasignar en bucle (solo orq) | `/loop /orquestar vigilar` | tareas + decisiones + avisos |
 
 **Orquestación:** la persona del plan Max usa `/orquestar` (con Fable) en momentos concretos:
 el reparto inicial al cerrar las ideas y una revisión cada 3-4 h. Deja un brief por persona

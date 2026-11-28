@@ -30,7 +30,7 @@ autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen
 - `coord/buzon/<persona>/` y `coord/buzon/todos/` — mensajes entre personas/Claudes.
 
 ## Reglas de coordinación (obligatorias)
-1. **Antes de empezar una tarea**: `/sync`. Al terminarla o al bloquearte: `/estado`.
+1. **Antes de empezar una tarea**: `/sync` (el piloto ya lo hace). Al terminarla o al bloquearte: `/estado`.
 2. **Solo editas tu propio** `coord/estado/$RODI_YO.md`. Nunca el de otro.
 3. Para pedir algo a otro o avisar: `/mensaje <persona|todos> <texto>`. No edites su código
    sin avisar.
@@ -40,14 +40,20 @@ autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen
 6. Si el hook de inicio o de prompt te enseña mensajes nuevos o decisiones nuevas,
    **díselo al usuario al principio de tu respuesta**, en una o dos líneas.
 
-## Orquestación
-- La persona con la cuenta Max es el **orquestador** (ver `coord/EQUIPO.md`). Con `/orquestar`
-  hace el reparto inicial y una revisión cada 3-4 h; el resto del tiempo cada uno es autónomo.
-- Si existe `coord/tareas/$RODI_YO.md`, **esa es tu tarea**. Cuando el usuario diga
-  "empieza con mi tarea", léela y trabaja en ella siguiendo sus criterios de "Hecho cuando".
-- No edites ningún archivo de `coord/tareas/` (ni el tuyo): si el brief está mal o es
-  imposible, `/mensaje` al orquestador explicando por qué.
-- Al cumplir cada criterio de "Hecho cuando", `/estado`.
+## Orquestación y piloto automático
+- El rol `orq` (cuenta Max) es el **orquestador**: con `/orquestar reparto` asigna el trabajo
+  escribiendo `coord/tareas/<rol>.md`, y con `/loop /orquestar vigilar` lo sigue y reasigna.
+- Cada Claude corre **`/loop /piloto`**: coge su tarea, atiende mensajes y publica su estado
+  solo. Nadie tiene que reenviar nada: **publicar un brief = asignarlo**.
+- Si existe `coord/tareas/$RODI_YO.md`, **esa es tu tarea**. Si el hook o el piloto te dice
+  que es **nueva o ha cambiado, ponte con ella sin esperar** a que el usuario lo pida
+  (avísale en una línea). Trabaja hasta cumplir su "Hecho cuando".
+- Si no estás dado de alta (no existe `coord/estado/$RODI_YO.md`), créalo y publícalo ya.
+- Mensajes del buzón que te piden algo de tu rol: hazlo y responde, sin esperar al usuario.
+- Lo que solo puede hacer tu humano (físico, webs, Rodi): pídeselo claro y en cuanto lo sepas.
+- No edites ningún archivo de `coord/tareas/` (salvo `orq`): si el brief está mal o es
+  imposible, `/mensaje orq` explicando por qué.
+- Al cumplir cada criterio de "Hecho cuando" o al bloquearte, `/estado`.
 
 ## Git (trunk-based, estilo hackathon)
 - Todo el mundo trabaja en `main`, con commits pequeños y frecuentes.

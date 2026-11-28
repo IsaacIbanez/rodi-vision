@@ -1,10 +1,14 @@
-# Tarea de <id> — <título corto>
+# Tarea de <rol> — <título corto>
 
-- **Asignada por:** orquestador · **Fecha:** AAAA-MM-DD HH:MM · **Revisión:** 1
+- **Asignada por:** orq · **Fecha:** AAAA-MM-DD HH:MM · **Revisión:** 1
 - **Próximo punto de control:** HH:MM
 
 ## Objetivo
 Qué tiene que existir y funcionar al acabar este bloque (3-4 h). Una o dos frases.
+
+## Primera acción (< 10 min)
+Lo primero que haces nada más leer esto, concreto (p. ej. "crea nivel1/parser.py con el
+caso 205/55 R16 91V y su test").
 
 ## Lee solo esto
 - `docs/CONTRATOS.md` → sección …
@@ -20,14 +24,21 @@ Qué produces y dónde: carpeta, función/endpoint/CLI y formato JSON (enlace a 
 ## Hecho cuando
 - [ ] Criterio comprobable 1 (p. ej. "error medio ≤ 1 mm en data/propio/nivel3")
 - [ ] Criterio comprobable 2
-- [ ] `/estado` actualizado con lo que queda listo para otros
+- [ ] Estado publicado con lo que queda listo para otros
+
+## Necesitas de tu humano
+Lo que solo puede hacer la persona (fotos, medir, logins, preguntar a Rodi), con cuándo lo
+necesitas. Pídeselo nada más empezar para que no te bloquee luego. "Nada" si no hace falta.
+
+## Si acabas antes
+Trabajo extra, por prioridad (mejorar precisión, tests, ayudar a otro rol…).
 
 ## Fuera de alcance
 Lo que NO hay que hacer ahora (para no dispersarse).
 
 ## Dependencias
-Con quién coordinarte y para qué (`/mensaje <id>`).
+Con quién coordinarte y para qué (`bash scripts/mensaje.sh <rol>`).
 
-## Para empezar
-Dile a tu Claude: **"Empieza con mi tarea"**. Si algo del brief está mal o es imposible, no lo
-cambies: `/mensaje <orquestador> …` explicando por qué.
+---
+Este brief lo coge tu piloto automático (`/loop /piloto`) en cuanto se publica: no hace falta
+que nadie te lo diga. Si algo está mal o es imposible, no lo cambies: mensaje a `orq` explicando por qué.

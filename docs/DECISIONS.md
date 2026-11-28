@@ -32,6 +32,19 @@
   nivel 4 y demo, que necesitan a alguien en directo. Se elimina el rol `n5`.
 - **Afecta a:** `n12` (añade `nivel5/`), `app`, `coord/EQUIPO.md`, `scripts/nuevo-puesto.ps1`
 
+## D-004 · Piloto automático: publicar un brief = asignarlo
+- **Fecha:** 2026-11-28
+- **Quién:** Isaac
+- **Contexto:** no queremos que los humanos reenvíen tareas ni mensajes entre Claudes.
+- **Opciones:** A) cada humano dice "empieza con mi tarea" / B) cada Claude se autogestiona
+- **Decisión:** B. Cada Claude corre `/loop /piloto`: hace pull, se da de alta, empieza solo
+  su `coord/tareas/<rol>.md` cuando es nueva o cambia, atiende el buzón y publica su estado.
+  `orq` corre `/loop /orquestar vigilar`: reasigna a quien queda libre, desbloquea y hace la
+  revisión cada 3 h; solo para a preguntar al humano en el reparto y en cambios gordos
+  (descartar un nivel, cambiar stack). Los briefs llevan "Primera acción", "Necesitas de tu
+  humano" y "Si acabas antes".
+- **Afecta a:** todos. Cada persona escribe `/loop /piloto` una vez por sesión en cada Claude.
+
 <!-- Plantilla:
 ## D-00X · Título corto
 - **Fecha:**
