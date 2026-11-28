@@ -15,8 +15,11 @@ LARGO = 90.0     # mm a lo largo
 PASO = 0.12      # mm entre muestras (salpicado)
 
 
-def banda(prof=(6.0, 4.5, 3.0), xs=(-35.0, 0.0, 35.0), ancho_surco=9.0, semilla=0):
-    """Campo de alturas z(x, y) ≤ 0 (0 = superficie) y textura en gris."""
+def banda(prof=(6.0, 4.5, 3.0), xs=(-35.0, 0.0, 35.0), ancho_surco=9.0, semilla=0, testigo_en=None,
+          testigo_y=8.0, testigo_largo=8.0):
+    """Campo de alturas z(x, y) ≤ 0 (0 = superficie) y textura en gris.
+    testigo_en (T-041, D-030): index of the groove with a wear indicator (TWI): a bridge across the groove whose top
+    is 1.6 mm above the groove floor, `testigo_largo` mm long along the groove, centred at y = testigo_y."""
     rnd = np.random.default_rng(semilla)
     x = np.arange(-ANCHO / 2, ANCHO / 2, PASO)
     y = np.arange(-LARGO / 2, LARGO / 2, PASO)
@@ -26,6 +29,10 @@ def banda(prof=(6.0, 4.5, 3.0), xs=(-35.0, 0.0, 35.0), ancho_surco=9.0, semilla=
         # surco con paredes casi verticales y fondo plano (bordes suavizados 0,3 mm)
         d = np.abs(X - cx) - ancho_surco / 2
         Z = np.minimum(Z, -p * np.clip(-d / 0.3, 0, 1))
+    if testigo_en is not None:
+        cx, p = xs[testigo_en], prof[testigo_en]
+        en = (np.abs(X - cx) < ancho_surco / 2) & (np.abs(Y - testigo_y) < testigo_largo / 2)
+        Z = np.where(en, np.maximum(Z, -(p - 1.6)), Z)
     # textura: grano fino + manchas, más oscuro en el fondo de los surcos
     tex = rnd.normal(0, 1, X.shape)
     tex = cv2.GaussianBlur(tex.astype(np.float32), (0, 0), 1.2) * 28
@@ -81,8 +88,8 @@ def render(puntos, colores, K, R, t, W, H):
     return img
 
 
-def escena(prof=(6.0, 4.5, 3.0), moneda_en=2, semilla=0):
-    X, Y, Z, gris = banda(prof, semilla=semilla)
+def escena(prof=(6.0, 4.5, 3.0), moneda_en=2, semilla=0, testigo_en=None):
+    X, Y, Z, gris = banda(prof, semilla=semilla, testigo_en=testigo_en)
     pts = np.c_[X.ravel(), Y.ravel(), Z.ravel()]
     col = np.repeat(gris.ravel()[:, None], 3, axis=1).astype(np.uint8)
     xs = (-35.0, 0.0, 35.0)
@@ -94,11 +101,11 @@ def escena(prof=(6.0, 4.5, 3.0), moneda_en=2, semilla=0):
     return pts, col
 
 
-def video(prof=(6.0, 4.5, 3.0), n=6, W=1280, H=960, f=1100.0, semilla=0, moneda_en=2):
+def video(prof=(6.0, 4.5, 3.0), n=6, W=1280, H=960, f=1100.0, semilla=0, moneda_en=2, testigo_en=None):
     """n fotogramas de una cámara que barre la banda en paralelo a ella, a ~180 mm y algo de lado
     (desde el exterior), como el vídeo del protocolo. Devuelve (frames, Ks, poses, verdad)."""
     rnd = np.random.default_rng(semilla)
-    pts, col = escena(prof, moneda_en=moneda_en, semilla=semilla)
+    pts, col = escena(prof, moneda_en=moneda_en, semilla=semilla, testigo_en=testigo_en)
     frames, poses = [], []
     for i in range(n):
         dy = -25 + 50 * i / max(n - 1, 1)
@@ -112,14 +119,19 @@ def video(prof=(6.0, 4.5, 3.0), n=6, W=1280, H=960, f=1100.0, semilla=0, moneda_
     return frames, poses, verdad
 
 
-def banco(n: int = 8, verbose: bool = True):
-    """Error del escaneo 3D en sintético: n vídeos con profundidades al azar."""
+def banco(n: int = 8, verbose: bool = True, escala: str = "moneda"):
+    """Error del escaneo 3D en sintético: n vídeos con profundidades al azar.
+    escala="testigo" (D-030, no coins): no coin; a wear indicator in the centre groove gives the scale."""
     from nivel3.escaneo3d import reconstruir as r
     errs, fallos = [], 0
     for sem in range(n):
         prof = tuple(float(x) for x in np.random.default_rng(300 + sem).uniform(1.8, 8.0, 3))
-        fr, poses, verdad = video(prof=prof, n=6, semilla=sem)
-        out = r.medir_frames(fr, K=poses[0][0], guardar=False)
+        if escala == "testigo":
+            prof = (prof[0], max(prof[1], 3.0), prof[2])  # a TWI needs a groove deeper than 1.6 mm
+            fr, poses, verdad = video(prof=prof, n=6, semilla=sem, moneda_en=None, testigo_en=1)
+        else:
+            fr, poses, verdad = video(prof=prof, n=6, semilla=sem)
+        out = r.medir_frames(fr, K=poses[0][0], guardar=False, usar_moneda=(escala != "testigo"))
         fila = []
         for z in ("interior", "centro", "exterior"):
             m = out["profundidad_mm"][z]
@@ -137,4 +149,5 @@ def banco(n: int = 8, verbose: bool = True):
 
 
 if __name__ == "__main__":
-    banco()
+    import sys
+    banco(escala="testigo" if "--testigo" in sys.argv else "moneda")

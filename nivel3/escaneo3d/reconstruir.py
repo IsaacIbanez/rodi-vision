@@ -232,9 +232,77 @@ def surcos(p_mm, camara_mm=np.zeros(3), bin_mm=0.4, min_prof=0.8):
     if tramos and abs(tramos[0][0] - cam_u) < abs(tramos[-1][0] - cam_u):
         tramos = tramos[::-1]  # el último debe ser el más cercano a la cámara (exterior)
     out = {z: None for z in ZONAS}
+    geo_tramos = {}
     for z, t in zip(ZONAS[3 - len(tramos):] if len(tramos) < 3 else ZONAS, tramos):
         out[z] = t[1]
-    return out, {"u": bins.tolist(), "prof": np.nan_to_num(perfil, nan=0).tolist()}
+        geo_tramos[z] = (float(t[0]), float(t[1]), float(t[2]))
+    return out, {"u": bins.tolist(), "prof": np.nan_to_num(perfil, nan=0).tolist(),
+                 "geo": {"n": n.tolist(), "c0": c0.tolist(), "ancho": ancho.tolist(), "tramos": geo_tramos}}
+
+
+# ---------------------------------------------------------------- scale from the wear indicator (D-030: no coins)
+TWI_MM = 1.6          # wear-indicator height above the groove floor (legal minimum)
+DIST_PROTOCOLO = 180.0  # assumed camera distance (mm) for the provisional scale; it cancels out in the ratio
+
+
+def altura_testigo(p_mm, geo, bin_mm: float = 0.5):
+    """Height of the wear indicator above the groove floor, in the units of `p_mm`, or None.
+
+    Along each groove found by `surcos`, the floor profile (depth vs. position along the groove) is flat except
+    where the TWI bridges it: a raised step 4-20 mm long. For every candidate step: floor = median of the profile
+    OUTSIDE the step, top = median of the central 60 % of the step, noise = MAD of the floor. The step must stand
+    out ≥ 3× the noise; the most prominent one wins. Returns (height, groove_zone)."""
+    if not geo or not geo.get("tramos"):
+        return None
+    n, c0, ancho = (np.asarray(geo[k], float) for k in ("n", "c0", "ancho"))
+    largo = np.cross(n, ancho)
+    rel = p_mm - c0
+    prof = -(rel @ n)
+    u, v = rel @ ancho, rel @ largo
+    mejor = None  # (prominence, height, zone)
+    for zona, (uc, fondo, w) in geo["tramos"].items():
+        sel = np.abs(u - uc) < 0.3 * w  # the middle of the groove: away from the walls
+        if sel.sum() < 300:
+            continue
+        vv, pp = v[sel], prof[sel]
+        bins = np.arange(vv.min(), vv.max() + bin_mm, bin_mm)
+        idx = np.digitize(vv, bins)
+        suelo = np.array([np.median(pp[idx == i]) if (idx == i).sum() >= 8 else np.nan
+                          for i in range(1, len(bins))])
+        if (~np.isnan(suelo)).sum() < 20:
+            continue
+        base0 = float(np.nanmedian(suelo))
+        alto = np.nan_to_num(base0 - suelo, nan=0.0)
+        umbral = max(0.12 * base0, 0.3)
+        i = 0
+        while i < len(alto):
+            if alto[i] <= umbral:
+                i += 1
+                continue
+            j = i
+            while j < len(alto) and alto[j] > umbral:
+                j += 1
+            largo_mm = (j - i) * bin_mm
+            if 4.0 <= largo_mm <= 20.0:
+                # LOCAL floor on both sides of the step (±8 mm): the groove floor is not flat along its length
+                # (perspective, plane tilt, ends where surface points leak in), so a global median is biased.
+                k = int(round(8.0 / bin_mm))
+                g = 3  # skip ~1.5 mm next to the step: the stereo smooths its edges (that biased h low)
+                antes, despues = suelo[max(i - g - k, 0):max(i - g, 0)], suelo[j + g:j + g + k]
+                antes, despues = antes[~np.isnan(antes)], despues[~np.isnan(despues)]
+                m = max(1, int(0.2 * (j - i)))
+                dentro = suelo[i + m:j - m]
+                dentro = dentro[~np.isnan(dentro)]
+                if len(antes) >= 4 and len(despues) >= 4 and len(dentro) >= 3:
+                    base = 0.5 * (float(np.median(antes)) + float(np.median(despues)))
+                    fuera = np.r_[antes - np.median(antes), despues - np.median(despues)]
+                    ruido = 1.4826 * float(np.median(np.abs(fuera))) + 0.02
+                    h = base - float(np.median(dentro))
+                    prominencia = h / ruido
+                    if prominencia >= 2.5 and 0.1 * base < h < 0.9 * base and (mejor is None or prominencia > mejor[0]):
+                        mejor = (prominencia, h, zona)
+            i = j
+    return (mejor[1], mejor[2]) if mejor else None
 
 
 def guardar_ply(ruta: Path, puntos, colores, max_puntos=300_000):
@@ -254,7 +322,7 @@ def guardar_ply(ruta: Path, puntos, colores, max_puntos=300_000):
 
 
 # ---------------------------------------------------------------- todo junto
-def medir_frames(frames, K=None, guardar: bool = True) -> dict:
+def medir_frames(frames, K=None, guardar: bool = True, usar_moneda: bool = True) -> dict:
     vacio = {"profundidad_mm": {z: None for z in ZONAS}, "confianza": 0.0}
     if len(frames) < 2:
         return {**vacio, "avisos": ["Vídeo demasiado corto: barre la banda 5-10 s."]}
@@ -272,18 +340,34 @@ def medir_frames(frames, K=None, guardar: bool = True) -> dict:
     j, (R, t, n_inl, paralaje) = mejor
     xyz, ra, ok, P1 = nube_estereo(frames[0], frames[j], K, R, t)
     moneda = _mascara_moneda(ra)
-    escala = escala_moneda(xyz, ok, moneda, float(P1[0, 0]))
+    escala = escala_moneda(xyz, ok, moneda, float(P1[0, 0])) if usar_moneda else None
+    fuente = "moneda"
     if escala is None:
-        return {**vacio, "avisos": ["No veo la moneda de 1 € en el vídeo: es la escala, ponla de pie en un surco."]}
-    sel = ok & ~cv2.dilate(moneda.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
+        # D-030 (no coins): provisional scale from the protocol distance; the wear indicator fixes it below
+        d_med = float(np.median(np.linalg.norm(xyz[ok], axis=1)))
+        escala, fuente = DIST_PROTOCOLO / max(d_med, 1e-9), "testigo"
+    sel = ok & ~cv2.dilate(moneda.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool) if fuente == "moneda" else ok
     p_mm = xyz[sel] * escala
     # fuera los puntos lejanos o absurdos (fondo, errores del estéreo)
     med = np.median(p_mm, axis=0)
     cerca = np.linalg.norm(p_mm - med, axis=1) < 120
     p_mm = p_mm[cerca]
     prof, perfil = surcos(p_mm)
+    avisos = []
+    if fuente == "testigo":
+        tw = altura_testigo(p_mm, (perfil or {}).get("geo"))
+        if tw is None:
+            return {**vacio, "avisos": ["No encuentro el testigo de desgaste en el vídeo: es la escala (1,6 mm). "
+                                        "Barre la banda pasando por encima de un testigo."], "metodo_usado": "foto3d"}
+        k = TWI_MM / tw[0]
+        prof = {z: (v * k if v is not None else None) for z, v in prof.items()}
+        escala *= k
+        perfil = {**perfil, "testigo_en": tw[1]}
+    if perfil is not None:
+        perfil.pop("geo", None)
     out = {"profundidad_mm": prof, "confianza": 0.5 if any(v is not None for v in prof.values()) else 0.0,
-           "avisos": [], "perfil": perfil, "escala_mm": float(escala), "par": [0, j], "inliers": n_inl}
+           "avisos": avisos, "perfil": perfil, "escala_mm": float(escala), "escala_fuente": fuente,
+           "par": [0, j], "inliers": n_inl, "metodo_usado": "foto3d"}
     if guardar:
         CACHE.mkdir(parents=True, exist_ok=True)
         nombre = f"escaneo_{abs(hash(frames[0].tobytes()[:5000])) % 10**10}.ply"

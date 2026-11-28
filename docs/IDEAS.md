@@ -176,6 +176,11 @@
   measurement, unless a closer/steadier capture brings the noise under ~1 mm. Plumbing is ready: /api/n3 takes
   `capturas_xr` (T-064).
 
+- **Photogrammetry without coins (n12, 20:40, T-041).** Scale from the wear indicator inside the 3D reconstruction
+  (TWI = 1.6 mm step on the groove floor → ratio, so the camera-distance guess cancels). Synthetic, no coin:
+  **MAE 0.49 mm with a systematic +10 % bias, 15/24 grooves (TWI missed in 3/8 videos)**. Not yet tried on a real
+  video. Versus real ToF (noise 17-18 mm), photogrammetry is the only 3D route that reaches sub-mm so far.
+
 ## Nivel 4 — Informe
 - Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
   distintas); el LLM solo redacta en lenguaje claro.

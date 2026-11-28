@@ -26,3 +26,16 @@ la cámara · 8. nube coloreada en `.ply` (`malla`: `n3/escaneo_*.ply`, se sirve
   El error que queda es casi todo de la escala con la moneda.
 - **Sin probar con un vídeo real.** Riesgos: focal del móvil (se supone 0,78 × lado), goma con poca textura
   (el estéreo necesita detalle), reflejos.
+
+## Scale without coins (D-030) — n12, 2026-11-28 20:40
+- `medir_frames(..., usar_moneda=False)` (or no coin found): provisional scale from the protocol distance
+  (`DIST_PROTOCOLO` = 180 mm), then the **wear indicator** fixes it: along each groove, the floor profile shows the
+  TWI as a raised step 4-20 mm long; its height vs. the LOCAL floor on both sides (±8 mm, skipping 1.5 mm of
+  smoothed edge) must stand out ≥ 2.5× the floor noise; factor = 1.6 mm / step height. Being a ratio, the
+  provisional-distance error cancels. Response adds `escala_fuente: "testigo"` and `perfil.testigo_en`.
+- Synthetic bench without coin (`python -m nivel3.escaneo3d.sintetico --testigo`, TWI in the centre groove):
+  **MAE 0.49 mm, bias +0.49 mm (~+10 %), 15/24 grooves; the TWI is not found in 3/8 videos** (→ honest null +
+  "barre la banda pasando por encima de un testigo"). The bias is systematic (the stereo smooths the 8 mm step);
+  calibrate it on a real video before correcting it.
+- Recording: sweep the tread **passing over one wear indicator** (they are marked "TWI"/△ on the shoulder).
+- Still open: a real video (HUMANOS T19), pair choice robustness, `.glb` for the app.
