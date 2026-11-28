@@ -42,7 +42,7 @@ def test_reflection_check_drops_only_rejected_dents(monkeypatch, tmp_path):
             d("aleta_trasera_derecha", 24, "abolladura", frame="frames/v/b.jpg"),
             d("puerta_trasera_derecha", 5, "rayon")]
     out = pp.limpiar(dets, frames_dir=tmp_path)
-    assert [x["pieza"] for x in out] == ["puerta_trasera_derecha", "aleta_trasera_derecha"]
+    assert [x["pieza"] for x in out] == ["aleta_trasera_derecha", "puerta_trasera_derecha"]  # original order
 
 
 def test_without_key_or_frame_nothing_is_dropped(monkeypatch):
@@ -55,3 +55,10 @@ def test_without_key_or_frame_nothing_is_dropped(monkeypatch):
 def test_never_raises_on_junk():
     assert pp.limpiar([None, "x", {"pieza": None}], verificar=False)[0]["pieza"] == "otro"
     assert pp.limpiar(None) == []
+
+
+def test_otro_is_never_merged_and_order_is_kept():
+    out = pp.limpiar([d("parachoques_delantero", 12), d("otro", 3, "otro"), d("otro", 3.5, "otro"),
+                      d("llanta_trasera_izquierda", 2, "llanta_rascada")], verificar=False)
+    assert [x["pieza"] for x in out] == ["parachoques_delantero", "otro", "otro", "llanta_trasera_izquierda"]
+    assert [x["id"] for x in out] == [1, 2, 3, 4]

@@ -79,6 +79,8 @@ def _same_damage(a: dict, b: dict) -> bool:
     if abs(_t(a) - _t(b)) > window:
         return False
     pa, pb = _base(a["pieza"]), _base(b["pieza"])
+    if "otro" in (pa, pb):
+        return False  # unknown parts are never merged (nivel5.api rule)
     if pa == pb:
         return True
     adjacent = (pa, pb) in _ADJ or (pb, pa) in _ADJ
@@ -140,8 +142,7 @@ def limpiar(danos: list[dict], frames_dir: Path | str = FRAMES_DIR, verificar: b
         d["pieza"] = canonical(d.get("pieza"))
         d["lado"] = _side_from_part(d["pieza"], d.get("lado"))
         items.append(d)
-    items.sort(key=_t)
-    merged: list[dict] = []
+    merged: list[dict] = []   # original order is kept (the app lists damages as the model reported them)
     for d in items:
         for i, m in enumerate(merged):
             if _same_damage(m, d):
