@@ -146,6 +146,23 @@ def _a_texto(cajas) -> str:
     return re.sub(r"\s+", " ", " ".join(t for t, _, _ in filas)).strip()
 
 
+_REGLAS = [
+    (r"(?<=[A-Z])(?=DOT)", " "),  # XDOT -> X DOT
+    (r"DOT(?=[0-9A-Z])", "DOT "),  # DOT7RET -> DOT 7RET
+    (r"\b(Z?R)(1[0-9]|2[0-4])(\d{2,3}(?:/\d{2,3})?)\s?([A-Z])", r"\1\2 \3\4"),  # R1692W -> R16 92W
+    (r"\b(\d{2,3}(?:/\d{2,3})?[A-Z])(XL|RF)\b", r"\1 \2"),  # 92WXL -> 92W XL
+    (r"\b(\d{3})\s*/\s*(\d{2})\s*(Z?R)\s*(\d{2})", r"\1/\2 \3\4"),  # 205 / 55R 16 -> 205/55 R16
+]
+
+
+def normalizar(texto: str) -> str:
+    """Separa lo que el OCR pega (sin espacios entre letras de goma)."""
+    t = texto.upper()
+    for patron, sust in _REGLAS:
+        t = re.sub(patron, sust, t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def _campos(texto: str) -> int:
     """Cuántos grupos del N1 salen del texto (medida, servicio, dot)."""
     try:
@@ -157,6 +174,73 @@ def _campos(texto: str) -> int:
         + (p.get("indice_carga") is not None) + (p.get("dot") is not None)
 
 
+def tiras_polares(img, max_ancho: int = 1600):
+    """Si se ve el neumático entero: corona exterior desenrollada (texto en horizontal, borde
+    exterior arriba) y troceada por los HUECOS sin texto, para no partir el DOT ni la medida.
+    Devuelve [] si no se encuentra el círculo."""
+    cv2, np = _cv()
+    try:
+        from nivel2.preproceso import circulo
+        c = circulo(img)
+    except Exception:  # noqa: BLE001
+        c = None
+    if not c:
+        return []
+    cx, cy, r = c
+    ancho = int(min(2 * np.pi * r * 0.85, 6000))
+    polar = cv2.warpPolar(img, (int(r), ancho), (cx, cy), r, cv2.WARP_POLAR_LINEAR)
+    corona = cv2.rotate(polar[:, int(r * 0.6):], cv2.ROTATE_90_COUNTERCLOCKWISE)
+    corona = cv2.resize(corona, (ancho, max(40, int(r * 0.4))))
+    gris = cv2.cvtColor(corona, cv2.COLOR_BGR2GRAY)
+    # energía de "texto" por columna; el mínimo (hueco) es donde se corta
+    e = np.abs(cv2.Sobel(gris.astype(np.float32), cv2.CV_32F, 1, 0, ksize=3)).mean(axis=0)
+    k = max(5, ancho // 60)
+    e = np.convolve(np.r_[e[-k:], e, e[:k]], np.ones(k) / k, mode="same")[k:-k]
+    inicio = int(np.argmin(e))
+    corona, e = np.roll(corona, -inicio, axis=1), np.roll(e, -inicio)
+    n = max(1, int(np.ceil(ancho / max_ancho)))
+    cortes = [0]
+    for i in range(1, n):
+        ideal, v = i * ancho // n, ancho // (3 * n)
+        cortes.append(ideal - v + int(np.argmin(e[ideal - v: ideal + v])))
+    cortes.append(ancho)
+    return [corona[:, a:b] for a, b in zip(cortes, cortes[1:]) if b - a > 20]
+
+
+def _leer_img(fn, img, intentos):
+    """Mejor lectura de una imagen entre sus variantes: (texto, conf, variante)."""
+    mejor = ("", 0.0, None)
+    for var, im in intentos(img):
+        cajas = fn(im)
+        texto = _a_texto(cajas)
+        conf = sum(c for _, c, _ in cajas) / len(cajas) if cajas else 0.0
+        if (len(texto) * conf) > (len(mejor[0]) * mejor[1]):
+            mejor = (texto, conf, var)
+    return mejor
+
+
+def _girada(img, nombre):
+    """RapidOCR corrige solo el giro de 180° (clasificador de ángulo); los otros motores no."""
+    if motor()[0] == "rapid":
+        return []
+    cv2, _ = _cv()
+    return [(nombre + "_180", cv2.rotate(img, cv2.ROTATE_180))]
+
+
+def _tal_cual(img):
+    return [("tal_cual", img)] + _girada(img, "tal_cual")
+
+
+def _rasante(img):
+    cv2, _ = _cv()
+    r = cv2.cvtColor(rasante(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)), cv2.COLOR_GRAY2BGR)
+    return [("rasante", r)] + _girada(r, "rasante")
+
+
+def _clahe(img):
+    return [v for v in variantes(img) if v[0].startswith("clahe")][: 1 if motor()[0] == "rapid" else 2]
+
+
 def leer(ruta_imagen) -> dict:
     nombre, fn = motor()
     if fn is None:
@@ -166,12 +250,23 @@ def leer(ruta_imagen) -> dict:
         img = _cargar(Path(ruta_imagen))
         if img is None:
             return {"texto": "", "confianza": 0.0, "avisos": ["No se puede abrir la imagen."]}
+        tiras = tiras_polares(img)
         mejor = None  # (campos, conf, texto, variante)
-        for var, im in variantes(img):
-            cajas = fn(im)
-            texto = _a_texto(cajas)
-            conf = sum(c for _, c, _ in cajas) / len(cajas) if cajas else 0.0
-            clave = (_campos(texto), conf, texto, var)
+        # 1) tiras desenrolladas (si hay neumático entero), 2) la imagen tal cual; primero sin
+        #    realce y, si no salen los 3 grupos, con CLAHE / luz rasante.
+        # La luz rasante es la que mejor lee en el banco sintético; la imagen sin desenrollar
+        # (texto curvo) casi nunca aporta si hay tiras, así que va al final.
+        base = [("polar", tiras)] if tiras else []
+        planes = [(f"{n}+rasante", ims, _rasante) for n, ims in base] \
+            + [(n, ims, _tal_cual) for n, ims in base] \
+            + [(f"{n}+clahe", ims, _clahe) for n, ims in base] \
+            + [("imagen", [img], _tal_cual), ("imagen+rasante", [img], _rasante)]
+        for plan, imgs, intentos in planes:
+            lect = [_leer_img(fn, im, intentos) for im in imgs]
+            texto = normalizar(" ".join(t for t, _, _ in lect if t))
+            confs = [c for t, c, _ in lect if t]
+            conf = sum(confs) / len(confs) if confs else 0.0
+            clave = (_campos(texto), conf, texto, plan)
             if mejor is None or clave[:2] > mejor[:2]:
                 mejor = clave
             if clave[0] >= 3:  # medida + servicio + DOT: no hace falta seguir
