@@ -272,6 +272,11 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
     main method; if ToF resolves no groove and a wear-indicator photo was sent, that photo is the fallback."""
     if capturas_xr is not None:
         return _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria)
+    # D-030: no coins. Without an explicit `metodo`, a photo is the wear-indicator photo; the coin /
+    # template candidates only run when a caller asks for them by name (kept for history and tests).
+    if metodo is None and not testigo and rutas_imagenes:
+        primera = rutas_imagenes if isinstance(rutas_imagenes, str) else next((r for r in rutas_imagenes if r), None)
+        return _wear_indicator_only(primera, posicion, testigo_estria)
     if metodo == "testigo" or (testigo and _same_photo(rutas_imagenes, testigo)):
         # D-030: no coins. The app sends the wear-indicator photo as the only image (and as `testigo`):
         # that photo IS the measurement (proportional TWI method), never the coin pipeline.
