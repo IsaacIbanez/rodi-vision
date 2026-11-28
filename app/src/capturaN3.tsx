@@ -28,7 +28,7 @@ export function EjemploTestigo() {
  *  The photo is sent both as the main image and as `testigo`, so /api/n3 returns `testigo_mm`.
  *  `destacar` = false leaves the button without the highlight (when another action comes first). */
 export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
-  onFotos: (fs: File[], testigo?: File, estria?: Zona, escaneo?: EscaneoXR) => void
+  onFotos: (fs: File[], testigo?: File, estria?: Zona, escaneo?: EscaneoXR, apoyado?: boolean) => void
   rueda?: string
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
   destacar?: boolean
@@ -36,6 +36,9 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
   const [hecha, setHecha] = useState(false)
   const [sinTof, setSinTof] = useState<string>()   // why the ToF scan is not available on this phone
   const [estria, setEstria] = useState<Zona>('centro')  // one TWI photo = one groove (T-076)
+  // T-084/T-085: phone resting on its edge on the tread (steadier, fixed roll) vs. free side photo
+  const [apoyado, setApoyado] = useState(() => localStorage.getItem('rodi-apoyado') === '1')
+  const elegirApoyo = (v: boolean) => { setApoyado(v); localStorage.setItem('rodi-apoyado', v ? '1' : '0') }
   // The guide opens by itself the first time; then it is one tap away.
   const [verGuia, setVerGuia] = useState(() => !localStorage.getItem('rodi-guiaN3'))
   return (
@@ -61,8 +64,15 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
         {ZONAS.map(z => <button key={z} className={z === estria ? 'activo' : ''} aria-pressed={z === estria}
           onClick={() => setEstria(z)}>{t(z)}</button>)}
       </div>}
+      {!hecha && <div className="lados" role="radiogroup" aria-label={t('n3ComoFoto')}>
+        <button className={!apoyado ? 'activo' : ''} aria-pressed={!apoyado} onClick={() => elegirApoyo(false)}>{t('n3DeLado')}</button>
+        <button className={apoyado ? 'activo' : ''} aria-pressed={apoyado} onClick={() => elegirApoyo(true)}>{t('n3Apoyado')}</button>
+      </div>}
+      {!hecha && apoyado && <ol className="rv-guia-pasos">
+        <li>{t('n3Apoyado1')}</li><li>{t('n3Apoyado2')}</li><li>{t('n3Apoyado3')}</li>
+      </ol>}
       <Foto className={'rv-captura' + (hecha ? ' ok' : destacar ? ' toca' : ' espera')}
-        onFoto={f => { setHecha(true); onFotos([f], f, estria) }}
+        onFoto={f => { setHecha(true); onFotos([f], f, estria, undefined, apoyado) }}
         texto={<>
           <span className="rv-captura-num">{hecha ? <Icono n="check" /> : <Icono n="camara" />}</span>
           <span>{t('n3Testigo')}<small>{t('n3TestigoSub')}</small></span>

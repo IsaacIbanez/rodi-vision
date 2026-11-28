@@ -135,10 +135,10 @@ function Asistente() {
   const fotosBanda = useRef<Partial<Record<Posicion, File[]>>>({}).current
   // D-030 (no coins): the tread photo is the wear-indicator photo; it is sent as `testigo` with its
   // groove so /api/n3 measures by proportion with the 1.6 mm indicator and never runs the coin pipeline.
-  const lanzarBanda = (pos: Posicion, fs: File[], testigo?: File, estria?: Zona, escaneo?: object) => {
+  const lanzarBanda = (pos: Posicion, fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => {
     fotosBanda[pos] = fs
     cambiar(pos, { fotosBanda: fs.length, procProf: 'pend' })
-    api.medir(fs, pos, testigo ?? fs[0], estria, escaneo).then(
+    api.medir(fs, pos, testigo ?? fs[0], estria, escaneo, apoyado).then(
       r => cambiar(pos, { prof: r, procProf: 'ok' }),
       e => { console.error(e); cambiar(pos, { procProf: 'error' }) })
   }
@@ -192,7 +192,7 @@ function Asistente() {
         <Barra><button className="rv-boton principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}<Icono n="flecha" /></button></Barra>
       </>}
       {recepcion && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
-        onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={(f, t, e, x) => lanzarBanda(paso.pos, f, t, e, x)} onSiguiente={avanzar} />}
+        onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={(f, t, e, x, a) => lanzarBanda(paso.pos, f, t, e, x, a)} onSiguiente={avanzar} />}
       {recepcion && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
       {recepcion && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
       {recepcion && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} onIdioma={cambiarIdioma} />}
@@ -283,7 +283,7 @@ const dotTexto = (d: DatosNeumatico) =>
 
 // ---------------------------------------------------------------- captura (1 pantalla por neumático)
 function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
-  pos: Posicion; n: Neum; onFlanco: (f: File) => void; onBanda: (fs: File[], testigo?: File, estria?: Zona, escaneo?: object) => void; onSiguiente: () => void
+  pos: Posicion; n: Neum; onFlanco: (f: File) => void; onBanda: (fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => void; onSiguiente: () => void
 }) {
   const [hecho, setHecho] = useState({ flanco: !!n.fotoFlanco || n.procDatos === 'ok', banda: n.fotosBanda > 0 || n.procProf === 'ok' })
   // Autoavance: con las dos fotos hechas, pasa solo al siguiente neumático.
@@ -309,7 +309,7 @@ function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
       <h3 className="rv-subtitulo">{t('dibujoTitulo')}</h3>
       {hecho.banda
         ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
-        : <CapturaN3 Foto={Foto} destacar={hecho.flanco} rueda={pos} onFotos={(fs, testigo, estria, escaneo) => { onBanda(fs, testigo, estria, escaneo); setHecho(h => ({ ...h, banda: true })) }} />}
+        : <CapturaN3 Foto={Foto} destacar={hecho.flanco} rueda={pos} onFotos={(fs, testigo, estria, escaneo, apoyado) => { onBanda(fs, testigo, estria, escaneo, apoyado); setHecho(h => ({ ...h, banda: true })) }} />}
     </section>
     <Barra>
       {hecho.flanco && hecho.banda
