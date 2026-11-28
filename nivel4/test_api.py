@@ -241,3 +241,83 @@ def test_llm_wording_when_enabled(monkeypatch):
     monkeypatch.setattr(llm, "pedir_texto", lambda *a, **k: "Texto amable reescrito por el modelo para el cliente.")
     r = informe({"neumaticos": {"DI": tyre((5, 5, 5))}}, hoy=HOY)
     assert r["redaccion"] == "llm" and r["resumen_cliente"].startswith("Texto amable")
+
+
+# ------------------------------------------------------------------ T-141: tonight's new inputs (no LLM)
+def faceid(mm):
+    """Depth from the Face ID scan (D-037): metodo_usado tof, confianza 0.5, calibracion block → ±1 mm."""
+    i, c, e = mm
+    t = tyre(mm)
+    t["profundidad"].update({"confianza": 0.5, "metodo_usado": "tof",
+                             "calibracion": {"sensor": "truedepth", "factor": 1.4, "neumaticos": 2}})
+    return t
+
+
+def test_faceid_near_legal_and_change_thresholds_gives_no_verdict():
+    r = report_of(car(DI=faceid((2.2, 2.0, 2.3)), DD=faceid((3.4, 3.3, 3.5))))
+    for p, lim in (("DI", "1,6"), ("DD", "3,0")):
+        s = r["neumaticos"][p]
+        assert s["estado"] is None, s
+        assert any("orientativa" in a for a in s["avisos"]) and any(f"{lim} mm" in a for a in s["avisos"])
+    assert {"confirmar_medida_DI", "confirmar_medida_DD"} <= codes(r)
+    assert not codes(r) & {"cambiar_eje_delantero", "planificar_eje_delantero"}
+    txt = r["resumen_cliente"]
+    assert "cambiarlo ya" not in txt and "orientativas" in txt and "Los demás están en buen estado" in txt
+
+
+def test_faceid_far_from_thresholds_concludes_but_is_labelled():
+    r = report_of(car(DI=faceid((5.9, 6.0, 6.1)), TI=faceid((0.4, 0.5, 0.4))))
+    assert r["neumaticos"]["DI"]["estado"] == "correcto"
+    assert r["neumaticos"]["TI"]["estado"] == "ilegal"
+    assert all(any("orientativa" in a for a in r["neumaticos"][p]["avisos"]) for p in ("DI", "TI"))
+
+
+def test_wear_indicator_photo_is_not_orientative():
+    t = tyre((None, 2.0, None))
+    t["profundidad"].update({"confianza": 0.78, "metodo_usado": "testigo"})
+    s = report_of(car(DI=t))["neumaticos"]["DI"]
+    assert s["estado"] == "cambiar" and not any("orientativa" in a for a in s["avisos"])
+
+
+def test_ai_estimate_never_gives_a_verdict():
+    t = tyre((None, None, None))
+    t["profundidad"].update({"estimacion_ia_mm": {"centro": 3.2}, "metodo_usado": "estimacion_ia", "confianza": 0.3})
+    r = report_of(car(DD=t))
+    assert r["neumaticos"]["DD"]["estado"] is None and r["neumaticos"]["DD"]["min_mm"] is None
+    t2 = tyre((None, 3.2, None))  # even if a client put the AI number in profundidad_mm: confianza 0.3 → no light
+    t2["profundidad"].update({"metodo_usado": "estimacion_ia", "confianza": 0.3})
+    assert report_of(car(DD=t2))["neumaticos"]["DD"]["estado"] is None
+
+
+def test_missing_wheels_are_named_in_the_summary():
+    v = {"matricula": "1", "idioma": "ca", "neumaticos": {"DI": tyre((4.5, 4.6, 4.5)), "DD": tyre((4.6, 4.7, 4.6))}}
+    txt = report_of(v)["resumen_cliente"]
+    assert "Hem revisat 2 dels seus 4" in txt and "posterior esquerre i posterior dret" in txt
+    assert "Els altres estan en bon estat" in txt
+
+
+def test_decimal_comma_in_customer_text():
+    r = report_of(car(TI=tyre((2.0, 2.0, 2.0)), TD=tyre((6.6, 6.6, 6.6))))
+    assert any("Diferencia de 4,6 mm" in a for a in r["neumaticos"]["TD"]["avisos"])
+
+
+def test_eval_readme_car1_regression():
+    v = {"matricula": "1234ABC", "neumaticos": {
+        "DI": {"datos": {"ancho_mm": 205, "perfil_pct": 55, "llanta_pulgadas": 16, "dot": {"semana": 12, "anyo": 2021}},
+               "profundidad": {"profundidad_mm": {"interior": 5.7, "centro": 3.4, "exterior": 1.8}}},
+        "DD": {"profundidad": {"profundidad_mm": {"interior": 6.1, "centro": 6.0, "exterior": 5.9}}},
+        "TI": {"profundidad": {"profundidad_mm": {"interior": 1.4, "centro": 1.5, "exterior": 1.5}}},
+        "TD": {"profundidad": {"profundidad_mm": {"interior": 3.5, "centro": 3.6, "exterior": 3.4}}}}}
+    r = report_of(v)
+    assert {p: s["estado"] for p, s in r["neumaticos"].items()} == \
+        {"DI": "cambiar", "DD": "correcto", "TI": "ilegal", "TD": "planificar"}
+    assert {"cambiar_eje_delantero", "cambiar_eje_trasero", "revisar_alineacion"} <= codes(r)
+    assert validar(4, r)[1] == []
+
+
+def test_report_is_fast():
+    import time
+    t0 = time.perf_counter()
+    for _ in range(50):
+        report_of(car(DI=faceid((2.2, 2.0, 2.3))))
+    assert (time.perf_counter() - t0) / 50 < 1.0

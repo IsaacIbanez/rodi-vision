@@ -27,7 +27,11 @@ EDAD_CAMBIAR = 10
 DIF_EJE_MM = 1.5        # tread difference between the two tyres of an axle
 DIF_ZONA_MM = 1.0       # difference between grooves of one tyre → irregular wear
 MM_MAX_CREIBLE = 9.5    # more than a new tyre: not a credible measurement (bad photo)
-CONF_MIN = 0.5          # below this, the N3 measurement is unreliable (e.g. AI without a coin)
+CONF_MIN = 0.5          # below this, the N3 measurement is unreliable (e.g. an AI estimate)
+# T-141: an ORIENTATIVE depth (Face ID / TrueDepth scan, D-035/D-037: about ±1 mm) gives no verdict when it is
+# within this margin of a decision threshold (1.6 mm legal, 3 mm change); far from them it may conclude, labelled.
+MARGEN_ORIENTATIVA_MM = 1.0
+METODOS_ORIENTATIVOS = ("tof", "truedepth")
 
 _PRIORITY = {"alta": 0, "media": 1, "baja": 2}
 
@@ -48,7 +52,7 @@ TXT: dict[str, dict[str, str]] = {
         "rec_ilegal": "Cambiar los neumáticos del eje {eje}: por debajo del mínimo legal (1,6 mm), no se debe circular así",
         "rec_cambiar": "Cambiar los neumáticos del eje {eje}",
         "rec_planificar": "Planificar el cambio del eje {eje} en los próximos meses",
-        "dif_eje": "Diferencia de {d:.1f} mm con el otro neumático del eje {eje}",
+        "dif_eje": "Diferencia de {d} mm con el otro neumático del eje {eje}",
         "rec_dif_eje": "Los dos neumáticos del eje {eje} están desgastados de forma distinta: igualar el eje y revisar la alineación",
         "rec_medidas_eje": "Las dos ruedas del eje {eje} tienen medidas distintas ({a} y {b}): deben ser iguales",
         "rec_medidas_ejes": "Medidas distintas delante ({a}) y detrás ({b}): comprobar que es la configuración del fabricante",
@@ -59,7 +63,15 @@ TXT: dict[str, dict[str, str]] = {
         "res_varios": "{n} tienen poco dibujo y conviene cambiarlos ya.",
         "res_plan": "Todavía están dentro de lo legal, pero conviene planificar el cambio en los próximos meses.",
         "res_ok": "Están en buen estado.", "res_atender": "Hay puntos que atender con prioridad.",
-        "poco_fiable": "Medida poco fiable ({mm:.1f} mm): repetir la foto con la moneda", "rec_repetir": "Repetir la foto del dibujo del neumático {pos}", "res_ademas": "Además: ",
+        "poco_fiable": "Medida poco fiable ({mm} mm): repetir la foto del testigo de desgaste", "rec_repetir": "Repetir la foto del dibujo del neumático {pos}", "res_ademas": "Además: ",
+        "orientativa": "Medida orientativa con el sensor de profundidad Face ID (±1 mm aprox.)",
+        "orientativa_cerca": "{mm} mm está cerca del límite de {lim} mm: sin veredicto, confirmar con la foto del testigo de desgaste o en el taller",
+        "rec_confirmar": "Confirmar el dibujo del neumático {pos} con la foto del testigo de desgaste o en el taller",
+        "res_confirmar": "La medida del {n} es orientativa y está cerca de un límite: la confirmamos antes de recomendar nada.",
+        "res_confirmar_pl": "Las medidas de los neumáticos {n} son orientativas y están cerca de un límite: las confirmamos antes de recomendar nada.",
+        "res_faltan": "No se ha podido medir el dibujo del {pos}.",
+        "res_faltan_pl": "No se ha podido medir el dibujo de los neumáticos {pos}.",
+        "res_ok_resto": "Los demás están en buen estado.",
         "llm_idioma": "español",
         "zonas_no_vistas": "{zonas}: sin medida, repetir la foto o comprobar en el taller",
         "zonas_txt": {"interior": "interior", "centro": "centro", "exterior": "exterior"}, "y": "y",
@@ -82,7 +94,7 @@ TXT: dict[str, dict[str, str]] = {
         "rec_ilegal": "Canviar els pneumàtics de l'eix {eje}: per sota del mínim legal (1,6 mm), no s'hi ha de circular",
         "rec_cambiar": "Canviar els pneumàtics de l'eix {eje}",
         "rec_planificar": "Planificar el canvi de l'eix {eje} en els propers mesos",
-        "dif_eje": "Diferència de {d:.1f} mm amb l'altre pneumàtic de l'eix {eje}",
+        "dif_eje": "Diferència de {d} mm amb l'altre pneumàtic de l'eix {eje}",
         "rec_dif_eje": "Els dos pneumàtics de l'eix {eje} estan desgastats de manera diferent: igualar l'eix i revisar l'alineació",
         "rec_medidas_eje": "Les dues rodes de l'eix {eje} tenen mides diferents ({a} i {b}): han de ser iguals",
         "rec_medidas_ejes": "Mides diferents davant ({a}) i darrere ({b}): comprovar que és la configuració del fabricant",
@@ -93,7 +105,15 @@ TXT: dict[str, dict[str, str]] = {
         "res_varios": "{n} tenen poc dibuix i convé canviar-los ja.",
         "res_plan": "Encara són dins del límit legal, però convé planificar el canvi en els propers mesos.",
         "res_ok": "Estan en bon estat.", "res_atender": "Hi ha punts a atendre amb prioritat.",
-        "poco_fiable": "Mesura poc fiable ({mm:.1f} mm): repetir la foto amb la moneda", "rec_repetir": "Repetir la foto del dibuix del pneumàtic {pos}", "res_ademas": "A més: ",
+        "poco_fiable": "Mesura poc fiable ({mm} mm): repetir la foto del testimoni de desgast", "rec_repetir": "Repetir la foto del dibuix del pneumàtic {pos}", "res_ademas": "A més: ",
+        "orientativa": "Mesura orientativa amb el sensor de profunditat Face ID (±1 mm aprox.)",
+        "orientativa_cerca": "{mm} mm és a prop del límit de {lim} mm: sense veredicte, confirmar-ho amb la foto del testimoni de desgast o al taller",
+        "rec_confirmar": "Confirmar el dibuix del pneumàtic {pos} amb la foto del testimoni de desgast o al taller",
+        "res_confirmar": "La mesura del {n} és orientativa i és a prop d'un límit: la confirmem abans de recomanar res.",
+        "res_confirmar_pl": "Les mesures dels pneumàtics {n} són orientatives i són a prop d'un límit: les confirmem abans de recomanar res.",
+        "res_faltan": "No s'ha pogut mesurar el dibuix del {pos}.",
+        "res_faltan_pl": "No s'ha pogut mesurar el dibuix dels pneumàtics {pos}.",
+        "res_ok_resto": "Els altres estan en bon estat.",
         "llm_idioma": "català",
         "zonas_no_vistas": "{zonas}: sense mesura, repetir la foto o comprovar-ho al taller",
         "zonas_txt": {"interior": "interior", "centro": "centre", "exterior": "exterior"}, "y": "i",
@@ -115,6 +135,21 @@ def estado_por_mm(mm: Optional[float]) -> Optional[str]:
     if mm <= PLANIFICAR_MM:
         return "planificar"
     return "correcto"
+
+
+def _mm(x: float) -> str:
+    """1 decimal with a decimal comma (ca/es customer text)."""
+    return f"{x:.1f}".replace(".", ",")
+
+
+def _orientativa(depth: dict) -> bool:
+    """Depth from the Face ID scan (D-037: `metodo_usado` tof/truedepth or a `calibracion` block): about ±1 mm."""
+    return str(depth.get("metodo_usado") or "") in METODOS_ORIENTATIVOS or bool(depth.get("calibracion"))
+
+
+def _cerca_de_umbral(mm: float) -> Optional[float]:
+    """The decision threshold (1.6 / 3 mm) an orientative reading is too close to, or None."""
+    return next((u for u in (LEGAL_MM, CAMBIAR_MM) if abs(mm - u) < MARGEN_ORIENTATIVA_MM), None)
 
 
 def _to_float(x: Any) -> Optional[float]:
@@ -204,6 +239,7 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
     out: dict[str, dict] = {}
     recs: dict[str, dict] = {}
     partial_tyres: list[str] = []  # tyres with some groove not measured (D-020/D-023)
+    to_confirm: list[str] = []     # orientative depth near a threshold: no verdict (T-141)
 
     def add_rec(prioridad: str, codigo: str, text: str) -> None:
         if codigo not in recs or _PRIORITY[prioridad] < _PRIORITY[recs[codigo]["prioridad"]]:
@@ -226,8 +262,16 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
         conf = _to_float((n.get("profundidad") or {}).get("confianza"))
         reliable = mm is None or (0 <= mm <= MM_MAX_CREIBLE and (conf is None or conf >= CONF_MIN))
         if not reliable:  # no traffic light (let alone green) for a measurement that is not credible
-            warnings.append(T["poco_fiable"].format(mm=mm))
+            warnings.append(T["poco_fiable"].format(mm=_mm(mm)))
             add_rec("media", f"repetir_medida_{p}", T["rec_repetir"].format(pos=T[p]))
+        orientative_near = False
+        if reliable and mm is not None and _orientativa(n.get("profundidad") or {}):
+            warnings.append(T["orientativa"])
+            limit = _cerca_de_umbral(mm)
+            if limit is not None:  # T-141: no "replace now / legal" verdict from a ±1 mm reading near a threshold
+                orientative_near = True
+                warnings.append(T["orientativa_cerca"].format(mm=_mm(mm), lim=_mm(limit)))
+                add_rec("media", f"confirmar_medida_{p}", T["rec_confirmar"].format(pos=T[p]))
         age_int = int(age) if age is not None else None  # completed years, same as N2
         if age is not None and age > EDAD_CAMBIAR:
             warnings.append(T["edad_cambiar"].format(e=age_int, n=EDAD_CAMBIAR))
@@ -239,7 +283,10 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
             code, key = _IRREGULAR_RECS[wear]
             warnings.append(T["irregular"].format(txt=T[wear]))
             add_rec("media", f"revisar_{code}", T[key])
-        out[p] = {"min_mm": mm, "estado": estado_por_mm(mm) if reliable else None, "edad_anyos": age, "avisos": warnings}
+        out[p] = {"min_mm": mm, "estado": estado_por_mm(mm) if reliable and not orientative_near else None,
+                  "edad_anyos": age, "avisos": warnings}
+        if orientative_near:
+            to_confirm.append(p)
 
     # --- per axle
     for eje, (a, b) in EJES.items():
@@ -254,7 +301,7 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
         min_a, min_b = out[a]["min_mm"], out[b]["min_mm"]
         fiables = out[a]["estado"] is not None and out[b]["estado"] is not None
         if fiables and min_a is not None and min_b is not None and abs(min_a - min_b) > DIF_EJE_MM:
-            msg = T["dif_eje"].format(d=abs(min_a - min_b), eje=axle_name)
+            msg = T["dif_eje"].format(d=_mm(abs(min_a - min_b)), eje=axle_name)
             out[a]["avisos"].append(msg)
             out[b]["avisos"].append(msg)
             add_rec("media", f"diferencia_eje_{eje}", T["rec_dif_eje"].format(eje=axle_name))
@@ -276,7 +323,7 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
         add_rec("baja", "correcto", T["rec_ok"])
 
     recommendations = sorted(recs.values(), key=lambda r: _PRIORITY[r["prioridad"]])
-    summary = _template_summary(out, recommendations, T)
+    summary = _template_summary(out, recommendations, T, to_confirm)
     # D-032 local first: the summary comes from the local ca/es templates unless LLM wording is
     # explicitly enabled (parameter or RODI_N4_LLM=1) and a key is available.
     if redactar is None:
@@ -291,23 +338,35 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
 
 
 # ------------------------------------------------------------------ wording
-def _template_summary(out: dict, recs: list[dict], T: dict) -> str:
+def _pos_list(ps: list[str], T: dict) -> str:
+    names = [T[p] for p in ps]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" {T['y']} " + names[-1]
+
+
+def _template_summary(out: dict, recs: list[dict], T: dict, to_confirm: Optional[list[str]] = None) -> str:
     bad = [p for p, s in out.items() if s["estado"] in ("ilegal", "cambiar")]
     illegal = [p for p, s in out.items() if s["estado"] == "ilegal"]
     to_plan = [p for p, s in out.items() if s["estado"] == "planificar"]
     measured = [p for p, s in out.items() if s["min_mm"] is not None]
     parts = [T["res_revisados"].format(n=len(measured))]
+    missing = [p for p, s in out.items() if s["min_mm"] is None]
+    if missing and measured:  # say which ones were not measured, so "good condition" is not read as all four
+        parts.append(T["res_faltan" if len(missing) == 1 else "res_faltan_pl"].format(pos=_pos_list(missing, T)))
+    if to_confirm:
+        parts.append(T["res_confirmar" if len(to_confirm) == 1 else "res_confirmar_pl"].format(n=_pos_list(to_confirm, T)))
     if illegal:
         parts.append(T["res_ilegal"])
     if bad:
         parts.append(T["res_uno"].format(pos=T[bad[0]]) if len(bad) == 1 else T["res_varios"].format(n=len(bad)))
     elif to_plan:
         parts.append(T["res_plan"])
-    elif any(r["prioridad"] == "alta" for r in recs) or any(s["estado"] is None and s["min_mm"] is not None for s in out.values()):
+    elif any(r["prioridad"] == "alta" for r in recs) or any(
+            s["estado"] is None and s["min_mm"] is not None and p not in (to_confirm or []) for p, s in out.items()):
         parts.append(T["res_atender"])  # never "good condition" with something urgent or a doubtful measurement
-    elif measured:
-        parts.append(T["res_ok"])
-    others = [r for r in recs if not r["codigo"].startswith(("cambiar_eje", "planificar_eje", "correcto", "revisar_taller_zonas"))]
+    elif measured:  # "the others" when some wheel is unconfirmed, so the sentence never covers it
+        parts.append(T["res_ok_resto"] if to_confirm or missing else T["res_ok"])
+    others = [r for r in recs if not r["codigo"].startswith(("cambiar_eje", "planificar_eje", "correcto", "revisar_taller_zonas",
+                                                             "confirmar_medida"))]
     if others:
         parts.append(T["res_ademas"] + "; ".join(r["texto"][0].lower() + r["texto"][1:] for r in others) + ".")
     parts.append(T["res_diagnostico"])
