@@ -6,12 +6,12 @@
 | | |
 |---|---|
 | Phone | **resting on something** (box / pile of books), never hand-held. Do not touch it while it records. |
-| Distance | **20 cm** from the camera to the tread (check with a ruler; the tool shows the centre distance: 190-210 mm). |
+| Distance | **iPhone TrueDepth (`tof-ios`): 25-30 cm** (below ~20 cm it returns nothing). Android ToF / web tool: 20 cm. Check with a ruler; the tool shows the centre distance. |
 | Angle | camera **perpendicular** to the tread, the tread filling the centre of the image. |
 | Orientation | grooves **vertical** on screen (phone in portrait), **outer sidewall on the RIGHT**. |
 | Light | indoors or shade. **No direct sun** on the tread (the ToF works in infrared). |
 | Tread | brushed clean and dry; same spot that was measured by hand (mark it with chalk). |
-| Amount | native app (`tof-android`): **100 frames**. Web tool (`escaneo.html`): **10 captures**. |
+| Amount | `tof-ios`: **60 frames**. `tof-android`: **100 frames**. Web tool (`escaneo.html`): **10 captures**. 3D scanning app: one slow pass, export **PLY point cloud**. |
 | Repeats | **3 scans per tyre**, lifting and re-placing the phone between them (`_r1`, `_r2`, `_r3`). |
 
 ## Order of a session (≈ 15 min)
@@ -34,8 +34,9 @@ value (`zona` = flat | step | slot | slot_width). `archivo` = file name without 
 file. `metodo`: `gauge` (tread depth gauge, 3 readings, write the median), `caliper`, `ruler`, `estimate` (by eye —
 not usable to measure the error, only as a sanity check).
 
-## Evaluate (always the same two commands)
+## Evaluate (always the same commands)
 ```
+py -3 nivel3/protocolo/validar_tof.py data/propio/nivel3/tof    # pre-check of the files (n3data)
 python -m nivel3.calibracion_tof data/propio/nivel3/tof      # targets: bias / MAE table
 python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves per file vs medidas.csv
 ```
