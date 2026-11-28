@@ -95,6 +95,13 @@
   `allowedHosts: true`. QUIC falla en la red del evento (`tls: no application protocol`) pero cae a HTTP/2 y funciona (200).
   Alternativa: Tailscale (instalado en el portátil de Didac) → `tailscale serve 5173`. Cámara: `<input capture="environment">`
   no necesita getUserMedia y abre la cámara nativa; pendiente probar en el móvil real.
+- (app, Fase 1) **Cronometraje en el móvil de Didac (flujo rápido, 2026-11-28 ~14:30): ≈ 1 min** la recepción
+  completa (objetivo < 3 min ✅). Pasos más lentos / problemas: (1) **al abrir la cámara nativa, Android a veces
+  descarta la pestaña y vuelve al principio** → arreglado: la recepción se guarda en sessionStorage y se retoma en el
+  mismo neumático (solo hay que repetir la foto que se perdió); (2) **vuelta 360°**: la grabación dentro de la app
+  (getUserMedia) se ve peor que la cámara nativa → ahora la cámara nativa es la opción principal y la de la app queda
+  como alternativa ligera (720p) si el vídeo pasa de 90 MB; (3) esperar a la IA: ya no se espera (segundo plano).
+  Pendiente repetir con Gemini activo y con la vuelta 360° real.
 
 ## Ideas nuevas
 <!-- añadid aquí -->

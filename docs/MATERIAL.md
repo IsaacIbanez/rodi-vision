@@ -12,7 +12,7 @@
 | 4 | **2 vídeos 360°** (~30 s, vuelta completa empezando por delante) de un coche con daños visibles + **lista real de daños** (pieza, lado). El 2.º vídeo, del mismo coche con un "daño nuevo" (p. ej. un trozo de cinta adhesiva en una puerta) para probar entrada/salida | N5 | Isaac (`n12`) | `data/propio/nivel5/` + `danos.csv` | ⏳ |
 | 5 | **Respuestas de Rodi**: #1 formato del script/JSON, #6 si podemos enviar sus datos a APIs externas (Gemini), #2 accesorio en las fotos del N3 | todos | Isaac (#1, #6), Nil (#2, #3) | `docs/PREGUNTAS_RODI.md` | ⏳ |
 | 6 | **Datos de ejemplo de Rodi** (si los tienen: textos N1, fotos N2/N3, vídeos N5) | eval | Isaac | `data/rodi/` | N5 ✅ (5 vídeos + fichas oficiales en `data/rodi/nivel5/` de Isaac y de Nil) · N1-N3 ⏳ |
-| 7 | **GEMINI_API_KEY** en el `.env` de cada portátil que ejecute código (Didac: el backend de la demo) | N2, N3, N4, N5 | cada humano (gratis, aistudio.google.com/apikey) | `.env` | Isaac ✅ · Nil ✅ · Didac ⏳ |
+| 7 | **GEMINI_API_KEY** en el `.env` de cada portátil que ejecute código (Didac: el backend de la demo) | N2, N3, N4, N5 | cada humano (gratis, aistudio.google.com/apikey) | `.env` | Isaac ✅ · Nil ✅ · Didac ✅ |
 | 8 | **Móvil de la demo** decidido (y que abra la app por el túnel) | demo | Didac (`app`) | `docs/DEMO.md` | ⏳ |
 
 Todo lo de las filas 1-4 se puede hacer en **una sola salida de ~45 min al parking** con el móvil.

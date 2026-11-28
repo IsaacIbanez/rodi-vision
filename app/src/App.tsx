@@ -12,6 +12,7 @@ import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
 import { Salida } from './salida'
 import { presupuesto, total } from './presupuesto'
+import { borrarSesion, cargar, guardar } from './sesion'
 import './styles.css'
 
 // Flujo rápido (< 3 min): una pantalla por neumático con las dos fotos; la IA trabaja en
@@ -59,16 +60,31 @@ export default function App() {
   return <Asistente />
 }
 
+// Al recargar (Android descarta la pestaña al abrir la cámara), las peticiones que estaban en
+// marcha se han perdido: ese neumático se marca para repetir la foto.
+function restaurarNeums(n: Neums): Neums {
+  return Object.fromEntries(POSICIONES.map(p => {
+    const x = { ...n[p] }
+    if (x.procDatos === 'pend') { x.procDatos = undefined; x.fotoFlanco = undefined }
+    else if (x.fotoFlanco?.startsWith('blob:')) x.fotoFlanco = 'restaurada'
+    if (x.procProf === 'pend') { x.procProf = undefined; x.fotosBanda = 0 }
+    return [p, x]
+  })) as Neums
+}
+
 function Asistente() {
-  const [paso, setPaso] = useState<Paso>({ k: 'inicio' })
-  const [inicio, setInicio] = useState<number>()
+  const s0 = useRef(cargar<{ paso?: Paso; inicio?: number; fin?: number; matricula?: string; neums?: Neums; danos?: DanoFicha[]; modoSalida?: boolean }>('asistente', {})).current
+  const [paso, setPaso] = useState<Paso>(s0.paso ?? { k: 'inicio' })
+  const [inicio, setInicio] = useState<number | undefined>(s0.inicio)
   const [ahora, setAhora] = useState(Date.now())
-  const [fin, setFin] = useState<number>()
-  const [matricula, setMatricula] = useState('')
-  const [neums, setNeums] = useState<Neums>(neumsVacios)
-  const [danos, setDanos] = useState<DanoFicha[]>([])
+  const [fin, setFin] = useState<number | undefined>(s0.fin)
+  const [matricula, setMatricula] = useState(s0.matricula ?? '')
+  const [neums, setNeums] = useState<Neums>(() => s0.neums ? restaurarNeums(s0.neums) : neumsVacios())
+  const [danos, setDanos] = useState<DanoFicha[]>(s0.danos ?? [])
   const [, setLang] = useState(idioma())
-  const [modoSalida, setModoSalida] = useState(false)
+  const [modoSalida, setModoSalida] = useState(s0.modoSalida ?? false)
+  useEffect(() => { guardar('asistente', { paso, inicio, fin, matricula, neums, danos, modoSalida }) },
+    [paso, inicio, fin, matricula, neums, danos, modoSalida])
 
   useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 500); return () => clearInterval(i) }, [])
   const seg = inicio ? Math.floor(((fin ?? ahora) - inicio) / 1000) : 0
@@ -98,6 +114,7 @@ function Asistente() {
   const nueva = () => {
     setMatricula(''); setNeums(neumsVacios()); setDanos([]); POSICIONES.forEach(p => delete fotosBanda[p])
     setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false)
+    borrarSesion()
   }
 
   return (
@@ -180,7 +197,7 @@ const dotTexto = (d: DatosNeumatico) =>
 function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
   pos: Posicion; n: Neum; onFlanco: (f: File) => void; onBanda: (f: File) => void; onSiguiente: () => void
 }) {
-  const [hecho, setHecho] = useState({ flanco: !!n.fotoFlanco, banda: n.fotosBanda > 0 })
+  const [hecho, setHecho] = useState({ flanco: !!n.fotoFlanco || n.procDatos === 'ok', banda: n.fotosBanda > 0 || n.procProf === 'ok' })
   // Autoavance: con las dos fotos hechas, pasa solo al siguiente neumático.
   useEffect(() => {
     if (!(hecho.flanco && hecho.banda)) return
@@ -289,7 +306,7 @@ function Editor({ pos, n, onGuardar, onCancelar }: { pos: Posicion; n: Neum; onG
   return (
     <div className="rev editando">
       <div className="rev-cab"><b>{pos}</b> <span className="rev-nombre">{nombrePos(pos)}</span></div>
-      {n.fotoFlanco && <img className="previa" src={n.fotoFlanco} />}
+      {n.fotoFlanco?.startsWith('blob:') && <img className="previa" src={n.fotoFlanco} />}
       <label>{t('medida')}<input value={medida} placeholder="205/55 R16 91V" onChange={e => setMedida(e.target.value)} /></label>
       <label>{t('dotLabel')}<input value={dot} placeholder="3423" inputMode="numeric" maxLength={4} onChange={e => setDot(e.target.value)} /></label>
       {!igualAuto && manual && <Entendido d={manual} />}
@@ -322,8 +339,9 @@ function Entendido({ d }: { d: DatosNeumatico }) {
 // ---------------------------------------------------------------- vuelta 360°
 const LADOS = ['delante', 'izquierda', 'derecha', 'detras'] as const
 
-export function PasoVideo({ onOk, titulo, textoOk }: { onOk: (d: DanoFicha[]) => void; titulo?: string; textoOk?: string }) {
-  const [danos, setDanos] = useState<DanoFicha[]>()
+export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d: DanoFicha[]) => void; titulo?: string; textoOk?: string; clave?: string }) {
+  const [danos, setDanos] = useState<DanoFicha[] | undefined>(() => cargar<DanoFicha[] | undefined>(clave, undefined))
+  useEffect(() => { guardar(clave, danos) }, [danos])
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string>()
   const [nuevo, setNuevo] = useState('')
@@ -333,7 +351,7 @@ export function PasoVideo({ onOk, titulo, textoOk }: { onOk: (d: DanoFicha[]) =>
   const video = async (f: File) => {
     setError(undefined); setAvisos([])
     const mb = f.size / 1e6
-    if (mb > api.MAX_VIDEO_MB) { setError(t('videoGrande').replace('{mb}', mb.toFixed(0))); return }
+    if (mb > api.MAX_VIDEO_MB) { setError(t('videoGrande').replace('{mb}', mb.toFixed(0)) + (puedeGrabar() ? ' ' + t('pruebaApp') : '')); return }
     setCargando(true)
     try {
       const res = await api.detectarDanos(f)
@@ -359,8 +377,8 @@ export function PasoVideo({ onOk, titulo, textoOk }: { onOk: (d: DanoFicha[]) =>
       {grabadora
         ? <Grabadora onVideo={f => { setGrabadora(false); video(f) }} onCancelar={() => setGrabadora(false)} />
         : <>
-          {puedeGrabar() && <button className="foto" onClick={() => setGrabadora(true)}>{t('grabar')}</button>}
-          <Foto video texto={puedeGrabar() ? t('subirVideo') : t('grabar')} onFoto={video} />
+          <Foto video texto={t('grabar')} onFoto={video} />
+          {puedeGrabar() && <button className="secundario" onClick={() => setGrabadora(true)}>{t('grabarApp')}</button>}
           {api.MOCK && <button className="secundario" onClick={() => video(new File([], 'ejemplo.mp4', { type: 'video/mp4' }))}>🧪 {t('datosEjemplo')}</button>}
         </>}
       {cargando && <p className="cargando">{t('buscando')}</p>}

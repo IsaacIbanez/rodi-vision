@@ -38,7 +38,7 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
     setResultado({ danos: marcar(c), avisos: c.avisos ?? [], local })
   }
 
-  if (fase === 'video') return <PasoVideo titulo={t('vueltaSalida')} textoOk={t('comparar')} onOk={comparar} />
+  if (fase === 'video') return <PasoVideo clave="video-salida" titulo={t('vueltaSalida')} textoOk={t('comparar')} onOk={comparar} />
 
   if (fase === 'resultado') {
     if (!resultado) return <section><p className="cargando">{t('comparando')}</p></section>
