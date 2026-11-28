@@ -108,3 +108,13 @@ def test_preproceso(foto):
     assert preproceso.realzar(foto).is_file()
     pol = preproceso.desenrollar(foto)
     assert pol and pol.is_file()
+
+
+def test_proveedor_local(foto, monkeypatch):
+    import sys
+    import types
+    falso = types.ModuleType("nivel2.ocr_local")
+    falso.leer = lambda ruta: {"texto": "205/55 R16 91V DOT 3423", "confianza": 0.8, "avisos": []}
+    monkeypatch.setitem(sys.modules, "nivel2.ocr_local", falso)
+    r = api.leer_flanco(str(foto), proveedor="local")
+    assert r["ancho_mm"] == 205 and r["dot"]["anyo"] == 2023 and r["confianza"] == 1.0

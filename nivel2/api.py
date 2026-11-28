@@ -58,7 +58,9 @@ GRUPOS = {
 
 
 def _texto(lect: dict) -> str:
-    """Texto para el parser N1 a partir de la lectura del LLM."""
+    """Texto para el parser N1 a partir de la lectura del LLM (o del OCR local)."""
+    if lect.get("texto_libre") is not None:
+        return lect["texto_libre"]
     partes = [lect.get("medida"), lect.get("servicio"), *(lect.get("marcas") or [])]
     fecha = _fecha(lect)
     if fecha:
@@ -78,6 +80,13 @@ def _fecha(lect: dict) -> Optional[str]:
 
 
 def _leer(ruta: Path, prompt: str, proveedor: str, modelo: Optional[str]):
+    if proveedor == "local":  # plan B sin APIs (D-010): OCR en el portátil, lo hace n3
+        try:
+            from nivel2 import ocr_local
+            r = ocr_local.leer(ruta)
+            return {"texto_libre": r.get("texto") or "", "dudas": r.get("avisos") or []}, None
+        except Exception as e:  # noqa: BLE001
+            return None, type(e).__name__
     try:
         lect = llm.pedir_json(prompt, imagenes=[ruta], proveedor=proveedor, modelo=modelo)
         if not isinstance(lect, dict):
