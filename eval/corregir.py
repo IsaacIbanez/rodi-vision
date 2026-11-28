@@ -10,10 +10,12 @@ pregunta #1 (docs/PREGUNTAS_RODI.md):
            un código por línea (id = número de línea).
   Nivel 2  carpeta con una imagen por elemento.
   Nivel 3  carpeta con una SUBCARPETA por neumático (1-3 fotos dentro) o una imagen por
-           neumático. La posición (DI/DD/TI/TD) se deduce del nombre si aparece.
+           neumático. La posición (DI/DD/TI/TD) se deduce del nombre si aparece. Con 3 fotos,
+           el orden interior/centro/exterior sale del nombre (int|cen|ext, i|c|e, 1|2|3).
   Nivel 4  carpeta con un .json de vehículo por elemento.
   Nivel 5  carpeta con un vídeo por elemento.
 
+Salida: un .json con todo, o una carpeta con un JSON por elemento (<id>.json) + _resumen.json.
 Un elemento que falla no para el resto: su resultado lleva "error" y "avisos".
 """
 from __future__ import annotations
@@ -61,6 +63,24 @@ def posicion_desde_nombre(nombre: str) -> str | None:
     return None
 
 
+_ZONA_POR_PALABRA = {**{w: 0 for w in ("int", "interior", "interna", "i", "1")},
+                     **{w: 1 for w in ("cen", "centro", "central", "c", "2")},
+                     **{w: 2 for w in ("ext", "exterior", "externa", "e", "3")}}
+
+
+def ordenar_zonas(fotos: list[Path]) -> list[Path]:
+    """Con 3 fotos, orden interior → centro → exterior si los nombres lo dicen (R01_int, cen.jpg,
+    2.jpg…); si no, alfabético. Sin esto, 'cen' < 'ext' < 'int' cambiaría las zonas."""
+    def zona(p: Path):
+        trozos = [t for t in re.split(r"[^a-z0-9]+", p.stem.lower()) if t]
+        return next((_ZONA_POR_PALABRA[t] for t in trozos if t in _ZONA_POR_PALABRA and len(t) > 1),
+                    next((_ZONA_POR_PALABRA[t] for t in trozos if t in _ZONA_POR_PALABRA), None))
+    zonas = [zona(p) for p in fotos]
+    if len(fotos) == 3 and sorted(z for z in zonas if z is not None) == [0, 1, 2]:
+        return [p for _, p in sorted(zip(zonas, fotos), key=lambda x: x[0])]
+    return fotos
+
+
 def descubrir(nivel: int, entrada: Path) -> list[Elemento]:
     """Convierte la entrada en una lista de (id, llamada)."""
     if nivel == 1:
@@ -80,7 +100,7 @@ def descubrir(nivel: int, entrada: Path) -> list[Elemento]:
         elementos: list[Elemento] = []
         for p in ([entrada] if entrada.is_file() else _visibles(entrada)):
             if p.is_dir():
-                fotos = [str(x) for x in _visibles(p) if x.suffix.lower() in EXT_IMAGEN]
+                fotos = [str(x) for x in ordenar_zonas([x for x in _visibles(p) if x.suffix.lower() in EXT_IMAGEN])[:3]]
                 if fotos:
                     elementos.append((p.name, (lambda f, fotos=fotos, pos=posicion_desde_nombre(p.name): f(fotos, pos))))
             elif p.suffix.lower() in EXT_IMAGEN:
@@ -127,14 +147,32 @@ def corregir(nivel: int, entrada: Path, funcion: Callable[..., Any] | None = Non
     return {"nivel": nivel, "total": len(resultados), "errores": errores, "resultados": resultados}
 
 
+def resumen(informe: dict) -> dict:
+    """Resumen para `_resumen.json` (modo carpeta) y la consola."""
+    res = informe.get("resultados") or {}
+    segs = [d.get("_segundos", 0) for d in res.values()]
+    return {
+        "nivel": informe.get("nivel"), "total": informe.get("total", len(res)),
+        "errores": informe.get("errores", sum("error" in d for d in res.values())),
+        "con_error": [i for i, d in res.items() if "error" in d],
+        "con_avisos": [i for i, d in res.items() if d.get("avisos") and "error" not in d],
+        "contrato_roto": [i for i, d in res.items() if d.get("avisos_contrato")],
+        "segundos_total": round(sum(segs), 2),
+        "segundos_medio": round(sum(segs) / len(segs), 3) if segs else 0.0,
+        "elementos": sorted(res),
+    }
+
+
 def escribir(salida: Path, informe: dict) -> None:
     if salida.suffix.lower() == ".json":
         salida.parent.mkdir(parents=True, exist_ok=True)
         salida.write_text(json.dumps(informe, ensure_ascii=False, indent=2), encoding="utf-8")
         return
-    salida.mkdir(parents=True, exist_ok=True)  # un JSON por elemento
+    salida.mkdir(parents=True, exist_ok=True)  # un JSON por elemento + _resumen.json
     for ident, datos in informe["resultados"].items():
         (salida / f"{ident}.json").write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    (salida / "_resumen.json").write_text(json.dumps(resumen(informe), ensure_ascii=False, indent=2),
+                                         encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -159,7 +197,9 @@ def main(argv: list[str] | None = None) -> int:
     if informe["total"] == 0:
         print(f"⚠️ No se encontró ningún elemento del nivel {args.nivel} en {args.entrada}", file=sys.stderr)
     escribir(args.salida, informe)
-    print(f"✅ Nivel {args.nivel}: {informe['total']} elementos, {informe['errores']} con error → {args.salida}")
+    r = resumen(informe)
+    print(f"✅ Nivel {args.nivel}: {r['total']} elementos, {r['errores']} con error, {len(r['con_avisos'])} con avisos, "
+          f"{r['segundos_medio']} s/elemento → {args.salida}")
     return 0
 
 
