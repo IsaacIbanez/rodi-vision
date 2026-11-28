@@ -32,9 +32,12 @@ Isaac dio el visto bueno a la dirección visual el 28-11 ("de momento; iremos ac
   390 px): el idioma va en Configuració y, además, como selector en el informe, que es donde lo ve el cliente.
 - Reiniciar borra datos: pide confirmación antes.
 
-## Paso al código (T-009)
-- `app/src/ui/tokens.css`: los tokens. `app/src/ui/rv.css`: los componentes `rv-*` del sistema.
-- `app/src/styles.css`: las clases que ya usa la app (`.principal`, `.foto`, `.rev`…) con el aspecto nuevo,
-  sin tocar el marcado.
-- `app/src/ui/*.tsx`: componentes visuales (iconos, semáforo, zonas, cabecera, pasos…) para ir sustituyendo
-  el marcado de las pantallas cuando sus archivos estén libres en el tablero.
+## Paso al código (hecho el 28-11, commit 0382c59)
+- `app/src/ui/tokens.css`: los tokens. `app/src/ui/rv.css`: los componentes `rv-*` (misma hoja que el sistema
+  de diseño de Claude Design). `app/src/ui/*.tsx`: Icono, Estado, Semaforo, Escala, Zonas, Cabecera, Pasos,
+  Aviso, Procesando, Barra. Guía: `app/src/ui/README.md`.
+- Las 7 pantallas de la app usan ya ese marcado (T-022 y T-023). Revisado con capturas reales en modo mock a
+  390 px; `npm run build` pasa.
+- Pendiente: probar una recepción completa en un móvil real con cámara (T-022).
+- Diferencias conscientes con el lienzo: la guía de la moneda conserva los 4 pasos de `i18n.ts` (el lienzo
+  propone 3 más cortos) y el QR del informe va a 280 px para que se pueda escanear.
