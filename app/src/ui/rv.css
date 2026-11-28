@@ -162,7 +162,7 @@ a.rv-marca { display: inline-flex; align-items: center; gap: 0.3em; min-height: 
 .rv-captura.vertical { flex-direction: column; justify-content: center; gap: 6px; min-height: 128px; padding: 12px 4px; text-align: center; font-size: 16px; line-height: 20px; text-transform: capitalize; }
 .rv-capturas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 
-/* ---------- Guía de la moneda e imagen anotada ---------- */
+/* ---------- Capture guide and annotated image ---------- */
 .rv-guia { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--borde); border-radius: var(--radio-lg); background: var(--superficie); }
 .rv-guia svg, .rv-anotada svg, .rv-anotada img { display: block; width: 100%; height: auto; }
 .rv-guia-pasos { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: p; }
@@ -257,9 +257,7 @@ label.rv-boton { flex-direction: row; }
 .rv-barra > .rv-procesando { min-height: var(--boton); justify-content: center; }
 .rv-barra .rv-boton:not(.principal) { min-height: var(--tactil); }
 
-/* Ilustración de la moneda y silueta del coche */
-.rv-il-oro { fill: var(--moneda-oro); }
-.rv-il-plata { fill: var(--moneda-plata); }
+/* Illustrations: tread groove and car silhouette */
 .rv-il-goma { fill: var(--antracita); }
 .rv-il-tinta { fill: var(--tinta); }
 .rv-il-amarillo { fill: var(--amarillo); }

@@ -116,7 +116,7 @@ section > .principal:last-child { position: sticky; bottom: 12px; z-index: 3; bo
 .miniaturas { display: flex; flex-wrap: wrap; gap: 6px; }
 .miniaturas img { width: 70px; height: 70px; border-radius: var(--radio-sm); object-fit: cover; }
 
-/* Guía de la moneda */
+/* Capture guide (N3: ToF scan / wear indicator) */
 .guia { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--borde); border-radius: var(--radio-lg); background: var(--superficie); }
 .guia ol { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
 .guia li { counter-increment: paso; display: flex; align-items: flex-start; gap: 10px; font-weight: 600; font-size: 16px; line-height: 22px; }

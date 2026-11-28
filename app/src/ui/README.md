@@ -13,7 +13,7 @@ Diseño aprobado en Claude Design: enlaces y decisiones en `docs/DISENO.md`.
 
 ## Estado
 - Hecho solo con CSS (ya se ve): cabecera, pasos, botones, placa de matrícula, fotos por hacer, guía de la
-  moneda, tarjetas de revisión, avisos, ficha de daños, informe, ajustes e icono del motor (D-019).
+  tarjetas de revisión, avisos, ficha de daños, informe, ajustes e icono del motor (D-019).
 - Pendiente de tocar el marcado (archivos de pantalla, no de esta tarea):
 
 | Dónde | Cambio | Componente |

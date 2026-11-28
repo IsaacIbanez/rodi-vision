@@ -21,6 +21,7 @@ const TRAZOS = {
   neumatico: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
   regla: '<path d="M3 15.5L15.5 3l5.5 5.5L8.5 21 3 15.5zM7 12l2 2M10 9l2 2M13 6l2 2"/>',
   moneda: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
+  sensor: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7.5a3 3 0 0 1 4 0M8.5 5.5a5 5 0 0 1 7 0"/>',
   qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
   imprimir: '<path d="M7 8V3.5h10V8M7 17H4.5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H17M7 14h10v6.5H7z"/>',
   nube: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.25 18.5H7z"/>',

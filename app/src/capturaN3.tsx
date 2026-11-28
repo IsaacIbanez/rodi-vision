@@ -1,7 +1,7 @@
 // Guided tread capture (N3) for the mechanic, per nivel3/protocolo/PROTOCOLO.md (D-030):
 // 1) ToF depth scan of the tread (main method, phones with a ToF depth sensor);
 // 2) fallback: side photo of the wear indicator (TWI = 1.6 mm, proportional method, D-024/D-025).
-// No coins anywhere (D-030). Markup follows the design (docs/DISENO.md).
+// D-030: ToF + wear indicator only. Markup follows the design (docs/DISENO.md).
 import { useState } from 'react'
 import { t } from './i18n'
 import { Icono } from './ui'
