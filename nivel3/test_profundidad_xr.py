@@ -156,3 +156,81 @@ def test_truedepth_real_captures_within_tolerance(name, truth):
     r = x.medir_archivo(f)
     vals = [v for v in r["profundidad_mm"].values() if v is not None]
     assert len(vals) == 3 and all(abs(v - truth) <= 0.6 for v in vals), r["profundidad_mm"]
+
+
+# ---------------------------------------------------------------- ground truth for the TrueDepth geometry
+def _tyre_burst(depth_mm, width_mm=9.5, tilt=0.0, yaw=0.0, roll=0.0, dist=190.0, shift=(0.0, 0.0), blur_mm=0.0,
+                speckle_mm=0.0, frames=3, seed=0):
+    """Ray-cast tyre as the iPhone sees it (640x480, fx 420): cylinder R 315 mm (axis = image rows), 3 rectangular
+    grooves of KNOWN depth with real walls (occlusion included), hand-held pose (tilt along the arc, yaw across the
+    tread, roll), optional sensor blur and static speckle. Same file format as tof-ios."""
+    import base64
+    import cv2
+    W, H, FX, R = 640, 480, 420.4, 315.0
+
+    def rot(axis, deg):
+        a = np.radians(deg)
+        c, s_ = np.cos(a), np.sin(a)
+        return {"x": np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]]), "y": np.array([[c, 0, s_], [0, 1, 0], [-s_, 0, c]]),
+                "z": np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]])}[axis]
+
+    jj, ii = np.meshgrid(np.arange(W), np.arange(H))
+    dc = np.stack([(jj + 0.5 - W / 2) / FX, -(ii + 0.5 - H / 2) / FX, -np.ones_like(jj, float)], axis=-1)
+    Rc = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]], float) @ rot("y", tilt) @ rot("x", yaw) @ rot("z", roll)
+    d = dc @ Rc.T
+    o = np.array([shift[0], R * np.sin(shift[1] / R), R * np.cos(shift[1] / R)]) - dist * (Rc @ np.array([0, 0, -1.0]))
+
+    def hit(radius):
+        a = d[..., 1] ** 2 + d[..., 2] ** 2
+        b = 2 * (o[1] * d[..., 1] + o[2] * d[..., 2])
+        disc = b * b - 4 * a * (o[1] ** 2 + o[2] ** 2 - radius ** 2)
+        return np.where(disc > 0, (-b - np.sqrt(np.maximum(disc, 0))) / (2 * a), np.nan)
+
+    t1 = hit(R)
+    x1 = o[0] + t1 * d[..., 0]
+    z = np.where(np.abs(x1) <= 92.0, t1, np.nan)
+    t2 = hit(R - depth_mm)
+    x2 = o[0] + t2 * d[..., 0]
+    for c in (-37.0, 0.0, 37.0):
+        lo, hi = c - width_mm / 2, c + width_mm / 2
+        with np.errstate(all="ignore"):  # the ray ends on the floor, or on the wall it runs into first
+            tw = np.where(x2 <= lo, (lo - o[0]) / d[..., 0], np.where(x2 >= hi, (hi - o[0]) / d[..., 0], t2))
+        z = np.where((x1 > lo) & (x1 < hi), tw, z)
+    ok = np.isfinite(z)
+    rnd = np.random.default_rng(seed)
+    if blur_mm > 0:
+        sg = blur_mm * FX / dist
+        z = np.where(ok, cv2.GaussianBlur(np.where(ok, z, 0).astype(np.float32), (0, 0), sg)
+                     / np.maximum(cv2.GaussianBlur(ok.astype(np.float32), (0, 0), sg), 1e-6), np.nan)
+    if speckle_mm > 0:
+        n = cv2.GaussianBlur(rnd.normal(0, 1, z.shape).astype(np.float32), (0, 0), 6.0)
+        z = z + speckle_mm * n / n.std()
+    cam = {"device": "Front TrueDepth Camera", "intrinsics": [FX * 4032 / W, FX * 4032 / W, 2016.0, 1512.0, 0],
+           "pre_correction_array": [0, 0, 4032, 3024], "native_type": "fdep"}
+    caps = []
+    for _ in range(frames):
+        raw = np.where(ok, np.clip(np.round((z + rnd.normal(0, 0.3 if speckle_mm else 0.0, z.shape)) * 10), 1, 65535), 0)
+        caps.append({"ancho": W, "alto": H, "raw_to_m": 0.0001, "formato": "luminance-alpha", "rafaga": True,
+                     "datos_b64": base64.b64encode(raw.astype("<u2").tobytes()).decode(), "camara": cam})
+    return caps
+
+
+@pytest.mark.parametrize("pose", [{}, {"tilt": 30}, {"yaw": 20}, {"roll": 15},
+                                  {"tilt": 15, "yaw": 10, "roll": 8, "shift": (15, 30)}, {"dist": 230, "tilt": -25}])
+@pytest.mark.parametrize("depth", [5.5, 3.0])
+def test_truedepth_geometry_is_exact_in_any_handheld_pose(pose, depth):
+    """With an ideal sensor the READING (no correction) is the real depth, whatever the tilt / yaw / roll / distance
+    of a hand-held phone: curved tread, perpendicular depth, frontal points, rib-relative peak are all right."""
+    r = x.medir_truedepth(_tyre_burst(depth, **pose), corregir=False)
+    reads = [g["lectura_mm"] for g in r["estrias"]]
+    assert len(reads) == 3 and all(abs(v - depth) <= 0.15 for v in reads), reads
+
+
+@pytest.mark.parametrize("depth", [3.0, 4.6, 5.5])
+def test_truedepth_reading_of_a_wide_groove_survives_a_realistic_sensor(depth):
+    """9.5 mm wide grooves through a 2.5 mm blur + 1.3 mm static speckle: the mean READING stays within 0.5 mm of
+    the real depth (it does NOT drop to 2/3). This is what real tyre R03 does (4.6 mm → 4.3-5.0 read)."""
+    r = x.medir_truedepth(_tyre_burst(depth, tilt=8, yaw=4, blur_mm=2.5, speckle_mm=1.3, frames=4, seed=int(depth * 10)),
+                          corregir=False)
+    reads = [g["lectura_mm"] for g in r["estrias"]]
+    assert len(reads) == 3 and abs(float(np.mean(reads)) - depth) <= 0.5, reads
