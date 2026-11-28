@@ -188,3 +188,30 @@ def test_n3_wear_indicator_resting_flag(monkeypatch):
         d = _ok(c.post("/api/n3", files=[("imagenes[]", photo)], data={"posicion": "DI", "testigo_estria": "centro", **flag}))
         assert d["metodo_usado"] == "testigo" and abs(d["profundidad_mm"]["centro"] - truth) < 0.4
         assert seen[-1] is expected
+
+
+def _xyz_bytes(depths=(6.0, 4.5, 3.0)):
+    import io
+    import numpy as np
+    from nivel3.profundidad_xr import synthetic_cloud
+    buf = io.StringIO()
+    np.savetxt(buf, synthetic_cloud(depths, seed=1, n=60_000), fmt="%.6f")
+    return buf.getvalue().encode()
+
+
+def test_n3_truedepth_scan():
+    # T-099 / D-035: a Face ID (TrueDepth) scan file is the main N3 method; photos become optional.
+    d = _ok(c.post("/api/n3", files=[("escaneo", ("rueda.xyz", _xyz_bytes(), "text/plain"))],
+                   data={"posicion": "DD"}))
+    assert d["posicion"] == "DD" and d.get("metodo_usado") == "truedepth"
+    got = d["profundidad_mm"]
+    assert all(got[z] is not None for z in ("interior", "centro", "exterior")), d
+    assert abs(got["interior"] - 6.0) < 1.0 and abs(got["exterior"] - 3.0) < 1.0, got
+
+
+def test_n3_truedepth_scan_broken_and_async():
+    bad = ("rueda.ply", b"ply\nformat nonsense", "application/octet-stream")
+    d = _ok(c.post("/api/n3", files=[("escaneo", bad)]))
+    assert all(v is None for v in d["profundidad_mm"].values()) and d["avisos"]
+    r = c.post("/api/n3", files=[("escaneo", ("r.xyz", _xyz_bytes(), "text/plain"))], data={"asincrono": "1"})
+    assert r.status_code == 202 and r.json()["id"]

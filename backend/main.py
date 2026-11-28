@@ -77,10 +77,11 @@ def _accepts(fn: Optional[Callable[..., Any]], param: str) -> bool:
 
 
 def _compute(level: int, simulated: Callable[[], dict], *args: Any, **kw: Any) -> tuple[int, dict]:
-    """(HTTP status, data) of the level. Never raises."""
+    """(HTTP status, data) of the level. Never raises. `_fn` (keyword) replaces the level function (T-099)."""
     t0 = time.perf_counter()
+    override = kw.pop("_fn", None)
     try:
-        fn = _level_fn(level)
+        fn = override or _level_fn(level)
     except Exception as e:  # the module exists but does not import
         return _error(level, e, t0)
     if fn is None:
@@ -168,6 +169,14 @@ class _Uploads:
             raise HTTPException(400, "Empty file")
         return str(target)
 
+    def save_named(self, upload: UploadFile, stem: str) -> str:
+        """Like `save`, keeping every suffix of the original name (".json.zz", ".ply"…) for format detection."""
+        suffixes = "".join(Path(upload.filename or "").suffixes).lower() or ".bin"
+        tmp = self.save(upload, 90)
+        target = self.dir / f"{stem}{suffixes}"
+        Path(tmp).replace(target)
+        return str(target)
+
     def __enter__(self) -> "_Uploads":
         return self
 
@@ -250,17 +259,45 @@ def n2(imagen: UploadFile = File(...), motor: str = Form("auto"),
         return _run(2, _sim_n12, *args)
 
 
+def _truedepth_fn(scan_path: str, level_fn: Optional[Callable[..., Any]]) -> Callable[..., dict]:
+    """N3 from a Face ID / TrueDepth scan (T-099, D-035). Falls back to the photo method (wear indicator) when the
+    scan resolves no groove and photos were sent. Never raises: a broken file gives null depths + a warning."""
+    def measure(paths, position, **kw):
+        try:
+            from nivel3.profundidad_xr import medir_archivo
+            out = medir_archivo(scan_path)
+        except Exception as e:  # noqa: BLE001
+            out = {"profundidad_mm": {z: None for z in ("interior", "centro", "exterior")}, "confianza": 0.0,
+                   "origen": "auto", "metodo_usado": "truedepth",
+                   "avisos": [f"No se pudo leer el escaneo 3D ({type(e).__name__}): repítelo o usa la foto del "
+                              "testigo de desgaste."]}
+        out["posicion"] = position
+        out.setdefault("avisos", [])
+        empty = all(v is None for v in (out.get("profundidad_mm") or {}).values())
+        if empty and paths and level_fn is not None:
+            alt = level_fn(paths, position, **kw)
+            alt["avisos"] = out["avisos"][:1] + list(alt.get("avisos") or [])
+            alt["metodo_respaldo"] = alt.get("metodo_usado") or "testigo"
+            return alt
+        return out
+    return measure
+
+
 @app.post("/api/n3")
 def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
        imagenes: Optional[list[UploadFile]] = File(None),
        posicion: Optional[str] = Form(None), asincrono: bool = Form(False),
        testigo: Optional[UploadFile] = File(None), testigo_estria: Optional[str] = Form(None),
-       capturas_xr: Optional[UploadFile] = File(None), apoyado: bool = Form(False)) -> JSONResponse:
+       capturas_xr: Optional[UploadFile] = File(None), apoyado: bool = Form(False),
+       escaneo: Optional[UploadFile] = File(None)) -> JSONResponse:
     """testigo (optional, D-024/D-025): side photo of the wear indicator → the answer adds testigo_mm and
     dibujo_util_mm (cross-check). testigo_estria: interior|centro|exterior.
     capturas_xr (optional, T-064/D-029): the ToF depth JSON saved by escaneo.html. It is the main method; with it,
     photos are optional (the wear-indicator photo, if sent, is the fallback).
-    apoyado (optional, T-084): the wear-indicator photo was taken with the phone resting on the tread."""
+    apoyado (optional, T-084): the wear-indicator photo was taken with the phone resting on the tread.
+    escaneo (optional, T-099/D-035): a Face ID / TrueDepth scan file (.ply/.obj/.xyz point cloud or the tof-ios
+    .json.zz/.json.gz burst) → nivel3.profundidad_xr.medir_archivo. Main method when present; photos optional (the
+    wear-indicator photo, if sent, is the fallback when the scan resolves no groove)."""
     photos = (imagenes_c or []) + (imagenes or [])  # accepts "imagenes[]" (contract) or "imagenes"
     xr = None
     if capturas_xr is not None and (capturas_xr.filename or "").strip():
@@ -268,7 +305,8 @@ def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
             xr = json.loads(capturas_xr.file.read().decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             raise HTTPException(400, "capturas_xr is not valid JSON (escaneo.html → Desar)")
-    if not (0 if xr is not None else 1) <= len(photos) <= 3:
+    has_scan = escaneo is not None and bool((escaneo.filename or "").strip())
+    if not (0 if (xr is not None or has_scan) else 1) <= len(photos) <= 3:
         raise HTTPException(400, "Send 1 to 3 photos (or the depth scan in capturas_xr)")
     position = (posicion or "").upper() or None
     if position is not None and position not in POSICIONES:
@@ -287,6 +325,8 @@ def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
             kw["capturas_xr"] = xr
         if apoyado and _accepts(fn, "apoyado"):
             kw["apoyado"] = True
+        if has_scan:
+            kw["_fn"] = _truedepth_fn(up.save_named(escaneo, "escaneo"), fn)
         if asincrono:
             return _launch(3, lambda: _sim_n3(position), up.keep(), paths, position, **kw)
         return _run(3, lambda: _sim_n3(position), paths, position, **kw)
