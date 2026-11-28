@@ -32,9 +32,13 @@ El testigo (bulto dentro del surco, señalado con un triángulo o "TWI" en el fl
 desde el fondo. Sirve como **método sin accesorios** y como **comprobación** de la moneda/plantilla:
 `profundidad ≈ 1,6 × (altura del surco en px / altura del testigo en px)`.
 1. Busca un testigo en la estría (sigue el triángulo del flanco hasta la banda).
-2. Foto **de lado del surco** (a ras de la goma, mirando a lo largo del surco), a un palmo, con el
-   testigo y las dos paredes del surco **nítidos**. Sin moneda ni dedos.
-3. Opcional: la misma foto con la moneda al lado (para comparar los dos métodos).
+2. Móvil **a ras de la goma**, mirando **a lo largo del surco**, con el **testigo en el centro** de
+   la foto (`nivel3/testigo.py` busca los bordes en la franja central, ~15 % del ancho).
+3. En esa franja se tienen que ver, de arriba abajo: **superficie de la banda → tope del testigo →
+   fondo del surco** al pie del testigo. Foto **en horizontal**, sin girar (bordes horizontales).
+4. A un palmo, nítida, **sin flash directo**: la sombra del surco ayuda (el hueco debe verse más
+   oscuro que la cara del testigo). Sin moneda ni dedos en el centro.
+5. Opcional: otra foto con la moneda al lado, para cruzar los dos métodos.
 Si la goma está a ras del testigo → **1,6 mm = ilegal**, sin necesidad de medir más.
 LiDAR (D-024): solo opcional y fuera de la web; no forma parte del protocolo del mecánico.
 
