@@ -298,3 +298,10 @@
     `profundidad ≈ 1,6 × (altura del surco en px / altura del testigo en px)`; "lo que queda" sobre el testigo es
     el dibujo útil. Se usa como **método propio y como comprobación** cruzada de moneda/plantilla (sin accesorios).
 - **Afecta a:** `n3` (métodos), `n3data` (protocolo: foto del testigo), `app` (captura opcional), humanos (móvil con LiDAR).
+
+## D-025 · Proporcionalidad con el testigo: ya; LiDAR: en pausa
+- **Fecha:** 2026-11-28 18:10
+- **Quién:** Isaac
+- **Decisión:** el método proporcional con el testigo de desgaste (D-024) se implementa **ya** de punta a punta
+  (medir → backend → app → demo), prioridad 1: T-040, T-043, T-044. El LiDAR queda **en pausa** (T-041 reservada).
+- **Afecta a:** `n3`, `n3data`, `app`
