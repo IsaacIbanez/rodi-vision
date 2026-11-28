@@ -30,3 +30,15 @@ reviewed by eye on their frame:
 
 So only ~5 of the 25 are true false positives; all come from **reflections / water on glossy paint read as dents
 or knocks**.
+
+## Fair score (`puntuar.py`, T-107) — detectar() at commit b2b4893, frame mode, Flash-Lite
+| video | strict (visible) | lenient (visible+ambiguous) | real/plausible detections |
+|---|---|---|---|
+| angel.mp4 | 0/0 | 0/2 | 0/2 |
+| bea.mp4 | 0/0 | 0/2 | 0/1 |
+| elisenda.mp4 | 3/3 | 5/6 | 4/9 |
+| jordi.mp4 | 2/4 | 7/10 | 13/17 |
+| sergi.mp4 | 2/2 | 5/7 | 6/6 |
+| **total** | **7/9 (78 %)** | **17/27 (63 %)** | **23/35 (66 %)** |
+
+Side right among the found ones: 14/17 (82 %). Re-run after a new `detectar()`: `extras.py` (cache) then `puntuar.py`.
