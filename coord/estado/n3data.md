@@ -1,9 +1,9 @@
 # n3data
 
-- **Actualizado:** 2026-11-28 15:09
-- **Latido:** 2026-11-28 15:09 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
-- **Ahora:** medidas de banda BLOQUEADAS (sin profundímetro); buscando datasets públicos con profundidad etiquetada para n3
-- **Siguiente:** ordenar fotos en data/propio/nivel3/Nxx/, rellenar medidas.csv, validar y avisar a n3
-- **Bloqueado por:** sin herramienta de medida → no hay ground truth propio (orq avisado)
-- **Necesito de alguien:** Nil → profundímetro (Rodi / calibre), ≥3 neumáticos medidos+fotos (protocolo v0.1) antes de 15:00, GEMINI_API_KEY en .env
+- **Actualizado:** 2026-11-28 15:14
+- **Latido:** 2026-11-28 15:14 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
+- **Ahora:** brief rev. 2 · Nil va a pedir el profundímetro a Rodi (FAQ: hay en la sala) + sesión de captura N3/N2/N5
+- **Siguiente:** ≥6 neumáticos medidos+fotos → medidas.csv + validar; ≥6 flancos + 1 vídeo 360° → n12
+- **Bloqueado por:** nada (esperando a Nil)
+- **Necesito de alguien:** Nil → profundímetro de Rodi (+ #2/#3) y ~45 min de captura · n12 → ok al formato de danos.csv (N5)
 - **Ofrezco / ya está listo:** PROTOCOLO.md v0 · cabecera medidas.csv · nivel3/protocolo/validar_dataset.py (filas↔fotos, repetibilidad)
