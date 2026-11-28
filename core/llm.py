@@ -37,7 +37,9 @@ except ImportError:  # pragma: no cover
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_CACHE = RAIZ / "data" / "cache" / "llm"
 
-MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+# Si el modelo por defecto está saturado (503/429), se prueban estos en orden.
+RESERVA_GEMINI = [m for m in os.getenv("GEMINI_RESERVA", "gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite").split(",") if m]
 MODELO_CLAUDE = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 
 REINTENTOS = int(os.getenv("RODI_LLM_REINTENTOS", "4"))
@@ -255,7 +257,16 @@ def pedir_texto(prompt: str, imagenes: Sequence[str | Path] = (), video: str | P
         guardado = _leer_cache(huella)
         if guardado is not None:
             return guardado
-    texto = fn(prompt, rutas_img, ruta_vid, modelo, _json, temperatura)
+    candidatos = [modelo]
+    if proveedor == "gemini" and modelo == MODELO_GEMINI:
+        candidatos += [m for m in RESERVA_GEMINI if m != modelo]
+    for i, mod in enumerate(candidatos):
+        try:
+            texto = fn(prompt, rutas_img, ruta_vid, mod, _json, temperatura)
+            break
+        except LLMError as e:
+            if i == len(candidatos) - 1 or not _reintentable(e):
+                raise
     if huella:
         _guardar_cache(huella, texto)
     return texto
