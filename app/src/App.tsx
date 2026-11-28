@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as api from './api'
 import { COLOR, COLOR_TEXTO, estadoPorMm, minMm } from './reglas'
 import { POSICIONES, ZONAS } from './types'
 import { idioma, nombrePos, setIdioma, t, textoEstado } from './i18n'
-import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
+import type { DatosNeumatico, Informe, Posicion, Profundidad, Vehiculo } from './types'
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
@@ -11,26 +11,37 @@ import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import './styles.css'
 
+// Flujo rápido (< 3 min): una pantalla por neumático con las dos fotos; la IA trabaja en
+// segundo plano mientras el recepcionista sigue, y al final se revisa todo en una pantalla.
 type Paso =
   | { k: 'inicio' }
-  | { k: 'flanco'; pos: Posicion }
-  | { k: 'banda'; pos: Posicion }
+  | { k: 'captura'; pos: Posicion }
+  | { k: 'revision' }
   | { k: 'video' }
   | { k: 'informe' }
 
+type Proc = 'pend' | 'ok' | 'error'
+export interface Neum {
+  datos?: DatosNeumatico; prof?: Profundidad
+  procDatos?: Proc; procProf?: Proc
+  fotoFlanco?: string; fotosBanda: number
+}
+type Neums = Record<Posicion, Neum>
+const neumsVacios = (): Neums => ({ DI: { fotosBanda: 0 }, DD: { fotosBanda: 0 }, TI: { fotosBanda: 0 }, TD: { fotosBanda: 0 } })
+
 function siguiente(p: Paso): Paso {
-  if (p.k === 'inicio') return { k: 'flanco', pos: 'DI' }
-  if (p.k === 'flanco') return { k: 'banda', pos: p.pos }
-  if (p.k === 'banda') {
+  if (p.k === 'inicio') return { k: 'captura', pos: 'DI' }
+  if (p.k === 'captura') {
     const i = POSICIONES.indexOf(p.pos)
-    return i < 3 ? { k: 'flanco', pos: POSICIONES[i + 1] } : { k: 'video' }
+    return i < 3 ? { k: 'captura', pos: POSICIONES[i + 1] } : { k: 'revision' }
   }
+  if (p.k === 'revision') return { k: 'video' }
   return { k: 'informe' }
 }
 function numPaso(p: Paso) {
   if (p.k === 'inicio') return 0
-  if (p.k === 'flanco' || p.k === 'banda') return 1 + POSICIONES.indexOf(p.pos)
-  return p.k === 'video' ? 5 : 6
+  if (p.k === 'captura') return 1 + POSICIONES.indexOf(p.pos)
+  return { revision: 5, video: 6, informe: 7 }[p.k]
 }
 
 export default function App() {
@@ -50,15 +61,40 @@ function Asistente() {
   const [inicio, setInicio] = useState<number>()
   const [ahora, setAhora] = useState(Date.now())
   const [fin, setFin] = useState<number>()
-  const [veh, setVeh] = useState<Vehiculo>({ matricula: '', neumaticos: {} })
+  const [matricula, setMatricula] = useState('')
+  const [neums, setNeums] = useState<Neums>(neumsVacios)
   const [danos, setDanos] = useState<DanoFicha[]>([])
   const [, setLang] = useState(idioma())
 
-  useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 500); return () => clearInterval(t) }, [])
+  useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 500); return () => clearInterval(i) }, [])
   const seg = inicio ? Math.floor(((fin ?? ahora) - inicio) / 1000) : 0
-  const avanzar = () => { const s = siguiente(paso); if (s.k === 'informe') setFin(Date.now()); setPaso(s) }
-  const setNeum = (pos: Posicion, parte: 'datos' | 'profundidad', v: DatosNeumatico | Profundidad) =>
-    setVeh(x => ({ ...x, neumaticos: { ...x.neumaticos, [pos]: { ...x.neumaticos[pos], [parte]: v } } }))
+  const avanzar = () => setPaso(p => { const s = siguiente(p); if (s.k === 'informe') setFin(Date.now()); return s })
+  const cambiar = (pos: Posicion, c: Partial<Neum>) => setNeums(n => ({ ...n, [pos]: { ...n[pos], ...c } }))
+
+  // Llamadas a la IA en segundo plano
+  const lanzarFlanco = (pos: Posicion, f: File) => {
+    cambiar(pos, { fotoFlanco: URL.createObjectURL(f), procDatos: 'pend' })
+    api.leerFlanco(f).then(
+      r => cambiar(pos, { datos: r, procDatos: 'ok' }),
+      e => { console.error(e); cambiar(pos, { procDatos: 'error' }) })
+  }
+  const fotosBanda = useRef<Partial<Record<Posicion, File[]>>>({}).current
+  const lanzarBanda = (pos: Posicion, f: File) => {
+    const fs = [...(fotosBanda[pos] ?? []), f].slice(-3); fotosBanda[pos] = fs
+    cambiar(pos, { fotosBanda: fs.length, procProf: 'pend' })
+    api.medir(fs, pos).then(
+      r => cambiar(pos, { prof: r, procProf: 'ok' }),
+      e => { console.error(e); cambiar(pos, { procProf: 'error' }) })
+  }
+
+  const veh: Vehiculo = {
+    matricula,
+    neumaticos: Object.fromEntries(POSICIONES.map(p => [p, { datos: neums[p].datos, profundidad: neums[p].prof }])),
+  }
+  const nueva = () => {
+    setMatricula(''); setNeums(neumsVacios()); setDanos([]); POSICIONES.forEach(p => delete fotosBanda[p])
+    setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' })
+  }
 
   return (
     <div className="app">
@@ -68,39 +104,41 @@ function Asistente() {
         <button className="idioma" onClick={() => { const n = idioma() === 'ca' ? 'es' : 'ca'; setIdioma(n); setLang(n) }}>{idioma() === 'ca' ? 'ES' : 'CA'}</button>
         <span className={'crono ' + (seg > 180 ? 'tarde' : '')}>⏱ {Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</span>
       </header>
-      <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '360°', t('informe')].map((n, i) =>
-        <span key={n} className={i < numPaso(paso) ? 'hecho' : i === numPaso(paso) ? 'actual' : ''}>{n}</span>)}</div>
+      <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '✓', '360°', t('informe')].map((n, i) => {
+        const pos = POSICIONES[i - 1]; const est = pos ? estadoNeum(neums[pos]) : undefined
+        return <span key={n} className={i < numPaso(paso) ? 'hecho' : i === numPaso(paso) ? 'actual' : ''}
+          style={est && i < numPaso(paso) ? { boxShadow: `inset 0 -4px 0 ${COLOR[est]}` } : undefined}>{n}</span>
+      })}</div>
 
       {paso.k === 'inicio' && (
         <section>
           <span className="etiqueta">{t('recepcion')}</span>
           <h2>{t('nueva')}</h2>
           <p className="ayuda">{t('intro')}</p>
-          <label>{t('matricula')}<input value={veh.matricula} placeholder="1234ABC" autoCapitalize="characters"
-            onChange={e => setVeh({ ...veh, matricula: e.target.value.toUpperCase() })} /></label>
+          <label>{t('matricula')}<input value={matricula} placeholder="1234ABC" autoCapitalize="characters"
+            onChange={e => setMatricula(e.target.value.toUpperCase().replace(/\s/g, ''))} /></label>
           <button className="principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}</button>
         </section>
       )}
-      {paso.k === 'flanco' && <PasoFlanco key={'f' + paso.pos} pos={paso.pos} valor={veh.neumaticos[paso.pos]?.datos}
-        anterior={veh.neumaticos[POSICIONES[POSICIONES.indexOf(paso.pos) - 1]]?.datos}
-        onOk={d => { setNeum(paso.pos, 'datos', d); avanzar() }} />}
-      {paso.k === 'banda' && <PasoBanda key={'b' + paso.pos} pos={paso.pos}
-        onOk={p => { setNeum(paso.pos, 'profundidad', p); avanzar() }} />}
+      {paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
+        onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={f => lanzarBanda(paso.pos, f)} onSiguiente={avanzar} />}
+      {paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
       {paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
-      {paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg}
-        onNueva={() => { setVeh({ matricula: '', neumaticos: {} }); setDanos([]); setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }) }} />}
+      {paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} />}
     </div>
   )
 }
+
+const estadoNeum = (n: Neum) => estadoPorMm(minMm(n.prof))
 
 function Confianza({ c, origen }: { c: number; origen: string }) {
   const nivel = c >= 0.8 ? 'alta' : c >= 0.5 ? 'media' : 'baja'
   return <span className={'conf ' + nivel}>{origen === 'manual' ? '✍ ' + t('manual') : `🤖 ${Math.round(c * 100)}%`}</span>
 }
-function Avisos({ a }: { a: string[] }) {
+export function Avisos({ a }: { a: string[] }) {
   return a.length ? <ul className="avisos">{a.map(x => <li key={x}>⚠ {x}</li>)}</ul> : null
 }
-function Foto({ texto, onFoto, video }: { texto: string; onFoto: (f: File) => void; video?: boolean }) {
+function Foto({ texto, onFoto, video, className = 'foto' }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string }) {
   const [revision, setRevision] = useState<{ f: File; c?: Calidad }>()
   const elegir = async (f: File) => {
     if (video) return onFoto(f)
@@ -108,7 +146,7 @@ function Foto({ texto, onFoto, video }: { texto: string; onFoto: (f: File) => vo
     const c = await analizarSeguro(f)
     if (c.ok) { setRevision(undefined); onFoto(f) } else setRevision({ f, c })
   }
-  const entrada = (txt: string, cls: string) => (
+  const entrada = (txt: React.ReactNode, cls: string) => (
     <label className={cls}>{txt}
       <input type="file" accept={video ? 'video/*' : 'image/*'} capture="environment" hidden
         onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
@@ -118,63 +156,144 @@ function Foto({ texto, onFoto, video }: { texto: string; onFoto: (f: File) => vo
   if (revision?.c?.problema) return (
     <div className="calidad">
       <img className="previa" src={URL.createObjectURL(revision.f)} />
-      <p>⚠ {t(revision.c.problema)} <small className="ayuda">(luz {revision.c.brillo} · nitidez {revision.c.nitidez})</small></p>
+      <p>⚠ {t(revision.c.problema)}</p>
       {entrada(t('repetir'), 'foto')}
       <button className="secundario" onClick={() => { const f = revision.f; setRevision(undefined); onFoto(f) }}>{t('usarIgual')}</button>
     </div>
   )
-  return entrada(texto, 'foto')
+  return entrada(texto, className)
 }
 
-const medidaTexto = (d: DatosNeumatico) =>
+export const medidaTexto = (d: DatosNeumatico) =>
   d.ancho_mm ? `${d.ancho_mm}/${d.perfil_pct} ${d.construccion ?? 'R'}${d.llanta_pulgadas} ${d.indice_carga ?? ''}${d.codigo_velocidad ?? ''}`.trim() : ''
 const dotTexto = (d: DatosNeumatico) =>
   d.dot?.semana && d.dot.anyo ? `${String(d.dot.semana).padStart(2, '0')}${String(d.dot.anyo % 100).padStart(2, '0')}` : ''
 
-function PasoFlanco({ pos, valor, anterior, onOk }: { pos: Posicion; valor?: DatosNeumatico; anterior?: DatosNeumatico; onOk: (d: DatosNeumatico) => void }) {
-  const [d, setD] = useState<DatosNeumatico | undefined>(valor)
-  const [img, setImg] = useState<string>()
-  const [cargando, setCargando] = useState(false)
-  const [medida, setMedida] = useState(valor ? medidaTexto(valor) : '')
-  const [dot, setDot] = useState(valor ? dotTexto(valor) : '')
-  const [error, setError] = useState<string>()
+// ---------------------------------------------------------------- captura (1 pantalla por neumático)
+function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
+  pos: Posicion; n: Neum; onFlanco: (f: File) => void; onBanda: (f: File) => void; onSiguiente: () => void
+}) {
+  const [hecho, setHecho] = useState({ flanco: !!n.fotoFlanco, banda: n.fotosBanda > 0 })
+  // Autoavance: con las dos fotos hechas, pasa solo al siguiente neumático.
+  useEffect(() => {
+    if (!(hecho.flanco && hecho.banda)) return
+    const tm = setTimeout(onSiguiente, 700)
+    return () => clearTimeout(tm)
+  }, [hecho.flanco, hecho.banda])
+  return (
+    <section>
+      <span className="etiqueta">{pos} · {POSICIONES.indexOf(pos) + 1}/4</span>
+      <h2>{nombrePos(pos)}</h2>
+      <p className="ayuda">{t('ayudaCaptura')}</p>
+      <div className="dos-fotos">
+        <Foto className={'foto grande ' + (hecho.flanco ? 'ok' : '')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
+          texto={<><span className="icono">{hecho.flanco ? '✓' : '1'}</span>{t('fotoFlanco')}<small>{t('ayudaFlancoCorta')}</small></>} />
+        <Foto className={'foto grande ' + (hecho.banda ? 'ok' : '')} onFoto={f => { onBanda(f); setHecho(h => ({ ...h, banda: true })) }}
+          texto={<><span className="icono">{hecho.banda ? '✓' : '2'}</span>{t('fotoBanda')}<small>{t('ayudaBandaCorta')}</small></>} />
+      </div>
+      {hecho.flanco && hecho.banda
+        ? <p className="cargando">{t('siguienteNeum')}</p>
+        : <button className="secundario" onClick={onSiguiente}>{t('saltarNeum')}</button>}
+    </section>
+  )
+}
 
-  const foto = async (f: File) => {
-    setImg(URL.createObjectURL(f)); setCargando(true); setError(undefined)
-    try { const r = await api.leerFlanco(f); setD(r); setMedida(medidaTexto(r)); setDot(dotTexto(r)) }
-    catch (e) { setD(undefined); setError(textoError(e)) } finally { setCargando(false) }
-  }
-  // Entrada manual: se valida con el N1 mientras se escribe (con 400 ms de espera).
-  const auto = !!d && medida === medidaTexto(d) && dot === dotTexto(d)
+// ---------------------------------------------------------------- revisión de los 4 neumáticos
+function PasoRevision({ neums, cambiar, onOk }: { neums: Neums; cambiar: (p: Posicion, c: Partial<Neum>) => void; onOk: () => void }) {
+  const [editando, setEditando] = useState<Posicion>()
+  const pendientes = POSICIONES.filter(p => neums[p].procDatos === 'pend' || neums[p].procProf === 'pend').length
+  const modelo = POSICIONES.map(p => neums[p].datos).find(d => d && medidaTexto(d))
+  const sinMedida = POSICIONES.filter(p => !neums[p].datos || !medidaTexto(neums[p].datos!))
+  return (
+    <section>
+      <span className="etiqueta">{t('revisa')}</span>
+      <h2>{t('revisaTitulo')}</h2>
+      <p className="ayuda">{pendientes ? `${t('procesando')} (${pendientes})…` : t('revisaAyuda')}</p>
+      {modelo && sinMedida.length > 0 && sinMedida.length < 4 &&
+        <button className="secundario" onClick={() => sinMedida.forEach(p => cambiar(p, { datos: { ...modelo, dot: null, origen: 'manual', avisos: [], confianza: 1 } }))}>
+          {t('copiarMedida')} ({medidaTexto(modelo)})</button>}
+      {POSICIONES.map(p => editando === p
+        ? <Editor key={p} pos={p} n={neums[p]} onGuardar={c => { cambiar(p, c); setEditando(undefined) }} onCancelar={() => setEditando(undefined)} />
+        : <TarjetaNeum key={p} pos={p} n={neums[p]} onEditar={() => setEditando(p)} />)}
+      <button className="principal" disabled={!!editando} onClick={onOk}>{t('continuar360')}</button>
+    </section>
+  )
+}
+
+function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: () => void }) {
+  const est = estadoNeum(n); const mm = minMm(n.prof)
+  const zonas = n.prof ? ZONAS.map(z => n.prof!.profundidad_mm[z]?.toFixed(1) ?? '–').join(' · ') : ''
+  const avisos = [...(n.datos?.avisos ?? []), ...(n.prof?.avisos ?? [])]
+  return (
+    <div className="rev" onClick={onEditar}>
+      <div className="rev-cab">
+        <b>{pos}</b> <span className="rev-nombre">{nombrePos(pos)}</span>
+        {est ? <span className="pill" style={{ background: COLOR[est], color: COLOR_TEXTO[est] }}>{textoEstado(est)} · {mm!.toFixed(1)} mm</span>
+          : n.procProf === 'pend' ? <span className="pill gris">⏳</span> : <span className="pill gris">{t('falta')}</span>}
+      </div>
+      <div className="rev-linea">
+        <span>{n.procDatos === 'pend' ? '⏳ ' + t('leyendo') : n.datos && medidaTexto(n.datos) ? medidaTexto(n.datos) : <i>{t('sinMedida')}</i>}
+          {n.datos?.dot?.anyo ? ` · DOT ${dotTexto(n.datos)}` : ''}</span>
+        {n.datos && <Confianza c={n.datos.confianza} origen={n.datos.origen} />}
+      </div>
+      <div className="rev-linea">
+        <span>{n.procProf === 'pend' ? '⏳ ' + t('midiendo') : zonas ? `${zonas} mm` : <i>{t('sinDibujo')}</i>}</span>
+        {n.prof && <Confianza c={n.prof.confianza} origen={n.prof.origen} />}
+      </div>
+      {(n.procDatos === 'error' || n.procProf === 'error') && <p className="error">⚠ {t('errorRed')}</p>}
+      <Avisos a={avisos} />
+      <span className="rev-editar">✏️ {t('editar')}</span>
+    </div>
+  )
+}
+
+function Editor({ pos, n, onGuardar, onCancelar }: { pos: Posicion; n: Neum; onGuardar: (c: Partial<Neum>) => void; onCancelar: () => void }) {
+  const d0 = n.datos
+  const [medida, setMedida] = useState(d0 ? medidaTexto(d0) : '')
+  const [dot, setDot] = useState(d0 ? dotTexto(d0) : '')
+  const [mm, setMm] = useState<Record<string, string>>(Object.fromEntries(ZONAS.map(z => [z, n.prof?.profundidad_mm[z]?.toFixed(1) ?? ''])))
+  // La medida escrita se valida con el N1 mientras se escribe.
+  const igualAuto = !!d0 && medida === medidaTexto(d0) && dot === dotTexto(d0)
   const [manual, setManual] = useState<DatosNeumatico>()
   useEffect(() => {
     setManual(undefined)
-    if (auto || !medida.trim()) return
+    if (igualAuto || !medida.trim()) return
     let vivo = true
     const tm = setTimeout(() => {
       api.interpretar(`${medida}${dot.trim() ? ' DOT ' + dot.trim() : ''}`)
-        .then(r => { if (vivo) setManual({ ...r, origen: 'manual' }) }, alertaError)
+        .then(r => { if (vivo) setManual({ ...r, origen: 'manual' }) }, e => console.error(e))
     }, 400)
     return () => { vivo = false; clearTimeout(tm) }
-  }, [medida, dot, auto])
-  const confirmar = () => { if (auto) onOk(d!); else if (manual) onOk(manual) }
-
+  }, [medida, dot, igualAuto])
+  const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
+  const mmCambiado = !n.prof || ZONAS.some(z => num(mm[z]) !== n.prof!.profundidad_mm[z])
+  const guardar = () => {
+    const c: Partial<Neum> = {}
+    if (!igualAuto && manual) { c.datos = manual; c.procDatos = 'ok' }
+    if (mmCambiado && ZONAS.some(z => num(mm[z]) != null)) {
+      c.prof = { posicion: pos, profundidad_mm: { interior: num(mm.interior), centro: num(mm.centro), exterior: num(mm.exterior) },
+        confianza: 1, origen: 'manual', avisos: [] }
+      c.procProf = 'ok'
+    }
+    onGuardar(c)
+  }
+  const prov = { posicion: pos, profundidad_mm: { interior: num(mm.interior), centro: num(mm.centro), exterior: num(mm.exterior) }, confianza: 1, origen: 'manual' as const, avisos: [] }
+  const est = estadoPorMm(minMm(prov))
   return (
-    <section>
-      <span className="etiqueta">{pos} · 1/2 {t('flanco')}</span>
-      <h2>{nombrePos(pos)}</h2>
-      <p className="ayuda">{t('ayudaFlanco')}</p>
-      <Foto texto={img ? t('repetirFoto') : t('fotoFlanco')} onFoto={foto} />
-      {img && <img className="previa" src={img} />}
-      {cargando && <p className="cargando">{t('leyendo')}</p>}
-      {error && <p className="error">⚠ {error}</p>}
-      {d && <div className="lectura">{t('leido')} <code>{d.texto_leido ?? '—'}</code> <Confianza c={d.confianza} origen={d.origen} /><Avisos a={d.avisos} /></div>}
+    <div className="rev editando">
+      <div className="rev-cab"><b>{pos}</b> <span className="rev-nombre">{nombrePos(pos)}</span></div>
+      {n.fotoFlanco && <img className="previa" src={n.fotoFlanco} />}
       <label>{t('medida')}<input value={medida} placeholder="205/55 R16 91V" onChange={e => setMedida(e.target.value)} /></label>
       <label>{t('dotLabel')}<input value={dot} placeholder="3423" inputMode="numeric" maxLength={4} onChange={e => setDot(e.target.value)} /></label>
-      {anterior && !medida && <button className="secundario" onClick={() => { setMedida(medidaTexto(anterior)); setDot(dotTexto(anterior)) }}>{t('igualAnterior')}</button>}
-      {!auto && manual && <Entendido d={manual} />}
-      <button className="principal" disabled={cargando || !(auto || manual)} onClick={confirmar}>{t('confirmar')}</button>
-    </section>
+      {!igualAuto && manual && <Entendido d={manual} />}
+      <div className="zonas">{ZONAS.map(z => (
+        <label key={z}>{t(z)}<input inputMode="decimal" value={mm[z]} placeholder="mm" onChange={e => setMm({ ...mm, [z]: e.target.value })} /></label>))}</div>
+      {est && <div className="semaforo" style={{ background: COLOR[est], color: COLOR_TEXTO[est] }}>{textoEstado(est)} · {minMm(prov)?.toFixed(1)} mm</div>}
+      <div className="fila2">
+        <button className="secundario" onClick={onCancelar}>{t('cancelar')}</button>
+        <button className="principal" onClick={guardar}>{t('guardar')}</button>
+      </div>
+    </div>
   )
 }
 
@@ -193,50 +312,10 @@ function Entendido({ d }: { d: DatosNeumatico }) {
   )
 }
 
-function PasoBanda({ pos, onOk }: { pos: Posicion; onOk: (p: Profundidad) => void }) {
-  const [fotos, setFotos] = useState<File[]>([])
-  const [p, setP] = useState<Profundidad>()
-  const [mm, setMm] = useState<Record<string, string>>({ interior: '', centro: '', exterior: '' })
-  const [cargando, setCargando] = useState(false)
-  const [error, setError] = useState<string>()
-
-  const medir = async (fs: File[]) => {
-    setCargando(true); setError(undefined)
-    try {
-      const r = await api.medir(fs, pos); setP(r)
-      setMm(Object.fromEntries(ZONAS.map(z => [z, r.profundidad_mm[z]?.toFixed(1) ?? ''])))
-    } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
-  }
-  const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
-  const manual = !p || ZONAS.some(z => num(mm[z]) !== p.profundidad_mm[z])
-  const final: Profundidad = {
-    posicion: pos, profundidad_mm: { interior: num(mm.interior), centro: num(mm.centro), exterior: num(mm.exterior) },
-    confianza: manual ? 1 : p!.confianza, origen: manual ? 'manual' : 'auto', avisos: p?.avisos ?? [],
-  }
-  const est = estadoPorMm(minMm(final))
-
-  return (
-    <section>
-      <span className="etiqueta">{pos} · 2/2 {t('dibujo')}</span>
-      <h2>{nombrePos(pos)}</h2>
-      <p className="ayuda">{t('ayudaBanda')}</p>
-      <Foto texto={`${t('fotoBanda')}${fotos.length ? ` (${fotos.length})` : ''}`} onFoto={f => { const n = [...fotos, f]; setFotos(n); medir(n) }} />
-      <div className="miniaturas">{fotos.map((f, i) => <img key={i} src={URL.createObjectURL(f)} />)}</div>
-      {cargando && <p className="cargando">{t('midiendo')}</p>}
-      {error && <p className="error">⚠ {error}</p>}
-      {p && <div className="lectura">{t('medido')} <Confianza c={p.confianza} origen={p.origen} /><Avisos a={p.avisos} /></div>}
-      <div className="zonas">{ZONAS.map(z => (
-        <label key={z}>{t(z)}<input inputMode="decimal" value={mm[z]} placeholder="mm"
-          onChange={e => setMm({ ...mm, [z]: e.target.value })} /></label>))}</div>
-      {est && <div className="semaforo" style={{ background: COLOR[est], color: COLOR_TEXTO[est] }}>{textoEstado(est)} · {minMm(final)?.toFixed(1)} mm</div>}
-      <button className="principal" disabled={cargando || !est} onClick={() => onOk(final)}>{t('confirmar')}</button>
-    </section>
-  )
-}
-
+// ---------------------------------------------------------------- vuelta 360°
 const LADOS = ['delante', 'izquierda', 'derecha', 'detras'] as const
 
-function PasoVideo({ onOk }: { onOk: (d: DanoFicha[]) => void }) {
+export function PasoVideo({ onOk, titulo, textoOk }: { onOk: (d: DanoFicha[]) => void; titulo?: string; textoOk?: string }) {
   const [danos, setDanos] = useState<DanoFicha[]>()
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string>()
@@ -268,7 +347,7 @@ function PasoVideo({ onOk }: { onOk: (d: DanoFicha[]) => void }) {
   return (
     <section>
       <span className="etiqueta">{t('carroceria')}</span>
-      <h2>{t('vuelta')}</h2>
+      <h2>{titulo ?? t('vuelta')}</h2>
       <p className="ayuda">{t('ayudaVideo')}</p>
       {grabadora
         ? <Grabadora onVideo={f => { setGrabadora(false); video(f) }} onCancelar={() => setGrabadora(false)} />
@@ -291,24 +370,27 @@ function PasoVideo({ onOk }: { onOk: (d: DanoFicha[]) => void }) {
         <input value={nuevo} placeholder={t('anadirDano')} onChange={e => setNuevo(e.target.value)} />
         <button className="secundario" disabled={!nuevo} onClick={anadir}>+</button>
       </div>
-      <button className="principal" onClick={() => onOk(lista)}>{cargando ? t('sinEsperar') : danos ? t('verInforme') : t('saltar')}</button>
+      <button className="principal" onClick={() => onOk(lista)}>{cargando ? t('sinEsperar') : danos ? (textoOk ?? t('verInforme')) : t('saltar')}</button>
     </section>
   )
 }
 
-function textoError(e: unknown): string {
+export function textoError(e: unknown): string {
   const m = (e as Error)?.message
   console.error(e)
   return m === 'timeout' ? t('errTimeout') : m === 'grande' ? t('errGrande') : t('errorRed')
 }
 
+// ---------------------------------------------------------------- informe
 function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoFicha[]; seg: number; onNueva: () => void }) {
   const [inf, setInf] = useState<Informe>()
   const [error, setError] = useState<string>()
   const [qr, setQr] = useState<{ url: string; img: string }>()
   const lang = idioma()
-  useEffect(() => { setQr(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }, [veh, lang])
-  if (error) return <section><p className="error">⚠ {error}</p><button className="principal" onClick={() => { setError(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }}>{t('reintentar')}</button></section>
+  const clave = JSON.stringify(veh)   // se recalcula si llegan resultados pendientes
+  const pedir = () => { setError(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }
+  useEffect(() => { setQr(undefined); pedir() }, [clave, lang])
+  if (error) return <section><p className="error">⚠ {error}</p><button className="principal" onClick={pedir}>{t('reintentar')}</button></section>
   if (!inf) return <section><p className="cargando">{t('preparando')}</p></section>
   const datos: InformeCompartido = {
     matricula: veh.matricula, fecha: new Date().toISOString(), seg,
@@ -362,5 +444,3 @@ export function VistaInforme({ x }: { x: InformeCompartido }) {
     </section>
   )
 }
-
-function alertaError(e: unknown) { console.error(e) }
