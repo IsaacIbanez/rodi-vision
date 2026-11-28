@@ -3,7 +3,8 @@
 export interface Calidad { ok: boolean; problema?: 'oscura' | 'quemada' | 'borrosa'; brillo: number; nitidez: number }
 
 const LADO = 400            // se analiza una versión reducida: rápido y estable
-export const UMBRAL = { oscura: 35, quemada: 220, borrosa: 40  // provisional: calibrar con fotos reales (el neumático es negro) }
+// Provisional: calibrar con fotos reales (el neumático es negro → brillo bajo de por sí).
+export const UMBRAL = { oscura: 35, quemada: 220, borrosa: 40 }
 
 export async function analizar(f: File): Promise<Calidad> {
   const bmp = await createImageBitmap(f)
