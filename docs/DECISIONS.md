@@ -152,3 +152,14 @@
     "Bloqueado por" de su estado **y sigue con otra tarea** de su brief ("Si acabas antes" / "Mientras llega
     el material"); `orq` le asigna otra si no tiene ninguna y recuerda a Isaac lo pendiente.
 - **Afecta a:** todos. Sustituye la parte de D-006 sobre APIs externas.
+
+## D-012 · Contrato N5 ampliado según las fichas oficiales de Rodi
+- **Fecha:** 2026-11-28 15:45
+- **Quién:** orq (propuesta de n12)
+- **Contexto:** en 3 de los 5 vídeos de Rodi la vuelta no empieza por delante, y sus fichas usan tipos de
+  daño y campos que no teníamos.
+- **Decisión:** `lado` se deduce de la pieza (el recorrido solo ayuda y avisa de contradicciones).
+  `tipo` añade `picotazo`, `pintura`, `optica_opaca`, `falta_pieza`. Campos opcionales: por daño `zona`,
+  `seguridad`, `t_ini`, `t_fin`, `donde_se_ve`; en la raíz `vehiculo`, `matricula`, `recorrido`.
+  `core/esquemas.py` y `docs/CONTRATOS.md` actualizados. Compatible hacia atrás (todo lo nuevo es opcional).
+- **Afecta a:** `n12` (produce), `app` (ficha N5: mostrar los tipos nuevos y, si quiere, seguridad/zona).

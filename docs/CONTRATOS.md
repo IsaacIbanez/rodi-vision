@@ -83,5 +83,9 @@ Campo opcional de entrada: `"idioma": "es" | "ca"` (por defecto `es`), idioma de
   }]
 }
 ```
-`lado`: `delante | detras | izquierda | derecha` · `tipo`: `rayon | golpe | abolladura |
-rotura | llanta_rascada | otro` · `gravedad`: `leve | media | grave`.
+`lado`: `delante | detras | izquierda | derecha` (sale de la **pieza**, no de la posición en el vídeo; D-012) ·
+`tipo`: `rayon | golpe | abolladura | rotura | llanta_rascada | picotazo | pintura | optica_opaca |
+falta_pieza | otro` · `gravedad`: `leve | media | grave`.
+Opcionales por daño (estilo ficha de Rodi, D-012): `zona`, `seguridad` (`alta|media|baja`), `t_ini`,
+`t_fin`, `donde_se_ve`. Opcionales en la raíz: `vehiculo`, `matricula`, `recorrido`
+(lista de `{vista, t_ini, t_fin}`). Detalle en `nivel5/README.md`.

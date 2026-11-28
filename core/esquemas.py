@@ -92,7 +92,7 @@ class Dano(_Base):
     id: int
     pieza: str
     lado: Optional[Literal["delante", "detras", "izquierda", "derecha"]] = None
-    tipo: Literal["rayon", "golpe", "abolladura", "rotura", "llanta_rascada", "otro"] = "otro"
+    tipo: Literal["rayon", "golpe", "abolladura", "rotura", "llanta_rascada", "picotazo", "pintura", "optica_opaca", "falta_pieza", "otro"] = "otro"
     gravedad: Optional[Literal["leve", "media", "grave"]] = None
     descripcion: Optional[str] = None
     timestamp_s: Optional[float] = None
