@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import importlib
 import inspect
+import json
 import os
 import shutil
 import sys
@@ -249,12 +250,21 @@ def n2(imagen: UploadFile = File(...), motor: str = Form("auto"),
 def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
        imagenes: Optional[list[UploadFile]] = File(None),
        posicion: Optional[str] = Form(None), asincrono: bool = Form(False),
-       testigo: Optional[UploadFile] = File(None), testigo_estria: Optional[str] = Form(None)) -> JSONResponse:
+       testigo: Optional[UploadFile] = File(None), testigo_estria: Optional[str] = Form(None),
+       capturas_xr: Optional[UploadFile] = File(None)) -> JSONResponse:
     """testigo (opcional, D-024/D-025): foto de lado del surco con el testigo de desgaste → la respuesta
-    añade testigo_mm y dibujo_util_mm (comprobación cruzada). testigo_estria: interior|centro|exterior."""
+    añade testigo_mm y dibujo_util_mm (comprobación cruzada). testigo_estria: interior|centro|exterior.
+    capturas_xr (optional, T-064/D-029): the ToF depth JSON saved by escaneo.html. It is the main method; with it,
+    photos are optional (the wear-indicator photo, if sent, is the fallback)."""
     fotos = (imagenes_c or []) + (imagenes or [])  # acepta "imagenes[]" (contrato) o "imagenes"
-    if not 1 <= len(fotos) <= 3:
-        raise HTTPException(400, "Manda entre 1 y 3 fotos")
+    xr = None
+    if capturas_xr is not None and (capturas_xr.filename or "").strip():
+        try:
+            xr = json.loads(capturas_xr.file.read().decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise HTTPException(400, "capturas_xr no es un JSON válido (escaneo.html → Desar)")
+    if not (0 if xr is not None else 1) <= len(fotos) <= 3:
+        raise HTTPException(400, "Manda entre 1 y 3 fotos (o el escaneo de profundidad en capturas_xr)")
     posicion = (posicion or "").upper() or None
     if posicion is not None and posicion not in POSICIONES:
         raise HTTPException(400, f"posicion debe ser una de {POSICIONES}")
@@ -272,6 +282,15 @@ def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
                 acepta = False
             if acepta:
                 kw = {"testigo": s.guardar(testigo, 9), "testigo_estria": testigo_estria}
+        if xr is not None:
+            fn = _funcion(3)
+            try:
+                if fn is not None and "capturas_xr" in inspect.signature(fn).parameters:
+                    kw["capturas_xr"] = xr
+                    if testigo is not None and (testigo.filename or "").strip() and "testigo" not in kw:
+                        kw.update(testigo=s.guardar(testigo, 9), testigo_estria=testigo_estria)
+            except (TypeError, ValueError):
+                pass
         if asincrono:
             return _lanzar(3, lambda: _sim_n3(posicion), s.conservar(), rutas, posicion, **kw)
         return _ejecutar(3, lambda: _sim_n3(posicion), rutas, posicion, **kw)

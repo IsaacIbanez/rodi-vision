@@ -263,10 +263,15 @@ def _vacio(posicion, aviso):
 
 
 def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | None = None,
-          calibrar: bool = True, testigo: str | None = None, testigo_estria: str | None = None) -> dict:
+          calibrar: bool = True, testigo: str | None = None, testigo_estria: str | None = None,
+          capturas_xr=None) -> dict:
     """`testigo` (D-024/D-025, opcional): foto de lado del surco con el testigo de desgaste → añade
     `testigo_mm` y `dibujo_util_mm`, y aviso si discrepa > 1 mm de `testigo_estria` (o, si no se dice
-    cuál es, de todas las estrías medidas)."""
+    cuál es, de todas las estrías medidas).
+    `capturas_xr` (T-064, D-029/D-030): ToF depth captures saved by escaneo.html (path, dict or list). They are the
+    main method; if ToF resolves no groove and a wear-indicator photo was sent, that photo is the fallback."""
+    if capturas_xr is not None:
+        return _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria)
     if metodo == "testigo" or (testigo and _same_photo(rutas_imagenes, testigo)):
         # D-030: no coins. The app sends the wear-indicator photo as the only image (and as `testigo`):
         # that photo IS the measurement (proportional TWI method), never the coin pipeline.
@@ -277,6 +282,28 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
             _con_testigo(out, testigo, testigo_estria)
         except Exception as e:  # noqa: BLE001 — el testigo es un extra: nunca tumba la medida principal
             out["avisos"].append(f"No se pudo leer la foto del testigo ({type(e).__name__}).")
+    return out
+
+
+def _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria) -> dict:
+    """ToF first (T-064); wear-indicator photo as fallback when ToF resolves nothing. Never raises."""
+    try:
+        from nivel3.profundidad_xr import medir_xr
+        out = medir_xr(capturas_xr)
+    except Exception as e:  # noqa: BLE001 — a corrupt capture file must not become a 500
+        out = {"profundidad_mm": {z: None for z in ("interior", "centro", "exterior")}, "confianza": 0.0,
+               "origen": "auto", "metodo_usado": "tof",
+               "avisos": [f"No se pudo leer el escaneo de profundidad ({type(e).__name__}): repite el escaneo o "
+                          "usa la foto del testigo de desgaste."]}
+    out["posicion"] = posicion
+    out.setdefault("avisos", [])
+    sin_medida = all(v is None for v in (out.get("profundidad_mm") or {}).values())
+    foto = testigo or next((r for r in (rutas_imagenes or []) if r), None)
+    if sin_medida and foto:
+        alt = _wear_indicator_only(foto, posicion, testigo_estria)
+        alt["avisos"] = out["avisos"][:1] + alt.get("avisos", [])
+        alt["metodo_respaldo"] = "testigo"
+        return alt
     return out
 
 

@@ -146,3 +146,21 @@ def test_n3_sin_testigo_igual_que_antes():
     d = _ok(c.post("/api/n3", files=[("imagenes[]", IMG)]))
     assert "testigo_mm" not in d
     assert c.post("/api/n3", files=[("imagenes[]", IMG)], data={"testigo_estria": "xx"}).status_code == 400
+
+
+def test_n3_tof_capturas_xr():
+    # T-064: the ToF depth JSON from escaneo.html is the main N3 method; photos become optional.
+    import json
+    from nivel3.profundidad_xr import synthetic_capture
+    caps = {"capturas": [synthetic_capture((6.0, 4.5, 3.0), seed=s) for s in range(4)]}
+    xr = ("escaneo.json", json.dumps(caps).encode(), "application/json")
+    d = _ok(c.post("/api/n3", files=[("capturas_xr", xr)], data={"posicion": "DI"}))
+    assert d.get("metodo_usado") == "tof" and d["posicion"] == "DI"
+    assert set(d["profundidad_mm"]) == {"interior", "centro", "exterior"}
+    assert any(v is not None for v in d["profundidad_mm"].values())
+
+
+def test_n3_tof_json_roto_y_sin_nada():
+    bad = ("escaneo.json", b"{no es json", "application/json")
+    assert c.post("/api/n3", files=[("capturas_xr", bad)]).status_code == 400
+    assert c.post("/api/n3", data={"posicion": "DI"}).status_code in (400, 422)
