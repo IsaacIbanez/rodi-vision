@@ -14,6 +14,7 @@ Nunca lanza por una foto mala: campos null + avisos.
 from __future__ import annotations
 
 import os
+import re
 import threading
 import time
 from collections import Counter
@@ -33,7 +34,8 @@ _FORMATO = """Devuelve solo JSON:
 - dot_fecha: SOLO los 4 dígitos finales del DOT (semana+año, ej. "3423"); suele estar en un
   óvalo aparte. Si no se ve, null.
 - marcas: XL, M+S, RunFlat/RFT, 3PMSF... solo si aparecen
-- dudas: lo que no se lee con seguridad (no lo pongas en los otros campos)"""
+- dudas: lo que no se lee con seguridad, EN CASTELLANO y en pocas palabras (ej. "último dígito del DOT
+  dudoso"); no lo pongas en los otros campos"""
 
 PROMPT_A = f"""Eres un experto en neumáticos. La foto muestra el flanco de un neumático.
 Transcribe EXACTAMENTE los códigos grabados en la goma. No inventes ni completes nada que no
@@ -268,7 +270,14 @@ def _componer(lecturas: list, solo_local: bool) -> dict:
     hay_llm = any("conf_ocr" not in l for l, _ in lecturas)
     dudas = {d for l, _ in lecturas for d in (l.get("dudas") or [])
              if not (hay_llm and "conf_ocr" in l)}
-    out["avisos"] += [f"Lectura dudosa: {d}" for d in sorted(dudas)][:3]
+    # T-067: las dudas del LLM solo se enseñan si algo no se ha validado (si la medida, la carga y el DOT
+    # coinciden entre lecturas, un "no se ve la medida" contradice lo que ve el recepcionista), y nunca
+    # en inglés (los modelos a veces contestan en inglés aunque se les pida castellano).
+    validado = all(a in ("unanime", "mayoria") for a in acuerdo.values())
+    ingles = re.compile(r"\b(the|is|are|not|partially|visible|obscured|unclear|cannot|code)\b", re.I)
+    dudas = {d for d in dudas if not ingles.search(str(d))}
+    if not validado:
+        out["avisos"] += [f"Lectura dudosa: {d}" for d in sorted(dudas)][:2]
     if solo_local:  # una sola lectura: grupos leídos × confianza del OCR
         pesos = [0.0 if a == "nada" else 1.0 for a in acuerdo.values()]
     else:

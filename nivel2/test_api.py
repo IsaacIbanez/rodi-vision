@@ -232,3 +232,18 @@ def test_tope_llm_barato_no_encadena_esperas(foto, monkeypatch):
     r = api.leer_flanco(str(foto), motor="barato")
     assert _t.perf_counter() - t0 < 1.0 and len(llamadas) == 1
     assert r["ancho_mm"] is None and any("tarda" in a for a in r["avisos"])
+
+
+def test_dudas_no_contradicen_ni_en_ingles(foto, monkeypatch):
+    # T-067: si medida, carga y DOT coinciden entre lecturas, no se enseña "no se ve la medida";
+    # y las dudas en inglés no llegan al recepcionista.
+    con_duda = dict(BUENA, dudas=["No se ve la medida completa ni el índice", "DOT code is partially obscured"])
+    _llm_falso(monkeypatch, [con_duda, con_duda])
+    r = api.leer_flanco(str(foto), motor="barato")
+    assert r["ancho_mm"] == 205 and not any("Lectura dudosa" in a for a in r["avisos"])
+    dudosa = dict(BUENA, dot_fecha=None, dot_completo=None,
+                  dudas=["último dígito del DOT dudoso", "DOT code is partially obscured"])
+    _llm_falso(monkeypatch, [dudosa, dudosa, dudosa])
+    r = api.leer_flanco(str(foto), motor="barato")
+    dudas = [a for a in r["avisos"] if a.startswith("Lectura dudosa")]
+    assert dudas == ["Lectura dudosa: último dígito del DOT dudoso"]
