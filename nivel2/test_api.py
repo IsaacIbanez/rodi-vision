@@ -179,3 +179,11 @@ def test_auto_sin_dudas_del_local_si_lee_el_llm(foto, monkeypatch):
     r = api.leer_flanco(str(foto), motor="auto")
     assert r["motor_usado"] == "local+barato"
     assert not any("OCR local" in a for a in r["avisos"])
+
+
+def test_postproceso_enganchado(foto, monkeypatch):
+    # T-021: el texto del OCR pasa por nivel2.postproceso.corregir antes del parser N1.
+    _ocr_falso(monkeypatch, "RADIAL 205155R16 9IV DOT 2826", conf=0.9)
+    r = api.leer_flanco(str(foto), motor="local")
+    assert (r["ancho_mm"], r["perfil_pct"], r["llanta_pulgadas"]) == (205, 55, 16)
+    assert r["indice_carga"] == 91 and r["codigo_velocidad"] == "V"

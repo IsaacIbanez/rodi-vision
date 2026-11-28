@@ -100,6 +100,17 @@ def _leer(ruta: Path, prompt: str, proveedor: str, modelo: Optional[str]):
         return None, type(e).__name__
 
 
+def _parsear(lect: dict) -> dict:
+    """Texto de la lectura -> postproceso de n3 (confusiones típicas del OCR/LLM) -> parser N1."""
+    texto = _texto(lect)
+    try:
+        from nivel2.postproceso import corregir
+        texto = corregir(texto)
+    except Exception:  # noqa: BLE001 — si el postproceso falla, se usa el texto tal cual
+        pass
+    return interpretar(texto)
+
+
 def _valor(parsed: dict, grupo: str):
     v = tuple(parsed.get(c) for c in GRUPOS[grupo])
     if grupo == "dot":
@@ -153,7 +164,7 @@ def _lecturas_local(ruta: Path) -> tuple[list, list]:
     lect, err = _leer(preproceso.recortar(ruta) or ruta, PROMPT_A, "local", None)
     if lect is None:
         return [], [err]
-    return [(lect, interpretar(_texto(lect)))], []
+    return [(lect, _parsear(lect))], []
 
 
 def _lecturas_llm(ruta: Path, proveedor: str, modelo: Optional[str],
@@ -166,7 +177,7 @@ def _lecturas_llm(ruta: Path, proveedor: str, modelo: Optional[str],
         lect, err = _leer(img, prompt, proveedor, modelo)
         llamadas += 1
         if lect is not None:
-            lecturas.append((lect, interpretar(_texto(lect))))
+            lecturas.append((lect, _parsear(lect)))
         else:
             errores.append(err)
     hace_falta_c = (len(lecturas) == 1 or
@@ -178,7 +189,7 @@ def _lecturas_llm(ruta: Path, proveedor: str, modelo: Optional[str],
             lect, err = _leer(polar, PROMPT_C, proveedor, modelo)
             llamadas += 1
             if lect is not None:
-                lecturas.append((lect, interpretar(_texto(lect))))
+                lecturas.append((lect, _parsear(lect)))
     return lecturas, errores, llamadas
 
 
