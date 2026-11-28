@@ -74,6 +74,8 @@ export function CapturaN3({ onFotos, Foto, destacar = true }: {
             </>} />
         )
       })}</div>
+      {/* Lección de las primeras fotos reales: de lejos y con dedos encima fallan. Siempre visible. */}
+      {siguiente && <p className="ayuda"><b>{t('n3Cerca')}</b></p>}
       {/* Coche aparcado: a veces solo se llega a 1 zona. Se puede medir con las fotos que haya. */}
       {siguiente && hechas > 0 &&
         <button className="rv-boton secundario" onClick={() => onFotos(ZONAS.filter(x => fotos[x]).map(x => fotos[x]!))}>

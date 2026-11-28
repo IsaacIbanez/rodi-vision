@@ -5,6 +5,7 @@
 // Campos multipart (CONTRATOS): n2 `imagen`, n3 `imagenes[]` (1-3) + `posicion`, n5 `video`.
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, RespuestaN5, Vehiculo } from './types'
 import { estadoPorMm, minMm } from './reglas'
+import * as demo from './demo'   // plan B sin red (T-019): ?demo=1
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
 export const MOCK = import.meta.env.VITE_MOCK === '1'
@@ -116,12 +117,14 @@ function mockFlanco(): DatosNeumatico {
 }
 
 export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
+  if (demo.ACTIVO) return demo.leerFlanco()
   if (MOCK) { const d = mockFlanco(); await espera((d.tiempo_s ?? 1) * 300); return d }
   const fd = new FormData(); fd.append('imagen', imagen); fd.append('motor', motorN2())
   return postForm('/api/n2', fd)
 }
 
 export async function medir(imagenes: File[], posicion: Posicion): Promise<Profundidad> {
+  if (demo.ACTIVO) return demo.medir(imagenes, posicion)
   if (MOCK) {
     await espera(1200)
     const [i, c, e] = MM_EJEMPLO[posicion]
@@ -132,6 +135,7 @@ export async function medir(imagenes: File[], posicion: Posicion): Promise<Profu
 }
 
 export async function informe(v: Vehiculo): Promise<Informe> {
+  if (demo.ACTIVO) return demo.informe(v)
   if (MOCK) { await espera(800); return mockInforme(v) }
   try { return await postJson('/api/n4', v) }
   catch (e) { if (!sinRed(e)) throw e; return mockInforme(v) }
@@ -140,6 +144,7 @@ export async function informe(v: Vehiculo): Promise<Informe> {
 let videosMock = 0
 
 export async function detectarDanos(video: File): Promise<RespuestaN5> {
+  if (demo.ACTIVO) return demo.detectarDanos()
   if (MOCK) {
     await espera(1500)
     // Forma real de nivel5.api.detectar con los campos de ficha de Rodi (D-012).
