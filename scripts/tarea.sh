@@ -17,16 +17,11 @@ DIR=coord/tablero
 mkdir -p "$DIR"
 
 campo() { grep -m1 -- "- \*\*$2:\*\*" "$1" 2>/dev/null | sed "s/.*\*\*$2:\*\* *//"; }
-poner() { # archivo campo valor
-  if grep -q -- "- \*\*$2:\*\*" "$1"; then
-    python - "$1" "$2" "$3" <<'EOF'
-import sys,re
-p,c,v=sys.argv[1:]
-s=open(p,encoding="utf-8").read()
-s=re.sub(r"(- \*\*"+re.escape(c)+r":\*\*)[^\n]*", lambda m: m.group(1)+" "+v, s, count=1)
-open(p,"w",encoding="utf-8",newline="\n").write(s)
-EOF
-  fi
+poner() { # archivo campo valor (sin Python: en algunos Windows `python` es el alias de la Store)
+  local f="$1" c="$2" v="$3"
+  grep -q -- "- \*\*$c:\*\*" "$f" || return 1
+  sed -i "s|^- \*\*$c:\*\*.*|- **$c:** $v|" "$f"
+  [ "$(campo "$f" "$c")" = "$v" ] || { echo "❌ No se pudo escribir $c en $f" >&2; return 1; }
 }
 rutas() { campo "$1" Toca | tr ',' '\n' | sed 's/`//g; s/^ *//; s/ *$//; s#/\*\*$##; s#/\*$##; s#/$##' | grep -v '^$' | grep -v '^—$'; }
 solapan() { # a b → 0 si una ruta es prefijo de la otra
@@ -96,7 +91,7 @@ case "$cmd" in
       deps_ok "$f" || { echo "❌ $id espera dependencias: $(campo "$f" "Depende de")"; exit 1; }
       reservada_para_otro "$f" && { echo "❌ $id está reservada: $(campo "$f" Afinidad)"; exit 1; }
       if c=$(choque "$f"); then echo "❌ $id choca con $c: elige otra"; exit 1; fi
-      poner "$f" Estado cogida; poner "$f" Quién "$YO"; poner "$f" Desde "$(date '+%Y-%m-%d %H:%M')"
+      poner "$f" Estado cogida && poner "$f" Quién "$YO" && poner "$f" Desde "$(date '+%Y-%m-%d %H:%M')"         || { git checkout -- "$f"; echo "❌ No se pudo marcar $id (no se ha publicado nada)"; exit 1; }
       if publicar_tarea "$f" "coord: $YO coge $id"; then echo "✅ $id es tuya. Toca solo: $(campo "$f" Toca)"; exit 0; fi
       echo "Otro Claude publicó a la vez; reintento…"
     done
@@ -118,8 +113,8 @@ case "$cmd" in
   soltar|hecha)
     id="${1:?Falta el id}"; f="$DIR/$id.md"; sincronizar
     [ "$(campo "$f" Quién)" = "$YO" ] || [ "$YO" = "orq" ] || { echo "❌ $id no es tuya"; exit 1; }
-    if [ "$cmd" = "hecha" ]; then poner "$f" Estado hecha
-    else poner "$f" Estado libre; poner "$f" Quién "—"; [ -n "${2:-}" ] && printf '\n- %s (%s): soltada — %s\n' "$(date '+%H:%M')" "$YO" "$2" >> "$f"; fi
+    if [ "$cmd" = "hecha" ]; then poner "$f" Estado hecha || exit 1
+    else poner "$f" Estado libre && poner "$f" Quién "—" || exit 1; [ -n "${2:-}" ] && printf '\n- %s (%s): soltada — %s\n' "$(date '+%H:%M')" "$YO" "$2" >> "$f"; fi
     bash "$(dirname "$0")/publicar.sh" "coord: $YO $cmd $id" "$f" ;;
   nueva)
     titulo="${1:?Falta el título}"; prio="${2:-2}"; afin="${3:-cualquiera}"; toca="${4:?Falta Toca (rutas)}"; dep="${5:-—}"
