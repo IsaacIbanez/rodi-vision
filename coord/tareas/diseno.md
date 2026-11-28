@@ -1,6 +1,6 @@
 # Tarea de diseno — Rediseño visual de la web (la app del móvil)
 
-- **Asignada por:** orq · **Fecha:** 2026-11-28 16:35 · **Revisión:** 2
+- **Asignada por:** orq · **Fecha:** 2026-11-28 16:35 · **Revisión:** 3
 - **Próximo punto de control:** 19:00 (enseñar a Isaac la app rediseñada en el móvil)
 
 ## Objetivo
@@ -15,11 +15,22 @@ coche** (D-013). Estilo Rodi: amarillo / antracita. La lógica ya funciona: tú 
   `salida*`, `i18n.ts`…). Si para aplicar tu diseño hay que tocar sus archivos, **mensaje a `app` antes**
   con el cambio concreto (`bash scripts/mensaje.sh app`), o propónselo como parche pequeño. No rompas flujos.
 
+## Dónde se diseña: en Claude Design (obligatorio)
+Todo el diseño se hace **en Claude Design**, con la herramienta Artifact:
+1. **Sistema de diseño Rodi Vision** (colores amarillo/antracita, tipografía, espaciado, botones, tarjetas,
+   semáforo, pasos ⏳/✅): Artifact → `quickstart` con `intent: "other"` y créalo desde el tipo
+   *Design System* que te ofrezca.
+2. **Pantallas de la web** (móvil, ≈ 400 px) usando ese sistema: Artifact → `quickstart` con
+   `intent: "design"` → tipo *Design*. Una por pantalla de la demo (ver Prioridades), enlazadas como
+   prototipo navegable.
+3. Pega los **enlaces** de ambos en `docs/DEMO.md` (sección "Diseño") y enséñaselos a Isaac.
+Solo cuando Isaac apruebe el diseño en Claude Design, lo pasas al código (`app/src/ui/` + `styles.css`),
+fiel a lo diseñado.
+
 ## Primera acción (< 10 min)
-Arranca la app (`cd app && npm ci && npm run dev`, abre http://localhost:5173; con `npm run dev:mock` va con
-datos de ejemplo) y recorre el flujo entero. Propón a Isaac en el chat **3 cambios de mayor impacto** y una
-dirección visual (paleta, tipografía, 1 pantalla de ejemplo). Puedes enseñar la propuesta como artefacto
-de diseño (Artifact → `quickstart` con `intent: "design"`). Con su ok, implementa.
+Arranca la app (`cd app && npm ci && npm run dev:mock`, abre http://localhost:5173) y recorre el flujo
+entero para ver qué existe. Después, en Claude Design, crea el sistema de diseño y la primera pantalla
+(inicio de recepción) y enséñaselos a Isaac antes de seguir con el resto.
 
 ## Prioridades
 1. Pantallas que se verán en la demo: inicio de recepción, captura guiada del N3 (moneda, D-013) con la
@@ -33,7 +44,8 @@ de diseño (Artifact → `quickstart` con `intent: "design"`). Con su ok, implem
 `docs/DEMO.md`, `app/README.md`.
 
 ## Hecho cuando
-- [ ] Dirección visual aprobada por Isaac
+- [ ] Sistema de diseño y pantallas hechos en Claude Design, enlaces en `docs/DEMO.md`
+- [ ] Diseño aprobado por Isaac
 - [ ] Tokens + componentes en `app/src/ui/` y aplicados en las pantallas de la demo
 - [ ] `npm run build` sin errores y flujo probado en el móvil (con `app`)
 - [ ] Estado publicado en `coord/estado/diseno.md`
