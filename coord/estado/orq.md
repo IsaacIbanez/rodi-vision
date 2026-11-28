@@ -1,7 +1,7 @@
 # orq
 
 - **Actualizado:** 2026-11-28 14:05
-- **Latido:** 2026-11-28 14:08 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Latido:** 2026-11-28 15:01 · piloto activo · rol orq · clon rodi-vision · equipo MSI
 - **Ahora:** Publicados `core/esquemas.py`, `eval/corregir.py`, `requirements.txt`, `core/llm.py` (Gemini/Claude, reintentos, caché, guarda D-006) y `backend/main.py` (/api/n1-n5 + /api/salud, simulado si falta nivelX.api). 24 tests ok.
 - **Siguiente:** revisión de Fase 0 a las 14:30; luego README raíz y tests de integración con los JSON de ejemplo.
 - **Bloqueado por:** nada.
