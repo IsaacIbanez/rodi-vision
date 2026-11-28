@@ -267,12 +267,66 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
     """`testigo` (D-024/D-025, opcional): foto de lado del surco con el testigo de desgaste → añade
     `testigo_mm` y `dibujo_util_mm`, y aviso si discrepa > 1 mm de `testigo_estria` (o, si no se dice
     cuál es, de todas las estrías medidas)."""
+    if metodo == "testigo" or (testigo and _same_photo(rutas_imagenes, testigo)):
+        # D-030: no coins. The app sends the wear-indicator photo as the only image (and as `testigo`):
+        # that photo IS the measurement (proportional TWI method), never the coin pipeline.
+        return _wear_indicator_only(testigo or (rutas_imagenes or [None])[0], posicion, testigo_estria)
     out = _medir(rutas_imagenes, posicion, metodo, calibrar)
     if testigo:
         try:
             _con_testigo(out, testigo, testigo_estria)
         except Exception as e:  # noqa: BLE001 — el testigo es un extra: nunca tumba la medida principal
             out["avisos"].append(f"No se pudo leer la foto del testigo ({type(e).__name__}).")
+    return out
+
+
+def _same_photo(rutas: list[str] | str | None, testigo: str) -> bool:
+    """True when the only image sent is the wear-indicator photo itself (same bytes)."""
+    import filecmp
+    if isinstance(rutas, str):
+        rutas = [rutas]
+    rutas = [r for r in (rutas or []) if r]
+    if len(rutas) != 1:
+        return False
+    try:
+        return os.path.abspath(rutas[0]) == os.path.abspath(testigo) or filecmp.cmp(rutas[0], testigo, shallow=False)
+    except OSError:
+        return False
+
+
+def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | None) -> dict:
+    """Depth from one side photo of the wear indicator (TWI = 1.6 mm, D-024/D-025/D-030).
+    The photo shows one groove: with `estria` the value goes there; without it, it is applied to the
+    whole tread and said so (indicative; the mechanic confirms)."""
+    from nivel3 import testigo as tw
+    from nivel3.imagen import normalizar
+    posicion = posicion if posicion in POSICIONES else None
+    if not ruta:
+        out = _vacio(posicion, "Falta la foto del testigo de desgaste.")
+        out["metodo_usado"] = "testigo"
+        return out
+    util, aviso_ingesta = normalizar(ruta)
+    r = tw.medir_foto(util) if util else {"mm": None, "util_mm": None, "confianza": 0.0,
+                                           "aviso": aviso_ingesta or "No se puede leer la foto del testigo."}
+    mm = r.get("mm")
+    out = _vacio(posicion, r["aviso"]) if r.get("aviso") else _vacio(posicion, "")
+    out["avisos"] = [x for x in out["avisos"] if x]
+    out["metodo_usado"] = "testigo"
+    out["testigo_mm"] = round(float(mm), 1) if mm is not None else None
+    out["dibujo_util_mm"] = round(float(r["util_mm"]), 1) if mm is not None else None
+    if mm is None:
+        if not out["avisos"]:
+            out["avisos"].append("No distingo el testigo de desgaste: repite la foto de lado del surco.")
+        return out
+    mm = round(float(mm), 1)
+    if estria in ZONAS:
+        out["profundidad_mm"][estria] = mm
+    else:
+        out["profundidad_mm"] = {z: mm for z in ZONAS}
+        out["avisos"].append("Medida con el testigo de un surco, aplicada a toda la banda (orientativa).")
+    out["confianza"] = float(r.get("confianza") or 0.6)
+    out["explicacion"] = (f"Testigo de desgaste: {mm:.1f} mm de profundidad ({max(0.0, mm - 1.6):.1f} mm por encima "
+                          "del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.").replace(".", ",", 2)
     return out
 
 

@@ -180,3 +180,34 @@ def test_auto_sin_moneda_ni_llm(foto, sin_cal, monkeypatch):
     r = api.medir([foto], "DD", metodo="auto")
     assert all(v is None for v in r["profundidad_mm"].values())
     assert any("moneda" in a for a in r["avisos"]) and r["confianza"] == 0.0
+
+
+def test_lone_wear_indicator_photo_is_the_measurement(tmp_path):
+    """T-072 / D-030: the app sends the TWI photo as the only image and as `testigo` → TWI depth, no coins."""
+    import cv2
+    from core.esquemas import validar
+    from nivel3 import testigo as tw
+    from nivel3.api import medir
+    img = tw.sintetica(4.2, semilla=3)
+    img = img[0] if isinstance(img, tuple) else img
+    ruta = str(tmp_path / "twi.jpg")
+    cv2.imwrite(ruta, img)
+    copia = str(tmp_path / "twi_copy.jpg")
+    cv2.imwrite(copia, img)
+    r = medir([ruta], "DI", testigo=copia)
+    assert r["metodo_usado"] == "testigo"
+    assert all(abs(v - 4.2) < 0.6 for v in r["profundidad_mm"].values())
+    assert not any("moneda" in a.lower() for a in r["avisos"])
+    assert validar(3, r)[1] == []
+    r = medir([ruta], "DI", testigo=copia, testigo_estria="centro")
+    assert r["profundidad_mm"]["interior"] is None and r["profundidad_mm"]["centro"] is not None
+
+
+def test_lone_unreadable_photo_does_not_talk_about_coins(tmp_path):
+    import numpy as np, cv2
+    from nivel3.api import medir
+    ruta = str(tmp_path / "negra.jpg")
+    cv2.imwrite(ruta, np.zeros((480, 640, 3), np.uint8))
+    r = medir([ruta], "DI", testigo=ruta)
+    assert r["metodo_usado"] == "testigo" and r["profundidad_mm"]["centro"] is None
+    assert r["avisos"] and not any("moneda" in a.lower() for a in r["avisos"])
