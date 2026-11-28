@@ -42,9 +42,12 @@ Cada uno responde el JSON del nivel correspondiente.
 {
   "posicion": "DI",
   "profundidad_mm": {"interior": 4.6, "centro": 4.9, "exterior": 4.7},
-  "confianza": 0.8, "origen": "auto", "avisos": []
+  "confianza": 0.8, "origen": "auto", "avisos": [],
+  "explicacion": "Moneda de 1 € detectada en 3 de 3 fotos… Zona más gastada: exterior.",
+  "anotada": "n3/<archivo>.jpg"
 }
 ```
+`explicacion` y `anotada` son opcionales (D-013). `anotada` se sirve en `GET /n3/<archivo>.jpg`.
 
 ## Nivel 4 — informe
 Entrada (`vehiculo`):

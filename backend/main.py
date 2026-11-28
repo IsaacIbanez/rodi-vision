@@ -226,6 +226,11 @@ _FRAMES = RAIZ / "data" / "cache" / "nivel5"
 _FRAMES.mkdir(parents=True, exist_ok=True)
 app.mount("/frames", StaticFiles(directory=_FRAMES, check_dir=False), name="frames")
 
+# Imágenes anotadas del N3 (nivel3.api devuelve anotada = "n3/<archivo>.jpg", D-013).
+_ANOTADAS_N3 = RAIZ / "data" / "cache" / "nivel3"
+_ANOTADAS_N3.mkdir(parents=True, exist_ok=True)
+app.mount("/n3", StaticFiles(directory=_ANOTADAS_N3, check_dir=False), name="n3")
+
 # App compilada (npm run build en app/). Montada al final para no tapar /api.
 _DIST = RAIZ / "app" / "dist"
 if _DIST.is_dir():
