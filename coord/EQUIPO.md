@@ -1,20 +1,26 @@
 # Equipo
 
-> Rellenad los nombres. El "id" debe coincidir con vuestro `RODI_YO` y con
-> `coord/estado/<id>.md` (minúsculas, sin acentos ni espacios).
-> Los roles son una **propuesta provisional** hasta que haya ideas claras (→ `/decision`).
+> 3 personas, 3 portátiles, 6 Claudes: cada persona lleva **2 Claudes = 2 roles**.
+> El **id es el rol** (no la persona): es el valor de `RODI_YO` en cada clon y el nombre de
+> `coord/estado/<id>.md`. Los mensajes se mandan al rol (`/mensaje n3 …`).
+> Reparto **provisional** hasta cerrar ideas (→ `/orquestar reparto` / `/decision`).
 
-| id | Persona | Cuenta | Rol propuesto | Carpeta propia (cuando se programe) |
+| id (rol) | Persona / portátil | Cuenta | Qué hace | Carpeta propia (cuando se programe) |
 |---|---|---|---|---|
-| ? | ? | **Max** | Integración y arquitectura: núcleo común, backend, script de corrección. Dueño de la org de la API (créditos) | `core/`, `eval/`, `backend/` |
-| ? | ? | Pro | Nivel 3 — visión / medida | `nivel3/` |
-| ? | ? | Pro | Nivel 3 — protocolo de fotos, hardware y dataset propio con el profundímetro | `nivel3/`, `data/` |
-| ? | ? | Pro | Niveles 1 y 2 — parser + lectura del flanco | `nivel1/`, `nivel2/` |
-| ? | ? | Pro | Nivel 5 — vídeo 360° y ficha de entrada | `nivel5/` |
-| ? | ? | Pro | App móvil + nivel 4 (informe) + demo y presentación | `app/`, `nivel4/` |
+| `orq` | A | **Max** | Orquestador e integración: núcleo común, backend, script de corrección. Dueño de la org de la API (créditos) | `core/`, `eval/`, `backend/` |
+| `n12` | A | Pro | Niveles 1 y 2: parser + lectura del flanco | `nivel1/`, `nivel2/` |
+| `n3` | B | Pro | Nivel 3: visión y medida (algoritmo, métrica de error) | `nivel3/` |
+| `n3data` | B | Pro | Nivel 3: protocolo de fotos, hardware y dataset con el profundímetro | `nivel3/protocolo/`, `data/` |
+| `app` | C | Pro | App web móvil + nivel 4 (informe) + demo | `app/`, `nivel4/` |
+| `n5` | C | Pro | Nivel 5: vídeo 360° y ficha de entrada | `nivel5/` |
+
+Personas: A = **?** · B = **?** · C = **?**
+
+Por qué así: cada persona tiene un rol "en directo" y otro que puede ir solo con tareas
+largas (n12 mientras A integra; n3 mientras B mide neumáticos; n5 mientras C hace la app).
 
 ## Orquestador
-La persona de la cuenta **Max** (usa `/orquestar`). id: **?**
+El rol `orq` (cuenta **Max**, usa `/orquestar`).
 
 ## Calendario
 - Inicio de la programación: **?**
