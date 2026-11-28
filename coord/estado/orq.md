@@ -1,7 +1,7 @@
 # orq
 
-- **Actualizado:** 2026-11-28 23:28
-- **Latido:** 2026-11-28 23:28 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Actualizado:** 2026-11-28 23:41
+- **Latido:** 2026-11-28 23:41 · piloto activo · rol orq · clon rodi-vision · equipo MSI
 - **Ahora:** Gemini free-tier daily quota exhausted on Nil's key (23:15): bulk cold runs stopped, T-124 done by orq (core/llm.py: per-day 429 not retried, reserve at once, exhausted model skipped; restart servers to load it), HUMANOS T15 → 🔴 (billed demo key). T-127 opened (N3 returns an LLM-guessed depth when a key is set; suite red on machines with a key). app is alive again (T-123). n12: T-122 (Face ID upload in the app) + T-120.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.

@@ -47,7 +47,7 @@
 ## Preguntas a Rodi (respuesta literal en `docs/PREGUNTAS_RODI.md` → "Respondidas")
 | # | Prio | Pregunta | Lo usa | Mientras tanto | Lo coge | Estado |
 |---|---|---|---|---|---|---|
-| T5 | 🟡 | **#1**: ¿cómo invocan nuestro script de corrección y qué JSON esperan por nivel? | `orq` | formato provisional en `eval/` | | ⏳ |
+| T5 | 🔴 | **#1 (ask Rodi first thing in the morning)**: how will they run our grading script — **on their machine or ours? with internet? with our Gemini key or none?** — and which JSON they expect per level; and for Level 2: are their test photos close-ups of the sidewall code or whole-wheel shots? (Our dry run: with no key Level 2 reads 52 % of fields on whole-wheel photos vs 86 % with the cloud; everything else works offline) | `n12` (N2, grading script), `orq` | n12 improves the local-only reading (T-132); `eval/DRY_RUN.md` | | ⏳ |
 | T6 | 🟡 | **#5**: en el N2, ¿qué campos cuentan? (DOT completo o solo las 4 cifras, marca…) | `n12` | se devuelven todos | | ⏳ |
 | T7 | 🟡 | **#8**: ¿podemos usar un móvil con LiDAR en la demo? ¿lo valoran? | `n3`, `n3data` | no se programa LiDAR | | ❌ obsolete (answered by D-031/D-035: depth sensor is welcome; we use Face ID TrueDepth) |
 
