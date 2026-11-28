@@ -89,6 +89,30 @@ function Asistente() {
   useEffect(() => { guardar('asistente', { paso, inicio, fin, matricula, neums, danos, modoSalida }) },
     [paso, inicio, fin, matricula, neums, danos, modoSalida])
 
+  // Botón «atrás» del móvil: cada pantalla es una entrada del historial, así que atrás vuelve a la
+  // pantalla anterior en vez de salir de la web.
+  const restaurando = useRef(false)
+  const vistaActual = useRef('')
+  useEffect(() => {
+    const vista = { paso, modoSalida, modoN3 }
+    vistaActual.current = JSON.stringify(vista)
+    if (restaurando.current) { restaurando.current = false; return }
+    const previa = history.state?.vista
+    if (JSON.stringify(previa) === JSON.stringify(vista)) return
+    if (previa) history.pushState({ vista }, '')
+    else history.replaceState({ vista }, '')
+  }, [paso, modoSalida, modoN3])
+  useEffect(() => {
+    const alVolver = (e: PopStateEvent) => {
+      const v = e.state?.vista
+      if (!v || JSON.stringify(v) === vistaActual.current) return
+      restaurando.current = true
+      setPaso(v.paso); setModoSalida(v.modoSalida); setModoN3(v.modoN3)
+    }
+    addEventListener('popstate', alVolver)
+    return () => removeEventListener('popstate', alVolver)
+  }, [])
+
   useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 500); return () => clearInterval(i) }, [])
   const seg = inicio ? Math.max(0, Math.floor(((fin ?? ahora) - inicio) / 1000)) : 0
   const avanzar = () => setPaso(p => { const s = siguiente(p); if (s.k === 'informe') setFin(Date.now()); return s })
