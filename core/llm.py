@@ -55,6 +55,14 @@ class LLMNoDisponible(LLMError):
     """The API key or the provider library is missing."""
 
 
+class LLMCuotaAgotada(LLMError):
+    """429 for a long-lived quota (per-day free tier): not retried; `salto_s` = seconds to skip that model."""
+
+    def __init__(self, msg: str, salto_s: float = 1800.0):
+        super().__init__(msg)
+        self.salto_s = salto_s
+
+
 # ---------------------------------------------------------------- helpers
 
 def disponible(proveedor: str = "gemini") -> bool:
@@ -131,6 +139,50 @@ def _reintentable(e: Exception) -> bool:
                                   "unavailable", "overloaded", "timeout", "deadline"))
 
 
+# Models whose quota is exhausted for a long time (per-day free-tier limit): model -> time.time() until which it
+# is skipped. Retrying such a 429 only burns ~30 s of backoff per call (found by n3, T-124).
+_AGOTADOS: dict[str, float] = {}
+_ESPERA_LARGA_S = 60.0        # a 429 asking to wait longer than this is treated as "quota gone", not "slow down"
+_SALTO_DEFECTO_S = 1800.0     # how long to skip a model when the error does not say when the quota comes back
+_SALTO_MAX_S = 6 * 3600.0
+
+
+def _retry_delay_s(txt: str) -> Optional[float]:
+    """Seconds the provider asks to wait, from 'retryDelay: 34800s' / 'Please retry in 34.2s' (None if absent)."""
+    m = (re.search(r"retry_?delay['\"]?\s*[:=]\s*['\"]?\s*(\d+(?:\.\d+)?)\s*s", txt, re.I)
+         or re.search(r"retry in\s+(\d+(?:\.\d+)?)\s*s", txt, re.I))
+    return float(m.group(1)) if m else None
+
+
+def _cuota_larga(e: Exception) -> Optional[float]:
+    """If `e` is a 429 for a per-day quota (or one that asks to wait > 1 min), the seconds to skip the model."""
+    txt = f"{type(e).__name__} {e}"
+    bajo = txt.lower()
+    codigo = getattr(e, "code", None) or getattr(e, "status_code", None)
+    if codigo != 429 and "429" not in bajo and "resource_exhausted" not in bajo:
+        return None
+    espera = _retry_delay_s(txt)
+    diaria = "perday" in bajo.replace("_", "").replace(" ", "")
+    if not diaria and (espera is None or espera <= _ESPERA_LARGA_S):
+        return None
+    return min(espera if espera and espera > _ESPERA_LARGA_S else _SALTO_DEFECTO_S, _SALTO_MAX_S)
+
+
+def _agotado(modelo: str) -> bool:
+    hasta = _AGOTADOS.get(modelo)
+    if hasta is None:
+        return False
+    if time.time() >= hasta:
+        _AGOTADOS.pop(modelo, None)
+        return False
+    return True
+
+
+def olvidar_agotados() -> None:
+    """Forget which models were marked as out of quota (tests, or after changing the API key)."""
+    _AGOTADOS.clear()
+
+
 def _con_reintentos(fn):
     espera = 2.0
     for intento in range(REINTENTOS + 1):
@@ -139,6 +191,9 @@ def _con_reintentos(fn):
         except LLMError:
             raise
         except Exception as e:  # noqa: BLE001 — errors from different SDKs
+            salto = _cuota_larga(e)
+            if salto is not None:  # daily quota gone: waiting a few seconds cannot help
+                raise LLMCuotaAgotada(f"{type(e).__name__}: {e}", salto) from e
             if intento >= REINTENTOS or not _reintentable(e):
                 raise LLMError(f"{type(e).__name__}: {e}") from e
             time.sleep(espera)
@@ -261,12 +316,19 @@ def pedir_texto(prompt: str, imagenes: Sequence[str | Path] = (), video: str | P
     candidatos = [modelo]
     if proveedor == "gemini" and modelo == MODELO_GEMINI:
         candidatos += [m for m in RESERVA_GEMINI if m != modelo]
-    for i, mod in enumerate(candidatos):
+    vivos = [m for m in candidatos if not _agotado(m)]
+    if not vivos:  # fail fast: the caller's local fallback (D-032) answers at once instead of after the backoff
+        raise LLMCuotaAgotada(f"Quota exhausted for {', '.join(candidatos)} (skipped until it resets)")
+    for i, mod in enumerate(vivos):
         try:
             texto = fn(prompt, rutas_img, ruta_vid, mod, _json, temperatura)
             break
+        except LLMCuotaAgotada as e:
+            _AGOTADOS[mod] = time.time() + e.salto_s  # skip it from now on; try the next model immediately
+            if i == len(vivos) - 1:
+                raise
         except LLMError as e:
-            if i == len(candidatos) - 1 or not _reintentable(e):
+            if i == len(vivos) - 1 or not _reintentable(e):
                 raise
     if huella:
         _guardar_cache(huella, texto)
