@@ -136,3 +136,14 @@
 - (app) **Ideas apuntadas, NO implementadas** (Didac: solo lo que pide el reto). Si sobra tiempo y el equipo lo decide:
   presupuesto orientativo en el informe (por eje y tamaño de llanta; se probó y se quitó), firma del cliente en la
   ficha de entrada (se probó y se quitó), pantalla "taller" con los vehículos del día y su semáforo.
+
+## Ideas de Isaac (2026-11-28 16:20) — anotadas por orq
+- (isaac) **N3: homografía con la moneda.** La moneda de 1 € es un círculo de tamaño conocido (23,25 mm,
+  borde dorado ≈ 3,5 mm de ancho): detectar su elipse → homografía al plano de la cara de la moneda →
+  rectificar la foto y medir en mm reales aunque la foto esté torcida o en diagonal. Asignada a `n3` como
+  mejora posible (brief → "Si acabas antes"); comparar MAE con y sin homografía.
+- (isaac) **N5/app: modelo 3D del coche a partir del vídeo 360°** y una ficha en 3D (girar el coche, daños
+  como chinchetas sobre el modelo) en un frontend vistoso. Open source a evaluar: COLMAP (structure-from-
+  motion), Nerfstudio / Gaussian Splatting (gsplat, Brush, OpenSplat), Meshroom (AliceVision); visor web
+  con three.js o un visor de splats. Riesgo: sin GPU el entrenamiento tarda de minutos a horas por vídeo →
+  probar primero con un vídeo de Rodi y CPU. **En backlog**: el N5 está en pausa (D-015); se retoma con él.

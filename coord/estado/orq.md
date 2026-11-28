@@ -25,6 +25,7 @@
     si hay impresora; fotos malas a propósito; PROTOCOLO.md final para el recepcionista.
   - `app`: ficha N5 (silueta + daños) → comparar entrada/salida (extra de Rodi) → pulido de UX
     (< 3 min, cronómetro) → guion DEMO.md + vídeo de reserva.
+  - (idea Isaac) N5: modelo 3D del coche desde el vídeo (COLMAP / Gaussian Splatting) + ficha 3D en la app; spike cuando se retome el N5.
   - `orq`: README raíz (ejecución + servicios), tests de integración, eval con data/propio,
     adaptar eval al formato de Rodi (#1), revisión de Fase 0 a las 14:30.
 - **Vigía:** Monitor `bash scripts/vigia.sh` (LIBRE/BLOQUEO/MENSAJE); caduca cada 30 min → re-armar.
