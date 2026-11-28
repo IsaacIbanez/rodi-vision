@@ -297,3 +297,7 @@
   damages only **9 are clearly visible** in the videos (elisenda 3, jordi 4, sergi 2); 18 ambiguous, 2 not visible.
   angel/bea have none clearly visible (wet car; dark car under red light) → "0/2 on angel" is not a real miss.
   Score N5 on the 9 strict ones + the 27 lenient ones, and review extra detections by eye before counting them as FP.
+- **(n3data, T-103) N5 extra detections reviewed** (`data/rodi/nivel5/auditoria/extras.csv`): of 25 unmatched
+  detections, 7 are sheet damages under another name/time, 1 real with the wrong side, 5 plausible real damages not
+  in the sheet, 6 ambiguous, 1 duplicate, **only 5 true false positives — all dents/knocks read from reflections or
+  water on glossy paint** → verification pass for abolladura/golpe ("deformation or reflection?", ≥ 2 frames).
