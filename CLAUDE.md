@@ -25,6 +25,7 @@ autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen
 - `docs/DECISIONS.md` — decisiones tomadas (append-only). **Manda sobre IDEAS.md.**
 - `docs/CONTRATOS.md` — interfaces entre módulos (JSON de cada nivel). Cambiarlo afecta a otros.
 - `coord/EQUIPO.md` — quién lleva qué.
+- `coord/HUMANOS.md` — lo que solo pueden hacer los humanos (por persona), con lo que hace cada Claude mientras tanto.
 - `coord/tareas/<persona>.md` — **brief de la tarea asignada** a cada uno por el orquestador.
 - `coord/estado/<persona>.md` — en qué está cada uno ahora mismo.
 - `coord/buzon/<persona>/` y `coord/buzon/todos/` — mensajes entre personas/Claudes.
