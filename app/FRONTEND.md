@@ -1,94 +1,88 @@
-# FRONTEND — mapa para quien vaya a pulir la app
+# FRONTEND — map of the app for whoever polishes it
 
-> Escrito por `n12` (16:30) para que el pulido visual (Fable) empiece sin tener que leerse todo.
-> Dueño de `app/`: rol `app` (Didac). Antes de cambiar comportamiento, `/mensaje app`.
-> Estado: **funciona de punta a punta** con el backend real y en modo mock; `npm run build` pasa.
+> By `n12` (v2, 2026-11-28 19:30, T-077). v1 (16:30) described a coin-based N3: **coins are gone (D-030)**.
+> Owner of `app/`: role `app`. Board rule (D-018): edit only the paths of your task; message the owner
+> before changing behaviour. Repo text in English (D-028); **UI text stays ca/es** in `src/i18n.ts`.
+> Status: works end to end against the real backend and in mock mode; `npm run build` must stay green.
 
-## Arrancar en 30 s
+## Run it in 30 s
 ```bash
 cd app && npm install
-npm run dev:mock      # SIN backend: datos simulados con la forma REAL de cada nivel (lo más cómodo para diseñar)
-npm run dev           # con backend en :8000  →  (en la raíz) uvicorn backend.main:app --port 8000
-npm run build         # tsc --noEmit + vite build (debe pasar antes de cada commit)
+npm run dev:mock      # NO backend: simulated answers with the REAL shape of each level (best for design work)
+npm run dev           # with the backend on :8000  →  (repo root) uvicorn backend.main:app --port 8000
+npm run build         # tsc --noEmit + vite build
 ```
-Móvil: `npx -y cloudflared tunnel --url http://localhost:5173` (la cámara necesita https).
-Es una web **móvil** (max-width 560 px); pruébala con el emulador de móvil del navegador.
+- Phone: `npx -y cloudflared tunnel --url http://localhost:5173` (camera and WebXR need https).
+- `?demo=1` at the end of the URL: full reception offline with **real recorded answers** (`src/demo/`);
+  `?demo=0` turns it off. This is plan B for the demo (docs/DEMO.md).
+- Mobile web app (max ~560 px): test it in the browser's phone emulator.
 
-## Qué hay (pantallas)
-Flujo del recepcionista (`src/App.tsx`, componente `Asistente`, estado en `paso`):
+## Screens
+Receptionist flow (`src/App.tsx`, component `Asistente`, state `paso`):
 
-| # | Paso (`paso.k`) | Componente | Qué hace | Nivel |
+| # | Step (`paso.k`) | Component | What it does | Level |
 |---|---|---|---|---|
-| 0 | `inicio` | (inline en `Asistente`) | matrícula, empezar, ir a salida / medir un neumático, selector de motor N2 | — |
-| 1-4 | `captura` (DI, DD, TI, TD) | `PasoCaptura` | foto del flanco → N2 en segundo plano; 3 fotos de banda con moneda (`CapturaN3`) → N3; autoavanza | N2, N3 |
-| 5 | `revision` | `PasoRevision` → `TarjetaNeum` / `Editor` | los 4 neumáticos, ⏳ mientras la IA trabaja, editar a mano (N1 valida en vivo) | N1 |
-| 6 | `video` | `PasoVideo` (+ `Grabadora`) | vuelta 360° → N5; ficha con silueta (`Coche`) y lista (`ListaDanos`) | N5 |
-| 7 | `informe` | `PasoInforme` → `VistaInforme` | informe del cliente, QR/enlace, imprimir | N4 |
-| — | modo salida | `salida.tsx` (`Salida`) | segundo vídeo → comparar con la ficha de entrada | N5 |
-| — | modo N3 | `medidaN3.tsx` (`MedidaN3`) | medir un solo neumático (demo en el stand, D-013) | N3 |
-| — | enlace compartido | `App` → `VistaInforme` | si la URL trae un informe (`enlace.ts`), solo lo muestra | — |
+| 0 | `inicio` | inline in `Asistente` | plate, start, go to exit check / measure one tyre | — |
+| 1-4 | `captura` (DI, DD, TI, TD) | `PasoCaptura` → `CapturaN3` | sidewall photo → N2 in the background; tread: **ToF depth scan**, or as fallback **one side photo of the wear indicator** (TWI = 1.6 mm, the app asks which groove); auto-advance | N2, N3 |
+| 5 | `revision` | `PasoRevision` → `TarjetaNeum` / `Editor` | the 4 tyres, ⏳ while processing, manual edit (N1 validates live) | N1 |
+| 6 | `video` | `PasoVideo` (+ `Grabadora`) | 360° walk-around → N5 (paused, D-015): editable damage sheet | N5 |
+| 7 | `informe` | `PasoInforme` → `VistaInforme` | client report, QR/link, print | N4 |
+| — | settings | `PantallaAjustes` | language, N2 engine selector (D-019: engine shown on demand, not by default) | — |
+| — | exit mode | `salida.tsx` | second video → compare with the entry sheet | N5 |
+| — | measure mode | `medidaN3.tsx` | measure a single tyre (stand demo, D-013) | N3 |
+| — | ToF test page | `/escaneo.html` → `escaneo.tsx` + `escaneo/profundidad.ts` | WebXR Depth Sensing on Chrome Android: live depth stats, captures the ToF dataset | N3 |
+| — | shared link | `App` → `VistaInforme` | if the URL carries a report (`enlace.ts`), only show it | — |
 
-Cabecera: marca, MOCK, botón CA/ES, **cronómetro** (objetivo < 3 min; naranja si > 3 min).
-Barra de progreso con el color del semáforo de cada neumático ya medido.
+Header: brand (tap = back to start, D-019), language, **timer** (target < 3 min), reset button.
 
-## Archivos
-| Archivo | Para qué |
+## Files
+| File | Purpose |
 |---|---|
-| `src/api.ts` | **único** acceso al backend + mocks (`VITE_MOCK=1`). Tiempos máximos por petición; sin red, N1 y N4 tienen respaldo local |
-| `src/types.ts` | tipos del contrato (`docs/CONTRATOS.md`), incluidos los extras opcionales de N2 y N5 |
-| `src/App.tsx` | pasos, tarjetas, editor, informe; componentes reutilizables `Foto`, `Avisos`, `MotorInsignia`, `Anotada` |
-| `src/ficha.tsx` | silueta del coche con daños numerados (`Coche`) y lista (`ListaDanos`); posición por `pieza` |
-| `src/capturaN3.tsx` | captura guiada de la banda con moneda (3 fotos) |
-| `src/grabadora.tsx` | grabación 360° dentro de la app (720p, 2,5 Mbit/s, máx. 40 s) |
-| `src/calidad.ts` | control de calidad de foto en el móvil (oscura / quemada / borrosa → "repite") |
-| `src/reglas.ts` | semáforo de Rodi (ilegal < 1,6 · cambiar < 3 · planificar ≤ 4 · correcto) y **colores** |
-| `src/i18n.ts` | textos CA (por defecto) y ES; `t('clave')`. TS obliga a tener las mismas claves en los dos |
-| `src/sesion.ts` | guarda el progreso en localStorage (Android recarga la pestaña al abrir la cámara) |
-| `src/fichas.ts`, `src/salida.tsx` | ficha de entrada guardada y comparación entrada/salida |
-| `src/enlace.ts` | informe comprimido en la URL + QR |
-| `src/styles.css` | todo el CSS (123 líneas), sin framework. Variables en `:root` |
+| `src/api.ts` | **only** access to the backend + mocks (`VITE_MOCK=1`); per-request timeouts; offline fallback for N1/N4 |
+| `src/types.ts` | contract types (`docs/CONTRATOS.md`), incl. optional N2/N5 extras |
+| `src/App.tsx` | steps, cards, editor, report; reusable `Foto`, `Avisos`, `MotorInsignia`, `Anotada` |
+| `src/capturaN3.tsx` | N3 capture: ToF scan, fallback wear-indicator photo (`EjemploTestigo` illustration) |
+| `src/escaneo.tsx`, `src/escaneo/` | ToF / WebXR depth tool and dataset capture (see `src/escaneo/README.md`) |
+| `src/ui/` | design system from Claude Design: tokens (`tokens.css`, `rv.css`), `Estructura`, `Icono`, `Semaforo` |
+| `src/demo/` | `?demo=1` offline mode with recorded real answers |
+| `src/ficha.tsx` | car silhouette with numbered damages (`Coche`) and list (`ListaDanos`), positioned by `pieza` |
+| `src/grabadora.tsx` | in-app 360° recording (720p, 2.5 Mbit/s, max 40 s) |
+| `src/calidad.ts` | on-phone photo quality check (dark / burnt / blurry → "repeat") |
+| `src/reglas.ts` | Rodi's traffic light (illegal < 1.6 · change < 3 · plan ≤ 4 · ok) |
+| `src/i18n.ts` | UI text CA (default) / ES via `t('key')`; TS forces both languages to have the same keys |
+| `src/sesion.ts` | progress in localStorage (Android reloads the tab when the camera opens) |
+| `src/fichas.ts`, `src/salida.tsx` | stored entry sheet and entry/exit comparison |
+| `src/enlace.ts` | report compressed into the URL + QR |
 
-## Estilo actual (de la presentación de Rodi)
-`--amarillo #f6d100` · `--antracita #35363a` · `--gris #f2f2f2` · `--gris-texto #8a8a8a` ·
-semáforo `--rojo #e03c31` / `--naranja #ff7a30` / amarillo / `--verde #3daa5c`. Fuente Fira Sans
-(Google Fonts en `index.html`: sin internet cae a system-ui). Botones grandes (dedo con guante), radios 12-18 px.
-Clases clave: `.principal` (CTA amarilla), `.secundario`, `.foto` (botón de cámara), `.etiqueta`,
-`.rev` (tarjeta de neumático), `.pill`, `.conf.alta|media|baja`, `.avisos`, `.insignia.local|nube`,
-`.informe`, `.tarjeta`, `.neum`, `.recomendacion`, `.no-print`.
+## Data the backend ALREADY returns that the UI barely shows (opportunities)
+- **N2** (`DatosNeumatico`): `motor_usado` (`local` = laptop, offline, 0 €; D-032 local-first), `tiempo_s`,
+  `coste_estimado_eur`, `dot_completo`, `dot_fecha`, `acuerdo` per group (`unanime|mayoria|uno|empate|nada` →
+  which field to double-check), `marca_modelo`, `xl`/`runflat`/`ms`.
+- **N3** (`Profundidad`): `anotada`/`anotadas` (image of how it was measured), `explicacion`, method used
+  (ToF or wear indicator); grooves without a measurement come back `null` with a "repeat" warning.
+- **N5** (`RespuestaN5`, D-012; paused): per damage `zona`, `seguridad`, `donde_se_ve`; root `matricula`,
+  `vehiculo`, `recorrido`. Rodi's official sheets use **# · Zone · Damage · Confidence · Where it's seen**.
 
-## Datos que el backend YA devuelve y la UI aún no enseña (oportunidades)
-**N2** (`DatosNeumatico`): `dot_completo` ("DOT EJ8J 3RT1 3423"), `dot_fecha`, `marca_modelo`,
-`acuerdo` por grupo (`unanime|mayoria|uno|empate|nada` → qué campo revisar), `lecturas`,
-`xl`/`runflat`/`ms`/`zr`, `modelo_ia`. `MotorInsignia` ya muestra motor + coste + `tiempo_s`.
-**N5** (`RespuestaN5`, D-012): por daño `zona` (texto de ficha de taller), `seguridad`
-(alta…baja), `donde_se_ve` ("0:10-0:13"), `t_ini`/`t_fin`, tipos nuevos `picotazo | pintura |
-optica_opaca | falta_pieza`; en la raíz `matricula` y `vehiculo` leídos del vídeo y `recorrido`.
-Las fichas oficiales de Rodi (data/rodi/nivel5/*.pdf) usan las columnas
-**# · Zona · Desperfecto · Seguridad · Dónde se ve** → buen modelo para `ListaDanos`.
-**N3**: `anotada`/`anotadas` (imagen con la medida dibujada) y `explicacion` (`Anotada` ya las pinta).
+## Known gaps
+1. Long waits show little progress: N2 is ~2-7 s per photo (local OCR first, cloud only as capped fallback);
+   D-017 says upload and keep going, with ⏳/✅ per step.
+2. Warnings arrive as long sentences: give them hierarchy (blocking vs. informative).
+3. The webfont comes from Google Fonts: offline at the stand it falls back to the system font.
+4. `ListaDanos` does not show zone / confidence / where-seen; the silhouette does not distinguish severity.
 
-## Huecos conocidos (de la prueba de punta a punta, 16:20)
-1. **Informe lento**: `/api/n4` tardó ~95 s (el texto del LLM). `PasoInforme` solo enseña
-   "Preparando…": hace falta un estado de espera digno o pintar primero las reglas (avisado a `app`).
-2. Esperas largas sin progreso: N2 tarda 3-8 s por foto y N5 ~1-2 min por vídeo; hoy solo hay ⏳.
-   D-017: el móvil sube y sigue; la app debe enseñar el progreso por paso (⏳/✅) sin bloquear.
-3. Avisos: llegan como frases largas en una lista roja; conviene jerarquía (bloqueante vs. informativo).
-4. La fuente viene de Google Fonts: en el stand sin internet cae a la del sistema (¿auto-hospedarla?).
-5. `ListaDanos` no enseña zona/seguridad/dónde se ve (ver arriba). La silueta (`Coche`) no distingue
-   gravedad ni seguridad baja (dudosos).
-6. Editor de neumático: cuando `acuerdo.dot === 'nada'` o hay `empate`, se podría resaltar ese campo.
+## Rules so you don't break anything
+- Do not rename **JSON fields** or routes in `api.ts`: they are the contract with the backend.
+- Every visible string goes through `t()` in **both** languages.
+- The app must keep working if the backend fails (visible errors + manual entry).
+- Never say "LiDAR": it is the phone's **ToF depth sensor** (D-031). No coins anywhere (D-030).
+- Big buttons and a < 3 min flow: that is what Rodi values in the demo.
+- `npm run build` green before every commit (`bash scripts/publicar.sh "app: …" app/...`).
 
-## Reglas para no romper nada
-- No cambies los **nombres de campos** ni las rutas de `api.ts`: son el contrato con el backend.
-- Todo texto visible va por `t()` en **los dos idiomas**.
-- La app debe seguir funcionando si el backend falla (errores visibles + entrada manual).
-- Mantén los botones grandes y el flujo de < 3 min: es lo que valora Rodi en la demo.
-- `npm run build` en verde antes de cada commit (`bash scripts/publicar.sh "app: …" app/...`).
-
-## Checklist de demo (para probar después de cada cambio)
-- [ ] `dev:mock`: recepción completa de inicio a informe, en CA y en ES, sin errores en consola
-- [ ] Un flanco "dudoso" (el mock devuelve uno cada 4) se ve y se corrige a mano en `revision`
-- [ ] Vuelta 360° (botón 🧪 datos de ejemplo en mock): silueta + lista con 4 daños, uno de seguridad baja
-- [ ] Salida: segundo vídeo → 1 daño nuevo y 1 agravado marcados
-- [ ] Informe: semáforo, recomendaciones, QR que abre el informe en otro móvil, imprimir
-- [ ] Con backend real: `/api/salud` → todos los niveles "real"
+## Demo checklist (run after each change)
+- [ ] `dev:mock`: full reception from start to report, in CA and ES, no console errors
+- [ ] A "doubtful" sidewall read (the mock returns one every 4) is visible and fixable in `revision`
+- [ ] N3: ToF scan path and the wear-indicator fallback both reach the review card with mm or a clear "repeat"
+- [ ] 360° walk-around (🧪 sample data in mock): silhouette + list
+- [ ] Report: traffic light, recommendations, QR that opens on another phone, print
+- [ ] `?demo=1`: whole flow offline
+- [ ] With the real backend: `/api/salud` → every level "real"
