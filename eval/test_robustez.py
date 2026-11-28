@@ -187,9 +187,7 @@ def test_salud_always_answers(ai_down):
     assert body.get("ok") is True
 
 
-@pytest.mark.xfail(reason="T-088 finding: horizontal stripes without a wear indicator are read as a TWI "
-                          "(1.8 mm, confidence 0.77). Reported to n3 (nivel3/testigo.py).", strict=False)
-def test_n3_no_indicator_never_invents_a_depth():
+def test_n3_no_indicator_never_invents_a_depth():  # T-088 finding, fixed by n3 in nivel3/testigo.py
     """A tread photo with stripes but NO wear indicator must not produce a depth (it would show a colour)."""
     files = [("imagenes[]", ("rotated.jpg", io.BytesIO(IMAGES["rotated_90"]()), "image/jpeg"))]
     body = client.post("/api/n3", files=files, data={"posicion": "DI"}).json()
