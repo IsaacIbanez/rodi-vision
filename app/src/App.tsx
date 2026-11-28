@@ -133,8 +133,8 @@ function Asistente() {
       e => { console.error(e); cambiar(pos, { procDatos: 'error' }) })
   }
   const fotosBanda = useRef<Partial<Record<Posicion, File[]>>>({}).current
-  // D-030 (no coins): the tread photo is the wear-indicator photo; it is sent as `testigo` with its
-  // groove so /api/n3 measures by proportion with the 1.6 mm indicator and never runs the coin pipeline.
+  // D-030: the tread photo is the wear-indicator photo; it is sent as `testigo` with its
+  // groove so /api/n3 measures by proportion with the 1.6 mm indicator (TWI method only).
   const lanzarBanda = (pos: Posicion, fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => {
     fotosBanda[pos] = fs
     cambiar(pos, { fotosBanda: fs.length, procProf: 'pend' })
