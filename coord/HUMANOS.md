@@ -21,6 +21,8 @@
 
 | T13 | 🔴 | **Repetir fotos con moneda DE CERCA**: a **un palmo**, móvil **a ras de la goma** (no desde arriba), cara de la moneda de frente, **dedos fuera de la moneda** (sujetarla por el canto de arriba), sin mangas de color detrás; la moneda debe ocupar ~¼ de la foto. 3 por rueda, ≥ 4 ruedas | `data/propio/nivel3/<rueda>/` + `medidas.csv` | `n3`, `n3data` | `n3` hace el detector robusto a la mano con las de Nil | | ⏳ |
 
+| T14 | 🟡 | **Probar la app rediseñada en un móvil real con cámara**: recepción completa (4 ruedas + vuelta 360° + informe), cronometrada; apuntar lo que se vea mal o no funcione | estado de `diseno` (o mensaje a `diseno`) | `diseno`, `app` | `diseno` sigue con T-023 | | ⏳ |
+
 ## Preguntas a Rodi (respuesta literal en `docs/PREGUNTAS_RODI.md` → "Respondidas")
 | # | Prio | Pregunta | Lo usa | Mientras tanto | Lo coge | Estado |
 |---|---|---|---|---|---|---|
