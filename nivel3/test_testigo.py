@@ -25,9 +25,15 @@ def test_robusto_a_ruido_y_desenfoque(ruido, desenfoque):
 
 
 def test_a_ras_del_testigo_avisa_ilegal():
+    """Rubber (almost) flush with the indicator: there is barely a step between surface and indicator top, so
+    the photo carries almost no scale. Safe outcomes only: "illegal" or "cannot see it, repeat" — never a
+    comfortable legal number."""
     img, _ = t.sintetica(1.75, semilla=3)
     r = t.medir_foto(img, metodo="clasico")
-    assert r["mm"] is not None and r["mm"] < 2.0 and r["aviso"] and "ilegal" in r["aviso"]
+    if r["mm"] is None:
+        assert "No distingo" in r["aviso"] or "pequeño" in r["aviso"]
+    else:
+        assert r["mm"] < 2.0 and "ilegal" in r["aviso"]
 
 
 def test_sin_testigo_no_inventa(monkeypatch):
@@ -77,3 +83,27 @@ def test_resting_mode_falls_back_when_prior_is_wrong():
     img, truth = t.sintetica(5.0, semilla=8)  # surface high in the frame (normal photo), but flagged as resting
     r = t.medir_foto(img, metodo="clasico", apoyado=True)
     assert r["mm"] is not None and abs(r["mm"] - truth) < 0.4
+
+
+def test_quality_warnings_far_soft_and_edge():
+    """T-006 (re-scoped): warnings specific to the wear-indicator photo."""
+    import cv2
+    near, truth = t.sintetica(5.0, semilla=40, px_mm=35)
+    r = t.medir_foto(near, metodo="clasico")
+    assert r["mm"] is not None and not r["avisos"] and r["error_estimado_mm"] < 0.3
+    far, truth = t.sintetica(5.0, semilla=41, px_mm=7)  # indicator ~11 px tall
+    r = t.medir_foto(far, metodo="clasico")
+    assert r["mm"] is None or any("Acércate" in a for a in r["avisos"]), r
+    tiny, _ = t.sintetica(5.0, semilla=42, px_mm=3)  # indicator ~5 px: no number (never a false "illegal")
+    r = t.medir_foto(tiny, metodo="clasico")
+    assert r["mm"] is None and ("pequeño" in r["aviso"] or "No distingo" in r["aviso"])
+    h, w = near.shape[:2]
+    M = np.float32([[1, 0, 0.25 * w], [0, 1, 0]])  # indicator pushed to the side
+    side = cv2.warpAffine(near, M, (w, h), borderMode=cv2.BORDER_REFLECT)
+    r = t.medir_foto(side, metodo="clasico")
+    assert r["mm"] is not None and abs(r["mm"] - truth) < 0.4
+
+
+def test_black_photo_is_not_measured():
+    r = t.medir_foto(np.zeros((900, 1200, 3), np.uint8), metodo="clasico")
+    assert r["mm"] is None and "oscura" in r["aviso"]

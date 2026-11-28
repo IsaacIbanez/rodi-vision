@@ -23,6 +23,12 @@ import numpy as np
 TWI_MM = 1.6
 MAX_MM = 11.0          # un neumático nuevo de turismo ronda 8-9 mm
 DISCREPANCIA_MM = 1.0  # comprobación cruzada
+# Photo-quality thresholds for the wear-indicator photo (T-006 re-scoped; provisional until real TWI photos).
+ERROR_AVISO_MM = 0.4   # expected error (±1 px per edge) above which we ask to get closer
+ERROR_MAX_MM = 1.2     # above this, no number: the indicator is too small in the photo
+FUERZA_AVISO = 0.47    # relative edge strength (lineas()) below which the edges are called soft
+FUERZA_MIN = 0.40      # below this the chosen lines are unreliable (synthetic: wrong lines score 0.37-0.38,
+                       # good photos ≥ 0.48) → no number. Thin margin: recalibrate with real TWI photos.
 
 
 def _cargar(entrada):
@@ -180,6 +186,14 @@ def medir_foto(entrada, metodo: str = "auto", apoyado: bool = False) -> dict:
     img = _cargar(entrada)
     if img is None:
         return {"mm": None, "util_mm": None, "lineas": None, "confianza": 0.0, "aviso": "No se puede leer la foto."}
+    try:  # exposure / blur first (nivel3/calidad.py): a black, burnt or very blurred photo is not measured
+        from nivel3 import calidad
+        grave, avisos_calidad = calidad.revisar(img)
+    except Exception:  # noqa: BLE001
+        grave, avisos_calidad = False, []
+    if grave:
+        return {"mm": None, "util_mm": None, "lineas": None, "confianza": 0.0,
+                "aviso": " ".join(avisos_calidad) or "Repite la foto.", "avisos": avisos_calidad}
     if apoyado:
         giro = 0.0
         ls, conf, centro = (None, 0.0, 0.5) if metodo == "llm" else lineas_buscando(
@@ -201,12 +215,33 @@ def medir_foto(entrada, metodo: str = "auto", apoyado: bool = False) -> dict:
                 "aviso": "No distingo el testigo de desgaste: foto de lado del surco, a ras y con el testigo nítido."}
     ys, yt, yf = ls
     mm = TWI_MM * (yf - ys) / (yf - yt)
-    aviso = None
+    h_twi, h_total = yf - yt, yf - ys
+    # Expected error from ±1 px on each edge: the indicator is small, so its height in px drives the precision.
+    err = mm * float(np.hypot(1.0 / max(h_twi, 1e-6), 1.0 / max(h_total, 1e-6)))
+    confianza = float(np.clip(0.4 + 0.5 * conf, 0, 0.9))
+    avisos: list[str] = []
+    if conf < FUERZA_MIN:
+        return {"mm": None, "util_mm": None, "lineas": (float(ys), float(yt), float(yf)), "confianza": 0.0,
+                "aviso": "No distingo bien el testigo: acércate a 3-6 cm, con luz de lado, y repite.",
+                "metodo": usado, "img": img, "giro_deg": giro, "franja_centro": centro, "error_estimado_mm": err}
+    if err > ERROR_MAX_MM:  # far too small to trust a number
+        return {"mm": None, "util_mm": None, "lineas": (float(ys), float(yt), float(yf)), "confianza": 0.0,
+                "aviso": "El testigo sale demasiado pequeño en la foto: acércate a 3-6 cm y repite.",
+                "metodo": usado, "img": img, "giro_deg": giro, "franja_centro": centro, "error_estimado_mm": err}
+    if err > ERROR_AVISO_MM:
+        avisos.append("Acércate un poco más al testigo: la medida será más precisa.")
+        confianza *= 0.7
+    if min(abs(centro - 0.25), abs(centro - 0.75)) < 0.01:  # best strip at the edge of the search range
+        avisos.append("Centra el testigo en la foto y repite si puedes.")
+        confianza *= 0.85
+    if conf < FUERZA_AVISO:
+        avisos.append("Los bordes del testigo se ven poco nítidos: luz de lado y sin moverte.")
+        confianza *= 0.8
     if mm <= TWI_MM * 1.15:
-        aviso = "La goma está casi a ras del testigo: 1,6 mm o menos (ilegal)."
+        avisos.insert(0, "La goma está casi a ras del testigo: 1,6 mm o menos (ilegal).")
     return {"mm": float(mm), "util_mm": float(max(0.0, mm - TWI_MM)), "lineas": (float(ys), float(yt), float(yf)),
-            "confianza": float(np.clip(0.4 + 0.5 * conf, 0, 0.9)), "aviso": aviso, "metodo": usado,
-            "img": img, "giro_deg": giro, "franja_centro": centro}
+            "confianza": round(confianza, 2), "aviso": " ".join(avisos) or None, "avisos": avisos, "metodo": usado,
+            "img": img, "giro_deg": giro, "franja_centro": centro, "error_estimado_mm": round(err, 2)}
 
 
 def comprobar(mm_testigo: float | None, mm_otro: float | None, otro: str = "la moneda") -> str | None:
