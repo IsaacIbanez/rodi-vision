@@ -1,21 +1,21 @@
-"""Backend de Rodi Vision (FastAPI). Llama SOLO a nivelX.api (D-005).
+"""Rodi Vision backend (FastAPI). It ONLY calls levelX/api.py (nivelX.api, D-005).
 
     uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 
-Endpoints (respuesta = JSON del contrato de cada nivel, docs/CONTRATOS.md):
-    GET  /api/salud                       qué niveles son reales y cuáles simulados
-    POST /api/n1   JSON {"texto": "..."}                       → datos del neumático
-    POST /api/n2   multipart imagen=<imagen>                   → datos del neumático
-    POST /api/n3   multipart imagenes[]=<1-3>, posicion=DI     → profundidad
-                   (+ testigo=<foto del testigo de desgaste>, testigo_estria — opcionales, D-024)
-    POST /api/n4   JSON <vehículo>                             → informe
-    POST /api/n5   multipart video=<vídeo>                     → {"danos": [...]}
-    GET  /api/trabajo/{id}                → estado de un trabajo lanzado con asincrono=1 (n2, n3, n5; D-017)
+Endpoints (answer = JSON contract of each level, docs/CONTRATOS.md):
+    GET  /api/salud                       which levels are real and which are simulated
+    POST /api/n1   JSON {"texto": "..."}                       → tyre data
+    POST /api/n2   multipart imagen=<image>                    → tyre data
+    POST /api/n3   multipart imagenes[]=<1-3>, posicion=DI     → tread depth
+                   (+ testigo=<wear-indicator photo>, testigo_estria, capturas_xr, apoyado — optional)
+    POST /api/n4   JSON <vehicle>                              → report
+    POST /api/n5   multipart video=<video>                     → {"danos": [...]}
+    GET  /api/trabajo/{id}                → state of a job launched with asincrono=1 (n2, n3, n5; D-017)
 
-Si `nivelX/api.py` aún no existe, el endpoint devuelve una respuesta simulada con
-`"_simulado": true` para que la app pueda avanzar. Si existe y falla → HTTP 500 con
-{"error", "avisos"}. Si la respuesta no cumple el contrato se añade `avisos_contrato`.
-Sirve la app compilada (`app/dist`) en `/` si existe.
+If `nivelX/api.py` does not exist yet, the endpoint returns a simulated answer with `"_simulado": true` so the
+app can move on. If it exists and fails → HTTP 500 with {"error", "avisos"}. If the answer breaks the contract,
+`avisos_contrato` is added. Serves the built app (`app/dist`) at `/` if present.
+User-facing texts (`avisos`) stay in Spanish (D-028: UI text is ca/es); JSON keys and routes are the contract.
 """
 from __future__ import annotations
 
@@ -28,10 +28,10 @@ import sys
 import tempfile
 import threading
 import time
-from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
 import traceback
 import uuid
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -40,142 +40,151 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-RAIZ = Path(__file__).resolve().parent.parent
-if str(RAIZ) not in sys.path:
-    sys.path.insert(0, str(RAIZ))
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from core import llm  # noqa: E402
 from core.esquemas import POSICIONES, validar  # noqa: E402
 
-FUNCION_POR_NIVEL = {1: "interpretar", 2: "leer_flanco", 3: "medir", 4: "informe", 5: "detectar"}
-DIR_SUBIDAS = RAIZ / "data" / "subidas"  # ignorado por git
+FUNCTION_BY_LEVEL = {1: "interpretar", 2: "leer_flanco", 3: "medir", 4: "informe", 5: "detectar"}
+UPLOAD_DIR = ROOT / "data" / "subidas"  # ignored by git
 MAX_MB = 200
 
 app = FastAPI(title="Rodi Vision", version="0.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
-# ---------------------------------------------------------------- utilidades
+# ---------------------------------------------------------------- helpers
 
-def _funcion(nivel: int) -> Optional[Callable[..., Any]]:
-    """nivelX.api.<función> o None si el nivel aún no está (→ simulado)."""
+def _level_fn(level: int) -> Optional[Callable[..., Any]]:
+    """nivelX.api.<function>, or None if the level does not exist yet (→ simulated answer)."""
     try:
-        modulo = importlib.import_module(f"nivel{nivel}.api")
+        module = importlib.import_module(f"nivel{level}.api")
     except ModuleNotFoundError as e:
-        if e.name in (f"nivel{nivel}", f"nivel{nivel}.api"):
+        if e.name in (f"nivel{level}", f"nivel{level}.api"):
             return None
         raise
-    return getattr(modulo, FUNCION_POR_NIVEL[nivel], None)
+    return getattr(module, FUNCTION_BY_LEVEL[level], None)
 
 
-def _calcular(nivel: int, simulado: Callable[[], dict], *args: Any, **kw: Any) -> tuple[int, dict]:
-    """(código HTTP, datos) del nivel. Nunca lanza."""
+def _accepts(fn: Optional[Callable[..., Any]], param: str) -> bool:
+    """True if the level function takes keyword `param` (older level code may not)."""
+    try:
+        return fn is not None and param in inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def _compute(level: int, simulated: Callable[[], dict], *args: Any, **kw: Any) -> tuple[int, dict]:
+    """(HTTP status, data) of the level. Never raises."""
     t0 = time.perf_counter()
     try:
-        fn = _funcion(nivel)
-    except Exception as e:  # el módulo existe pero no importa
-        return _error(nivel, e, t0)
+        fn = _level_fn(level)
+    except Exception as e:  # the module exists but does not import
+        return _error(level, e, t0)
     if fn is None:
-        datos = simulado()
-        datos["_simulado"] = True
+        data = simulated()
+        data["_simulado"] = True
     else:
         try:
-            datos = fn(*args, **kw)
+            data = fn(*args, **kw)
         except Exception as e:  # noqa: BLE001
-            return _error(nivel, e, t0)
-    datos, problemas = validar(nivel, datos)
-    datos = dict(datos)
-    if problemas:
-        datos["avisos_contrato"] = problemas
-    datos["_segundos"] = round(time.perf_counter() - t0, 3)
-    return 200, datos
+            return _error(level, e, t0)
+    data, problems = validar(level, data)
+    data = dict(data)
+    if problems:
+        data["avisos_contrato"] = problems
+    data["_segundos"] = round(time.perf_counter() - t0, 3)
+    return 200, data
 
 
-def _ejecutar(nivel: int, simulado: Callable[[], dict], *args: Any, **kw: Any) -> JSONResponse:
-    codigo, datos = _calcular(nivel, simulado, *args, **kw)
-    return JSONResponse(status_code=codigo, content=datos)
+def _run(level: int, simulated: Callable[[], dict], *args: Any, **kw: Any) -> JSONResponse:
+    status, data = _compute(level, simulated, *args, **kw)
+    return JSONResponse(status_code=status, content=data)
 
 
-def _error(nivel: int, e: Exception, t0: float) -> tuple[int, dict]:
+def _error(level: int, e: Exception, t0: float) -> tuple[int, dict]:
     traceback.print_exc()
     return 500, {
         "error": f"{type(e).__name__}: {e}",
-        "avisos": [f"El nivel {nivel} ha fallado; prueba de nuevo o introduce los datos a mano."],
+        "avisos": [f"El nivel {level} ha fallado; prueba de nuevo o introduce los datos a mano."],
         "_segundos": round(time.perf_counter() - t0, 3),
     }
 
 
-# ---------------------------------------------------------------- trabajos en segundo plano (D-017)
-# El móvil sube cada foto en cuanto la hace y sigue; el portátil calcula en paralelo.
-# Las rutas síncronas de siempre siguen igual; con `asincrono=1` devuelven {"id"} al momento y
-# GET /api/trabajo/{id} da {"estado": "pendiente"|"hecho"|"error", "resultado": <JSON del nivel>}.
-HILOS = int(os.environ.get("RODI_HILOS", "4"))
-_POOL = ThreadPoolExecutor(max_workers=HILOS, thread_name_prefix="rodi")
-_TRABAJOS: "OrderedDict[str, dict]" = OrderedDict()
-_CANDADO = threading.Lock()
-MAX_TRABAJOS = 500  # se olvidan los más viejos
+# ---------------------------------------------------------------- background jobs (D-017)
+# The phone uploads each photo as soon as it is taken and moves on; the laptop computes in parallel.
+# The usual synchronous routes are unchanged; with `asincrono=1` they return {"id"} at once and
+# GET /api/trabajo/{id} gives {"estado": "pendiente"|"hecho"|"error", "resultado": <level JSON>}.
+WORKERS = int(os.environ.get("RODI_HILOS", "4"))
+_POOL = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="rodi")
+_JOBS: "OrderedDict[str, dict]" = OrderedDict()
+_LOCK = threading.Lock()
+MAX_JOBS = 500  # the oldest ones are forgotten
 
 
-def _lanzar(nivel: int, simulado: Callable[[], dict], subidas: Optional["_Subidas"], *args: Any,
+def _launch(level: int, simulated: Callable[[], dict], uploads: Optional["_Uploads"], *args: Any,
             **kw: Any) -> JSONResponse:
-    ident = uuid.uuid4().hex[:12]
-    with _CANDADO:
-        _TRABAJOS[ident] = {"id": ident, "nivel": nivel, "estado": "pendiente", "creado": time.time()}
-        while len(_TRABAJOS) > MAX_TRABAJOS:
-            _TRABAJOS.popitem(last=False)
+    job_id = uuid.uuid4().hex[:12]
+    with _LOCK:
+        _JOBS[job_id] = {"id": job_id, "nivel": level, "estado": "pendiente", "creado": time.time()}
+        while len(_JOBS) > MAX_JOBS:
+            _JOBS.popitem(last=False)
 
-    def tarea() -> None:
+    def job() -> None:
         try:
-            codigo, datos = _calcular(nivel, simulado, *args, **kw)
+            status, data = _compute(level, simulated, *args, **kw)
         finally:
-            if subidas is not None:
-                subidas.borrar()
-        with _CANDADO:
-            t = _TRABAJOS.get(ident)
-            if t is not None:
-                t.update(estado="hecho" if codigo == 200 else "error", codigo=codigo, resultado=datos,
-                         segundos=round(time.time() - t["creado"], 3))
+            if uploads is not None:
+                uploads.delete()
+        with _LOCK:
+            j = _JOBS.get(job_id)
+            if j is not None:
+                j.update(estado="hecho" if status == 200 else "error", codigo=status, resultado=data,
+                         segundos=round(time.time() - j["creado"], 3))
 
-    _POOL.submit(tarea)
-    return JSONResponse(status_code=202, content={"id": ident, "estado": "pendiente", "nivel": nivel,
-                                                  "url": f"/api/trabajo/{ident}"})
+    _POOL.submit(job)
+    return JSONResponse(status_code=202, content={"id": job_id, "estado": "pendiente", "nivel": level,
+                                                  "url": f"/api/trabajo/{job_id}"})
 
 
-class _Subidas:
-    """Guarda los archivos subidos en data/subidas/<uuid>/ y los borra al salir."""
+class _Uploads:
+    """Stores the uploaded files in data/subidas/<uuid>/ and deletes them on exit."""
 
     def __init__(self) -> None:
-        DIR_SUBIDAS.mkdir(parents=True, exist_ok=True)
-        self.dir = Path(tempfile.mkdtemp(prefix=uuid.uuid4().hex[:8] + "_", dir=DIR_SUBIDAS))
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        self.dir = Path(tempfile.mkdtemp(prefix=uuid.uuid4().hex[:8] + "_", dir=UPLOAD_DIR))
+        self._keep = False
 
-    def guardar(self, archivo: UploadFile, i: int = 0) -> str:
-        sufijo = Path(archivo.filename or "").suffix.lower() or ".bin"
-        destino = self.dir / f"{i:02d}{sufijo}"
-        with destino.open("wb") as f:
-            shutil.copyfileobj(archivo.file, f, length=1024 * 1024)
-        if destino.stat().st_size > MAX_MB * 1024 * 1024:
-            raise HTTPException(413, f"Archivo de más de {MAX_MB} MB")
-        if destino.stat().st_size == 0:
-            raise HTTPException(400, "Archivo vacío")
-        return str(destino)
+    def save(self, upload: UploadFile, i: int = 0) -> str:
+        suffix = Path(upload.filename or "").suffix.lower() or ".bin"
+        target = self.dir / f"{i:02d}{suffix}"
+        with target.open("wb") as f:
+            shutil.copyfileobj(upload.file, f, length=1024 * 1024)
+        if target.stat().st_size > MAX_MB * 1024 * 1024:
+            raise HTTPException(413, f"File larger than {MAX_MB} MB")
+        if target.stat().st_size == 0:
+            raise HTTPException(400, "Empty file")
+        return str(target)
 
-    def __enter__(self) -> "_Subidas":
+    def __enter__(self) -> "_Uploads":
         return self
 
     def __exit__(self, *exc: Any) -> None:
-        if not getattr(self, "_conservar", False):
-            self.borrar()
+        if not self._keep:
+            self.delete()
 
-    def conservar(self) -> "_Subidas":
-        """No borrar al salir del `with`: el trabajo en segundo plano las borra al acabar."""
-        self._conservar = True
+    def keep(self) -> "_Uploads":
+        """Do not delete on leaving the `with`: the background job deletes them when it finishes."""
+        self._keep = True
         return self
 
-    def borrar(self) -> None:
+    def delete(self) -> None:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
-# ---------------------------------------------------------------- respuestas simuladas
+# ---------------------------------------------------------------- simulated answers (shown in the app: Spanish)
 
 def _sim_n12() -> dict:
     return {"ancho_mm": 205, "perfil_pct": 55, "construccion": "R", "llanta_pulgadas": 16,
@@ -184,13 +193,13 @@ def _sim_n12() -> dict:
             "origen": "auto", "avisos": ["Respuesta simulada: el nivel aún no está conectado."]}
 
 
-def _sim_n3(posicion: Optional[str]) -> dict:
-    return {"posicion": posicion, "profundidad_mm": {"interior": 4.1, "centro": 4.4, "exterior": 3.9},
+def _sim_n3(position: Optional[str]) -> dict:
+    return {"posicion": position, "profundidad_mm": {"interior": 4.1, "centro": 4.4, "exterior": 3.9},
             "confianza": 0.5, "origen": "auto",
             "avisos": ["Respuesta simulada: el nivel aún no está conectado."]}
 
 
-def _sim_n4(vehiculo: dict) -> dict:
+def _sim_n4(vehicle: dict) -> dict:
     return {"neumaticos": {p: {"min_mm": 3.9, "estado": "planificar", "edad_anyos": 5.7, "avisos": []}
                            for p in POSICIONES},
             "recomendaciones": [{"prioridad": "media", "codigo": "PLANIFICAR",
@@ -204,46 +213,41 @@ def _sim_n5() -> dict:
             "avisos": ["Respuesta simulada: el nivel aún no está conectado."]}
 
 
-# ---------------------------------------------------------------- endpoints
+# ---------------------------------------------------------------- endpoints (routes and JSON keys = contract)
 
 @app.get("/api/salud")
 def salud() -> dict:
-    niveles = {}
-    for n in FUNCION_POR_NIVEL:
+    levels = {}
+    for n in FUNCTION_BY_LEVEL:
         try:
-            niveles[f"n{n}"] = "real" if _funcion(n) else "simulado"
+            levels[f"n{n}"] = "real" if _level_fn(n) else "simulado"
         except Exception as e:  # noqa: BLE001
-            niveles[f"n{n}"] = f"error: {type(e).__name__}: {e}"
-    return {"ok": True, "niveles": niveles,
+            levels[f"n{n}"] = f"error: {type(e).__name__}: {e}"
+    return {"ok": True, "niveles": levels,
             "gemini": llm.disponible("gemini"), "claude": llm.disponible("claude")}
 
 
 @app.post("/api/n1")
 def n1(cuerpo: dict = Body(..., examples=[{"texto": "205/55 R16 91V DOT 1221"}])) -> JSONResponse:
-    texto = cuerpo.get("texto")
-    if not isinstance(texto, str) or not texto.strip():
-        raise HTTPException(400, 'Falta "texto"')
-    return _ejecutar(1, _sim_n12, texto.strip())
+    text = cuerpo.get("texto")
+    if not isinstance(text, str) or not text.strip():
+        raise HTTPException(400, 'Missing "texto"')
+    return _run(1, _sim_n12, text.strip())
 
 
 @app.post("/api/n2")
 def n2(imagen: UploadFile = File(...), motor: str = Form("auto"),
        asincrono: bool = Form(False)) -> JSONResponse:
-    """motor: local (OCR en CPU) | barato (Gemini Flash-Lite) | auto | completo (Gemini Flash) — D-014.
-    asincrono=1 → 202 {"id"} y el resultado en GET /api/trabajo/{id} (D-017)."""
+    """motor: local (CPU OCR) | barato (Gemini Flash-Lite) | auto | completo (Gemini Flash) — D-014.
+    asincrono=1 → 202 {"id"} and the result in GET /api/trabajo/{id} (D-017)."""
     if motor not in ("local", "barato", "auto", "completo"):
-        raise HTTPException(400, "motor debe ser local, barato, auto o completo")
-    with _Subidas() as s:
-        ruta = s.guardar(imagen)
-        fn = _funcion(2)
-        try:
-            acepta_motor = fn is not None and "motor" in inspect.signature(fn).parameters
-        except (TypeError, ValueError):
-            acepta_motor = False
-        args = (ruta, motor) if acepta_motor else (ruta,)
+        raise HTTPException(400, "motor must be local, barato, auto or completo")
+    with _Uploads() as up:
+        path = up.save(imagen)
+        args = (path, motor) if _accepts(_level_fn(2), "motor") else (path,)
         if asincrono:
-            return _lanzar(2, _sim_n12, s.conservar(), *args)
-        return _ejecutar(2, _sim_n12, *args)
+            return _launch(2, _sim_n12, up.keep(), *args)
+        return _run(2, _sim_n12, *args)
 
 
 @app.post("/api/n3")
@@ -252,87 +256,71 @@ def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
        posicion: Optional[str] = Form(None), asincrono: bool = Form(False),
        testigo: Optional[UploadFile] = File(None), testigo_estria: Optional[str] = Form(None),
        capturas_xr: Optional[UploadFile] = File(None), apoyado: bool = Form(False)) -> JSONResponse:
-    """testigo (opcional, D-024/D-025): foto de lado del surco con el testigo de desgaste → la respuesta
-    añade testigo_mm y dibujo_util_mm (comprobación cruzada). testigo_estria: interior|centro|exterior.
+    """testigo (optional, D-024/D-025): side photo of the wear indicator → the answer adds testigo_mm and
+    dibujo_util_mm (cross-check). testigo_estria: interior|centro|exterior.
     capturas_xr (optional, T-064/D-029): the ToF depth JSON saved by escaneo.html. It is the main method; with it,
     photos are optional (the wear-indicator photo, if sent, is the fallback).
     apoyado (optional, T-084): the wear-indicator photo was taken with the phone resting on the tread."""
-    fotos = (imagenes_c or []) + (imagenes or [])  # acepta "imagenes[]" (contrato) o "imagenes"
+    photos = (imagenes_c or []) + (imagenes or [])  # accepts "imagenes[]" (contract) or "imagenes"
     xr = None
     if capturas_xr is not None and (capturas_xr.filename or "").strip():
         try:
             xr = json.loads(capturas_xr.file.read().decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
-            raise HTTPException(400, "capturas_xr no es un JSON válido (escaneo.html → Desar)")
-    if not (0 if xr is not None else 1) <= len(fotos) <= 3:
-        raise HTTPException(400, "Manda entre 1 y 3 fotos (o el escaneo de profundidad en capturas_xr)")
-    posicion = (posicion or "").upper() or None
-    if posicion is not None and posicion not in POSICIONES:
-        raise HTTPException(400, f"posicion debe ser una de {POSICIONES}")
-    testigo_estria = (testigo_estria or "").strip().lower() or None
-    if testigo_estria is not None and testigo_estria not in ("interior", "centro", "exterior"):
-        raise HTTPException(400, "testigo_estria debe ser interior, centro o exterior")
-    with _Subidas() as s:
-        rutas = [s.guardar(f, i) for i, f in enumerate(fotos)]
+            raise HTTPException(400, "capturas_xr is not valid JSON (escaneo.html → Desar)")
+    if not (0 if xr is not None else 1) <= len(photos) <= 3:
+        raise HTTPException(400, "Send 1 to 3 photos (or the depth scan in capturas_xr)")
+    position = (posicion or "").upper() or None
+    if position is not None and position not in POSICIONES:
+        raise HTTPException(400, f"posicion must be one of {POSICIONES}")
+    groove = (testigo_estria or "").strip().lower() or None
+    if groove is not None and groove not in ("interior", "centro", "exterior"):
+        raise HTTPException(400, "testigo_estria must be interior, centro or exterior")
+    has_indicator = testigo is not None and bool((testigo.filename or "").strip())
+    with _Uploads() as up:
+        paths = [up.save(f, i) for i, f in enumerate(photos)]
+        fn = _level_fn(3)
         kw: dict = {}
-        if testigo is not None and (testigo.filename or "").strip():
-            fn = _funcion(3)
-            try:
-                acepta = fn is not None and "testigo" in inspect.signature(fn).parameters
-            except (TypeError, ValueError):
-                acepta = False
-            if acepta:
-                kw = {"testigo": s.guardar(testigo, 9), "testigo_estria": testigo_estria}
-        if xr is not None:
-            fn = _funcion(3)
-            try:
-                if fn is not None and "capturas_xr" in inspect.signature(fn).parameters:
-                    kw["capturas_xr"] = xr
-                    if testigo is not None and (testigo.filename or "").strip() and "testigo" not in kw:
-                        kw.update(testigo=s.guardar(testigo, 9), testigo_estria=testigo_estria)
-            except (TypeError, ValueError):
-                pass
-        if apoyado:
-            fn = _funcion(3)
-            try:
-                if fn is not None and "apoyado" in inspect.signature(fn).parameters:
-                    kw["apoyado"] = True
-            except (TypeError, ValueError):
-                pass
+        if has_indicator and (_accepts(fn, "testigo") or (xr is not None and _accepts(fn, "capturas_xr"))):
+            kw.update(testigo=up.save(testigo, 9), testigo_estria=groove)
+        if xr is not None and _accepts(fn, "capturas_xr"):
+            kw["capturas_xr"] = xr
+        if apoyado and _accepts(fn, "apoyado"):
+            kw["apoyado"] = True
         if asincrono:
-            return _lanzar(3, lambda: _sim_n3(posicion), s.conservar(), rutas, posicion, **kw)
-        return _ejecutar(3, lambda: _sim_n3(posicion), rutas, posicion, **kw)
+            return _launch(3, lambda: _sim_n3(position), up.keep(), paths, position, **kw)
+        return _run(3, lambda: _sim_n3(position), paths, position, **kw)
 
 
 @app.post("/api/n4")
 def n4(vehiculo: dict = Body(...)) -> JSONResponse:
-    return _ejecutar(4, lambda: _sim_n4(vehiculo), vehiculo)
+    return _run(4, lambda: _sim_n4(vehiculo), vehiculo)
 
 
 @app.post("/api/n5")
 def n5(video: UploadFile = File(...), asincrono: bool = Form(False)) -> JSONResponse:
-    with _Subidas() as s:
-        ruta = s.guardar(video)
+    with _Uploads() as up:
+        path = up.save(video)
         if asincrono:
-            return _lanzar(5, _sim_n5, s.conservar(), ruta)
-        return _ejecutar(5, _sim_n5, ruta)
+            return _launch(5, _sim_n5, up.keep(), path)
+        return _run(5, _sim_n5, path)
 
 
 @app.get("/api/trabajo/{ident}")
 def trabajo(ident: str) -> JSONResponse:
-    """Estado de un trabajo lanzado con asincrono=1: pendiente → hecho | error (con `resultado`)."""
-    with _CANDADO:
-        t = _TRABAJOS.get(ident)
-        t = dict(t) if t else None
-    if t is None:
-        raise HTTPException(404, "Trabajo desconocido (o ya olvidado)")
-    t.pop("creado", None)
-    return JSONResponse(t)
+    """State of a job launched with asincrono=1: pendiente → hecho | error (with `resultado`)."""
+    with _LOCK:
+        j = _JOBS.get(ident)
+        j = dict(j) if j else None
+    if j is None:
+        raise HTTPException(404, "Unknown job (or already forgotten)")
+    j.pop("creado", None)
+    return JSONResponse(j)
 
 
 @app.post("/api/n5/comparar")
 def n5_comparar(cuerpo: dict = Body(...)) -> JSONResponse:
-    """{"antes": <detectar>, "despues": <detectar>} → nivel5.api.comparar (extra de Rodi: entrada/salida)."""
+    """{"antes": <detectar>, "despues": <detectar>} → nivel5.api.comparar (Rodi extra: check-in / check-out)."""
     try:
         from nivel5.api import comparar
         return JSONResponse(comparar(cuerpo.get("antes") or {"danos": []}, cuerpo.get("despues") or {"danos": []}))
@@ -340,17 +328,17 @@ def n5_comparar(cuerpo: dict = Body(...)) -> JSONResponse:
         return JSONResponse({"nuevos": [], "avisos": [f"No se pudo comparar: {type(e).__name__}: {e}"]}, status_code=200)
 
 
-# Fotogramas de los daños del N5 (nivel5.api devuelve frame = "frames/<id_video>/<archivo>.jpg").
-_FRAMES = RAIZ / "data" / "cache" / "nivel5"
+# Damage frames of N5 (nivel5.api returns frame = "frames/<video_id>/<file>.jpg").
+_FRAMES = ROOT / "data" / "cache" / "nivel5"
 _FRAMES.mkdir(parents=True, exist_ok=True)
 app.mount("/frames", StaticFiles(directory=_FRAMES, check_dir=False), name="frames")
 
-# Imágenes anotadas del N3 (nivel3.api devuelve anotada = "n3/<archivo>.jpg", D-013).
-_ANOTADAS_N3 = RAIZ / "data" / "cache" / "nivel3"
-_ANOTADAS_N3.mkdir(parents=True, exist_ok=True)
-app.mount("/n3", StaticFiles(directory=_ANOTADAS_N3, check_dir=False), name="n3")
+# Annotated N3 pictures (nivel3.api returns anotada = "n3/<file>.jpg", D-013).
+_N3_PICTURES = ROOT / "data" / "cache" / "nivel3"
+_N3_PICTURES.mkdir(parents=True, exist_ok=True)
+app.mount("/n3", StaticFiles(directory=_N3_PICTURES, check_dir=False), name="n3")
 
-# App compilada (npm run build en app/). Montada al final para no tapar /api.
-_DIST = RAIZ / "app" / "dist"
+# Built app (npm run build in app/). Mounted last so it does not shadow /api.
+_DIST = ROOT / "app" / "dist"
 if _DIST.is_dir():
     app.mount("/", StaticFiles(directory=_DIST, html=True), name="app")

@@ -1,4 +1,4 @@
-"""Tests del backend: los 5 endpoints responden (reales o simulados) y cumplen contrato."""
+"""Backend tests: the 5 endpoints answer (real or simulated) and keep the contract."""
 from fastapi.testclient import TestClient
 
 from backend.main import app
@@ -17,7 +17,7 @@ def _ok(r):
     return d
 
 
-def test_salud():
+def test_health():
     d = c.get("/api/salud").json()
     assert d["ok"] and set(d["niveles"]) == {"n1", "n2", "n3", "n4", "n5"}
 
@@ -28,7 +28,7 @@ def test_n1():
 
 
 def test_n2():
-    # motor=local: OCR en CPU, sin llamar a Gemini (rápido y sin gastar cuota).
+    # motor=local: CPU OCR, no Gemini call (fast and no quota used).
     _ok(c.post("/api/n2", files={"imagen": IMG}, data={"motor": "local"}))
     assert c.post("/api/n2", files={"imagen": IMG}, data={"motor": "xx"}).status_code == 400
 
@@ -48,7 +48,7 @@ def test_n5():
     _ok(c.post("/api/n5", files={"video": ("v.mp4", b"\x00\x00\x00 ftyp", "video/mp4")}))
 
 
-# ---------------------------------------------------------------- D-017: paralelo y trabajos
+# ---------------------------------------------------------------- D-017: parallel work and jobs
 import threading  # noqa: E402
 import time  # noqa: E402
 from concurrent.futures import ThreadPoolExecutor  # noqa: E402
@@ -56,60 +56,60 @@ from concurrent.futures import ThreadPoolExecutor  # noqa: E402
 import backend.main as bm  # noqa: E402
 
 
-def _nivel_lento(segundos=0.5):
+def _slow_level(seconds=0.5):
     def medir(rutas, posicion=None):
-        time.sleep(segundos)
+        time.sleep(seconds)
         return {"posicion": posicion, "profundidad_mm": {"interior": 4.0, "centro": 4.0, "exterior": 4.0},
                 "confianza": 0.8, "origen": "auto", "avisos": [], "_hilo": threading.current_thread().name}
     return medir
 
 
-def _esperar(ident, limite=10):
+def _wait(job_id, limit=10):
     t0 = time.time()
-    while time.time() - t0 < limite:
-        d = c.get(f"/api/trabajo/{ident}").json()
+    while time.time() - t0 < limit:
+        d = c.get(f"/api/trabajo/{job_id}").json()
         if d["estado"] != "pendiente":
             return d
         time.sleep(0.05)
-    raise AssertionError("el trabajo no acaba")
+    raise AssertionError("the job never finishes")
 
 
-def test_trabajos_asincronos_en_paralelo(monkeypatch):
-    monkeypatch.setattr(bm, "_funcion", lambda nivel: _nivel_lento(0.5))
+def test_async_jobs_run_in_parallel(monkeypatch):
+    monkeypatch.setattr(bm, "_level_fn", lambda level: _slow_level(0.5))
     t0 = time.time()
     ids = []
     for _ in range(4):
         r = c.post("/api/n3", files=[("imagenes[]", IMG)], data={"posicion": "DI", "asincrono": "1"})
         assert r.status_code == 202 and r.json()["estado"] == "pendiente"
         ids.append(r.json()["id"])
-    assert time.time() - t0 < 0.4  # responde al momento, sin esperar al cálculo
-    hechos = [_esperar(i) for i in ids]
-    assert all(h["estado"] == "hecho" and h["resultado"]["profundidad_mm"]["centro"] == 4.0 for h in hechos)
-    assert time.time() - t0 < 1.5  # 4 × 0,5 s en serie serían 2 s
-    assert len({h["resultado"]["_hilo"] for h in hechos}) > 1
+    assert time.time() - t0 < 0.4  # answers at once, without waiting for the computation
+    done = [_wait(i) for i in ids]
+    assert all(h["estado"] == "hecho" and h["resultado"]["profundidad_mm"]["centro"] == 4.0 for h in done)
+    assert time.time() - t0 < 1.5  # 4 × 0.5 s in series would be 2 s
+    assert len({h["resultado"]["_hilo"] for h in done}) > 1
 
 
-def test_trabajo_borra_las_subidas_y_404(monkeypatch):
-    monkeypatch.setattr(bm, "_funcion", lambda nivel: _nivel_lento(0.0))
-    antes = set(bm.DIR_SUBIDAS.iterdir()) if bm.DIR_SUBIDAS.exists() else set()
+def test_job_deletes_uploads_and_404(monkeypatch):
+    monkeypatch.setattr(bm, "_level_fn", lambda level: _slow_level(0.0))
+    before = set(bm.UPLOAD_DIR.iterdir()) if bm.UPLOAD_DIR.exists() else set()
     r = c.post("/api/n3", files=[("imagenes[]", IMG)], data={"asincrono": "true"})
-    assert _esperar(r.json()["id"])["estado"] == "hecho"
+    assert _wait(r.json()["id"])["estado"] == "hecho"
     time.sleep(0.05)
-    assert set(bm.DIR_SUBIDAS.iterdir()) - antes == set()  # carpeta temporal borrada al acabar
+    assert set(bm.UPLOAD_DIR.iterdir()) - before == set()  # temporary folder deleted when the job ends
     assert c.get("/api/trabajo/noexiste").status_code == 404
 
 
-def test_trabajo_con_error(monkeypatch):
-    def roto(rutas, posicion=None):
-        raise RuntimeError("foto rara")
-    monkeypatch.setattr(bm, "_funcion", lambda nivel: roto)
+def test_job_with_error(monkeypatch):
+    def broken(rutas, posicion=None):
+        raise RuntimeError("weird photo")
+    monkeypatch.setattr(bm, "_level_fn", lambda level: broken)
     r = c.post("/api/n3", files=[("imagenes[]", IMG)], data={"asincrono": "1"})
-    d = _esperar(r.json()["id"])
-    assert d["estado"] == "error" and d["codigo"] == 500 and "foto rara" in d["resultado"]["error"]
+    d = _wait(r.json()["id"])
+    assert d["estado"] == "error" and d["codigo"] == 500 and "weird photo" in d["resultado"]["error"]
 
 
-def test_peticiones_sincronas_simultaneas_no_se_bloquean(monkeypatch):
-    monkeypatch.setattr(bm, "_funcion", lambda nivel: _nivel_lento(0.5))
+def test_simultaneous_sync_requests_do_not_block(monkeypatch):
+    monkeypatch.setattr(bm, "_level_fn", lambda level: _slow_level(0.5))
     t0 = time.time()
     with ThreadPoolExecutor(4) as ex:
         rs = list(ex.map(lambda _: c.post("/api/n3", files=[("imagenes[]", IMG)]), range(4)))
@@ -117,32 +117,32 @@ def test_peticiones_sincronas_simultaneas_no_se_bloquean(monkeypatch):
     assert time.time() - t0 < 1.5
 
 
-# ---------------------------------------------------------------- D-024/D-025: foto del testigo
+# ---------------------------------------------------------------- D-024/D-025: wear-indicator photo
 def _jpg(img):
     import cv2
     ok, buf = cv2.imencode(".jpg", img)
     return buf.tobytes()
 
 
-def test_n3_con_testigo(monkeypatch):
+def test_n3_with_wear_indicator(monkeypatch):
     monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
     from nivel3 import sintetico, testigo
-    moneda = _jpg(sintetico.generar(4.0, "limpia", semilla=2))
-    twi, verdad = testigo.sintetica(4.2, semilla=5)
-    r = c.post("/api/n3", files=[("imagenes[]", ("m.jpg", moneda, "image/jpeg")),
+    coin = _jpg(sintetico.generar(4.0, "limpia", semilla=2))
+    twi, truth = testigo.sintetica(4.2, semilla=5)
+    r = c.post("/api/n3", files=[("imagenes[]", ("m.jpg", coin, "image/jpeg")),
                                  ("testigo", ("t.jpg", _jpg(twi), "image/jpeg"))],
                data={"posicion": "DI", "testigo_estria": "centro"})
     d = _ok(r)
-    assert abs(d["testigo_mm"] - verdad) <= 0.3 and abs(d["dibujo_util_mm"] - (verdad - 1.6)) <= 0.3
-    assert not any("no coinciden" in a for a in d["avisos"])  # 4,0 frente a 4,2: coinciden
+    assert abs(d["testigo_mm"] - truth) <= 0.3 and abs(d["dibujo_util_mm"] - (truth - 1.6)) <= 0.3
+    assert not any("no coinciden" in a for a in d["avisos"])  # 4.0 vs 4.2: they agree
 
-    twi2, _ = testigo.sintetica(6.5, semilla=6)  # discrepa > 1 mm de la moneda (4,0)
-    d = _ok(c.post("/api/n3", files=[("imagenes[]", ("m.jpg", moneda, "image/jpeg")),
+    twi2, _ = testigo.sintetica(6.5, semilla=6)  # > 1 mm away from the coin (4.0)
+    d = _ok(c.post("/api/n3", files=[("imagenes[]", ("m.jpg", coin, "image/jpeg")),
                                      ("testigo", ("t.jpg", _jpg(twi2), "image/jpeg"))]))
     assert any("no coinciden" in a for a in d["avisos"])
 
 
-def test_n3_foto_suelta_es_testigo():
+def test_n3_lone_photo_is_wear_indicator():
     # D-030 / T-079: no coins; a plain photo IS the wear-indicator (TWI) measurement. An unreadable photo
     # gives null depths and a clear warning, never a 500.
     d = _ok(c.post("/api/n3", files=[("imagenes[]", IMG)]))
@@ -163,11 +163,10 @@ def test_n3_tof_capturas_xr():
     assert any(v is not None for v in d["profundidad_mm"].values())
 
 
-def test_n3_tof_json_roto_y_sin_nada():
+def test_n3_tof_broken_json_and_nothing_sent():
     bad = ("escaneo.json", b"{no es json", "application/json")
     assert c.post("/api/n3", files=[("capturas_xr", bad)]).status_code == 400
     assert c.post("/api/n3", data={"posicion": "DI"}).status_code in (400, 422)
-
 
 
 # ---------------------------------------------------------------- T-084: phone resting on the tread
@@ -175,17 +174,17 @@ def test_n3_wear_indicator_resting_flag(monkeypatch):
     """`apoyado=1` reaches nivel3.testigo.medir_foto(..., apoyado=True); without it, False. Both measure."""
     monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
     import nivel3.testigo as tw
-    vistos = []
+    seen = []
     original = tw.medir_foto
 
-    def espia(ruta, metodo="auto", apoyado=False):
-        vistos.append(apoyado)
+    def spy(ruta, metodo="auto", apoyado=False):
+        seen.append(apoyado)
         return original(ruta, metodo=metodo, apoyado=apoyado)
 
-    monkeypatch.setattr(tw, "medir_foto", espia)
-    img, verdad = tw.sintetica(4.6, semilla=31, apoyado=True)
-    foto = ("twi.jpg", _jpg(img), "image/jpeg")
-    for flag, esperado in (({"apoyado": "1"}, True), ({}, False)):
-        d = _ok(c.post("/api/n3", files=[("imagenes[]", foto)], data={"posicion": "DI", "testigo_estria": "centro", **flag}))
-        assert d["metodo_usado"] == "testigo" and abs(d["profundidad_mm"]["centro"] - verdad) < 0.4
-        assert vistos[-1] is esperado
+    monkeypatch.setattr(tw, "medir_foto", spy)
+    img, truth = tw.sintetica(4.6, semilla=31, apoyado=True)
+    photo = ("twi.jpg", _jpg(img), "image/jpeg")
+    for flag, expected in (({"apoyado": "1"}, True), ({}, False)):
+        d = _ok(c.post("/api/n3", files=[("imagenes[]", photo)], data={"posicion": "DI", "testigo_estria": "centro", **flag}))
+        assert d["metodo_usado"] == "testigo" and abs(d["profundidad_mm"]["centro"] - truth) < 0.4
+        assert seen[-1] is expected
