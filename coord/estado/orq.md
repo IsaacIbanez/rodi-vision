@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-28 23:14
-- **Latido:** 2026-11-28 23:14 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot loop on (every 5 min). Board stocked: L5 → n3 T-114 (latency + sides), T-115 (Flash vs Flash-Lite), n3data T-112 (dark/wet frames); rest → n12 T-105/T-106, free for n12/app: T-116 (app N5 vocabulary + wait UX), T-117 (DEMO v4), T-118 (delivery audit), T-119 (jury deck). HUMANOS.md current (T3 protocol linked, T23 half done, T24 open).
+- **Actualizado:** 2026-11-28 23:28
+- **Latido:** 2026-11-28 23:28 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Gemini free-tier daily quota exhausted on Nil's key (23:15): bulk cold runs stopped, T-124 done by orq (core/llm.py: per-day 429 not retried, reserve at once, exhausted model skipped; restart servers to load it), HUMANOS T15 → 🔴 (billed demo key). T-127 opened (N3 returns an LLM-guessed depth when a key is set; suite red on machines with a key). app is alive again (T-123). n12: T-122 (Face ID upload in the app) + T-120.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).

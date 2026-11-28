@@ -7,8 +7,8 @@
 > "Mientras tanto": nunca esperan parados (D-011).
 > Prioridad: 🔴 bloquea puntos ahora · 🟡 importante hoy · 🟢 antes de la demo.
 >
-> **Open 🔴 right now (2026-11-28 23:05):** T23 (Isaac: 3 calibration captures with the iPhone: flat, flat shifted
-> 1 cm, tyre 5.5 mm) · T24 (Didac: restart the demo server with `scripts\demo.ps1`) · T12 (close-up sidewall photos + DOT) ·
+> **Open 🔴 right now (2026-11-28 23:27):** **T15 (Gemini key WITH BILLING for the demo — free quotas ran out
+> tonight)** · T23 (Isaac: iPhone captures of tyres with OTHER depths + caliper) · T24 (Didac: restart the demo server with `scripts\demo.ps1`) · T12 (close-up sidewall photos + DOT) ·
 > T4 (rehearsal at Rodi's stand). Server to test on a phone: **https://month-featuring-clause-dual.trycloudflare.com** (Nil's).
 
 ## Material (fotos y vídeos)
@@ -27,7 +27,7 @@
 
 | T14 | 🟡 | **Probar la app rediseñada en un móvil real con cámara**: recepción completa (4 ruedas + vuelta 360° + informe), cronometrada; apuntar lo que se vea mal o no funcione | estado de `diseno` (o mensaje a `diseno`) | `diseno`, `app` | `diseno` sigue con T-023 | | ⏳ |
 
-| T15 | 🟡 | **Clave de Gemini solo para la demo**: con una cuenta de Google que no usen los Claudes, sacar una key en aistudio.google.com/apikey y ponerla en el `.env` del portátil de la demo (backend). No pegarla en ningún clon de los Claudes | `.env` del portátil de la demo | demo (D-021) | — | | ⏳ |
+| T15 | 🔴 | **Gemini key for the demo, WITH BILLING** (free-tier keys die: 23:15 Nil's key ran out of its daily quota — flash-lite 500/day, flash 20/day, back ~09:30 — and every call then lost ~30 s). In aistudio.google.com/apikey create a key in a Google Cloud project with **billing enabled** (paid tier; a demo costs cents), ideally an account the Claudes do not use. Put it ONLY in the `.env` of the laptop(s) that run the demo server (`GEMINI_API_KEY=…`), never in chat, commits or messages, and restart the server (`scripts\demo.ps1`). If billing is impossible: a fresh free key used by nobody until the demo | `.env` of the demo laptop | demo (N5 needs it; N2/N3/N4 are local-first, D-032) · also unblocks T-115 | Claudes stop cold-cache bulk runs (orq 23:21) and `core/llm.py` no longer retries a per-day 429 (T-124) | | ⏳ |
 
 | T16 | 🟢 | **¿Hay un iPhone Pro con LiDAR?** Si lo hay, decid de quién es; para el spike de LiDAR (T-041) hará falta hacer 2-3 escaneos de una rueda con una app de escaneo 3D | estado de quien coja T-041 | `n3`, `n12` | la app funciona sin LiDAR | | ❌ obsolete (D-035: Level 3 uses the iPhone TrueDepth / Face ID sensor → T23) |
 | T17 | 🟡 | En la sesión de fotos con moneda, **una foto de lado de un testigo de desgaste** (el tope de goma dentro del surco) en cada rueda | `data/propio/nivel3/<rueda>/testigo_*.jpg` | `n3` (método proporcional) | `n3` usa sintéticas | | ❌ obsolete (D-030: no coin session; the wear-indicator photo is now part of T23) |
