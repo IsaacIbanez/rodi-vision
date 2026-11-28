@@ -65,6 +65,13 @@ use (backend + the 5 `nivelX.api` imported = 47 MB).
 So the demo laptop needs ~1 GB free for the backend (the peak is the first local-OCR read: do the warm-up read
 before the jury arrives). Close browsers/IDEs/other Claude sessions on that laptop.
 Tested: tunnel `/api/salud` and `/` → 200; killing the backend → back in 3 s.
+**Full reception through the tunnel (T-105, 2026-11-29 00:02, Isaac's laptop, `demo.ps1 -Port 8040`):** emulated
+Android phone (headless Edge, 390×844, touch) on the public `trycloudflare.com` URL, no Vite: plate → 4 wheels
+(sidewall photo + wear-indicator photo each, real files from `data/propio/`) → review → 360° video (`angel.mp4`,
+answered from the LLM cache) → report with QR. **Whole flow 51 s** (wheel photos sent in 7 s, results ready at
+42 s), 0 page errors, backend RAM 257 MB afterwards. Not covered by this test: the real phone camera
+(`capture`), so Didac's rehearsal on the demo phone is still needed. Seen: one TD sidewall read nothing (0 %) →
+the review screen asks to type it; damage 2 of angel's sheet shows no thumbnail.
 
 Manual equivalent (3 terminals):
 ```bash
