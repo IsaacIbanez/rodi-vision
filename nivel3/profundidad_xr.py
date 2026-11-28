@@ -30,8 +30,10 @@ MAX_PLAUSIBLE_MM = 9.0
 # the reading is repeatable, but the floor comes out at ~2/3 of the real depth (the sensor rounds a concave, black,
 # 8-12 mm wide slot; it is not our stacking: the grooves stay aligned within ±1 mm along 150 mm). Gain = real / read,
 # through the origin. Recompute with `python -m nivel3.profundidad_xr --gain data/propio/nivel3/tof`.
-# 2026-11-28: 1 tyre (DI, caliper 5.5 mm × 3 grooves), 1 capture (R01_DI_td_r1): read 3.8 / 3.4 / 3.5 mm.
-TRUEDEPTH_GAIN = 1.54
+# 2026-11-28: 1 tyre (DI, caliper 5.5 mm × 3 grooves), 4 captures (R01_DI_td_r1…r4, 18-24 cm, oblique and frontal):
+# read 3.4-4.3 mm (mean 3.8); with the gain MAE 0.29 mm, worst groove +0.7 mm. The first gain (1.54, from r1 alone)
+# gave +0.5 mm bias on r2-r4: closer/frontal captures read a little deeper.
+TRUEDEPTH_GAIN = 1.44
 TRUEDEPTH_GAIN_TYRES = 1  # tyres behind the gain: < 3 → the result is flagged as orientative
 
 

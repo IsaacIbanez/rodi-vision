@@ -8,3 +8,12 @@ R02_DI.json,exterior,5.5,pie_de_rey,same tyre as the scans (DI) — Isaac 2026-1
 R01_DI_td_r1.json.zz,interior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 60 frames 21-24 cm; phone on the floor looking at the LOWER part of the tread (oblique from below - breaks the perpendicular rule); same tyre DI as R01 - Isaac 2026-11-28 22:37
 R01_DI_td_r1.json.zz,centro,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 60 frames 21-24 cm; phone on the floor looking at the LOWER part of the tread (oblique from below - breaks the perpendicular rule); same tyre DI as R01 - Isaac 2026-11-28 22:37
 R01_DI_td_r1.json.zz,exterior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 60 frames 21-24 cm; phone on the floor looking at the LOWER part of the tread (oblique from below - breaks the perpendicular rule); same tyre DI as R01 - Isaac 2026-11-28 22:37
+R01_DI_td_r2.json.zz,interior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test1.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r2.json.zz,centro,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test1.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r2.json.zz,exterior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test1.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r3.json.zz,interior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test2.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r3.json.zz,centro,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test2.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r3.json.zz,exterior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test2.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r4.json.zz,interior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test3.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r4.json.zz,centro,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test3.zz; same tyre DI - Isaac 2026-11-28 23:08
+R01_DI_td_r4.json.zz,exterior,5.5,caliper,iPhone 14 TrueDepth (tof-ios) 24 frames 18-19 cm frontal (camera raised); was test3.zz; same tyre DI - Isaac 2026-11-28 23:08

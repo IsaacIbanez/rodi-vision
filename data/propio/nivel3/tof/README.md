@@ -55,3 +55,7 @@ python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves 
   "orientativa" and capped at confidence 0.5. To make it a real calibration we need **tyres with different depths**
   (the other wheels of the car, a worn tyre): caliper truth in `medidas.csv`, then
   `python -m nivel3.profundidad_xr --gain data/propio/nivel3/tof` (prints the gain and the leave-one-tyre-out error).
+- Same day, 3 more captures of the same tyre, frontal at 18-19 cm (`R01_DI_td_r2…r4`): read 3.6-4.3 mm. The gain from
+  r1 alone (1.54) gave **+0.5 mm bias, MAE 0.5 mm** on them (first out-of-sample check, same tyre). Refit on the 4
+  captures: **gain 1.44, MAE 0.29 mm, worst groove +0.7 mm**; repeatability of one groove across captures ±0.3 mm read.
+  Still ONE tyre and ONE depth (5.5 mm): nothing here proves the gain holds on a worn tyre.
