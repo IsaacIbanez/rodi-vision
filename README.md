@@ -6,13 +6,48 @@ App web móvil que analiza neumáticos y daños de carrocería con la cámara de
 revisión de entrada en el taller (reto de Rodi Motor Services).
 
 ## Cómo se ejecuta
-_Pendiente: se rellena cuando decidamos el stack (ver `docs/DECISIONS.md`)._
+Requisitos: Python 3.11+ y Node 20+.
+
+```bash
+python -m venv .venv && .venv/Scripts/activate      # Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env                                 # pon tu GEMINI_API_KEY
+
+cd app && npm install && npm run build && cd ..      # app web → app/dist
+uvicorn backend.main:app --host 0.0.0.0 --port 8000  # API + app en http://<ip>:8000
+```
+
+Desde el móvil (misma red): `http://<ip-del-portátil>:8000`. La cámara del navegador exige
+HTTPS fuera de `localhost`: para la demo usamos un túnel HTTPS hacia el puerto 8000.
+
+| Endpoint | Entrada | Salida (docs/CONTRATOS.md) |
+|---|---|---|
+| `POST /api/n1` | JSON `{"texto": "205/55 R16 91V DOT 1221"}` | datos del neumático |
+| `POST /api/n2` | multipart `foto` | datos del neumático |
+| `POST /api/n3` | multipart `fotos` (1-3) + `posicion` (DI/DD/TI/TD) | profundidad por zona |
+| `POST /api/n4` | JSON del vehículo | informe + recomendaciones |
+| `POST /api/n5` | multipart `video` | `{"danos": [...]}` |
+| `GET /api/salud` | — | qué niveles están conectados |
+
+Tests: `python -m pytest backend core eval`.
 
 ## Script de corrección
-_Pendiente: formato a confirmar con Rodi (ver `docs/PREGUNTAS_RODI.md`)._
+```bash
+python -m eval.corregir --nivel N --entrada <carpeta|archivo> --salida out.json
+```
+Llama directamente a `nivelX/api.py` (sin servidor). Un elemento que falla no detiene el resto:
+su resultado lleva `error` y `avisos`. Entrada por nivel (provisional hasta confirmar el formato
+con Rodi): N1 `.txt`/`.csv` con un código por línea o un `.txt` por elemento · N2 una imagen por
+elemento · N3 una subcarpeta por neumático con 1-3 fotos (posición deducida del nombre, p. ej.
+`coche1_DI`) · N4 un `.json` de vehículo por elemento · N5 un vídeo por elemento.
 
 ## Servicios externos que usamos
-_Pendiente (APIs de IA, hosting…). Rodi pide que se indiquen aquí._
+- **Google Gemini API** (Google AI Studio, capa gratuita): lectura del flanco (N2), apoyo a la
+  medición (N3, plan B), redacción del informe (N4) y detección de daños en vídeo (N5).
+  Todas las llamadas pasan por `core/llm.py`.
+- **Anthropic Claude API** (opcional, desactivada si no hay `ANTHROPIC_API_KEY`): segunda lectura.
+- Librerías abiertas: FastAPI, OpenCV, Pillow, NumPy, React/Vite.
+- Los datos de Rodi no se envían a servicios externos sin su permiso (D-006).
 
 ---
 
@@ -27,10 +62,9 @@ Requisitos: `git`, Claude Code, y en Windows **Git Bash** (los hooks son scripts
    cp .claude/settings.local.json.example .claude/settings.local.json
    # edita "tunombre" → tu id
    ```
-3. **API key** (cuando haga falta programar): `cp .env.example .env` y rellena. La persona
-   con el plan Max vincula la Claude Console a su plan para activar los créditos de API y
-   crea una key por persona (así se puede revocar una sin afectar al resto). Las keys se
-   pasan por privado, nunca por el repo ni por el grupo.
+3. **API key** (cuando haga falta programar): `cp .env.example .env` y pon tu
+   `GEMINI_API_KEY` (gratis en Google AI Studio, una por persona; D-007). `ANTHROPIC_API_KEY`
+   es opcional. Las keys nunca van al repo ni al grupo.
 4. **Abrir Claude Code** en la carpeta (`claude`). Al arrancar, un hook le enseña el estado
    del equipo y los mensajes nuevos. Acepta la confianza en los hooks del proyecto si lo pide.
 5. **Darte de alta**: `/estado empezando, revisando ideas`. Eso crea `coord/estado/<tu-id>.md`
