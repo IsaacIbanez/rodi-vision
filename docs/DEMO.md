@@ -60,6 +60,7 @@ en cada arranque): generarlo con el túnel de la demo.
 | Falla | Qué hacer (sin parar la demo) |
 |---|---|
 | **Internet** | El N2 sigue: en **⚙ Ajustes**, motor **Local** (OCR en el portátil). La entrada manual, el semáforo y el informe por plantilla también funcionan sin red. Convertirlo en argumento: "esto es lo que pasa en un taller sin cobertura". |
+| Red, IA o backend caídos del todo | Abrir la app con **`?demo=1`** al final de la URL: recorrido completo con respuestas **reales** grabadas antes (4 flancos de Didac, N5 de `elisenda.mp4`, informe ES/CA; N3 de ejemplo). Se queda guardado en el móvil; `?demo=0` lo apaga. Detalle en `app/src/demo/README.md`. |
 | Túnel | `cd app && npm run dev:mock` y abrir en el navegador del portátil proyectado. Botón **🧪 Dades d'exemple** en la vuelta 360°. |
 | Gemini (cuota) | `auto` se queda en el OCR local; si no lee, escribir la medida en **Revisió** (el N1 la valida en vivo). |
 | N3 | Escribir los mm en Revisió (lectura de la moneda / profundímetro): el semáforo y el informe salen igual. |
