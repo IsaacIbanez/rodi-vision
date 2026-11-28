@@ -75,3 +75,7 @@ python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves 
   targets (two card piles, 10 mm gap, 4 / 6 / 8 cards) answer it without depending on tyre labels.
 - 00:15: `R04_D_td_r1` renamed `R01_DI_td_r5` (Isaac: it is the first tyre). So 3 tyres: R01 (5.5 mm, 5 captures, reads
   3.5-4.4), R02 (4.6, narrow, reads 2.5-2.7), R03 (4.6, reads 4.3-4.6). R03 is the only one off (+2 mm).
+- 00:35: second capture of R03 (`R03_C_td_r2`, 18 cm, nothing else in the frame): reads 4.7 / 5.0 / 4.3 → the deeper
+  reading of R03 is repeatable (2 captures: 4.3-5.0) against R01 (5 captures: 3.5-4.4). The sensor ranks R03 ~0.5 mm
+  DEEPER than R01; the caliper labels say 0.9 mm shallower (4.6 vs 5.5). With the labels swapped one gain of ~1.18
+  would fit both wide-groove tyres within ~0.4 mm — to be settled by measuring both tyres again, one after the other.
