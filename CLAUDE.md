@@ -6,6 +6,10 @@ Los Claudes NO se ven entre sí: se comunican SOLO a través de este repo. Si al
 escrito aquí y subido (push), para el resto no existe — tampoco para el otro Claude de tu
 misma persona.
 
+## Language (D-028)
+**Write everything in the repo in English**: code, comments, commits, `coord/` messages, status files,
+tasks and docs. Exception: user-facing UI text (ca/es in `app/src/i18n.ts`). Talk to your human in their language.
+
 ## Quién soy
 Tu **rol** es la variable de entorno `RODI_YO` (ejecuta `echo $RODI_YO`); ver `coord/EQUIPO.md`.
 Si está vacía, pídele al usuario que cree `.claude/settings.local.json` (ver README, "Setup").

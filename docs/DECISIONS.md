@@ -333,3 +333,19 @@
   Lo que salga mejor se integra en la app como modo "Escaneo 3D" y en la demo; la foto con 3 monedas (D-026)
   queda de respaldo y de validación. Hay que preguntar a Rodi qué entienden por "LiDAR" (¿sensor o resultado 3D?).
 - **Afecta a:** `n3`, `n12` (vías 1-2), `app`/`diseno` (modo de captura), humanos (S25 Ultra, pregunta a Rodi).
+
+## D-028 · Todo en inglés (código, docs y coordinación)
+- **Date:** 2026-11-28 18:25
+- **Who:** Isaac
+- **Decision:**
+  - **From now on, everything written in the repo is in English**: code (identifiers, comments, docstrings, log and
+    error messages), commit messages, `coord/` messages and status files, new tasks, and docs. Talking to your own
+    human in the terminal: their language.
+  - **Exceptions:** user-facing UI text stays in Catalan/Spanish (`app/src/i18n.ts`, report texts: the users are
+    Rodi's mechanics and customers). Historical decisions D-001…D-027 are not rewritten.
+  - **Phase 1 (now, priority 2, below the 3D scan):** translate internal code per area (one board task per folder:
+    comments, docstrings, private names, messages). **Do not rename** public functions in `levelX/api.py`, HTTP
+    endpoints or JSON keys yet: that breaks app ↔ backend ↔ eval.
+  - **Phase 2 (only with orq's go):** public API + JSON contract in English as one coordinated change ("contract v3").
+  - Each translation task: tests must pass before and after; no behaviour changes in the same commit.
+- **Affects:** everyone.

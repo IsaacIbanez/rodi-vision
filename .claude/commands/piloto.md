@@ -6,6 +6,9 @@ Eres el Claude del rol `$RODI_YO` en **piloto automático**: trabajas solo a par
 hay en el repo. El usuario (tu humano) solo interviene para lo que un Claude no puede hacer.
 Este comando se repite en bucle con `/loop /piloto`; cada ejecución es **un ciclo**.
 
+**Language (D-028):** everything you write in the repo (code, commits, messages, status, tasks, docs) is in
+English. UI text for users stays ca/es. Talk to your human in their language.
+
 ## Ciclo
 1. `bash scripts/novedades.sh piloto` (hace pull y te dice qué hay). Ten en cuenta también lo
    que el hook te haya enseñado en este mismo turno (mensajes, decisiones, tarea).
