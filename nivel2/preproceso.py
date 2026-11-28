@@ -1,9 +1,11 @@
-"""Preproceso de la foto del flanco: recorte del neumático, realce y desenrollado.
+"""Sidewall photo pre-processing: tyre crop, enhancement and unwrapping.
 
-Las letras del flanco son goma negra en relieve sobre goma negra: el contraste es bajo y
-depende de la luz rasante. CLAHE en gris + nitidez las hace mucho más legibles. Recortar el
-neumático quita fondo (coche, suelo) y deja más píxeles al texto cuando el LLM reescala.
-Todas las funciones devuelven None si algo falla (nunca lanzan).
+Sidewall letters are black embossed rubber on black rubber: low contrast that depends on raking light.
+Grey CLAHE + sharpening makes them much more legible. Cropping to the tyre removes background (car, ground)
+and leaves more pixels for the text when the LLM downscales.
+Every function returns None if something fails (never raises).
+Public names (`recortar`, `realzar`, `desenrollar`, `circulo`, `caja_goma`, `DIR`) are used by other modules
+and kept as they are (D-028 phase 1).
 """
 from __future__ import annotations
 
@@ -23,40 +25,43 @@ def _cv():
         return None, None
 
 
-def _leer(ruta: Path):
+def _load(path: Path):
     cv2, np = _cv()
     if cv2 is None:
         return None
     try:
-        return cv2.imdecode(np.fromfile(str(ruta), np.uint8), cv2.IMREAD_COLOR)
+        return cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
     except Exception:
         return None
 
 
-def _destino(ruta: Path, sufijo: str) -> Path:
+_leer = _load  # backwards-compatible alias (used before the D-028 rename)
+
+
+def _target(path: Path, suffix: str) -> Path:
     DIR.mkdir(parents=True, exist_ok=True)
-    h = hashlib.sha1(ruta.read_bytes()).hexdigest()[:12]
-    return DIR / f"{h}_{sufijo}.jpg"
+    h = hashlib.sha1(path.read_bytes()).hexdigest()[:12]
+    return DIR / f"{h}_{suffix}.jpg"
 
 
-def _reducir(img, lado_max: int):
+def _shrink(img, max_side: int):
     cv2, _ = _cv()
     h, w = img.shape[:2]
-    e = lado_max / max(h, w)
+    e = max_side / max(h, w)
     return cv2.resize(img, (int(w * e), int(h * e)), interpolation=cv2.INTER_AREA) if e < 1 else img
 
 
 def circulo(img) -> Optional[tuple[int, int, int]]:
-    """(cx, cy, r) del borde exterior del neumático, o None si no se ve claro."""
+    """(cx, cy, r) of the tyre's outer edge, or None if it is not clear."""
     cv2, np = _cv()
     h, w = img.shape[:2]
     e = 600 / max(h, w)
-    peq = cv2.resize(img, (int(w * e), int(h * e))) if e < 1 else img
+    small = cv2.resize(img, (int(w * e), int(h * e))) if e < 1 else img
     e = min(e, 1.0)
-    gris = cv2.medianBlur(cv2.cvtColor(peq, cv2.COLOR_BGR2GRAY), 5)
-    lado = min(gris.shape)
-    cs = cv2.HoughCircles(gris, cv2.HOUGH_GRADIENT, dp=1.5, minDist=lado,
-                          param1=100, param2=40, minRadius=int(lado * 0.3), maxRadius=int(lado * 0.75))
+    grey = cv2.medianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), 5)
+    side = min(grey.shape)
+    cs = cv2.HoughCircles(grey, cv2.HOUGH_GRADIENT, dp=1.5, minDist=side,
+                          param1=100, param2=40, minRadius=int(side * 0.3), maxRadius=int(side * 0.75))
     if cs is None:
         return None
     cx, cy, r = cs[0][0]
@@ -64,14 +69,14 @@ def circulo(img) -> Optional[tuple[int, int, int]]:
 
 
 def caja_goma(img) -> Optional[tuple[int, int, int, int]]:
-    """(x0, y0, x1, y1) de la mancha oscura más grande (la goma). Aguanta perspectiva
-    (elipse), donde Hough encuentra círculos de menos y corta el texto."""
+    """(x0, y0, x1, y1) of the largest dark blob (the rubber). Robust to perspective (ellipse), where Hough
+    finds too-small circles and cuts the text off."""
     cv2, np = _cv()
     h, w = img.shape[:2]
     e = min(1.0, 600 / max(h, w))
-    peq = cv2.resize(img, (int(w * e), int(h * e))) if e < 1 else img
-    gris = cv2.GaussianBlur(cv2.cvtColor(peq, cv2.COLOR_BGR2GRAY), (5, 5), 0)
-    _, mask = cv2.threshold(gris, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    small = cv2.resize(img, (int(w * e), int(h * e))) if e < 1 else img
+    grey = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+    _, mask = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
     cs, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not cs:
@@ -79,63 +84,63 @@ def caja_goma(img) -> Optional[tuple[int, int, int, int]]:
     c = max(cs, key=cv2.contourArea)
     x, y, bw, bh = cv2.boundingRect(c)
     area = bw * bh
-    if not 0.15 * peq.shape[0] * peq.shape[1] < area < 0.97 * peq.shape[0] * peq.shape[1]:
-        return None  # demasiado pequeña (no es la rueda) o es toda la foto (no recorta nada)
+    if not 0.15 * small.shape[0] * small.shape[1] < area < 0.97 * small.shape[0] * small.shape[1]:
+        return None  # too small (not the wheel) or the whole photo (nothing to crop)
     m = int(0.04 * max(bw, bh))
     return (max(int((x - m) / e), 0), max(int((y - m) / e), 0),
             min(int((x + bw + m) / e), w), min(int((y + bh + m) / e), h))
 
 
 def recortar(ruta: str | Path, lado_max: int = 2000) -> Optional[Path]:
-    """Recorta al neumático: caja de la goma (mancha oscura) o, si no, círculo de Hough + 5 %.
-    Si no encuentra nada, solo reduce."""
-    ruta = Path(ruta)
-    img = _leer(ruta)
+    """Crop to the tyre: box of the rubber (dark blob) or, failing that, Hough circle + 5 %.
+    If nothing is found, it only downscales."""
+    path = Path(ruta)
+    img = _load(path)
     if img is None:
         return None
     cv2, _ = _cv()
     h, w = img.shape[:2]
-    caja = caja_goma(img)
-    if caja is None:
+    box = caja_goma(img)
+    if box is None:
         c = circulo(img)
         if c:
             cx, cy, r = c
             m = int(r * 1.05)
-            caja = (max(cx - m, 0), max(cy - m, 0), min(cx + m, w), min(cy + m, h))
-            if (caja[2] - caja[0]) * (caja[3] - caja[1]) <= 0.15 * h * w:
-                caja = None  # descarta círculos minúsculos (tapacubos)
-    if caja:
-        x0, y0, x1, y1 = caja
+            box = (max(cx - m, 0), max(cy - m, 0), min(cx + m, w), min(cy + m, h))
+            if (box[2] - box[0]) * (box[3] - box[1]) <= 0.15 * h * w:
+                box = None  # discard tiny circles (hubcaps)
+    if box:
+        x0, y0, x1, y1 = box
         img = img[y0:y1, x0:x1]
-    destino = _destino(ruta, "recorte")
-    cv2.imwrite(str(destino), _reducir(img, lado_max), [cv2.IMWRITE_JPEG_QUALITY, 92])
-    return destino
+    out = _target(path, "recorte")
+    cv2.imwrite(str(out), _shrink(img, lado_max), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    return out
 
 
 def realzar(ruta: str | Path, lado_max: int = 2000) -> Optional[Path]:
-    """Versión gris + CLAHE + nitidez."""
-    ruta = Path(ruta)
-    img = _leer(ruta)
+    """Grey + CLAHE + sharpening version."""
+    path = Path(ruta)
+    img = _load(path)
     if img is None:
         return None
     cv2, _ = _cv()
-    gris = cv2.cvtColor(_reducir(img, lado_max), cv2.COLOR_BGR2GRAY)
-    gris = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8)).apply(gris)
-    suave = cv2.GaussianBlur(gris, (0, 0), 3)
-    gris = cv2.addWeighted(gris, 1.6, suave, -0.6, 0)
-    destino = _destino(ruta, "clahe")
-    cv2.imwrite(str(destino), gris, [cv2.IMWRITE_JPEG_QUALITY, 92])
-    return destino
+    grey = cv2.cvtColor(_shrink(img, lado_max), cv2.COLOR_BGR2GRAY)
+    grey = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8)).apply(grey)
+    soft = cv2.GaussianBlur(grey, (0, 0), 3)
+    grey = cv2.addWeighted(grey, 1.6, soft, -0.6, 0)
+    out = _target(path, "clahe")
+    cv2.imwrite(str(out), grey, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    return out
 
 
 def desenrollar(ruta: str | Path) -> Optional[Path]:
-    """Flanco en coordenadas polares: el texto curvado queda en una franja horizontal.
+    """Sidewall in polar coordinates: the curved text ends up in a horizontal strip.
 
-    Se guarda la corona exterior (60-100 % del radio) como 2 franjas apiladas que se solapan (0-225° y
-    180-360°) para que la imagen no sea demasiado alargada. Realzada con CLAHE.
+    The outer ring (60-100 % of the radius) is saved as 2 stacked, overlapping strips (0-225° and 180-405°)
+    so the image is not too elongated. Enhanced with CLAHE.
     """
-    ruta = Path(ruta)
-    img = _leer(ruta)
+    path = Path(ruta)
+    img = _load(path)
     if img is None:
         return None
     cv2, np = _cv()
@@ -143,19 +148,19 @@ def desenrollar(ruta: str | Path) -> Optional[Path]:
     if not c:
         return None
     cx, cy, r = c
-    alto, ancho = int(r * 0.4), int(2 * np.pi * r * 0.85)
-    ancho = min(ancho, 4000)
-    polar = cv2.warpPolar(img, (int(r), ancho), (cx, cy), r, cv2.WARP_POLAR_LINEAR)
-    # warpPolar: filas = ángulo, columnas = radio. Nos quedamos con 60-100 % del radio.
-    corona = polar[:, int(r * 0.6):]
-    corona = cv2.rotate(corona, cv2.ROTATE_90_COUNTERCLOCKWISE)  # radio exterior arriba
-    corona = cv2.resize(corona, (ancho, alto))
-    # Dos franjas que se solapan 45° para que ningún texto quede partido por la costura.
-    mitad, solape = ancho // 2, ancho // 8
-    ext = np.hstack([corona, corona[:, :solape]])
-    tira = np.vstack([ext[:, :mitad + solape], ext[:, mitad:mitad * 2 + solape]])
-    gris = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(4, 16)).apply(
-        cv2.cvtColor(tira, cv2.COLOR_BGR2GRAY))
-    destino = _destino(ruta, "polar")
-    cv2.imwrite(str(destino), _reducir(gris, 3000), [cv2.IMWRITE_JPEG_QUALITY, 92])
-    return destino
+    height, width = int(r * 0.4), int(2 * np.pi * r * 0.85)
+    width = min(width, 4000)
+    polar = cv2.warpPolar(img, (int(r), width), (cx, cy), r, cv2.WARP_POLAR_LINEAR)
+    # warpPolar: rows = angle, columns = radius. Keep 60-100 % of the radius.
+    ring = polar[:, int(r * 0.6):]
+    ring = cv2.rotate(ring, cv2.ROTATE_90_COUNTERCLOCKWISE)  # outer radius on top
+    ring = cv2.resize(ring, (width, height))
+    # Two strips overlapping 45° so no text is split by the seam.
+    half, overlap = width // 2, width // 8
+    ext = np.hstack([ring, ring[:, :overlap]])
+    strip = np.vstack([ext[:, :half + overlap], ext[:, half:half * 2 + overlap]])
+    grey = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(4, 16)).apply(
+        cv2.cvtColor(strip, cv2.COLOR_BGR2GRAY))
+    out = _target(path, "polar")
+    cv2.imwrite(str(out), _shrink(grey, 3000), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    return out

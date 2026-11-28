@@ -319,7 +319,7 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
     path = Path(ruta_imagen)
     if not path.is_file():
         return _no_read([f"No se encuentra la imagen: {ruta_imagen}"])
-    if preproceso._leer(path) is None:  # not an image: spend nothing on the LLM
+    if preproceso._load(path) is None:  # not an image: spend nothing on the LLM
         out = _no_read(["El archivo no es una imagen legible: repite la foto"])
         out.update(motor_usado="ninguno", coste_estimado_eur=0.0,
                    tiempo_s=round(time.perf_counter() - t0, 1))
