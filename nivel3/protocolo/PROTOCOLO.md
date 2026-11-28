@@ -1,4 +1,4 @@
-# Protocolo de fotos — Nivel 3 (v2 · D-023: 3 estrías, diagnóstico rápido)
+# Protocolo de fotos — Nivel 3 (v3 · D-026: 1 foto por rueda, 3 monedas)
 
 > Dueño: `n3data`. Versión 0 (2026-11-28): sirve para **construir el dataset** y comparar
 > variantes. La versión final (v1) se queda con la variante más repetible, y con 1 a 3 fotos por rueda.
@@ -12,20 +12,30 @@
 > Para la demo: preparar 2-3 ruedas del stand con desgaste distinto (una cerca de 1,6 mm) y su
 > medida con profundímetro, para enseñar "app vs. profundímetro" en directo.
 
-## 1. Para el mecánico en recepción (v2 · D-023: las 3 estrías)
-> La app es un **diagnóstico rápido en recepción** (D-020, se mantiene): orienta y prioriza; la
-> confirmación la da el mecánico. Se miden las **3 estrías**: interior, centro y exterior.
+## 1. Para el mecánico en recepción (v3 · D-026: 1 foto por rueda, 3 monedas)
+> **Diagnóstico rápido en recepción** (D-020): orienta y prioriza; la confirmación la da el mecánico.
+> De **una sola foto** por rueda salen las **3 estrías** (interior, centro, exterior), D-023/D-026.
 
-1. Colócate de forma que veas la banda (en las delanteras, gira el volante si puedes).
-2. Limpia con la mano la estría que vas a fotografiar (piedras, barro).
-3. Mete una **moneda de 1 €** de pie en la estría, **hasta el fondo**, con la cara paralela a las
-   paredes. **Suéltala** (o sujétala solo por el canto de arriba): los dedos no pueden tapar la moneda.
-4. Móvil **a ras de la goma**, a **un palmo (~15 cm)**, mirando de frente la cara de la moneda. La
-   moneda debe ocupar **al menos 1/4 de la foto**. ❌ No desde arriba ni desde lejos (rueda entera).
-5. **Sin flash.** Si hay sombra dura, gírate para que la luz entre de lado.
-6. **3 fotos: interior → centro → exterior** (exterior = lado de la calle). Si una estría no se
-   puede fotografiar, se mide con las que haya y esa sale `null` con "repite la foto" (D-023).
-   Con la plantilla ArUco (T-025/T-026), la misma foto pero con la tarjeta apoyada en la banda.
+1. Limpia con la mano las 3 estrías (piedras, barro).
+2. Mete **3 monedas de 1 €** (no de 10 cts) **de pie DENTRO** de las 3 estrías, una en cada una,
+   **con el canto tocando el fondo**, la cara paralela a las paredes y **escalonadas 3-4 cm** a lo
+   largo de la rueda para que no se tapen. ❌ Apoyadas sobre la banda o el hombro no miden nada
+   (lección de las 11 primeras fotos: salían 9-12 mm).
+3. Ponte en el **lado de fuera** de la rueda. Móvil **a ras de la goma**, a **20-25 cm**, mirando de
+   frente la cara de las monedas. Las **3 enteras** en la foto. **Sin flash ni dedos.**
+4. **1 foto.** La app mide al momento; si sale "repite la foto", repítela desde el resultado.
+5. Opcional (D-024/D-025): foto del **testigo** (§ 1b) para comprobar con otro método.
+
+### 1a. Captura guiada en la app (T-046)
+| # | Pantalla | Texto principal | Ayuda | Al validar |
+|---|---|---|---|---|
+| 0 | Guía (1.ª vez) | 4 pasos + ejemplo "Así: 3 monedas metidas, enteras" / "Así no: lejos o con dedos" | — | "Entendido" |
+| 1 | Rueda | "Foto de la banda con 3 monedas" | "desde fuera, a ras de la goma" | — |
+| 2 | Resultado | "6,2 · 5,9 · 4,1 mm" + semáforo (mínima) | patrón de desgaste si lo hay | Foto anotada (INTERIOR/CENTRO/EXTERIOR) |
+
+- Avisos: el **primero** en grande (vienen de `medir()` y `calidad.py`), p. ej. "Estría centro sin
+  medida: repite su foto", "Acércate", "Los dedos tapan la moneda".
+- Lenguaje: "diagnóstico rápido", "orientativo", "lo confirma el mecánico".
 
 ### 1b. Foto del testigo de desgaste (TWI) — método proporcional (D-024)
 El testigo (bulto dentro del surco, señalado con un triángulo o "TWI" en el flanco) mide **1,6 mm**
