@@ -59,3 +59,9 @@ python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves 
   r1 alone (1.54) gave **+0.5 mm bias, MAE 0.5 mm** on them (first out-of-sample check, same tyre). Refit on the 4
   captures: **gain 1.44, MAE 0.29 mm, worst groove +0.7 mm**; repeatability of one groove across captures ±0.3 mm read.
   Still ONE tyre and ONE depth (5.5 mm): nothing here proves the gain holds on a worn tyre.
+- Second tyre (`R02_NEW_td_r1`, new, 4 narrow grooves, caliper 4.6 mm): the fixed gain read it at **3.4 mm (-1.2)**:
+  narrow grooves are attenuated more (read 2.6 of 4.6 mm, width at half depth 6.5 mm, vs 3.9 of 5.5 at 11 mm).
+  Replaced by a width-aware correction, `real = P * (1 + W0 / FWHM)` with `TRUEDEPTH_W0 = 4.7` (1 parameter), and
+  per-frame measurement (that capture was taken with the phone moving). **2 tyres, 5 captures, 15 grooves: MAE
+  0.27 mm, 13 of 15 within 0.5 mm, worst +1.0 mm; leave-one-tyre-out MAE 0.35 / 0.24 mm.** Still only two tyres and
+  no worn one (< 3 mm): flagged "orientativa" until a third tyre confirms it.

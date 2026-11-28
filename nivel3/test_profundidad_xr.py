@@ -128,15 +128,31 @@ def test_point_cloud_text_formats_and_flat_scan(tmp_path):
     assert x.medir_nube(tmp_path / "missing.ply")["confianza"] == 0.0
 
 
-def test_truedepth_gain_is_applied_and_reported():
-    """iPhone TrueDepth bursts: the reading is multiplied by the calibrated gain, the raw reading stays visible and
-    the result is flagged as orientative while the gain rests on fewer than 3 tyres."""
-    caps = [{**c, "camara": {"device": "Front TrueDepth Camera"}} for c in x.synthetic_burst((4.0, 3.0, 2.0), frames=12)]
+def test_truedepth_burst_is_measured_per_frame_and_corrected():
+    """iPhone TrueDepth bursts take their own path: per-frame measurement, width-aware correction, raw reading kept,
+    flagged as orientative while the calibration rests on fewer than 3 tyres."""
+    caps = [{**c, "camara": {"device": "Front TrueDepth Camera"}}
+            for c in x.synthetic_burst((4.0, 3.0, 2.0), frames=6, noise_rel=0.003)]
     raw = x.medir_xr(caps, corregir=False)
     r = x.medir_xr(caps)
-    assert "calibracion" not in raw and r["calibracion"]["lectura_mm"] == raw["profundidad_mm"]
+    assert "calibracion" not in raw and r["metodo_usado"] == "tof" and len(r["estrias"]) == 3
+    cal = r["calibracion"]
+    assert cal["lectura_mm"] == raw["profundidad_mm"] and cal["factor"] > 1.0
     for z in x.ZONES:
-        assert raw["profundidad_mm"][z] is not None
-        assert abs(r["profundidad_mm"][z] - raw["profundidad_mm"][z] * x.TRUEDEPTH_GAIN) <= 0.11
-    if x.TRUEDEPTH_GAIN_TYRES < 3:
+        assert abs(r["profundidad_mm"][z] - raw["profundidad_mm"][z] * cal["factor"]) <= 0.11
+    assert raw["profundidad_mm"]["interior"] > raw["profundidad_mm"]["centro"] > raw["profundidad_mm"]["exterior"]
+    if x.TRUEDEPTH_TYRES < 3:
         assert r["confianza"] <= 0.5 and any("orientativa" in a for a in r["avisos"])
+
+
+@pytest.mark.parametrize("name,truth", [("R01_DI_td_r2.json.zz", 5.5), ("R02_NEW_td_r1.json.zz", 4.6)])
+def test_truedepth_real_captures_within_tolerance(name, truth):
+    """Real iPhone captures of the two tyres with caliper truth (wide and narrow grooves; R02 with the phone moving):
+    every groove within 0.6 mm."""
+    from pathlib import Path
+    f = Path(__file__).resolve().parent.parent / "data" / "propio" / "nivel3" / "tof" / name
+    if not f.is_file():
+        pytest.skip("capture not in this clone")
+    r = x.medir_archivo(f)
+    vals = [v for v in r["profundidad_mm"].values() if v is not None]
+    assert len(vals) == 3 and all(abs(v - truth) <= 0.6 for v in vals), r["profundidad_mm"]
