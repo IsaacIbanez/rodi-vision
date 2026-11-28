@@ -36,8 +36,62 @@ def _estricta(texto: str) -> str:
     return c if c.split("_")[0] in plano else "otro"
 
 
+def _singular(texto: str) -> str:
+    """'faros delanteros' -> 'faro delantero', 'retrovisores' -> 'retrovisor' (Rodi's sheets use plurals)."""
+    out = []
+    for w in (texto or "").split():
+        if w.endswith("es") and w[:-2].endswith(("r", "l", "n")):
+            w = w[:-2]
+        elif w.endswith("s") and len(w) > 3:
+            w = w[:-1]
+        out.append(w)
+    return " ".join(out)
+
+
 def pieza_real(pieza: str, lado: str) -> tuple[str, str | None]:
-    """Free-text part + side -> (canonical part, canonical side)."""
+    """Free-text part + side -> (canonical part, canonical side). Plurals and "ambos" (both sides, e.g.
+    "retrovisores ambos") are understood: the part of one side is returned with side None (T-125)."""
+    if _plano(lado or "") in ("ambos", "ambas", "los_dos", "las_dos"):
+        return pieza_real(_singular(pieza), "izquierda")[0], None
+    if pieza and _estricta(pieza) == "otro" and _estricta(_singular(pieza)) != "otro":
+        pieza = _singular(pieza)
+    p, side = _pieza_real(pieza, lado)
+    if p == "otro" and pieza:
+        p = _por_palabras(pieza, _enum(lado, LADOS))
+        side = PIEZAS.get(p) or _enum(lado, LADOS) if p != "otro" else side
+    return p, side
+
+
+def _norm(w: str) -> str:
+    w = _singular(w)
+    return w[:-1] if len(w) > 3 and w[-1] in "ao" else w
+
+
+def _por_palabras(texto: str, lado_c: str | None) -> str:
+    """Last resort for free text ("Borde del techo", "Portón trasero", "Bajo de puerta / estribo izquierdo"):
+    the canonical part whose words all appear in the text (most words first, then earliest in the text)."""
+    plano = _plano(texto)
+    for a, b in _SINONIMOS:
+        plano = plano.replace(a, b)
+    words = [_norm(w) for w in plano.split("_") if w]
+    best, key = "otro", None
+    for part in PIEZAS:
+        base = part
+        for suf in ("_izquierda", "_derecha", "_izquierdo", "_derecho"):
+            base = base[: -len(suf)] if base.endswith(suf) else base
+        toks = [_norm(t) for t in base.split("_")]
+        if base == "otro" or not all(t in words for t in toks):
+            continue
+        k = (-len(toks), words.index(toks[0]))
+        if key is None or k < key:
+            best, key = base, k
+    if best == "otro" or best in PIEZAS:
+        return best
+    side = lado_c if lado_c in ("izquierda", "derecha") else "izquierda"
+    return next((p for p in (f"{best}_{side}", f"{best}_{side[:-1]}o") if p in PIEZAS), "otro")
+
+
+def _pieza_real(pieza: str, lado: str) -> tuple[str, str | None]:
     lado_c = _enum(lado, LADOS)
     p = _estricta(pieza)
     propio = PIEZAS.get(p)
@@ -81,7 +135,13 @@ def leer_ficha(ruta: Path) -> dict:
         lado = ("izquierda" if re.search(r"izq", z) else "derecha" if re.search(r"derech|dcha", z)
                 else None)
         primera = re.split(r"[,(]", zona)[0]
-        pieza, lado_c = pieza_real(primera, lado or "")
+        if re.search(r"\bamb[oa]s\b|\b(los|las) dos\b", z):  # "Ambos faros delanteros", "Retrovisores (los dos)"
+            lado = None
+            pieza, lado_c = pieza_real(re.sub(r"(?i)\bamb[oa]s\b", "", primera).strip(), "ambos")
+        else:
+            pieza, lado_c = pieza_real(primera, lado or "")
+        if pieza == "otro":
+            pieza, lado_c = pieza_real(zona, lado or "")
         if pieza == "otro":
             lado_c = lado or ("detras" if "traser" in z else "delante" if "delanter" in z else None)
         if pieza in ("parachoques_delantero", "parachoques_trasero") and lado:
