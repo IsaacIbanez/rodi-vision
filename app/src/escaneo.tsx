@@ -15,6 +15,11 @@ function Escaneo() {
   const [error, setError] = useState<string>()
   const [activo, setActivo] = useState(false)
   const [n, setN] = useState(0)
+  // Label per tyre (dataset, D-029): tyre id + wheel + free note
+  const [neum, setNeum] = useState('R01')
+  const [rueda, setRueda] = useState('DI')
+  const [nota, setNota] = useState('')
+  const [conRGB, setConRGB] = useState<boolean>()
 
   const iniciar = async () => {
     setError(undefined)
@@ -33,12 +38,26 @@ function Escaneo() {
   const capturar = async () => {
     if (!m || !ses.current) return
     const mapa = await ses.current.capturar()
+    setConRGB(!!mapa.rgb_jpeg)
     capturas.current.push({ resumen: { ...m, ruido_mm: ruido }, mapa }); setN(capturas.current.length)
   }
+  // One file per tyre: <tyre>_<wheel>.json (n3 reads it as is: {dispositivo, capturas:[{resumen, mapa}]})
   const desar = () => {
-    const blob = new Blob([JSON.stringify({ dispositivo: navigator.userAgent, capturas: capturas.current }, null, 1)], { type: 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `escaneo-${Date.now()}.json`; a.click()
+    const etiqueta = { neumatico: neum.trim(), rueda, nota: nota.trim(), fecha: new Date().toISOString() }
+    const blob = new Blob([JSON.stringify({ dispositivo: navigator.userAgent, etiqueta, capturas: capturas.current })], { type: 'application/json' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${etiqueta.neumatico || 'R'}_${rueda}.json`; a.click()
   }
+  const siguiente = () => {   // next tyre: clear captures, bump the id (R03 -> R04)
+    capturas.current = []; setN(0); setNota('')
+    setNeum(x => x.replace(/(\d+)$/, d => String(+d + 1).padStart(d.length, '0')))
+  }
+  const etiquetas = (
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0' }}>
+      <input value={neum} onChange={e => setNeum(e.target.value.toUpperCase())} placeholder="R03" style={{ ...campo, width: 70 }} />
+      <select value={rueda} onChange={e => setRueda(e.target.value)} style={campo}>{['DI', 'DD', 'TI', 'TD', '-'].map(r => <option key={r}>{r}</option>)}</select>
+      <input value={nota} onChange={e => setNota(e.target.value)} placeholder="nota (veritat, llum…)" style={{ ...campo, flex: 1, minWidth: 120 }} />
+    </div>
+  )
 
   // Perfil a lo ancho en mm relativos a la mediana (si la banda tiene surcos, deberían verse como picos)
   const perfil = m?.perfil_m ?? []
@@ -48,10 +67,12 @@ function Escaneo() {
 
   return (
     <div ref={overlay} style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', background: activo ? 'transparent' : '#35363a', minHeight: '100vh', padding: 16, boxSizing: 'border-box' }}>
-      <h2 style={{ margin: '0 0 8px', color: '#f6d100' }}>Escaneig 3D · prova (WebXR Depth)</h2>
+      <h2 style={{ margin: '0 0 8px', color: '#f6d100' }}>Escaneig 3D · sensor ToF (dataset)</h2>
       {!activo && <>
         <p>Apunta a la banda a 15-30 cm. Mesura què dóna la profunditat d'ARCore: resolució, soroll i perfil.</p>
         <p style={{ opacity: .8 }}>Apunta a la banda a 15-30 cm. Mide qué da la profundidad de ARCore: resolución, ruido y perfil.</p>
+        {etiquetas}
+        <p style={{ fontSize: 14, opacity: .9 }}>Vertical · solcs de dalt a baix · flanc EXTERIOR a la DRETA · a un pam (~15 cm) · 5+ captures quiet. · Vertical · surcos de arriba abajo · flanco EXTERIOR a la DERECHA · a un palmo · 5+ capturas quieto.</p>
         <button onClick={iniciar} style={boton}>Començar · Empezar</button>
       </>}
       {error && <p style={{ background: '#c8281e', padding: 10, borderRadius: 10 }}>⚠ {error}</p>}
@@ -65,17 +86,21 @@ function Escaneo() {
           <polyline fill="none" stroke="#f6d100" strokeWidth="2" points={puntos.filter(Boolean).map(p => p!.join(',')).join(' ')} />
           <text x="4" y="12" fontSize="10" fill="#ccc">perfil horitzontal (±27 mm)</text>
         </svg>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <div style={{ fontSize: 13, opacity: .85 }}>{neum} · {rueda} · RGB: {conRGB == null ? '?' : conRGB ? 'sí' : 'no'} · exterior → dreta</div>
+        {etiquetas}
+        <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           <button onClick={capturar} style={boton}>Capturar ({n})</button>
-          <button onClick={desar} disabled={!n} style={boton}>Desar JSON</button>
+          <button onClick={desar} disabled={!n} style={boton}>Desar {neum}_{rueda}</button>
+          <button onClick={siguiente} disabled={!n} style={{ ...boton, background: '#fff' }}>Següent pneumàtic</button>
           <button onClick={() => ses.current?.parar()} style={{ ...boton, background: '#888' }}>Sortir</button>
         </div>
       </div>}
-      {!activo && n > 0 && <button onClick={desar} style={{ ...boton, marginTop: 12 }}>Desar JSON ({n})</button>}
+      {!activo && n > 0 && <button onClick={desar} style={{ ...boton, marginTop: 12 }}>Desar {neum}_{rueda} ({n})</button>}
     </div>
   )
 }
 
+const campo: React.CSSProperties = { fontSize: 16, padding: '8px 10px', borderRadius: 10, border: 0 }
 const boton: React.CSSProperties = { fontSize: 16, fontWeight: 700, padding: '12px 14px', borderRadius: 12, border: 0, background: '#f6d100', color: '#35363a' }
 
 createRoot(document.getElementById('root')!).render(<Escaneo />)

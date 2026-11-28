@@ -60,6 +60,8 @@ export interface Captura {
   proyeccion: number[]                   // view.projectionMatrix (intrinsics: fx = P[0]*w/2, fy = P[5]*h/2)
   pose_vista: number[]                   // view.transform.matrix (camera pose in 'local' space)
   vista_px?: [number, number]            // viewport size of the view (for intrinsics in pixels)
+  rgb_jpeg?: string                      // RGB camera frame (data URL) via WebXR raw camera access, if available
+  rgb_px?: [number, number]              // its size; same intrinsics as `proyeccion` scaled to this size
 }
 
 export interface Sesion { parar: () => void; capturar: () => Promise<Captura> }
@@ -69,7 +71,7 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
   const xr = (navigator as any).xr
   const session = await xr.requestSession('immersive-ar', {
     requiredFeatures: ['depth-sensing'],
-    optionalFeatures: ['dom-overlay'],
+    optionalFeatures: ['dom-overlay', 'camera-access'],
     domOverlay: { root: overlay },
     depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] },
   })
@@ -79,6 +81,7 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
   const ref = await session.requestReferenceSpace('local')
   let vivo = true
   let pendiente: ((c: Captura) => void) | null = null
+  const binding = (window as any).XRWebGLBinding ? new (window as any).XRWebGLBinding(session, gl) : null
   const formato: string = session.depthDataFormat ?? 'luminance-alpha'
   const frame = (_t: number, f: any) => {
     if (!vivo) return
@@ -95,7 +98,9 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
           const vp = layer.getViewport(view)
           const bytes = new Uint8Array(d.data)
           let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+          const rgb = leerRGB(gl, binding, view)
           pendiente({
+            ...rgb,
             t: Date.now(), ancho: d.width, alto: d.height, raw_to_m: d.rawValueToMeters, formato,
             datos_b64: btoa(bin),
             norm_depth_from_norm_view: Array.from(d.normDepthBufferFromNormView.matrix as Float32Array),
@@ -115,4 +120,27 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
     parar: () => { vivo = false; session.end().catch(() => {}) },
     capturar: () => new Promise<Captura>(ok => { pendiente = ok }),
   }
+}
+
+/** Reads the RGB camera image of this view (WebXR Raw Camera Access) into a JPEG data URL.
+ *  Must be called inside the XR frame. Returns {} if the browser does not expose the camera. */
+function leerRGB(gl: WebGLRenderingContext, binding: any, view: any): { rgb_jpeg?: string; rgb_px?: [number, number] } {
+  try {
+    const cam = view?.camera
+    if (!binding || !cam) return {}
+    const tex = binding.getCameraImage(cam)
+    const w = cam.width, h = cam.height
+    const fb = gl.createFramebuffer()
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+    const px = new Uint8Array(w * h * 4)
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb)
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    const ctx = c.getContext('2d')!
+    const img = ctx.createImageData(w, h)
+    for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4)   // GL is bottom-up
+    ctx.putImageData(img, 0, 0)
+    return { rgb_jpeg: c.toDataURL('image/jpeg', 0.85), rgb_px: [w, h] }
+  } catch { return {} }
 }
