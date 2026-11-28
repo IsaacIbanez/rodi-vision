@@ -281,6 +281,8 @@ def _redactar_llm(salida: dict, recs: list[dict], plantilla: str, T: dict) -> Op
 
 # Redacción del resumen: el hilo sigue en segundo plano si se pasa del tope (y deja la respuesta
 # en la caché del LLM para la próxima vez), pero el informe no lo espera.
-TIEMPO_MAX_LLM_S = float(os.environ.get("RODI_N4_LLM_TIMEOUT", "8"))
+# 2 s: el informe nunca hace esperar más (T-011). Si Gemini tarda (429, reintentos), sale la
+# plantilla y la redacción queda en la caché para la siguiente vez que se pida el mismo informe.
+TIEMPO_MAX_LLM_S = float(os.environ.get("RODI_N4_LLM_TIMEOUT", "2"))
 MODELO_REDACCION = os.environ.get("RODI_N4_MODELO", "gemini-3.5-flash-lite")
 _POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2)

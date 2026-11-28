@@ -117,3 +117,18 @@ def test_idioma_catalan():
     assert "eix posterior" in r["recomendaciones"][0]["texto"]
     assert r["resumen_cliente"].startswith("Hem revisat 4")
     assert inf({**v, "idioma": "xx"})["resumen_cliente"].startswith("Hemos revisado")
+
+
+def test_llm_lento_no_bloquea_el_informe(monkeypatch):
+    """T-011: si Gemini tarda, el informe sale a tiempo con la plantilla (no espera al LLM)."""
+    import time
+    from core import llm
+    from nivel4 import api
+
+    monkeypatch.setattr(api, "TIEMPO_MAX_LLM_S", 0.2)
+    monkeypatch.setattr(llm, "pedir_texto", lambda *a, **k: (time.sleep(1.0), "texto del LLM " * 3)[1])
+    v = {"neumaticos": {p: neum((2.5, 2.5, 2.5)) for p in ("DI", "DD", "TI", "TD")}}
+    t = time.perf_counter()
+    r = informe(v, redactar=True, hoy=HOY)
+    assert time.perf_counter() - t < 0.6
+    assert r["resumen_cliente"] == informe(v, redactar=False, hoy=HOY)["resumen_cliente"]
