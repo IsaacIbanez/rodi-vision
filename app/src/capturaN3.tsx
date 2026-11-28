@@ -31,6 +31,25 @@ export function EjemploMoneda() {
   )
 }
 
+/** Encuadre de la foto (la cámara nativa no admite silueta encima): bien = moneda grande; mal = lejos o con dedos. */
+export function EjemploEncuadre() {
+  return (
+    <svg viewBox="0 0 328 112" role="img" aria-label={t('n3EncuadreAlt')}>
+      <rect className="rv-il-tinta" x="2" y="2" width="154" height="84" rx="10" />
+      <circle className="rv-il-oro" cx="79" cy="42" r="30" /><circle className="rv-il-plata" cx="79" cy="42" r="21" />
+      <path className="rv-il-goma" d="M2 54h154v22a10 10 0 0 1-10 10H12a10 10 0 0 1-10-10z" />
+      <circle cx="138" cy="20" r="11" style={{ fill: 'var(--correcto)' }} /><path d="M133 20l4 4 7-8" style={{ fill: 'none', stroke: 'var(--sobre-oscuro)', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' }} />
+      <text className="rv-il-txt rv-il-tinta" x="79" y="105" textAnchor="middle" fontSize="13">{t('n3EncuadreBien')}</text>
+      <rect className="rv-il-tinta" x="172" y="2" width="154" height="84" rx="10" />
+      <circle className="rv-il-oro" cx="249" cy="46" r="10" /><circle className="rv-il-plata" cx="249" cy="46" r="7" />
+      <path className="rv-il-goma" d="M172 54h154v22a10 10 0 0 1-10 10H182a10 10 0 0 1-10-10z" />
+      <path d="M262 2c-2 20-6 34-10 44a8 8 0 0 0 14 6c8-14 14-30 16-50z" style={{ fill: 'var(--borde-fuerte)' }} />
+      <circle cx="308" cy="20" r="11" style={{ fill: 'var(--ilegal)' }} /><path d="M304 16l8 8M312 16l-8 8" style={{ fill: 'none', stroke: 'var(--sobre-oscuro)', strokeWidth: 2.5, strokeLinecap: 'round' }} />
+      <text className="rv-il-txt rv-il-tinta" x="249" y="105" textAnchor="middle" fontSize="13">{t('n3EncuadreMal')}</text>
+    </svg>
+  )
+}
+
 /** Hasta 3 fotos guiadas (interior, centro, exterior); con ≥ 1 ya se puede medir.
  *  `destacar` = false deja la zona que toca sin el amarillo (cuando en la pantalla hay otra acción antes). */
 export function CapturaN3({ onFotos, Foto, destacar = true }: {
@@ -58,6 +77,7 @@ export function CapturaN3({ onFotos, Foto, destacar = true }: {
               <li>{t('n3Paso3')}</li>
               <li>{t('n3Paso4')}</li>
             </ol>
+            <EjemploEncuadre />
             <button className="rv-boton" onClick={() => { localStorage.setItem('rodi-guiaN3', '1'); setVerGuia(false) }}>{t('n3Entendido')}</button>
           </div>
         : <button className="rv-boton enlace" onClick={() => setVerGuia(true)}><Icono n="info" t="s" />{t('n3VerGuia')}</button>}
