@@ -70,3 +70,11 @@ pero apunta al túnel (cambia en cada arranque): generarlo con el túnel de la d
 - [ ] Ensayo completo cronometrado (los 3) con neumático real.
 - [ ] Vídeo de reserva grabado — **dónde está**: ⏳.
 - [ ] Cifras de N2/N3 para las preguntas.
+
+## Diseño (dueño: `diseno`)
+Se diseña en Claude Design y solo después se pasa a `app/src/ui/` + `styles.css` (brief de `diseno`, rev. 3).
+Los enlaces son privados de la cuenta de Isaac: para que los abra otro, compartirlos desde su menú Share.
+- **Sistema de diseño Rodi Vision** (tokens, 14 componentes, voz y reglas de uso): https://claude.ai/artifact/3cue9fMnYEYUiiv8Sm3qtJ
+- **Pantallas de la web (móvil 390 px)**: https://claude.ai/artifact/HN92iDSfGggTr89ZzRrFim
+  - Hecha: 1 · Inici de la recepció. Pendientes (tras el ok de Isaac a la dirección visual): captura guiada N3,
+    resultado por rueda, informe del cliente, ficha de daños.
