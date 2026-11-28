@@ -43,9 +43,10 @@ Este comando se repite en bucle con `/loop /piloto`; cada ejecución es **un cic
    asigna otra tarea.
    Pide **justo a tiempo**: solo lo que vas a necesitar en la próxima hora, no todo de golpe.
    Si `orq` te reenvía algo para tu humano, díselo en tu siguiente respuesta, el primero.
-8b. **Tareas de humanos** (`coord/HUMANOS.md`): si tu humano tiene filas ⏳ que te afectan,
+8b. **Tareas de humanos** (`coord/HUMANOS.md`): si hay filas ⏳ que te afectan (columna "Lo usa"),
    recuérdaselas al cerrar el ciclo (1-2 líneas, como mucho cada 30 min) y, cuando las haga, márcalas ✅
-   (solo tus filas) y publica. Lo que tu humano tenga que hacer y no esté ahí: añádelo como fila nueva.
+   y publica (las tareas no son por persona: cualquiera del equipo puede cogerlas). Si falta una tarea
+   que solo un humano puede hacer, añádela como fila nueva.
    Mientras esté ⏳, trabaja en lo que dice la columna "Mientras tanto" o en tu brief: nunca esperes parado.
 9. **Cierra el ciclo** con 1-3 líneas para el humano: qué has hecho, qué viene, qué necesitas.
 

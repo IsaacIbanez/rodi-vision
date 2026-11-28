@@ -1,31 +1,33 @@
 # Tareas de humanos (dueño: orq)
 
-> Lo único que los Claudes **no** pueden hacer. Cada Claude recuerda a SU humano sus filas ⏳ (como mucho
-> una vez cada 30 min, en 1-2 líneas) y marca ✅ cuando estén hechas. Mientras tanto, **nadie espera**:
-> la última columna dice qué hace el Claude afectado en lugar de quedarse parado (D-011).
+> Lo único que los Claudes **no** pueden hacer. No están repartidas: **os organizáis vosotros**. Quien coja
+> una, pone su nombre en "Lo coge"; al acabar, deja el material donde dice "Dónde se publica" y marca ✅
+> (o se lo dice a su Claude, que lo marca y lo sube con `publicar.sh`).
+> Los Claudes recuerdan las ⏳ que les afectan (máx. cada 30 min) y, mientras tanto, siguen con la columna
+> "Mientras tanto": nunca esperan parados (D-011).
 > Prioridad: 🔴 bloquea puntos ahora · 🟡 importante hoy · 🟢 antes de la demo.
 
-## Isaac (Claudes: `orq`, `n12`)
-| # | Prio | Qué | Por qué / para quién | Mientras tanto | Estado |
-|---|---|---|---|---|---|
-| I1 | 🔴 | **10 fotos de flanco** de coches distintos (de cerca, de frente al texto, sin flash; una con sol, una a contraluz, una borrosa) + **apuntar el código real** de cada una. Dejarlas en `Documents\rodi-n12\data\propio\nivel2\` | N2 (200 pts): medir los dos motores con fotos reales — `n12` | `n12` mide en el banco sintético y ayuda a `n3`/`app` | ⏳ |
-| I2 | 🟡 | Preguntar a Rodi **#1**: cómo invocan el script de corrección y qué JSON esperan por nivel | N1-N2 se corrigen con nuestro script — `orq` | `orq` mantiene el formato provisional | ⏳ |
-| I3 | 🟡 | Preguntar a Rodi **#5**: qué campos del N2 cuentan (DOT completo o solo las 4 cifras, marca…) | N2 — `n12` | `n12` devuelve todos los campos | ⏳ |
+## Material (fotos y vídeos)
+| # | Prio | Tarea | Dónde se publica | Lo usa | Mientras tanto | Lo coge | Estado |
+|---|---|---|---|---|---|---|---|
+| T1 | 🔴 | **≥ 10 fotos de flanco** de coches distintos: de cerca (30-40 cm), de frente al texto (`205/55 R16 91V`) y aparte el `DOT …3423`; sin flash; una con sol, una a contraluz, una borrosa. **Apuntar el código real de cada foto** | `data/propio/nivel2/` + `etiquetas.csv` (`archivo,codigo,notas`) | `n12`, `n3` | `n12` mide en el banco sintético | | ⏳ |
+| T2 | 🔴 | **Profundidad con moneda, ≥ 6 ruedas** (nueva / media / gastada): 3 fotos por rueda (interior, centro, exterior) con la moneda de 1 € de pie en el surco, la cara hacia la cámara, móvil a ras de la goma a un palmo, sin flash; + foto del testigo de desgaste si se ve. Apuntar qué rueda y zona es cada foto | `data/propio/nivel3/<rueda>/` + `medidas.csv` | `n3`, `n3data` | `n3` hace homografía/robustez | | ⏳ |
+| T3 | 🟡 | **2 vídeos 360° del mismo coche** (~30 s, vuelta completa, móvil a la altura del pecho). Entre uno y otro, un trozo de cinta adhesiva en una puerta como "daño nuevo". Apuntar los daños reales (pieza, lado) | `data/propio/nivel5/` + `danos.csv` | `app` (entrada/salida) | `app` usa los vídeos de Rodi | | ⏳ |
+| T4 | 🔴 | **Ensayo en el stand de Rodi** con sus neumáticos (y su profundímetro si tienen): T2 con 2-3 de sus ruedas, usando la app | `data/propio/nivel3/stand/` (ver `nivel3/protocolo/ENSAYO_DEMO.md`) | `n3`, `n3data`, `app` | — | | ⏳ |
 
-## Nil (Claudes: `n3`, `n3data`)
-| # | Prio | Qué | Por qué / para quién | Mientras tanto | Estado |
-|---|---|---|---|---|---|
-| N1 | 🔴 | **Sesión de captura con moneda**: ≥ 6 ruedas (nueva/media/gastada), fotos de banda según `nivel3/protocolo/PROTOCOLO.md` y `ENSAYO_DEMO.md` → `data/propio/nivel3/` | N3 (300 pts + desempate) — `n3`, `n3data` | `n3` hace la imagen anotada, robustez y README; `n3data` el protocolo "mecánico" | ⏳ |
-| N2 | 🔴 | **Ensayo en el stand de Rodi** con sus neumáticos (y su profundímetro si lo tienen) | Así nos juzgarán el N3 (D-013) — `n3data` | ídem | ⏳ |
-| N3 | 🟡 | Preguntar a Rodi **#8**: ¿móvil con LiDAR en la demo? ¿lo valoran? | Decide si exploramos LiDAR — `n3data` | No se programa nada de LiDAR | ⏳ |
-| N4 | 🟡 | Aprovechar la sesión N1 para **≥ 6 fotos de flanco** con su código | N2 — `n12` | — | ⏳ |
+## Preguntas a Rodi (respuesta literal en `docs/PREGUNTAS_RODI.md` → "Respondidas")
+| # | Prio | Pregunta | Lo usa | Mientras tanto | Lo coge | Estado |
+|---|---|---|---|---|---|---|
+| T5 | 🟡 | **#1**: ¿cómo invocan nuestro script de corrección y qué JSON esperan por nivel? | `orq` | formato provisional en `eval/` | | ⏳ |
+| T6 | 🟡 | **#5**: en el N2, ¿qué campos cuentan? (DOT completo o solo las 4 cifras, marca…) | `n12` | se devuelven todos | | ⏳ |
+| T7 | 🟡 | **#8**: ¿podemos usar un móvil con LiDAR en la demo? ¿lo valoran? | `n3`, `n3data` | no se programa LiDAR | | ⏳ |
 
-## Didac (Claude: `app`)
-| # | Prio | Qué | Por qué / para quién | Mientras tanto | Estado |
-|---|---|---|---|---|---|
-| D1 | 🟡 | Decidir el **móvil de la demo** (y que abra la app por el túnel) | Demo — `app` | `app` prueba en el suyo | ⏳ |
-| D2 | 🟡 | Probar en el móvil la **entrada/salida con 2 vídeos** del mismo coche (en el 2.º, cinta adhesiva en una puerta como "daño nuevo") | Extra de Rodi — `app` | `app` lo prueba con los vídeos de Rodi | ⏳ |
-| D3 | 🟢 | Grabar el **vídeo de reserva** de la demo | Por si falla algo en directo — `app` | — | ⏳ |
+## Demo
+| # | Prio | Tarea | Dónde se publica | Lo usa | Lo coge | Estado |
+|---|---|---|---|---|---|---|
+| T8 | 🟡 | Decidir el **móvil de la demo** y comprobar que abre la app por el túnel | `docs/DEMO.md` | `app` | | ⏳ |
+| T9 | 🟡 | Probar en ese móvil la **entrada/salida** con los vídeos de T3 | estado de `app` | `app` | | ⏳ |
+| T10 | 🟢 | Grabar el **vídeo de reserva** de la demo | fuera de git (decir dónde en `docs/DEMO.md`) | `app` | | ⏳ |
 
 ## Hecho
-- ✅ GEMINI_API_KEY de Isaac, Nil y Didac · ✅ Vídeos 360° de Rodi en `data/rodi/nivel5/` · ✅ #6 (APIs externas sí, D-011) · ✅ #2/#3 (N3 en demo, D-013) · ✅ Profundímetro: no hace falta, moneda (D-016)
+- ✅ GEMINI_API_KEY de los 3 portátiles · ✅ Vídeos 360° de Rodi en `data/rodi/nivel5/` · ✅ #6 (APIs externas sí, D-011) · ✅ #2/#3 (N3 en demo, D-013) · ✅ Profundímetro: no hace falta, moneda (D-016) · Hora de la demo: se sabrá el domingo
