@@ -72,7 +72,7 @@ def test_api_auto_usa_la_plantilla_y_cae_a_la_moneda(tmp_path, monkeypatch):
     con = tmp_path / "plantilla.jpg"
     img, verdad = pm.sintetica(3.3, semilla=21)
     cv2.imwrite(str(con), img, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    r = api.medir([str(con)], "DI")
+    r = api.medir([str(con)], "DI", metodo="auto")  # coin/template path only on request (D-030)
     assert r["metodo_usado"] == "plantilla"
     # D-026: 1 foto con 1 sola moneda → exterior; las otras dos piden las 3 monedas (no se repite el valor)
     p = r["profundidad_mm"]
@@ -80,5 +80,5 @@ def test_api_auto_usa_la_plantilla_y_cae_a_la_moneda(tmp_path, monkeypatch):
     assert "ArUco" in r["explicacion"] and (tmp_path / "anotadas" / r["anotada"].split("/", 1)[1]).is_file()
     sin = tmp_path / "moneda.jpg"
     cv2.imwrite(str(sin), sintetico.generar(5.0, "limpia", semilla=1))
-    r = api.medir([str(sin)], "TD")
+    r = api.medir([str(sin)], "TD", metodo="auto")
     assert r["metodo_usado"] == "moneda" and abs(r["profundidad_mm"]["exterior"] - 5.0) <= 0.3

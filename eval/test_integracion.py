@@ -57,9 +57,11 @@ def _banda_sintetica() -> bytes:
     return _jpg(img)
 
 
-def _moneda_sintetica(mm: float) -> bytes:
-    from nivel3.sintetico import generar
-    return _jpg(generar(mm, "limpia", semilla=3))
+def _testigo_sintetico(mm: float) -> bytes:
+    """Side view of a groove with the 1.6 mm wear indicator (D-024/D-030)."""
+    from nivel3.testigo import sintetica
+    img = sintetica(mm, semilla=3)
+    return _jpg(img[0] if isinstance(img, tuple) else img)
 
 
 def _flanco_sintetico() -> bytes:
@@ -97,24 +99,27 @@ def test_n1_sin_texto_es_400(cliente):
     assert cliente.post("/api/n1", json={}).status_code == 400
 
 
-def test_n3_moneda_tres_estrias(cliente):
-    """D-023: una foto por estría → interior, centro, exterior."""
-    fotos = [("imagenes[]", (f"{z}.jpg", _moneda_sintetica(mm), "image/jpeg"))
-             for z, mm in (("int", 6.0), ("cen", 4.5), ("ext", 2.5))]
-    d = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": "DI"}), 3)
-    assert d["posicion"] == "DI"
+def test_n3_wear_indicator_photo(cliente):
+    """D-030: one side photo of the wear indicator → depth of that groove, no coins anywhere."""
+    foto = _testigo_sintetico(4.5)
+    fotos = [("imagenes[]", ("twi.jpg", foto, "image/jpeg"))]
+    d = _ok(cliente.post("/api/n3", files=fotos + [("testigo", ("twi.jpg", foto, "image/jpeg"))],
+                         data={"posicion": "DI", "testigo_estria": "exterior"}), 3)
+    assert d["posicion"] == "DI" and d["metodo_usado"] == "testigo"
     p = d["profundidad_mm"]
-    assert abs(p["interior"] - 6.0) <= 0.5 and abs(p["centro"] - 4.5) <= 0.5 and abs(p["exterior"] - 2.5) <= 0.5
-    assert d["explicacion"] and d["anotada"].startswith("n3/")
-    assert (RAIZ / "data" / "cache" / "nivel3" / d["anotada"].split("/", 1)[1]).is_file()
+    assert abs(p["exterior"] - 4.5) <= 0.5 and p["interior"] is None and p["centro"] is None
+    assert not any("moneda" in a.lower() for a in d["avisos"])
+    # the same photo without `testigo` is also read as the wear indicator (default, D-030)
+    d = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": "DI"}), 3)
+    assert d["metodo_usado"] == "testigo" and abs(d["profundidad_mm"]["centro"] - 4.5) <= 0.5
 
 
-def test_n3_sin_moneda_no_inventa(cliente):
-    """Sin moneda (y sin LLM): null + aviso, nunca un valor fijo que se cuele en el informe."""
+def test_n3_no_indicator_does_not_invent(cliente):
+    """No readable wear indicator (and no LLM): null + warning, never a fixed value in the report."""
     fotos = [("imagenes[]", ("banda.jpg", _banda_sintetica(), "image/jpeg"))]
     d = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": "DI"}), 3)
     assert all(v is None for v in d["profundidad_mm"].values())
-    assert any("moneda" in a for a in d["avisos"])
+    assert d["avisos"] and not any("moneda" in a.lower() for a in d["avisos"])
 
 
 def test_n3_foto_que_no_es_imagen(cliente):
@@ -133,7 +138,7 @@ def test_flujo_n1_n3_n4(cliente):
     datos = _ok(cliente.post("/api/n1", json={"texto": "205/55 R16 91V DOT 1221"}), 1)
     neumaticos = {}
     for p in POSICIONES:
-        fotos = [("imagenes[]", ("banda.jpg", _moneda_sintetica(5.0), "image/jpeg"))]
+        fotos = [("imagenes[]", ("banda.jpg", _testigo_sintetico(5.0), "image/jpeg"))]
         prof = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": p}), 3)
         neumaticos[p] = {"datos": datos, "profundidad": prof}
     inf = _ok(cliente.post("/api/n4", json={"matricula": "1234ABC", "neumaticos": neumaticos}), 4)

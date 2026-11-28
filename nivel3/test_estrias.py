@@ -50,7 +50,7 @@ def test_api_una_foto_tres_monedas(tmp_path, monkeypatch):
     img, verdad = estrias.sintetica((6.4, 4.6, 2.4), semilla=12)
     ruta = tmp_path / "rueda.jpg"
     cv2.imwrite(str(ruta), img)
-    r = api.medir([str(ruta)], "TI")
+    r = api.medir([str(ruta)], "TI", metodo="auto")  # coin path only on request (D-030)
     assert r["metodo_usado"] == "3_monedas"
     for z in estrias.ZONAS:
         assert abs(r["profundidad_mm"][z] - verdad[z]) <= 0.3
