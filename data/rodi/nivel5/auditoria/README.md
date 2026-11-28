@@ -13,3 +13,20 @@ Rodi's sheets list 29 damages, but many are marked "possible" by Rodi itself and
 (wet car / dark car under red parking light; the sheets say "may be dirt", "may be the door design").
 Suggested scoring: recall on the 9 `visible` (strict), recall on `visible + ambiguous` (lenient), and
 detections outside the sheet reviewed by eye before calling them false positives.
+
+## Review of the detections not matched to the sheet (`extras.csv`, `extras_hoja.jpg`)
+`extras.py` re-runs `nivel5.api.detectar` (frame mode, commit b2b4893) on the 5 videos **from the LLM cache only**
+(0 requests) and lists every detection; the 25 that a strict name+time match does not pair with the sheet were
+reviewed by eye on their frame:
+
+| verdict | n | notes |
+|---|---|---|
+| real (sheet damage under another name/time) | 7 | "parachoques" vs sheet "paragolpes", same damage a few seconds away |
+| real, wrong side | 1 | elisenda rear-RIGHT wing reported as rear-left |
+| plausible (real, not in the sheet) | 5 | old Mégane: faded door paint, boot/rear-bumper scratches; sergi rear-door marks |
+| ambiguous | 6 | rim edges and dark/low-res panels |
+| duplicate | 1 | jordi missing hubcap reported as wheel AND front wing |
+| **false positive** | **5** | angel ×2 (wet car), elisenda front bumper ×2 and left door (reflections on white paint), jordi roof dent |
+
+So only ~5 of the 25 are true false positives; all come from **reflections / water on glossy paint read as dents
+or knocks**.

@@ -1,0 +1,136 @@
+{
+ "danos": [
+  {
+   "id": 1,
+   "pieza": "puerta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "raya vertical alargada en la chapa",
+   "zona": "centro de la puerta",
+   "timestamp_s": 9.5,
+   "t_ini": 9.5,
+   "t_fin": 9.5,
+   "frame": "frames/6456a12aa918/01_0095.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:09-0:09"
+  },
+  {
+   "id": 2,
+   "pieza": "puerta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "picotazo",
+   "gravedad": "leve",
+   "descripcion": "Pequeños picotazos y marcas en la chapa",
+   "zona": "centro de la puerta",
+   "timestamp_s": 10.9,
+   "t_ini": 10.9,
+   "t_fin": 10.9,
+   "frame": "frames/6456a12aa918/02_0109.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:10-0:10"
+  },
+  {
+   "id": 3,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "Leve rozadura en la esquina izquierda del parachoques",
+   "zona": "zona inferior izquierda",
+   "timestamp_s": 18.4,
+   "t_ini": 14.9,
+   "t_fin": 18.4,
+   "frame": "frames/6456a12aa918/03_0184.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 2,
+   "donde_se_ve": "0:14-0:18"
+  },
+  {
+   "id": 4,
+   "pieza": "puerta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "Leves arañazos y rozaduras",
+   "zona": "zona inferior",
+   "timestamp_s": 27.6,
+   "t_ini": 27.6,
+   "t_fin": 27.6,
+   "frame": "frames/6456a12aa918/04_0276.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:27-0:27"
+  },
+  {
+   "id": 5,
+   "pieza": "aleta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "Pequeña rozadura en el borde del paso de rueda",
+   "zona": "paso de rueda",
+   "timestamp_s": 27.6,
+   "t_ini": 27.6,
+   "t_fin": 27.6,
+   "frame": "frames/6456a12aa918/05_0276.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:27-0:27"
+  },
+  {
+   "id": 6,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "Rozadura superficial en la esquina inferior izquierda",
+   "zona": "esquina inferior izquierda del parachoques",
+   "timestamp_s": 30.1,
+   "t_ini": 30.1,
+   "t_fin": 30.1,
+   "frame": "frames/6456a12aa918/06_0301.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:30-0:30"
+  }
+ ],
+ "avisos": [],
+ "matricula": "8958 NBR",
+ "vehiculo": "BMW X1 (blanco)",
+ "recorrido": [
+  {
+   "vista": "trasera",
+   "t_ini": 0.0,
+   "t_fin": 4.0
+  },
+  {
+   "vista": "lateral_izquierdo",
+   "t_ini": 4.0,
+   "t_fin": 10.0
+  },
+  {
+   "vista": "frontal",
+   "t_ini": 10.0,
+   "t_fin": 22.0
+  },
+  {
+   "vista": "lateral_derecho",
+   "t_ini": 22.0,
+   "t_fin": 30.0
+  },
+  {
+   "vista": "trasera",
+   "t_ini": 30.0,
+   "t_fin": 32.0
+  }
+ ]
+}

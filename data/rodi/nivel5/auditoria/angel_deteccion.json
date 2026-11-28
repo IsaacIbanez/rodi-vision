@@ -1,0 +1,70 @@
+{
+ "danos": [
+  {
+   "id": 1,
+   "pieza": "aleta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "leve",
+   "descripcion": "Abolladura leve en la chapa del paso de rueda trasero izquierdo",
+   "zona": "paso de rueda trasero",
+   "timestamp_s": 0.0,
+   "t_ini": 0.0,
+   "t_fin": 27.0,
+   "frame": "frames/42db6eb2b31d/01_0000.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 2,
+   "donde_se_ve": "0:00-0:27"
+  },
+  {
+   "id": 2,
+   "pieza": "puerta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "leve",
+   "descripcion": "leve abolladura u ondulación en la chapa de la puerta",
+   "zona": "zona media superior",
+   "timestamp_s": 6.6,
+   "t_ini": 6.6,
+   "t_fin": 6.6,
+   "frame": "frames/42db6eb2b31d/02_0066.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:06-0:06"
+  }
+ ],
+ "avisos": [
+  "Daño en puerta_delantera_izquierda visto durante el lateral derecho: comprobar el lado"
+ ],
+ "matricula": "1543 LBN",
+ "vehiculo": "Renault Clio (azul)",
+ "recorrido": [
+  {
+   "vista": "trasera",
+   "t_ini": 0.0,
+   "t_fin": 1.0
+  },
+  {
+   "vista": "lateral_derecho",
+   "t_ini": 1.0,
+   "t_fin": 8.0
+  },
+  {
+   "vista": "frontal",
+   "t_ini": 8.0,
+   "t_fin": 18.0
+  },
+  {
+   "vista": "lateral_izquierdo",
+   "t_ini": 18.0,
+   "t_fin": 24.0
+  },
+  {
+   "vista": "trasera",
+   "t_ini": 24.0,
+   "t_fin": 31.0
+  }
+ ]
+}

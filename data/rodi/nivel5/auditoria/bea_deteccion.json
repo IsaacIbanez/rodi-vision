@@ -1,0 +1,46 @@
+{
+ "danos": [
+  {
+   "id": 1,
+   "pieza": "puerta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "abolladura",
+   "gravedad": "leve",
+   "descripcion": "Abolladura leve con deformación de chapa en el panel central",
+   "zona": "centro de la puerta",
+   "timestamp_s": 11.5,
+   "t_ini": 11.5,
+   "t_fin": 11.5,
+   "frame": "frames/3e94f19df93f/01_0115.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:11-0:11"
+  }
+ ],
+ "avisos": [],
+ "matricula": "8333 MPP",
+ "vehiculo": "Toyota C-HR (gris)",
+ "recorrido": [
+  {
+   "vista": "frontal",
+   "t_ini": 0.0,
+   "t_fin": 8.0
+  },
+  {
+   "vista": "lateral_derecho",
+   "t_ini": 8.0,
+   "t_fin": 16.0
+  },
+  {
+   "vista": "trasera",
+   "t_ini": 16.0,
+   "t_fin": 21.0
+  },
+  {
+   "vista": "lateral_izquierdo",
+   "t_ini": 21.0,
+   "t_fin": 26.0
+  }
+ ]
+}
