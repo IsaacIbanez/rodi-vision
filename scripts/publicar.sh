@@ -17,7 +17,7 @@ fi
 git remote get-url origin >/dev/null 2>&1 || { echo "Sin remoto 'origin': commit hecho solo en local."; exit 0; }
 
 for intento in 1 2; do
-  if git pull --quiet --rebase --autostash origin main && git push --quiet origin HEAD:main; then
+  if traer_main && git push --quiet origin HEAD:main; then
     echo "✅ Publicado: $MSG"
     exit 0
   fi

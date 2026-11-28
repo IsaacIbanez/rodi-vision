@@ -3,7 +3,7 @@
 # Uso: bash scripts/pasar-lista.sh
 set -u
 . "$(dirname "$0")/_comun.sh" || exit 1
-git pull --quiet --rebase --autostash origin main 2>/dev/null
+traer_main
 
 ROLES="orq n12 n3 n3data app diseno"
 ahora=$(date +%s)

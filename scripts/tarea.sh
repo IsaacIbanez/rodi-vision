@@ -56,7 +56,7 @@ reservada_para_otro() { # Afinidad "solo diseno, app" → solo esos roles pueden
   case "$a" in solo*) echo "$a" | grep -qw -- "$YO" && return 1; return 0;; esac
   return 1
 }
-sincronizar() { git pull --quiet --rebase --autostash origin main 2>/dev/null; }
+sincronizar() { traer_main; }
 publicar_tarea() { # archivo mensaje → push atómico; si otro llegó antes, deshace y devuelve 1
   local f="$1" msg="$2"
   git add -- "$f" && git commit --quiet -m "$msg" -- "$f" || return 1

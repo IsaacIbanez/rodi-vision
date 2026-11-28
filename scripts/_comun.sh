@@ -22,7 +22,7 @@ ref_remota() {
 
 fetch_silencioso() {
   git remote get-url origin >/dev/null 2>&1 || return 0
-  con_limite 10 git fetch --quiet origin main >/dev/null 2>&1 || true
+  con_limite 10 git fetch --quiet --no-write-fetch-head origin main:refs/remotes/origin/main >/dev/null 2>&1 || true
 }
 
 # Lista los mensajes (en REF) dirigidos a mí o a todos, que no he enviado yo.
@@ -110,4 +110,11 @@ imprimir_tarea_piloto() {
 # ¿Tengo archivo de estado publicado?
 tengo_estado() {
   git cat-file -e "$1:coord/estado/$YO.md" 2>/dev/null
+}
+
+# Trae main y rebasa sin depender de FETCH_HEAD (dos fetch a la vez lo duplican y `git pull --rebase`
+# falla con "Cannot rebase onto multiple branches").
+traer_main() {
+  git fetch --quiet --no-write-fetch-head origin main:refs/remotes/origin/main 2>/dev/null || return 1
+  git rebase --quiet --autostash refs/remotes/origin/main >/dev/null 2>&1 || { git rebase --abort >/dev/null 2>&1; return 1; }
 }

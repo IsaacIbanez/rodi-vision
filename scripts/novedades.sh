@@ -35,7 +35,8 @@ if [ "$MODO" = "piloto" ]; then
   # Un ciclo del piloto automático (/piloto): trae lo último y dice qué hay que hacer.
   fetch_silencioso
   if git remote get-url origin >/dev/null 2>&1; then
-    con_limite 30 git pull --quiet --rebase --autostash origin main >/dev/null 2>&1 \
+    { con_limite 30 git fetch --quiet --no-write-fetch-head origin main:refs/remotes/origin/main >/dev/null 2>&1 \
+      && git rebase --quiet --autostash refs/remotes/origin/main >/dev/null 2>&1; } \
       || echo "⚠️ CONFLICTO al hacer pull: para, mira 'git status' y avisa al usuario (no lo resuelvas a ciegas)."
   fi
   REF="$(ref_remota)"
