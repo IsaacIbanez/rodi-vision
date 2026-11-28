@@ -195,8 +195,9 @@ def _clean_tyres(raw: Any) -> dict[str, dict]:
 
 # ------------------------------------------------------------------ report
 def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.date] = None) -> dict:
-    """Vehicle report. `redactar`: use the LLM for the summary (default: if GEMINI_API_KEY is set
-    and RODI_N4_LLM != "0")."""
+    """Vehicle report. `redactar`: rewrite the summary with the LLM. Default (D-032, local first):
+    only if RODI_N4_LLM=1 and GEMINI_API_KEY is set. `redaccion` in the answer says which text was used:
+    "plantilla" (local template) or "llm"."""
     vehiculo = vehiculo or {}
     T = TXT.get(str(vehiculo.get("idioma") or "es"), TXT["es"])
     tyres_in = _clean_tyres(vehiculo.get("neumaticos"))
@@ -276,11 +277,17 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
 
     recommendations = sorted(recs.values(), key=lambda r: _PRIORITY[r["prioridad"]])
     summary = _template_summary(out, recommendations, T)
+    # D-032 local first: the summary comes from the local ca/es templates unless LLM wording is
+    # explicitly enabled (parameter or RODI_N4_LLM=1) and a key is available.
     if redactar is None:
-        redactar = bool(os.environ.get("GEMINI_API_KEY")) and os.environ.get("RODI_N4_LLM", "1") != "0"
+        redactar = os.environ.get("RODI_N4_LLM", "0") == "1" and bool(os.environ.get("GEMINI_API_KEY"))
+    wording = "plantilla"
     if redactar:
-        summary = _llm_rewrite(out, recommendations, summary, T) or summary
-    return {"neumaticos": out, "recomendaciones": recommendations, "resumen_cliente": summary}
+        rewritten = _llm_rewrite(out, recommendations, summary, T)
+        if rewritten:
+            summary, wording = rewritten, "llm"
+    return {"neumaticos": out, "recomendaciones": recommendations, "resumen_cliente": summary,
+            "redaccion": wording}
 
 
 # ------------------------------------------------------------------ wording

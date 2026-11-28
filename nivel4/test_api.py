@@ -221,3 +221,23 @@ def test_negative_depth_is_not_a_traffic_light():
     v = {"neumaticos": {"DI": tyre((-3, 5, 5))}}
     r = informe(v, redactar=False, hoy=HOY)
     assert r["neumaticos"]["DI"]["estado"] is None
+
+
+def test_local_template_by_default(monkeypatch):
+    """D-032 / T-069: with a key but without RODI_N4_LLM=1 the LLM is not called."""
+    from core import llm
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.delenv("RODI_N4_LLM", raising=False)
+    monkeypatch.setattr(llm, "pedir_texto", lambda *a, **k: (_ for _ in ()).throw(AssertionError("LLM called")))
+    r = informe({"neumaticos": {"DI": tyre((5, 5, 5))}}, hoy=HOY)
+    assert r["redaccion"] == "plantilla"
+    assert validar(4, r)[1] == []
+
+
+def test_llm_wording_when_enabled(monkeypatch):
+    from core import llm
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("RODI_N4_LLM", "1")
+    monkeypatch.setattr(llm, "pedir_texto", lambda *a, **k: "Texto amable reescrito por el modelo para el cliente.")
+    r = informe({"neumaticos": {"DI": tyre((5, 5, 5))}}, hoy=HOY)
+    assert r["redaccion"] == "llm" and r["resumen_cliente"].startswith("Texto amable")
