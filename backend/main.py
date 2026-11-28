@@ -5,8 +5,8 @@
 Endpoints (respuesta = JSON del contrato de cada nivel, docs/CONTRATOS.md):
     GET  /api/salud                       qué niveles son reales y cuáles simulados
     POST /api/n1   JSON {"texto": "..."}                       → datos del neumático
-    POST /api/n2   multipart foto=<imagen>                     → datos del neumático
-    POST /api/n3   multipart fotos=<1-3 imágenes>, posicion=DI → profundidad
+    POST /api/n2   multipart imagen=<imagen>                   → datos del neumático
+    POST /api/n3   multipart imagenes[]=<1-3>, posicion=DI     → profundidad
     POST /api/n4   JSON <vehículo>                             → informe
     POST /api/n5   multipart video=<vídeo>                     → {"danos": [...]}
 
@@ -168,13 +168,16 @@ def n1(cuerpo: dict = Body(..., examples=[{"texto": "205/55 R16 91V DOT 1221"}])
 
 
 @app.post("/api/n2")
-def n2(foto: UploadFile = File(...)) -> JSONResponse:
+def n2(imagen: UploadFile = File(...)) -> JSONResponse:
     with _Subidas() as s:
-        return _ejecutar(2, _sim_n12, s.guardar(foto))
+        return _ejecutar(2, _sim_n12, s.guardar(imagen))
 
 
 @app.post("/api/n3")
-def n3(fotos: list[UploadFile] = File(...), posicion: Optional[str] = Form(None)) -> JSONResponse:
+def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
+       imagenes: Optional[list[UploadFile]] = File(None),
+       posicion: Optional[str] = Form(None)) -> JSONResponse:
+    fotos = (imagenes_c or []) + (imagenes or [])  # acepta "imagenes[]" (contrato) o "imagenes"
     if not 1 <= len(fotos) <= 3:
         raise HTTPException(400, "Manda entre 1 y 3 fotos")
     posicion = (posicion or "").upper() or None

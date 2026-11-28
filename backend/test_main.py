@@ -28,12 +28,14 @@ def test_n1():
 
 
 def test_n2():
-    _ok(c.post("/api/n2", files={"foto": IMG}))
+    _ok(c.post("/api/n2", files={"imagen": IMG}))
 
 
 def test_n3():
-    _ok(c.post("/api/n3", files=[("fotos", IMG), ("fotos", IMG)], data={"posicion": "di"}))
-    assert c.post("/api/n3", files=[("fotos", IMG)], data={"posicion": "XX"}).status_code == 400
+    _ok(c.post("/api/n3", files=[("imagenes[]", IMG), ("imagenes[]", IMG)], data={"posicion": "di"}))
+    _ok(c.post("/api/n3", files=[("imagenes", IMG)]))
+    assert c.post("/api/n3", files=[("imagenes[]", IMG)], data={"posicion": "XX"}).status_code == 400
+    assert c.post("/api/n3", data={"posicion": "DI"}).status_code == 400
 
 
 def test_n4():

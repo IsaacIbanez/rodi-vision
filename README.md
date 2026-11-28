@@ -23,8 +23,8 @@ HTTPS fuera de `localhost`: para la demo usamos un túnel HTTPS hacia el puerto 
 | Endpoint | Entrada | Salida (docs/CONTRATOS.md) |
 |---|---|---|
 | `POST /api/n1` | JSON `{"texto": "205/55 R16 91V DOT 1221"}` | datos del neumático |
-| `POST /api/n2` | multipart `foto` | datos del neumático |
-| `POST /api/n3` | multipart `fotos` (1-3) + `posicion` (DI/DD/TI/TD) | profundidad por zona |
+| `POST /api/n2` | multipart `imagen` | datos del neumático |
+| `POST /api/n3` | multipart `imagenes[]` (1-3) + `posicion` (DI/DD/TI/TD) | profundidad por zona |
 | `POST /api/n4` | JSON del vehículo | informe + recomendaciones |
 | `POST /api/n5` | multipart `video` | `{"danos": [...]}` |
 | `GET /api/salud` | — | qué niveles están conectados |
