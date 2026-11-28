@@ -305,3 +305,15 @@
 - **Decisión:** el método proporcional con el testigo de desgaste (D-024) se implementa **ya** de punta a punta
   (medir → backend → app → demo), prioridad 1: T-040, T-043, T-044. El LiDAR queda **en pausa** (T-041 reservada).
 - **Afecta a:** `n3`, `n3data`, `app`
+
+## D-026 · Una foto por rueda; de ella salen las 3 estrías
+- **Fecha:** 2026-11-28 18:12
+- **Quién:** Isaac
+- **Decisión:** el N3 usa **una sola foto por rueda** (banda completa, de lado/en oblicuo, a un palmo) y de ella se
+  sacan **interior, centro y exterior**. Cómo encontrar y medir cada estría en esa foto lo propone `n3`, por
+  ejemplo: (a) una moneda de pie en cada una de las 3 estrías en la misma foto; (b) los testigos de desgaste
+  visibles de cada estría (proporcionalidad, D-024/D-025); (c) la plantilla ArUco ancha que cubre la banda.
+  Se puede combinar con la foto opcional del testigo. El contrato no cambia (3 zonas); `medir()` con 1 foto
+  ya no debe repetir el mismo valor en las 3.
+- **Afecta a:** `n3` (medir 3 estrías desde 1 foto), `n3data` (protocolo), `app` (captura de 1 foto por rueda),
+  `diseno` (pantallas). Sustituye "una foto por estría" de D-023.
