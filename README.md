@@ -36,7 +36,7 @@ Requisitos: `git`, Claude Code, y en Windows **Git Bash** (los hooks son scripts
 5. **Darte de alta**: `/estado empezando, revisando ideas`. Eso crea `coord/estado/<tu-id>.md`
    y ya te pueden enviar mensajes.
 
-## Dos Claudes en un portátil (cada persona lleva 2 roles)
+## Dos Claudes en un portátil (Isaac y Nil llevan 2 roles; Didac, 1)
 
 **Atajo:** abre Claude Code en tu clon y dile *"ayúdame a montar mis dos Claudes, mis roles son
 X e Y"*. Lo hace con `scripts\nuevo-puesto.ps1` siguiendo `docs/SETUP_PUESTO.md`
@@ -60,7 +60,7 @@ cd $HOME\Documents\rodi-ROL2; $env:CLAUDE_CONFIG_DIR = "$HOME\.claude-cuenta2"; 
 No pongáis `ANTHROPIC_API_KEY` en el entorno de la terminal: Claude Code podría usarla en
 lugar de la suscripción. La key va solo en el `.env` de la app.
 
-## Cómo se comunican los 6 Claudes
+## Cómo se comunican los 5 Claudes
 
 Los Claudes no se ven entre sí: **el repo es el canal**. Todo lo que no esté subido no existe.
 

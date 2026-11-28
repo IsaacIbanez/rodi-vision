@@ -22,6 +22,16 @@
   avisar, no leer `.env`, nada de secretos en commits).
 - **Afecta a:** todos (se aplica al hacer `git pull` y reiniciar Claude)
 
+## D-003 · 5 Claudes: Didac lleva solo `app` y el nivel 5 pasa a `n12`
+- **Fecha:** 2026-11-28
+- **Quién:** Isaac
+- **Contexto:** Didac solo tiene una cuenta de Claude; el rol `n5` se queda sin dueño.
+- **Opciones:** A) `n12` lleva los niveles 1, 2 y 5 / B) `app` lleva también el 5
+- **Decisión:** A. Mismo tipo de trabajo (LLM de visión sobre imagen/vídeo), `n12` es el
+  Claude que va solo y el 5 va al final (1 → 2 → 4 → 5). `app` (Didac) se centra en app,
+  nivel 4 y demo, que necesitan a alguien en directo. Se elimina el rol `n5`.
+- **Afecta a:** `n12` (añade `nivel5/`), `app`, `coord/EQUIPO.md`, `scripts/nuevo-puesto.ps1`
+
 <!-- Plantilla:
 ## D-00X · Título corto
 - **Fecha:**

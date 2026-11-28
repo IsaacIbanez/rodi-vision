@@ -1,7 +1,7 @@
-# Rodi Vision — HackEPS 2026 (3 personas, 6 Claudes)
+# Rodi Vision — HackEPS 2026 (3 personas, 5 Claudes)
 
-Este repo es el **cerebro compartido** del equipo. Somos 3 personas y cada una lleva 2 Claudes
-(5 cuentas Pro + 1 Max), cada Claude con un **rol** distinto y en su propio clon del repo.
+Este repo es el **cerebro compartido** del equipo. Somos 3 personas: Isaac y Nil llevan 2 Claudes
+y Didac 1 (4 cuentas Pro + 1 Max), cada Claude con un **rol** distinto y en su propio clon del repo.
 Los Claudes NO se ven entre sí: se comunican SOLO a través de este repo. Si algo no está
 escrito aquí y subido (push), para el resto no existe — tampoco para el otro Claude de tu
 misma persona.
@@ -62,7 +62,7 @@ autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen
 - Las API keys van en `.env` (ignorado). Nunca las escribas en el código, en commits ni en mensajes.
 - No leas `.env`: usa las variables de entorno.
 
-## Ahorro de uso (5 de las 6 cuentas son Pro)
+## Ahorro de uso (4 de las 5 cuentas son Pro)
 - Lee los docs bajo demanda, no todos al empezar. Respuestas concisas.
 - Para tareas rutinarias basta con Sonnet; reserva Opus para lo difícil.
 - Fable solo está en la cuenta Max: resérvalo para problemas atascados (sobre todo el nivel 3).

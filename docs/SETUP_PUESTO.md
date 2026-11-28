@@ -9,6 +9,10 @@ Cada persona lleva **2 roles** (ver `coord/EQUIPO.md`). Cada rol necesita:
 - **su `RODI_YO`** en `.claude/settings.local.json` de ese clon,
 - **su cuenta** de Claude (la segunda se separa con la variable `CLAUDE_CONFIG_DIR`).
 
+**¿Solo un Claude (Didac, rol `app`)?** No hace falta el script: clona el repo y crea
+`.claude\settings.local.json` con `{"env":{"RODI_YO":"app"}}` (sin BOM). Abre `claude`,
+comprueba que dice "eres el Claude de: app" y haz `/estado empezando`. Fin.
+
 ## 1. Requisitos
 - Git, Claude Code y Windows Terminal.
 - Trabajar en **PowerShell**, no en cmd: la línea debe empezar por `PS C:\...>`.

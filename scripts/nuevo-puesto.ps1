@@ -11,7 +11,7 @@ param(
 # 'Continue': en Windows PowerShell 5.1 el progreso de git (stderr) puede tratarse como error.
 # Los fallos reales se comprueban con $LASTEXITCODE.
 $ErrorActionPreference = 'Continue'
-$roles = @('orq', 'n12', 'n3', 'n3data', 'app', 'n5')
+$roles = @('orq', 'n12', 'n3', 'n3data', 'app')
 foreach ($r in @($Rol1, $Rol2)) {
   if ($roles -notcontains $r) { throw "Rol '$r' no valido. Roles: $($roles -join ', ') (ver coord/EQUIPO.md)" }
 }
