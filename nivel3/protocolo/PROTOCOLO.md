@@ -24,6 +24,26 @@
 6. Haz **3 fotos**: interior, centro y exterior (una por zona), o 1 foto de toda la banda si
    la variante elegida lo permite.
 
+## 1b. Captura guiada en la app: textos pantalla a pantalla (para `app`)
+> Usuario = mecánico en recepción, una mano con el móvil y otra con la moneda. Frases de ≤ 8
+> palabras, un dibujo por paso, botón grande. Objetivo: **< 45 s por rueda**. Sin profundímetro (D-016).
+
+| # | Pantalla | Texto principal | Ayuda (pequeña) | Al validar |
+|---|---|---|---|---|
+| 0 | Inicio rueda | "Dibujo · Delantera izquierda" | "Necesitas una moneda de 1 €" | — |
+| 1 | Zona interior | "Moneda de pie en el surco interior" | "La cara de la moneda mirando hacia ti" | — |
+| 2 | Encuadre | "Baja el móvil a ras de la goma" | "A un palmo (~15 cm). Sin flash." | Guía en pantalla: silueta de moneda centrada |
+| 3 | Foto | (disparo) | — | ✅ "Moneda detectada" · ⚠️ "No veo la moneda: acércate" · ⚠️ "Desde más abajo" (si se ve el canto) · ⚠️ "Muy oscura / movida: repite" |
+| 4-6 | Centro, exterior | igual que 1-3 con "surco central" / "surco exterior" | "Exterior = lado de la calle" | — |
+| 7 | Resultado | "6,2 · 5,9 · 4,1 mm" + semáforo | "Exterior más gastado: revisar alineación" (si dif. > 1,5 mm) | Foto con el borde de la moneda dibujado (D-013) |
+
+- Los avisos vienen de `nivel3/calidad.py` y de `medir()` (`avisos`): mostrar el **primero** en
+  grande, no una lista.
+- Si el mecánico no tiene moneda: botón secundario "Sin moneda" → 1 foto de toda la banda (modo
+  `llm`), con la etiqueta "estimación, menos precisa".
+- Con D-017, cada foto se sube al hacerla: el resultado de la zona puede aparecer ✅ mientras ya
+  se está haciendo la siguiente.
+
 ## 2. Captura del dataset (v0, la hacemos nosotros)
 Por cada neumático (`neumatico_id` = `N01`, `N02`, …; si está montado: `N01-DI`):
 
