@@ -234,26 +234,38 @@ def _gemini(prompt: str, imagenes: list[Path], video: Optional[Path], modelo: st
     partes: list[Any] = []
     for img in imagenes:
         partes.append(types.Part.from_bytes(data=img.read_bytes(), mime_type=_mime(img)))
-    if video is not None:
-        archivo = _con_reintentos(lambda: cliente.files.upload(file=str(video)))
-        limite = time.time() + 300
-        while getattr(archivo.state, "name", str(archivo.state)) == "PROCESSING":
-            if time.time() > limite:
-                raise LLMError("Gemini tarda demasiado en procesar el vídeo")
-            time.sleep(3)
-            archivo = cliente.files.get(name=archivo.name)
-        if getattr(archivo.state, "name", str(archivo.state)) == "FAILED":
-            raise LLMError("Gemini no pudo procesar el vídeo")
-        partes.append(archivo)
-    partes.append(prompt)
+    archivo = None
+    try:
+        if video is not None:
+            archivo = _con_reintentos(lambda: cliente.files.upload(file=str(video)))
+            limite = time.time() + 300
+            while getattr(archivo.state, "name", str(archivo.state)) == "PROCESSING":
+                if time.time() > limite:
+                    raise LLMError("Gemini tarda demasiado en procesar el vídeo")
+                time.sleep(3)
+                nombre = archivo.name
+                # Inside the retry wrapper (T-146): a transient 5xx/429 while polling must be retried and, if it
+                # persists, surface as LLMError so pedir_texto can fall back to the reserve model.
+                archivo = _con_reintentos(lambda: cliente.files.get(name=nombre))
+            if getattr(archivo.state, "name", str(archivo.state)) == "FAILED":
+                raise LLMError("Gemini no pudo procesar el vídeo")
+            partes.append(archivo)
+        partes.append(prompt)
 
-    config = types.GenerateContentConfig(
-        temperature=temperatura,
-        response_mime_type="application/json" if como_json else None,
-    )
-    resp = _con_reintentos(
-        lambda: cliente.models.generate_content(model=modelo, contents=partes, config=config)
-    )
+        config = types.GenerateContentConfig(
+            temperature=temperatura,
+            response_mime_type="application/json" if como_json else None,
+        )
+        resp = _con_reintentos(
+            lambda: cliente.models.generate_content(model=modelo, contents=partes, config=config)
+        )
+    finally:
+        # T-147: do not leave the customer's video (number plate) on the provider's side until its 48 h expiry.
+        if archivo is not None:
+            try:
+                cliente.files.delete(name=archivo.name)
+            except Exception:  # noqa: BLE001 — best effort; the file expires on its own anyway
+                pass
     texto = getattr(resp, "text", None)
     if not texto:
         raise LLMError("Gemini devolvió una respuesta vacía (¿bloqueada por seguridad?)")

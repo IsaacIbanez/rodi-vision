@@ -129,3 +129,86 @@ def test_modelo_agotado_pasa_a_la_reserva_y_se_salta(tmp_path, monkeypatch):
     monkeypatch.setitem(llm._PROVEEDORES, "gemini", (bien, lambda: "principal"))
     assert llm.pedir_texto("d") == "ok" and usados == ["principal"]
     llm.olvidar_agotados()
+
+
+# ---- T-146 / T-147: video polling inside the retry wrapper, uploaded video deleted afterwards ----
+
+class _Estado:
+    def __init__(self, name):
+        self.name = name
+
+
+class _Archivo:
+    def __init__(self, estado):
+        self.name = "files/abc"
+        self.state = _Estado(estado)
+
+
+def _cliente_falso(monkeypatch, get, generar):
+    """Installs a fake google.genai whose Client records uploads/deletes; returns the record dict."""
+    import sys
+    import types as pytypes
+
+    reg = {"subidos": 0, "borrados": []}
+
+    class _Files:
+        def upload(self, file):
+            reg["subidos"] += 1
+            return _Archivo("PROCESSING")
+
+        def get(self, name):
+            return get()
+
+        def delete(self, name):
+            reg["borrados"].append(name)
+
+    class _Models:
+        def generate_content(self, model, contents, config):
+            return generar(model)
+
+    class _Client:
+        def __init__(self, api_key=None):
+            self.files, self.models = _Files(), _Models()
+
+    genai = pytypes.ModuleType("google.genai")
+    genai.Client = _Client
+    tipos = pytypes.ModuleType("google.genai.types")
+    tipos.Part = pytypes.SimpleNamespace(from_bytes=lambda data, mime_type: ("img", mime_type))
+    tipos.GenerateContentConfig = lambda **kw: kw
+    genai.types = tipos
+    google = pytypes.ModuleType("google")
+    google.genai = genai
+    monkeypatch.setitem(sys.modules, "google", google)
+    monkeypatch.setitem(sys.modules, "google.genai", genai)
+    monkeypatch.setitem(sys.modules, "google.genai.types", tipos)
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    return reg
+
+
+def test_video_polling_se_reintenta_y_se_borra(tmp_path, monkeypatch):
+    intentos = []
+
+    def get():
+        intentos.append(1)
+        if len(intentos) == 1:
+            raise RuntimeError("503 UNAVAILABLE")      # transient: must be retried, not escape raw
+        return _Archivo("ACTIVE")
+
+    reg = _cliente_falso(monkeypatch, get, lambda m: type("R", (), {"text": "ok"})())
+    vid = tmp_path / "v.mp4"
+    vid.write_bytes(b"x")
+    assert llm._gemini("p", [], vid, "m", False, 0.0) == "ok"
+    assert len(intentos) == 2 and reg["borrados"] == ["files/abc"]
+
+
+def test_video_polling_roto_es_llmerror_y_borra(tmp_path, monkeypatch):
+    def get():
+        raise RuntimeError("400 INVALID_ARGUMENT")     # not retryable → LLMError (so the reserve model is tried)
+
+    reg = _cliente_falso(monkeypatch, get, lambda m: type("R", (), {"text": "ok"})())
+    vid = tmp_path / "v.mp4"
+    vid.write_bytes(b"x")
+    with pytest.raises(llm.LLMError):
+        llm._gemini("p", [], vid, "m", False, 0.0)
+    assert reg["borrados"] == ["files/abc"]           # deleted even when the call fails
