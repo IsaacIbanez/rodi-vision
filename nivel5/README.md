@@ -1,10 +1,18 @@
 # nivel5/
 
-- **Affinity:** `n12` (D-018: edited through the board task that lists it in **Toca**). **Paused** (D-015).
+- **Owners:** `n3` and `n3data` only (D-036; edited through the board task that lists it in **Toca**, D-018).
 - **What lives here:** 360° video of the car → located damages (Gemini over the whole video). Not local-first
   yet (D-032, see `docs/LOCAL.md`): offline it answers "anota los daños a mano".
 - **Contract:** `nivel5.api.detectar(ruta_video) -> {"danos": [...], "avisos": [...], "matricula"?}`. Public
   names, JSON keys and part names stay in Spanish (D-028 phase 2).
+
+## Post-processing (`nivel5/postproceso.py`, T-108/T-092)
+`detectar()` ends with `limpiar(danos)`: canonical part names, merge of duplicates (same part and side ≤ 3 s, 6 s
+for `falta_pieza`, or adjacent parts of the same side with the same type; `otro` is never merged; order kept) and a
+"deformation or reflection?" Flash-Lite second look at each `abolladura`/`golpe` on its saved frame (cached; kept as
+is when there is no key or no frame). **`RODI_N5_SIN_VERIFICAR=1` turns that check off** (0 extra calls).
+On Rodi's 5 videos: real-or-plausible detections 66 % → 75 %, strict recall 7/9 unchanged; latency of `/api/n5`
+on sergi.mp4 with a cold cache: 45 s with the check, 42 s without (`data/rodi/nivel5/auditoria/README.md`).
 
 ## How to record
 One full walk-around at a steady pace (20-60 s, 720p is enough), starting anywhere: Gemini returns the
@@ -38,3 +46,7 @@ Types (D-012): rayon, golpe, abolladura, rotura, llanta_rascada, picotazo, pintu
 
 ## Evaluation
 `python -m nivel5.evaluar` (own `danos.csv`) or `python -m nivel5.evaluar --dir data/rodi/nivel5` (Rodi's sheets).
+- Fair score on Rodi's videos against the audited truth: `py -3 data/rodi/nivel5/auditoria/extras.py` (LLM cache)
+  then `py -3 data/rodi/nivel5/auditoria/puntuar.py` (strict / lenient recall, precision, side).
+- Own videos: record with `nivel5/protocolo/PROTOCOLO_VIDEO.md`, then `py -3 nivel5/protocolo/puntuar_propio.py`
+  (per video, plus the entry/exit tape check).
