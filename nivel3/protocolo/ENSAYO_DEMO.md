@@ -5,13 +5,19 @@
 > general) y `PROTOCOLO.md` (cómo se hace cada foto).
 
 ## A. Ensayo en el stand (Nil, ~20 min, antes de la demo)
-1. Pedir a Rodi el **profundímetro** y elegir **3 ruedas** con desgaste distinto:
+> **D-016:** no hay profundímetro; la referencia es la **moneda de 1 €** (borde dorado ≈ 3,5 mm).
+> "Verdad" para el error: lectura visual de la moneda (¿se ve el borde dorado entero / medio / nada?)
+> y los **testigos TWI (1,6 mm)**. Si en el stand de Rodi sí hay profundímetro, usar sus medidas.
+
+1. Elegir **≥ 6 ruedas** (mínimo 3 para el ensayo) con desgaste distinto:
    una nueva (~7-8 mm), una media (~4 mm) y una **gastada (~2 mm, cerca de 1,6 = rojo)**.
-2. Por rueda: medir interior / centro / exterior **2 veces** y apuntar (`medidas.csv`, id `S01`…
-   con `notas=stand`).
+2. Por rueda y zona (interior / centro / exterior): con la moneda en el surco, apuntar a ojo
+   cuánto borde dorado se ve (`todo` ≈ < 3 mm · `medio` ≈ 3-5 mm · `nada` ≈ > 5 mm) y si la goma
+   está a ras del TWI (= 1,6 mm). En `medidas.csv`: `mm_real` vacío o estimado, y en `notas`
+   `ref=moneda_visual` / `ref=twi` / `ref=profundimetro` (id `S01`…, `stand`).
 3. Hacer las fotos **con la app** (no con la cámara suelta), tal como lo haría el mecánico:
    moneda de 1 € de pie en el surco, móvil a ras de la goma, 3 zonas. Cronometrar.
-4. Apuntar por rueda: mm de la app vs. profundímetro, semáforo, **segundos totales**, y
+4. Apuntar por rueda: mm de la app vs. referencia, semáforo, **segundos totales**, y
    cualquier fallo (moneda no detectada, reflejos, sombra de los focos del stand).
 5. Repetir la rueda que peor salga cambiando **una sola cosa** (ángulo, distancia, luz) para
    saber qué decirle al mecánico en pantalla.
@@ -27,7 +33,7 @@ zona, en < 60 s por rueda. Si no, la demo enseña la gastada (la más vistosa) y
    exterior", moneda en el surco, 3 fotos. Resultado en segundos: mm por zona + semáforo.
 3. **Cómo lo mide** (10 s): la app enseña la foto con el borde de la moneda superpuesto y la
    parte tapada = profundidad. Explicable y sin hardware: una moneda de 1 €.
-4. **Credibilidad** (10 s): Nil mide con el profundímetro de Rodi a la vez y lo dice en voz alta;
+4. **Credibilidad** (10 s): Nil enseña la moneda en el surco a cámara ("se ve medio borde dorado ≈ 3,5 mm") y el TWI;
    "en nuestras pruebas, error medio X mm" (cifra de `nivel3/evaluar.py`).
 
 ## C. Preguntas probables
