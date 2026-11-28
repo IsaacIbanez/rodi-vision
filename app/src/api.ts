@@ -1,0 +1,104 @@
+// Único punto de acceso al backend (docs/CONTRATOS.md → "Backend").
+// VITE_MOCK=1 → respuestas simuladas con los JSON de ejemplo del contrato.
+import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
+import { estadoPorMm, minMm } from './reglas'
+
+const BASE = import.meta.env.VITE_API_URL ?? ''
+export const MOCK = import.meta.env.VITE_MOCK === '1' || !import.meta.env.VITE_API_URL
+
+const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
+
+async function postJson<T>(ruta: string, body: unknown): Promise<T> {
+  const r = await fetch(BASE + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (!r.ok) throw new Error(`${ruta}: ${r.status}`)
+  return r.json()
+}
+async function postForm<T>(ruta: string, fd: FormData): Promise<T> {
+  const r = await fetch(BASE + ruta, { method: 'POST', body: fd })
+  if (!r.ok) throw new Error(`${ruta}: ${r.status}`)
+  return r.json()
+}
+
+// ---------- mock ----------
+const DATOS_EJEMPLO: DatosNeumatico = {
+  ancho_mm: 205, perfil_pct: 55, construccion: 'R', llanta_pulgadas: 16,
+  indice_carga: 91, carga_kg: 615, codigo_velocidad: 'V', velocidad_kmh: 240,
+  dot: { semana: 34, anyo: 2023, edad_anyos: 3 },
+  texto_leido: '205/55 R16 91V DOT 3423', confianza: 0.93, origen: 'auto', avisos: [],
+}
+const MM_EJEMPLO: Record<Posicion, [number, number, number]> = {
+  DI: [4.6, 4.9, 4.7], DD: [4.4, 4.8, 4.5], TI: [2.1, 3.4, 3.2], TD: [2.6, 3.5, 3.3],
+}
+
+function mockInterpretar(texto: string): DatosNeumatico {
+  const m = texto.toUpperCase().match(/(\d{3})\s*\/\s*(\d{2})\s*Z?(R|D|B)?\s*(\d{2})\s*(\d{2,3})?\s*([A-Z])?/)
+  const dot = texto.match(/DOT.*?(\d{2})(\d{2})\b/i)
+  if (!m) return { ...DATOS_EJEMPLO, ancho_mm: null, perfil_pct: null, llanta_pulgadas: null, indice_carga: null,
+    codigo_velocidad: null, construccion: null, dot: null, texto_leido: texto, confianza: 0.1, origen: 'manual',
+    avisos: ['No entiendo la medida: escríbela como 205/55 R16 91V'] }
+  const anyo = dot ? 2000 + +dot[2] : null
+  return {
+    ancho_mm: +m[1], perfil_pct: +m[2], construccion: m[3] ?? 'R', llanta_pulgadas: +m[4],
+    indice_carga: m[5] ? +m[5] : null, codigo_velocidad: m[6] ?? null,
+    dot: dot ? { semana: +dot[1], anyo, edad_anyos: anyo ? new Date().getFullYear() - anyo : null } : null,
+    texto_leido: texto, confianza: 0.9, origen: 'manual', avisos: [],
+  }
+}
+
+function mockInforme(v: Vehiculo): Informe {
+  const inf: Informe = { neumaticos: {}, recomendaciones: [], resumen_cliente: '' }
+  for (const [pos, n] of Object.entries(v.neumaticos) as [Posicion, Vehiculo['neumaticos'][Posicion]][]) {
+    const mm = minMm(n?.profundidad)
+    const edad = n?.datos?.dot?.edad_anyos ?? null
+    const avisos: string[] = []
+    if (edad != null && edad > 10) avisos.push('Más de 10 años: cambiar')
+    else if (edad != null && edad > 5) avisos.push('Más de 5 años: revisar')
+    inf.neumaticos[pos] = { min_mm: mm, estado: estadoPorMm(mm), edad_anyos: edad, avisos }
+  }
+  const malos = Object.entries(inf.neumaticos).filter(([, n]) => n?.estado === 'cambiar' || n?.estado === 'ilegal').map(([p]) => p)
+  const tras = malos.filter(p => p.startsWith('T')).length, del = malos.filter(p => p.startsWith('D')).length
+  if (tras) inf.recomendaciones.push({ prioridad: 'alta', codigo: 'cambiar_eje_trasero', texto: 'Cambiar los dos neumáticos traseros' })
+  if (del) inf.recomendaciones.push({ prioridad: 'alta', codigo: 'cambiar_eje_delantero', texto: 'Cambiar los dos neumáticos delanteros' })
+  if (!malos.length) inf.recomendaciones.push({ prioridad: 'baja', codigo: 'ok', texto: 'Neumáticos en buen estado. Próxima revisión en 10.000 km' })
+  inf.resumen_cliente = malos.length
+    ? `Hemos revisado sus 4 neumáticos. ${malos.length} tienen poco dibujo y conviene cambiarlos pronto por seguridad.`
+    : 'Hemos revisado sus 4 neumáticos y están en buen estado.'
+  return inf
+}
+
+// ---------- API pública ----------
+export async function interpretar(texto: string): Promise<DatosNeumatico> {
+  if (MOCK) { await espera(300); return mockInterpretar(texto) }
+  return postJson('/api/n1', { texto })
+}
+
+export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
+  if (MOCK) { await espera(1200); return { ...DATOS_EJEMPLO } }
+  const fd = new FormData(); fd.append('imagen', imagen)
+  return postForm('/api/n2', fd)
+}
+
+export async function medir(imagenes: File[], posicion: Posicion): Promise<Profundidad> {
+  if (MOCK) {
+    await espera(1200)
+    const [i, c, e] = MM_EJEMPLO[posicion]
+    return { posicion, profundidad_mm: { interior: i, centro: c, exterior: e }, confianza: 0.8, origen: 'auto', avisos: [] }
+  }
+  const fd = new FormData(); imagenes.forEach(f => fd.append('imagenes[]', f)); fd.append('posicion', posicion)
+  return postForm('/api/n3', fd)
+}
+
+export async function informe(v: Vehiculo): Promise<Informe> {
+  if (MOCK) { await espera(800); return mockInforme(v) }
+  return postJson('/api/n4', v)
+}
+
+export async function detectarDanos(video: File): Promise<{ danos: Dano[] }> {
+  if (MOCK) {
+    await espera(1500)
+    return { danos: [{ id: 1, pieza: 'parachoques_delantero', lado: 'delante', tipo: 'rayon', gravedad: 'leve',
+      descripcion: 'Rayón de unos 20 cm', timestamp_s: 3.4, confianza: 0.7 }] }
+  }
+  const fd = new FormData(); fd.append('video', video)
+  return postForm('/api/n5', fd)
+}
