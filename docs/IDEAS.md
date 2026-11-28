@@ -133,6 +133,11 @@
   ~45 ms/foto, 0,3 s por rueda con 3 fotos. Devuelve `explicacion` y `anotada` (`/n3/<archivo>.jpg`:
   elipse verde, banda cian, cota naranja). Riesgo abierto: el umbral del dorado con la luz real de la sala.
 
+- **(n12, 18:10) Fotos de moneda de Nil (F01-F11) NO medibles**: la moneda está apoyada sobre el hombro/banda,
+  vista desde arriba o de lado, no metida de pie en un surco → la goma no tapa nada del borde (de ahí 9-12 mm).
+  F11 es de 10 cts; sin `mm_real`. T-005 soltada. Repetir: 1 € de pie en el surco central, móvil a un palmo a ras
+  de banda mirando la cara, dedos solo en el canto de arriba, y anotar la lectura visual o del profundímetro.
+
 ## Nivel 4 — Informe
 - Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
   distintas); el LLM solo redacta en lenguaje claro.
