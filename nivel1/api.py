@@ -75,8 +75,9 @@ def _normaliza(texto: str) -> str:
     t = re.sub(r"(?<=\d)[O](?=\d)|(?<=\d)O(?=[/\s])", "0", t)
     t = t.replace(" ", " ").replace("\\", "/")
     t = re.sub(r"\s+", " ", t).strip()
-    if not re.search(r"\d{3}\s*/\s*\d{2}", t):
+    if not re.search(r"\d{3}\s*/\s*\d{2}\s*(?:Z?R|-)\s*\d{2}", t):
         # OCR: la "/" leída como "1", "l", "I" o "|" ("205155R16") o como espacio ("205 55 R16").
+        # (Aunque haya un "205/55" suelto en otra parte: el OCR a veces lo lee dos veces.)
         def _barra(m: re.Match) -> str:
             ancho, perfil = int(m.group(1)), int(m.group(2))
             if 125 <= ancho <= 395 and 25 <= perfil <= 95 and perfil % 5 == 0:

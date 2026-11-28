@@ -145,6 +145,7 @@ def test_sin_hoy_no_falla():
 # T-016: errores típicos del OCR (foto real de Didac: "205155R16 91V").
 @pytest.mark.parametrize("texto,ancho,perfil,llanta,ic,vel", [
     ("RADIAL 205155R16 91V DOT 2826", 205, 55, 16, 91, "V"),
+    ("RADIAL 205/55 TUBELESS 205155R16 91V DOT EJ8J 2826", 205, 55, 16, 91, "V"),  # T-020
     ("205l55 R16 91V", 205, 55, 16, 91, "V"),
     ("225|45ZR17 94W", 225, 45, 17, 94, "W"),
     ("205 55 R16 91V", 205, 55, 16, 91, "V"),
