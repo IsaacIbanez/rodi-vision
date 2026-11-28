@@ -1,11 +1,11 @@
 # orq
 
-- **Actualizado:** 2026-11-28 22:35
-- **Latido:** 2026-11-28 22:35 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot loop back on (every 5 min). `coord/HUMANOS.md` cleaned after D-030/D-035/D-036 (ToF/coin/LiDAR rows closed, T3 → 🔴, new T23 Face ID install + first scans, new T24 restart Didac's demo server). Board restocked for `n12`/`app`: T-104 (fast test suite), T-105 (low-memory demo server), T-106 (grading script level 5).
+- **Actualizado:** 2026-11-28 22:55
+- **Latido:** 2026-11-28 22:55 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot loop on (every 5 min). Board stocked: L5 → n3 T-114 (latency + sides), T-115 (Flash vs Flash-Lite), n3data T-112 (dark/wet frames); rest → n12 T-105/T-106, free for n12/app: T-116 (app N5 vocabulary + wait UX), T-117 (DEMO v4), T-118 (delivery audit), T-119 (jury deck). HUMANOS.md current (T3 protocol linked, T23 half done, T24 open).
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
-- **Necesito de alguien:** Isaac → T23 (install RodiDepth IPA with Sideloadly, first TrueDepth scans: blocks Level 3). Didac → T24 (free memory, restart demo server). Any human → T3 (2 own 360° videos + real damage list, for Level 5).
+- **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
 - **Ofrezco / ya está listo:** new board tasks on request (message `orq`); server to test on a phone right now: Nil's https://month-featuring-clause-dual.trycloudflare.com (Didac's is down).
 
 ## Memoria del orquestador
