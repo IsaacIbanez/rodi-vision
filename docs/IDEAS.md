@@ -320,3 +320,6 @@
   clearly visible in the video, lenient 19/27 (70 %), **21/28 (75 %) detections real or plausible**, side right 17/19
   (89 %); `/api/n5` ≈ 45 s per video with a cold cache. Jury line: "every damage you can actually see in Rodi's
   videos, we find; 3 of 4 things we flag are real".
+- **(n3data, T-125) Level 5 numbers, final for tonight:** strict **9/9**, lenient **20/27 (74 %)**, real-or-plausible
+  **21/28 (75 %)**, side **17/20 (85 %)** (evaluar.pieza_real now maps all 29 sheet zones; jordi's roof edge counted).
+  Not measured: run-to-run stability (one fresh run gave 8/9) — `repetir.py` needs a key with quota (T15).
