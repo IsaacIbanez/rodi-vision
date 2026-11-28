@@ -2,6 +2,7 @@
 // ToF scan or wear-indicator photo → result in seconds: traffic light, mm per groove and how it was measured.
 import { useState } from 'react'
 import * as api from './api'
+import type { Zona } from './types'
 import { t } from './i18n'
 import { minMm } from './reglas'
 import { CapturaN3 } from './capturaN3'
@@ -13,9 +14,9 @@ export function MedidaN3({ onSalir }: { onSalir: () => void }) {
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string>()
   const [intento, setIntento] = useState(0)
-  const medir = async (fs: File[], testigo?: File) => {
+  const medir = async (fs: File[], testigo?: File, estria?: Zona) => {
     setCargando(true); setError(undefined)
-    try { setRes(await api.medir(fs, 'DI', testigo)) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
+    try { setRes(await api.medir(fs, 'DI', testigo, estria)) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
   }
   const mm = minMm(res)
   return <>

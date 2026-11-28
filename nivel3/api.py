@@ -296,8 +296,8 @@ def _same_photo(rutas: list[str] | str | None, testigo: str) -> bool:
 
 def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | None) -> dict:
     """Depth from one side photo of the wear indicator (TWI = 1.6 mm, D-024/D-025/D-030).
-    The photo shows one groove: with `estria` the value goes there; without it, it is applied to the
-    whole tread and said so (indicative; the mechanic confirms)."""
+    One photo measures ONE groove: `estria` (default "centro"); the other two stay null and say how to
+    get them (ToF scan or their own indicator photo). Never copied to the other grooves."""
     from nivel3 import testigo as tw
     from nivel3.imagen import normalizar
     posicion = posicion if posicion in POSICIONES else None
@@ -319,11 +319,10 @@ def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | N
             out["avisos"].append("No distingo el testigo de desgaste: repite la foto de lado del surco.")
         return out
     mm = round(float(mm), 1)
-    if estria in ZONAS:
-        out["profundidad_mm"][estria] = mm
-    else:
-        out["profundidad_mm"] = {z: mm for z in ZONAS}
-        out["avisos"].append("Medida con el testigo de un surco, aplicada a toda la banda (orientativa).")
+    estria = estria if estria in ZONAS else "centro"
+    out["profundidad_mm"][estria] = mm
+    otras = [z for z in ZONAS if z != estria]
+    out["avisos"].append(f"Estrías {otras[0]} y {otras[1]} sin medida: usa el escáner ToF o la foto de su testigo.")
     out["confianza"] = float(r.get("confianza") or 0.6)
     out["explicacion"] = (f"Testigo de desgaste: {mm:.1f} mm de profundidad ({max(0.0, mm - 1.6):.1f} mm por encima "
                           "del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.").replace(".", ",", 2)

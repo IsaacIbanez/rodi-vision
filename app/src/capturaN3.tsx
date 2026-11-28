@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { t } from './i18n'
 import { Icono } from './ui'
+import { ZONAS, type Zona } from './types'
 
 /** Illustration: the groove seen from the side with the wear indicator in the centre and the phone
  *  flush with the rubber, one hand span away. Depth ≈ 1.6 mm × (groove height / indicator height). */
@@ -26,11 +27,12 @@ export function EjemploTestigo() {
  *  The photo is sent both as the main image and as `testigo`, so /api/n3 returns `testigo_mm`.
  *  `destacar` = false leaves the button without the highlight (when another action comes first). */
 export function CapturaN3({ onFotos, Foto, destacar = true }: {
-  onFotos: (fs: File[], testigo?: File) => void
+  onFotos: (fs: File[], testigo?: File, estria?: Zona) => void
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
   destacar?: boolean
 }) {
   const [hecha, setHecha] = useState(false)
+  const [estria, setEstria] = useState<Zona>('centro')  // one TWI photo = one groove (T-076)
   // The guide opens by itself the first time; then it is one tap away.
   const [verGuia, setVerGuia] = useState(() => !localStorage.getItem('rodi-guiaN3'))
   return (
@@ -51,8 +53,13 @@ export function CapturaN3({ onFotos, Foto, destacar = true }: {
             <button className="rv-boton" onClick={() => { localStorage.setItem('rodi-guiaN3', '1'); setVerGuia(false) }}>{t('n3Entendido')}</button>
           </div>
         : <button className="rv-boton enlace" onClick={() => setVerGuia(true)}><Icono n="info" t="s" />{t('n3VerGuia')}</button>}
+      {!hecha && <div className="lados" role="radiogroup" aria-label={t('n3QueEstria')}>
+        <span className="rv-ayuda">{t('n3QueEstria')}</span>
+        {ZONAS.map(z => <button key={z} className={z === estria ? 'activo' : ''} aria-pressed={z === estria}
+          onClick={() => setEstria(z)}>{t(z)}</button>)}
+      </div>}
       <Foto className={'rv-captura' + (hecha ? ' ok' : destacar ? ' toca' : ' espera')}
-        onFoto={f => { setHecha(true); onFotos([f], f) }}
+        onFoto={f => { setHecha(true); onFotos([f], f, estria) }}
         texto={<>
           <span className="rv-captura-num">{hecha ? <Icono n="check" /> : <Icono n="camara" />}</span>
           <span>{t('n3Testigo')}<small>{t('n3TestigoSub')}</small></span>

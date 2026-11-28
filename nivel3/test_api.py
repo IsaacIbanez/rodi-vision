@@ -196,11 +196,12 @@ def test_lone_wear_indicator_photo_is_the_measurement(tmp_path):
     cv2.imwrite(copia, img)
     r = medir([ruta], "DI", testigo=copia)
     assert r["metodo_usado"] == "testigo"
-    assert all(abs(v - 4.2) < 0.6 for v in r["profundidad_mm"].values())
+    assert abs(r["profundidad_mm"]["centro"] - 4.2) < 0.6          # default groove: centre
+    assert r["profundidad_mm"]["interior"] is None and r["profundidad_mm"]["exterior"] is None
     assert not any("moneda" in a.lower() for a in r["avisos"])
     assert validar(3, r)[1] == []
-    r = medir([ruta], "DI", testigo=copia, testigo_estria="centro")
-    assert r["profundidad_mm"]["interior"] is None and r["profundidad_mm"]["centro"] is not None
+    r = medir([ruta], "DI", testigo=copia, testigo_estria="exterior")
+    assert r["profundidad_mm"]["exterior"] is not None and r["profundidad_mm"]["centro"] is None
 
 
 def test_lone_unreadable_photo_does_not_talk_about_coins(tmp_path):

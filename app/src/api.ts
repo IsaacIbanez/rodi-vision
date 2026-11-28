@@ -3,7 +3,7 @@
 // Without VITE_API_URL it uses relative paths (/api/...): in dev Vite's proxy forwards them to the backend :8000,
 // and when served by the backend (app/dist) they go to the same origin.
 // Multipart fields (CONTRATOS): n2 `imagen`, n3 `imagenes[]` (1-3) + `posicion`, n5 `video`.
-import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, RespuestaN5, Vehiculo } from './types'
+import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, RespuestaN5, Vehiculo, Zona } from './types'
 import { estadoPorMm, minMm } from './reglas'
 import * as demo from './demo'   // offline plan B (T-019): ?demo=1
 
@@ -126,7 +126,7 @@ export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
 /** N3 response plus the optional wear-indicator check (D-024/D-025). */
 export type ProfundidadTestigo = Profundidad & { testigo_mm?: number | null; dibujo_util_mm?: number | null }
 
-export async function medir(imagenes: File[], posicion: Posicion, testigo?: File): Promise<ProfundidadTestigo> {
+export async function medir(imagenes: File[], posicion: Posicion, testigo?: File, testigoEstria?: Zona): Promise<ProfundidadTestigo> {
   if (demo.ACTIVO) return demo.medir(imagenes, posicion)
   if (MOCK) {
     await espera(1200)
@@ -135,6 +135,7 @@ export async function medir(imagenes: File[], posicion: Posicion, testigo?: File
   }
   const fd = new FormData(); imagenes.slice(-3).forEach(f => fd.append('imagenes[]', f)); fd.append('posicion', posicion)
   if (testigo) fd.append('testigo', testigo)  // optional side photo of the wear indicator (TWI)
+  if (testigo && testigoEstria) fd.append('testigo_estria', testigoEstria)  // which groove that photo shows
   return postForm('/api/n3', fd)
 }
 
