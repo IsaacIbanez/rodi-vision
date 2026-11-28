@@ -39,12 +39,12 @@ def test_normaliza_y_frame(video, monkeypatch, tmp_path):
     archivo = tmp_path / "frames" / d1["frame"].removeprefix("frames/")
     assert archivo.is_file()
     assert d2["pieza"] == "llanta_trasera_izquierda" and d2["lado"] == "izquierda"
-    assert d2["timestamp_s"] is None and d2["frame"] is None  # fuera del vídeo
+    assert d2["timestamp_s"] is None and d2["frame"] is None  # outside the video
     assert d2["confianza"] == 1.0
 
 
 def test_lado_por_recorrido(video, monkeypatch):
-    # Recorrido tipo Rodi que empieza por la trasera.
+    # Rodi-style walk-around that starts at the rear.
     _resp(monkeypatch, {"recorrido": [
         {"vista": "trasera", "t_ini": 0, "t_fin": 4}, {"vista": "lateral izquierdo", "t_ini": 4, "t_fin": 9},
         {"vista": "frontal", "t_ini": 9, "t_fin": 13}, {"vista": "lateral_derecho", "t_ini": 13, "t_fin": 20}],
@@ -56,7 +56,7 @@ def test_lado_por_recorrido(video, monkeypatch):
     ]})
     r = api.detectar(str(video), guardar_frames=False)
     d1, d2 = r["danos"]
-    assert d1["pieza"] == "puerta_delantera_derecha" and d1["lado"] == "derecha"  # no se corrige
+    assert d1["pieza"] == "puerta_delantera_derecha" and d1["lado"] == "derecha"  # not corrected
     assert any("comprobar el lado" in a for a in r["avisos"])
     assert d1["donde_se_ve"] == "0:05-0:07" and d1["seguridad"] == "media-alta"
     assert d1["zona"] == "Puerta delantera derecha"
@@ -79,7 +79,7 @@ def test_fusiona_duplicados(video, monkeypatch):
     aletas = [d for d in r["danos"] if d["pieza"] == "aleta_trasera_derecha"]
     assert len(aletas) == 1 and aletas[0]["vistas"] == 2
     assert aletas[0]["timestamp_s"] == 15.5 and aletas[0]["gravedad"] == "media"
-    assert sum(d["pieza"] == "otro" for d in r["danos"]) == 2  # "otro" no se fusiona
+    assert sum(d["pieza"] == "otro" for d in r["danos"]) == 2  # "otro" is not merged
     assert [d["id"] for d in r["danos"]] == [1, 2, 3]
 
 
@@ -117,7 +117,7 @@ def test_comparar():
     antes = {"danos": [_d("parachoques_delantero"), _d("puerta_delantera_izquierda", "golpe")],
              "avisos": []}
     despues = {"danos": [_d("parachoques_delantero"),
-                         _d("aleta_delantera_izquierda", "golpe", "media"),  # vecina -> mismo
+                         _d("aleta_delantera_izquierda", "golpe", "media"),  # neighbour -> same
                          _d("retrovisor_derecho", "rotura", "grave")], "avisos": []}
     r = api.comparar(antes, despues)
     assert [x["pieza"] for x in r["nuevos"]] == ["retrovisor_derecho"]

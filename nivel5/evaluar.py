@@ -1,17 +1,17 @@
-"""Compara detectar() con la lista real de daños.
+"""Compares detectar() with the real list of damages.
 
     python -m nivel5.evaluar                     # data/propio/nivel5/danos.csv
-    python -m nivel5.evaluar --dir otra/carpeta
+    python -m nivel5.evaluar --dir other/folder
 
-Modo Rodi (sin danos.csv): `python -m nivel5.evaluar --dir data/rodi/nivel5` lee las fichas
-<video>.txt (zona, desperfecto, seguridad, dónde se ve) y empareja también por tiempo.
+Rodi mode (no danos.csv): `python -m nivel5.evaluar --dir data/rodi/nivel5` reads the sheets
+<video>.txt (zone, damage, confidence, where it is seen) and also matches by time.
 
-`<dir>/danos.csv` (una fila por daño real; un vídeo sin daños = una fila con pieza vacía):
+`<dir>/danos.csv` (one row per real damage; a video without damage = one row with an empty part):
     video,pieza,lado,tipo,gravedad,notas
     coche1.mp4,puerta trasera,izquierda,rayon,leve,rayón de 10 cm
-`pieza` en texto libre ("puerta trasera"); se combina con `lado` para la pieza canónica.
-Empareja cada daño detectado con uno real: exacto (misma pieza canónica), por zona (pieza
-vecina del mismo lado o mismo lado), o falso positivo.
+`pieza` is free text ("puerta trasera"); it is combined with `lado` into the canonical part.
+Each detected damage is matched with a real one: exact (same canonical part), by zone (neighbouring
+part on the same side, or same side), or false positive.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ DIR = Path("data/propio/nivel5")
 
 
 def _estricta(texto: str) -> str:
-    """Como _pieza, pero exige que la palabra base de la pieza esté en el texto."""
+    """Like _pieza, but requires the base word of the part to be in the text."""
     c = _pieza(texto)
     plano = _plano(texto)
     for a, b in _SINONIMOS:
@@ -37,15 +37,15 @@ def _estricta(texto: str) -> str:
 
 
 def pieza_real(pieza: str, lado: str) -> tuple[str, str | None]:
-    """Pieza libre + lado -> (pieza canónica, lado canónico)."""
+    """Free-text part + side -> (canonical part, canonical side)."""
     lado_c = _enum(lado, LADOS)
     p = _estricta(pieza)
     propio = PIEZAS.get(p)
     if p != "otro" and propio not in ("izquierda", "derecha"):
-        return p, propio or lado_c  # parachoques, capó, techo...: el lado es el de la pieza
+        return p, propio or lado_c  # bumper, bonnet, roof...: the side is the part's own
     if lado_c in ("izquierda", "derecha"):
         if p == "otro" and pieza:
-            # "puerta trasera" + izquierda -> puerta_trasera_izquierda (o retrovisor_izquierdo).
+            # "puerta trasera" + izquierda -> puerta_trasera_izquierda (or retrovisor_izquierdo).
             for suf in ("a", "o"):
                 cand = _estricta(f"{pieza} {lado_c[:-1]}{suf}")
                 if lado_c[:-1] in cand:
@@ -66,7 +66,7 @@ def _seg(mmss: str) -> float:
 
 
 def leer_ficha(ruta: Path) -> dict:
-    """Ficha .txt de Rodi -> {"matricula", "vehiculo", "recorrido", "danos": [...]}."""
+    """Rodi .txt sheet -> {"matricula", "vehiculo", "recorrido", "danos": [...]}."""
     import re
     texto = ruta.read_text(encoding="utf-8", errors="replace")
     cab = {k: (re.search(rf"^{k}:\s*(.+)$", texto, re.M) or [None, None])[1]
@@ -85,7 +85,7 @@ def leer_ficha(ruta: Path) -> dict:
         if pieza == "otro":
             lado_c = lado or ("detras" if "traser" in z else "delante" if "delanter" in z else None)
         if pieza in ("parachoques_delantero", "parachoques_trasero") and lado:
-            lado_c = lado_c  # esquina: el lado del contrato es delante/detras
+            lado_c = lado_c  # corner: the contract side is delante/detras
         rangos = []
         for a, b in re.findall(r"(\d+:\d{2})(?:\s*-\s*(\d+:\d{2}))?", donde):
             rangos.append((_seg(a), _seg(b or a)))
@@ -97,7 +97,7 @@ def leer_ficha(ruta: Path) -> dict:
 
 def _en_tiempo(real: dict, det: dict, margen: float = 2.0) -> bool:
     if not real.get("rangos"):
-        return True  # "Todo el vídeo"
+        return True  # "Todo el vídeo" (whole video)
     ti = det.get("t_ini") if det.get("t_ini") is not None else det.get("timestamp_s")
     tf = det.get("t_fin") if det.get("t_fin") is not None else det.get("timestamp_s")
     if ti is None:
@@ -106,8 +106,8 @@ def _en_tiempo(real: dict, det: dict, margen: float = 2.0) -> bool:
 
 
 def emparejar_ficha(reales: list[dict], detectados: list[dict]) -> dict:
-    """Exacto (misma pieza y en tiempo) > zona (mismo lado/pieza vecina y en tiempo) >
-    pieza sin tiempo > falso positivo."""
+    """Exact (same part, in time) > zone (same side/neighbouring part, in time) >
+    part without time > false positive."""
     libres_r, libres_d = list(reales), list(detectados)
     res = {"exactos": [], "zona": [], "pieza_fuera_de_tiempo": [], "falsos_positivos": [],
            "no_detectados": []}
@@ -135,7 +135,7 @@ def emparejar_ficha(reales: list[dict], detectados: list[dict]) -> dict:
 def emparejar(reales: list[dict], detectados: list[dict]) -> dict:
     libres = list(reales)
     res = {"exactos": [], "zona": [], "falsos_positivos": [], "no_detectados": []}
-    # 1.º exactos, 2.º misma zona (vecinas aleta/puerta del mismo lado, o mismo lado).
+    # 1st exact, 2nd same zone (wing/door neighbours on the same side, or same side).
     pendientes = []
     for d in detectados:
         r = next((x for x in libres if x["pieza"] == d["pieza"]), None)
@@ -156,7 +156,7 @@ def emparejar(reales: list[dict], detectados: list[dict]) -> dict:
 
 
 def evaluar_fichas(d: Path, solo: list[str] | None = None, modelo: str | None = None) -> None:
-    """Modo Rodi: cada <video>.mp4 con su ficha <video>.txt."""
+    """Rodi mode: each <video>.mp4 with its sheet <video>.txt."""
     tot = defaultdict(int)
     for ficha in sorted(d.glob("*.txt")):
         if solo and ficha.stem not in solo:
@@ -228,7 +228,7 @@ def main() -> None:
         return
     por_video: dict[str, list[dict]] = defaultdict(list)
     for f in csv.DictReader(open(d / "danos.csv", encoding="utf-8")):
-        por_video[f["video"]]  # vídeo sin daños: fila con pieza vacía
+        por_video[f["video"]]  # video without damage: row with an empty part
         if (f.get("pieza") or "").strip():
             p, lado = pieza_real(f["pieza"], f.get("lado", ""))
             por_video[f["video"]].append({"pieza": p, "lado": lado,

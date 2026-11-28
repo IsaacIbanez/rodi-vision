@@ -1,19 +1,19 @@
-"""Nivel 5: vídeo 360° del coche -> ficha de desperfectos (formato de las fichas de Rodi).
+"""Level 5: 360° video of the car -> damage sheet (the format of Rodi's damage sheets). Paused (D-015).
 
     from nivel5.api import detectar
     detectar("data/propio/nivel5/recorrido.mp4")
 
-1. Gemini ve el vídeo entero y devuelve: el recorrido (qué parte del coche se ve en cada
-   tramo: Rodi no siempre empieza por delante), los desperfectos (pieza de una lista cerrada,
-   zona en texto como en las fichas de Rodi, tipo, gravedad, confianza, rango de tiempo), el
-   vehículo y la matrícula.
-2. `lado` sale de la pieza; si la pieza no tiene lado (techo, otro), del tramo del recorrido.
-   Si la pieza y el tramo se contradicen, se avisa (no se corrige a ciegas).
-3. Se fusionan daños repetidos (misma pieza y tiempos solapados o mismo tipo).
-4. Se guarda el fotograma más nítido de cada daño en data/cache/nivel5/<video>/ (servido por
-   el backend como `frames/<video>/<archivo>`).
-Nunca lanza: {"danos": [], "avisos": [...]}. Contrato: docs/CONTRATOS.md ("Nivel 5").
-Lista de piezas y campos extra: nivel5/README.md.
+1. Gemini watches the whole video and returns: the walk-around (which part of the car is seen in
+   each segment: Rodi does not always start at the front), the damages (part from a closed list,
+   zone as free text like Rodi's sheets, type, severity, confidence, time range), the vehicle and
+   the plate.
+2. `lado` comes from the part; if the part has no side (roof, other), from the walk-around segment.
+   If part and segment disagree, a warning is added (never corrected blindly).
+3. Repeated damages are merged (same part and overlapping times or same type).
+4. The sharpest frame of each damage is saved in data/cache/nivel5/<video>/ (served by the backend
+   as `frames/<video>/<file>`).
+Never raises: {"danos": [], "avisos": [...]}. Contract: docs/CONTRATOS.md ("Nivel 5").
+Part list and extra fields: nivel5/README.md. Not local-first yet: Gemini only (docs/LOCAL.md).
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ _DETRAS = ("parachoques_trasero", "maletero", "luna_trasera",
 _LATERALES_F = ("aleta_delantera", "aleta_trasera", "puerta_delantera", "puerta_trasera",
                 "llanta_delantera", "llanta_trasera")
 _LATERALES_M = ("cristal_delantero", "cristal_trasero", "retrovisor", "estribo")
-# Lista cerrada de piezas -> lado propio (None = depende de dónde se vea).
+# Closed list of parts -> their own side (None = depends on where it is seen).
 PIEZAS: dict[str, Optional[str]] = {
     **{p: "delante" for p in _DELANTE},
     **{p: "detras" for p in _DETRAS},
@@ -74,7 +74,7 @@ Izquierda/derecha son SIEMPRE las del coche (las del conductor sentado mirando h
 Devuelve solo JSON: {{"recorrido": [...], "danos": [...], "vehiculo": ..., "matricula": ...}}"""
 
 
-# ------------------------------------------------------------------ normalización
+# ------------------------------------------------------------------ normalisation
 
 def _plano(s) -> str:
     s = str(s or "").strip().lower()
@@ -105,7 +105,7 @@ _SINONIMOS = (("paragolpes", "parachoques"), ("guardabarros", "aleta"), ("espejo
 
 
 def _pieza(valor) -> str:
-    """Pieza libre -> pieza de la lista cerrada (o "otro")."""
+    """Free-text part -> part of the closed list (or "otro")."""
     v = _plano(valor)
     if v in PIEZAS:
         return v
@@ -127,7 +127,7 @@ def _num(x) -> Optional[float]:
 
 
 def seguridad(conf: Optional[float]) -> Optional[str]:
-    """Confianza 0-1 -> escala de las fichas de Rodi."""
+    """Confidence 0-1 -> the scale used in Rodi's sheets."""
     if conf is None:
         return None
     for umbral, txt in ((0.85, "alta"), (0.7, "media-alta"), (0.5, "media"), (0.3, "media-baja")):
@@ -162,7 +162,7 @@ def _vista_en(recorrido: list[dict], t: Optional[float]) -> Optional[str]:
     return next((r["vista"] for r in recorrido if r["t_ini"] <= t <= r["t_fin"]), None)
 
 
-# ------------------------------------------------------------------ vídeo
+# ------------------------------------------------------------------ video
 
 def _cv2():
     try:
@@ -181,7 +181,7 @@ def _duracion(ruta: Path) -> Optional[float]:
         n, fps = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
         if fps and 0 < n < 1e7:
             return n / fps
-        # webm de MediaRecorder: sin nº de fotogramas -> recorrer el vídeo.
+        # MediaRecorder webm: no frame count -> walk through the video.
         ultimo = 0.0
         while cap.grab():
             ultimo = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
@@ -201,7 +201,7 @@ def _id_video(ruta: Path) -> str:
 
 
 def _guardar_frame(ruta: Path, t: float, carpeta: Path, nombre: str) -> Optional[Path]:
-    """Guarda el fotograma más nítido en t ± 0,4 s."""
+    """Saves the sharpest frame within t ± 0.4 s."""
     cv2 = _cv2()
     if cv2 is None:
         return None
@@ -228,7 +228,7 @@ def _guardar_frame(ruta: Path, t: float, carpeta: Path, nombre: str) -> Optional
         cap.release()
 
 
-# ------------------------------------------------------------------ fusión
+# ------------------------------------------------------------------ merging
 
 _ORDEN_GRAV = {None: -1, "leve": 0, "media": 1, "grave": 2}
 
@@ -243,7 +243,7 @@ def _solapan(a: dict, b: dict, margen: float = 1.0) -> bool:
 
 
 def _fusionar(danos: list[dict]) -> list[dict]:
-    """Une daños de la misma pieza con el mismo tipo o tiempos solapados."""
+    """Merges damages of the same part with the same type or overlapping times."""
     out: list[dict] = []
     for d in sorted(danos, key=lambda x: -(x["confianza"] or 0)):
         igual = next((o for o in out if o["pieza"] == d["pieza"] and d["pieza"] != "otro" and (
@@ -277,7 +277,7 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
         return {"danos": [], "avisos": [f"No se encuentra el vídeo: {ruta_video}"]}
     try:
         resp = llm.pedir_json(PROMPT, video=ruta, proveedor=proveedor, modelo=modelo)
-    except Exception as e:  # sin key, cuota, vídeo ilegible, D-006... -> nunca lanza
+    except Exception as e:  # no key, quota, unreadable video, D-006... -> never raises
         return {"danos": [], "avisos": [f"No se pudo analizar el vídeo ({type(e).__name__}): "
                                         "repite la grabación o anota los daños a mano"]}
 
@@ -355,18 +355,18 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     return out
 
 
-# ------------------------------------------------------------------ entrada vs. salida
+# ------------------------------------------------------------------ check-in vs. check-out
 
 def _lateral(pieza: str) -> Optional[str]:
     return "izquierda" if "izquierd" in pieza else "derecha" if "derech" in pieza else None
 
 
 def _mismo_dano(a: dict, b: dict) -> bool:
-    """Mismo daño en dos vídeos: misma pieza (o misma zona sin lateral) y tipo compatible."""
+    """Same damage in two videos: same part (or same zone without a side) and a compatible type."""
     if a["pieza"] == "otro" or b["pieza"] == "otro":
         return False
     if a["pieza"] != b["pieza"]:
-        # Pieza vecina del mismo lado (ej. aleta/puerta): el LLM a veces duda en la frontera.
+        # Neighbouring part on the same side (e.g. wing/door): the LLM sometimes hesitates at the border.
         ra = re.sub(r"_(izquierd|derech)[ao]$", "", a["pieza"]).split("_")[0]
         rb = re.sub(r"_(izquierd|derech)[ao]$", "", b["pieza"]).split("_")[0]
         vecinas = {"aleta", "puerta"}
@@ -376,11 +376,11 @@ def _mismo_dano(a: dict, b: dict) -> bool:
 
 
 def comparar(antes, despues) -> dict:
-    """Daños nuevos entre la entrada y la salida del taller.
+    """New damages between check-in and check-out at the workshop.
 
-    `antes`/`despues`: ruta de vídeo o resultado de `detectar`. Devuelve
+    `antes`/`despues`: video path or a `detectar` result. Returns
     {"nuevos": [...], "agravados": [...], "ya_estaban": [...], "avisos": [...]}.
-    Un daño que ya estaba pero sube de gravedad va en `agravados`.
+    A damage that was already there but got more severe goes into `agravados`.
     """
     a = detectar(antes) if isinstance(antes, (str, Path)) else antes
     d = detectar(despues) if isinstance(despues, (str, Path)) else despues
