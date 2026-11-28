@@ -3,7 +3,7 @@
 // Sin VITE_API_URL usa rutas relativas (/api/...): en dev las pasa el proxy de Vite al backend :8000,
 // y servida por el backend (app/dist) van al mismo origen.
 // Campos multipart (CONTRATOS): n2 `imagen`, n3 `imagenes[]` (1-3) + `posicion`, n5 `video`.
-import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
+import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, RespuestaN5, Vehiculo } from './types'
 import { estadoPorMm, minMm } from './reglas'
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
@@ -87,12 +87,36 @@ export async function interpretar(texto: string): Promise<DatosNeumatico> {
   catch (e) { if (!sinRed(e)) throw e; const r = mockInterpretar(texto); return { ...r, avisos: [...r.avisos, 'Validado sin conexión'] } }
 }
 
-export type MotorN2 = 'local' | 'barato' | 'auto'
+export type MotorN2 = 'local' | 'barato' | 'auto' | 'completo'  // completo = Gemini Flash (más preciso, más caro)
 export const motorN2 = (): MotorN2 => (localStorage.getItem('rodi-motorN2') as MotorN2) || 'auto'
 export const setMotorN2 = (m: MotorN2) => localStorage.setItem('rodi-motorN2', m)
 
+// Mock del N2 con la forma real de nivel2.api.leer_flanco (D-014): tiempos y costes medidos en el
+// banco sintético (local ~3 s / 0 €, barato ~7 s / 0,0004 €, auto ~5,5 s).
+let flancosMock = 0
+function mockFlanco(): DatosNeumatico {
+  const m = motorN2()
+  const n = flancosMock++
+  const usado = m === 'auto' ? (n % 3 === 0 ? 'local' : 'local+barato') : m
+  const base: DatosNeumatico = {
+    ...DATOS_EJEMPLO,
+    texto_leido: '205/55 R16 91V · DOT EJ8J 3RT1 3423 · fecha 3423',
+    dot_completo: 'DOT EJ8J 3RT1 3423', dot_fecha: '3423', lecturas: usado === 'local' ? 1 : 2,
+    acuerdo: { medida: 'unanime', servicio: 'unanime', dot: 'unanime' },
+    motor_usado: usado,
+    coste_estimado_eur: usado === 'local' ? 0 : usado === 'completo' ? 0.0016 : 0.0004,
+    tiempo_s: usado === 'local' ? 3.2 : usado === 'local+barato' ? 8.1 : 6.9,
+    modelo_ia: usado === 'local' ? undefined : 'gemini:gemini-3.5-flash-lite',
+  }
+  // Cada 4.º flanco, una lectura dudosa para poder diseñar el caso "revisar a mano".
+  if (n % 4 === 3) return { ...base, dot: null, dot_fecha: null, confianza: 0.55,
+    acuerdo: { medida: 'unanime', servicio: 'unanime', dot: 'nada' },
+    avisos: ['No se ha podido leer la fecha DOT: introdúcelo a mano'] }
+  return base
+}
+
 export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
-  if (MOCK) { await espera(1200); return { ...DATOS_EJEMPLO, motor_usado: motorN2() === 'barato' ? 'barato' : 'local', coste_estimado_eur: motorN2() === 'barato' ? 0.0002 : 0 } }
+  if (MOCK) { const d = mockFlanco(); await espera((d.tiempo_s ?? 1) * 300); return d }
   const fd = new FormData(); fd.append('imagen', imagen); fd.append('motor', motorN2())
   return postForm('/api/n2', fd)
 }
@@ -115,20 +139,32 @@ export async function informe(v: Vehiculo): Promise<Informe> {
 
 let videosMock = 0
 
-export async function detectarDanos(video: File): Promise<{ danos: Dano[]; avisos?: string[] }> {
+export async function detectarDanos(video: File): Promise<RespuestaN5> {
   if (MOCK) {
     await espera(1500)
+    // Forma real de nivel5.api.detectar con los campos de ficha de Rodi (D-012).
     const base: Dano[] = [
-      { id: 1, pieza: 'parachoques_delantero', lado: 'delante', tipo: 'rayon', gravedad: 'leve', descripcion: 'Rayón en el parachoques delantero', timestamp_s: 3.4, confianza: 0.7 },
-      { id: 2, pieza: 'puerta_trasera_derecha', lado: 'derecha', tipo: 'golpe', gravedad: 'media', descripcion: 'Golpe en la puerta trasera derecha', timestamp_s: 9.1, confianza: 0.6 },
-      { id: 3, pieza: 'llanta_trasera_derecha', lado: 'derecha', tipo: 'llanta_rascada', gravedad: 'leve', descripcion: 'Llanta trasera derecha rascada', timestamp_s: 15.0, confianza: 0.5 },
+      { id: 1, pieza: 'parachoques_delantero', lado: 'delante', tipo: 'rayon', gravedad: 'leve', descripcion: 'Rozaduras claras bajo el faro, hacia el paso de rueda',
+        zona: 'Paragolpes delantero, esquina izquierda', seguridad: 'media', t_ini: 10, t_fin: 13, donde_se_ve: '0:10-0:13', timestamp_s: 11.5, confianza: 0.6 },
+      { id: 2, pieza: 'puerta_trasera_derecha', lado: 'derecha', tipo: 'golpe', gravedad: 'media', descripcion: 'Golpe con la chapa hundida junto a la maneta',
+        zona: 'Puerta trasera derecha, zona central', seguridad: 'media-alta', t_ini: 22, t_fin: 24, donde_se_ve: '0:22-0:24', timestamp_s: 23, confianza: 0.75 },
+      { id: 3, pieza: 'llanta_trasera_derecha', lado: 'derecha', tipo: 'llanta_rascada', gravedad: 'leve', descripcion: 'Rascadas en el borde de la llanta',
+        zona: 'Llanta trasera derecha', seguridad: 'alta', t_ini: 26, t_fin: 28, donde_se_ve: '0:26-0:28', timestamp_s: 27, confianza: 0.9 },
+      { id: 4, pieza: 'capo', lado: 'delante', tipo: 'picotazo', gravedad: 'leve', descripcion: 'Pequeños impactos de piedra repartidos por el capó',
+        zona: 'Capó', seguridad: 'baja', t_ini: 14, t_fin: 18, donde_se_ve: '0:14-0:18', timestamp_s: 16, confianza: 0.25 },
     ]
     // A partir del 2º vídeo (salida), un daño nuevo y uno agravado para poder enseñar la comparación
     if (++videosMock > 1) {
       base[1] = { ...base[1], gravedad: 'grave' }
-      base.push({ id: 4, pieza: 'puerta_delantera_izquierda', lado: 'izquierda', tipo: 'rayon', gravedad: 'media', descripcion: 'Rayón en la puerta delantera izquierda', timestamp_s: 21.0, confianza: 0.8 })
+      base.push({ id: 5, pieza: 'puerta_delantera_izquierda', lado: 'izquierda', tipo: 'rayon', gravedad: 'media', descripcion: 'Rayón en la puerta delantera izquierda',
+        zona: 'Puerta delantera izquierda', seguridad: 'media-alta', donde_se_ve: '0:05-0:07', timestamp_s: 6, confianza: 0.8 })
     }
-    return { danos: base }
+    return {
+      danos: base, matricula: '1543 LBN', vehiculo: 'Renault Clio V (azul)',
+      recorrido: [{ vista: 'trasera', t_ini: 0, t_fin: 3 }, { vista: 'lateral_izquierdo', t_ini: 3, t_fin: 10 },
+        { vista: 'frontal', t_ini: 10, t_fin: 18 }, { vista: 'lateral_derecho', t_ini: 18, t_fin: 28 }],
+      avisos: ['Daño en puerta_trasera_derecha visto durante el lateral izquierdo: comprobar el lado'],
+    }
   }
   const fd = new FormData(); fd.append('video', video)
   return postForm('/api/n5', fd, TIEMPO.video)

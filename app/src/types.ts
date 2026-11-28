@@ -13,10 +13,20 @@ export interface DatosNeumatico {
   codigo_velocidad: string | null
   velocidad_kmh?: number | null
   dot: { semana: number | null; anyo: number | null; edad_anyos: number | null } | null
-  texto_leido?: string
-  motor_usado?: string          // N2 (D-014): local | barato | local+barato | completo
-  coste_estimado_eur?: number
+  texto_leido?: string           // N2: "205/55 R16 91V · DOT EJ8J 3RT1 3423 · fecha 3423"
+  // ---- extras del N2 (opcionales; ver nivel2/api.py) ----
+  motor_usado?: string           // D-014: local | barato | local+barato | completo | ninguno
+  coste_estimado_eur?: number    // 0 si local
+  tiempo_s?: number              // segundos que tardó leer_flanco
+  /** @deprecated nombre antiguo de tiempo_s */
   segundos?: number
+  modelo_ia?: string             // p. ej. "gemini:gemini-3.5-flash-lite"
+  dot_completo?: string | null   // "DOT EJ8J 3RT1 3423"
+  dot_fecha?: string | null      // "3423" (semana + año)
+  marca_modelo?: string          // "Michelin Primacy 4"
+  lecturas?: number              // nº de lecturas que votaron
+  acuerdo?: Record<'medida' | 'servicio' | 'dot', 'unanime' | 'mayoria' | 'uno' | 'empate' | 'nada'>
+  xl?: boolean; runflat?: boolean; ms?: boolean; zr?: boolean
   confianza: number
   origen: Origen
   avisos: string[]
@@ -47,16 +57,36 @@ export interface Informe {
   resumen_cliente: string
 }
 
+// N5 (D-012). Lista cerrada de piezas en nivel5/README.md.
+export type TipoDano = 'rayon' | 'golpe' | 'abolladura' | 'rotura' | 'llanta_rascada'
+  | 'picotazo' | 'pintura' | 'optica_opaca' | 'falta_pieza' | 'otro'
+export type Seguridad = 'alta' | 'media-alta' | 'media' | 'media-baja' | 'baja'
+
 export interface Dano {
   id: number
-  pieza: string
+  pieza: string                  // snake_case, p. ej. puerta_trasera_derecha
   lado: 'delante' | 'detras' | 'izquierda' | 'derecha'
-  tipo: string
+  tipo: TipoDano | string
   gravedad: 'leve' | 'media' | 'grave'
-  descripcion: string
+  descripcion: string            // el "Desperfecto" de la ficha de Rodi
   timestamp_s?: number
-  frame?: string
+  frame?: string                 // "frames/<id_video>/<archivo>.jpg" (el backend lo sirve en /frames)
   confianza: number
+  // ---- campos de ficha de Rodi (opcionales, D-012) ----
+  zona?: string                  // "Paragolpes delantero, esquina izquierda"
+  seguridad?: Seguridad          // confianza en palabras
+  t_ini?: number; t_fin?: number
+  donde_se_ve?: string           // "0:10-0:13"
+  vistas?: number
+}
+
+/** Respuesta de POST /api/n5. */
+export interface RespuestaN5 {
+  danos: Dano[]
+  avisos?: string[]
+  matricula?: string             // leída del vídeo
+  vehiculo?: string              // "Renault Clio V (azul)"
+  recorrido?: { vista: 'frontal' | 'trasera' | 'lateral_izquierdo' | 'lateral_derecho' | 'techo' | 'detalle'; t_ini: number; t_fin: number }[]
 }
 
 export const POSICIONES: Posicion[] = ['DI', 'DD', 'TI', 'TD']

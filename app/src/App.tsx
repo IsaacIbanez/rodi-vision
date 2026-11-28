@@ -337,7 +337,7 @@ export function MotorInsignia({ d }: { d: DatosNeumatico }) {
   const local = d.motor_usado === 'local'
   return <span className={'insignia ' + (local ? 'local' : 'nube')}>
     {local ? '🖥 ' + t('motorLocal') : '☁ ' + t('motorNube') + ` (${d.motor_usado})`} · {(d.coste_estimado_eur ?? 0).toFixed(4).replace('.', ',')} €
-    {d.segundos != null && ` · ${d.segundos.toFixed(1)} s`}</span>
+    {(d.tiempo_s ?? d.segundos) != null && ` · ${(d.tiempo_s ?? d.segundos)!.toFixed(1)} s`}</span>
 }
 
 /** Imagen anotada del N3 (cómo se ha medido) y su explicación, si el N3 la devuelve. */
