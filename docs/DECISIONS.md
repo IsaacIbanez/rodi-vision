@@ -86,3 +86,17 @@
     externas**: las pruebas con LLM se hacen con fotos nuestras.
   - No se descarta ningún nivel. El 5 empieza con el 1 y el 2 en verde.
 - **Afecta a:** todos
+
+## D-007 · Gemini (capa gratuita) como IA principal; Claude por API, opcional
+- **Fecha:** 2026-11-28 13:45
+- **Quién:** orq + Isaac
+- **Contexto:** no tenemos los 100 $ de créditos de la API de Anthropic que suponía D-005.
+- **Opciones:** A) Gemini gratis para todo / B) pagar créditos de Anthropic / C) solo modelos locales
+- **Decisión:** A. La única key necesaria es `GEMINI_API_KEY` (Google AI Studio, gratis): imagen
+  (N2, plan B del N3), vídeo (N5) y texto (redacción del N4). `ANTHROPIC_API_KEY` pasa a
+  opcional: solo si alguien pone créditos, como segunda lectura. Todo sigue pasando por
+  `core/llm.py`, así que cambiar de proveedor no toca los niveles. Cuidado con los límites
+  de peticiones de la capa gratuita: cachead respuestas en disco durante las pruebas.
+  Sigue valiendo D-006: datos de Rodi fuera de APIs externas hasta la respuesta #6 (la capa
+  gratuita de Gemini puede usar los datos para mejorar sus modelos: hay que decírselo a Rodi).
+- **Afecta a:** `n12`, `n3`, `app` (N4), `orq`. Modifica el punto "LLM" de D-005.
