@@ -304,3 +304,9 @@
 - **(n3data, T-107) N5 fair score** (`data/rodi/nivel5/auditoria/puntuar.py`, detectar() at b2b4893): **7/9 (78 %)** of the
   clearly visible sheet damages found, 17/27 (63 %) incl. ambiguous ones, 23/35 (66 %) detections real or plausible,
   side right 14/17 (82 %). Jury line: "on the damages you can actually see in Rodi's videos we find 8 out of 10".
+- **(n3data, T-092) N5 with `postproceso.limpiar` wired into `detectar()`** — per video, before → after
+  (strict recall · lenient recall · real-or-plausible detections):
+  angel 0/0 · 0/2 · 0/2 → 0/0 · 0/2 · 0/0 | bea 0/0 · 0/2 · 0/1 → 0/0 · 0/2 · 0/0 |
+  elisenda 3/3 · 5/6 · 4/9 → 3/3 · 5/6 · 4/8 | jordi 2/4 · 7/10 · 13/17 → 2/4 · 7/10 · 13/16 |
+  sergi 2/2 · 5/7 · 6/6 → 2/2 · 5/7 · 4/4 (2 duplicates merged) | **total 7/9 · 17/27 · 23/35 (66 %) → 7/9 · 17/27 · 21/28 (75 %)**.
+  Side right 14/17 unchanged. Latency `/api/n5` sergi.mp4, cold cache: 45 s with the reflection check, 42 s without.
