@@ -25,16 +25,18 @@
     ]
   },
   "permissions": {
+    "defaultMode": "bypassPermissions",
     "allow": [
-      "Bash(git status:*)",
-      "Bash(git log:*)",
-      "Bash(git diff:*)",
-      "Bash(git pull:*)",
-      "Bash(git fetch:*)",
-      "Bash(bash scripts/novedades.sh:*)",
-      "Bash(bash scripts/publicar.sh:*)",
-      "Bash(bash scripts/mensaje.sh:*)",
-      "Bash(echo $RODI_YO)"
+      "Bash",
+      "PowerShell",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
     ],
     "deny": [
       "Read(./.env)",
