@@ -38,7 +38,7 @@ BUENA = {"medida": "205/55 R16", "servicio": "91V", "dot_completo": "DOT EJ8J 3R
 
 def test_dos_lecturas_coinciden(foto, monkeypatch):
     ll = _llm_falso(monkeypatch, [BUENA, dict(BUENA)])
-    r = api.leer_flanco(str(foto))
+    r = api.leer_flanco(str(foto), motor="completo")
     assert len(ll) == 2 and ll[0][0] == api.PROMPT_A and ll[1][0] == api.PROMPT_B
     assert str(ll[0][1]).endswith("_recorte.jpg") and str(ll[1][1]).endswith("_clahe.jpg")
     assert r["ancho_mm"] == 205 and r["indice_carga"] == 91 and r["dot"]["semana"] == 34
@@ -52,7 +52,7 @@ def test_dos_lecturas_coinciden(foto, monkeypatch):
 def test_discrepancia_desempata_c(foto, monkeypatch):
     mala = dict(BUENA, dot_fecha="3421", dot_completo="DOT EJ8J 3RT1 3421")
     ll = _llm_falso(monkeypatch, [mala, BUENA, BUENA])
-    r = api.leer_flanco(str(foto))
+    r = api.leer_flanco(str(foto), motor="completo")
     assert len(ll) == 3 and ll[2][0] == api.PROMPT_C
     assert r["dot"]["anyo"] == 2023 and r["acuerdo"]["dot"] == "mayoria"
     assert r["dot_fecha"] == "3423"
@@ -63,7 +63,7 @@ def test_empate_sin_c_baja_confianza(foto, monkeypatch):
     mala = dict(BUENA, medida="205/65 R16")
     _llm_falso(monkeypatch, [BUENA, mala])
     monkeypatch.setattr(preproceso, "desenrollar", lambda r: None)
-    r = api.leer_flanco(str(foto))
+    r = api.leer_flanco(str(foto), motor="completo")
     assert r["perfil_pct"] == 55  # gana la lectura A
     assert r["acuerdo"]["medida"] == "empate"
     assert any("revisar" in a for a in r["avisos"]) and r["confianza"] < 0.85
@@ -72,7 +72,7 @@ def test_empate_sin_c_baja_confianza(foto, monkeypatch):
 def test_dot_solo_en_dot_completo(foto, monkeypatch):
     sin_fecha = dict(BUENA, dot_fecha=None)
     _llm_falso(monkeypatch, [sin_fecha, sin_fecha])
-    r = api.leer_flanco(str(foto))
+    r = api.leer_flanco(str(foto), motor="completo")
     assert r["dot"]["anyo"] == 2023 and r["dot_fecha"] == "3423"
 
 
@@ -80,7 +80,7 @@ def test_nada_legible(foto, monkeypatch):
     vacia = {"medida": None, "servicio": None, "dot_completo": None, "dot_fecha": None,
              "dudas": ["foto borrosa"]}
     _llm_falso(monkeypatch, [vacia, vacia, vacia])
-    r = api.leer_flanco(str(foto))
+    r = api.leer_flanco(str(foto), motor="completo")
     assert r["ancho_mm"] is None and r["confianza"] == 0.0
     assert any("a mano" in a for a in r["avisos"])
     assert validar(2, r)[1] == []
@@ -88,7 +88,7 @@ def test_nada_legible(foto, monkeypatch):
 
 def test_falla_llm_no_lanza(foto, monkeypatch):
     _llm_falso(monkeypatch, [RuntimeError("cuota"), RuntimeError("cuota")])
-    r = api.leer_flanco(str(foto))
+    r = api.leer_flanco(str(foto), motor="completo")
     assert r["ancho_mm"] is None and "No se pudo leer" in r["avisos"][0]
     assert validar(2, r)[1] == []
 
@@ -110,11 +110,53 @@ def test_preproceso(foto):
     assert pol and pol.is_file()
 
 
-def test_proveedor_local(foto, monkeypatch):
+def _ocr_falso(monkeypatch, texto, conf=0.8):
     import sys
     import types
+    import nivel2
     falso = types.ModuleType("nivel2.ocr_local")
-    falso.leer = lambda ruta: {"texto": "205/55 R16 91V DOT 3423", "confianza": 0.8, "avisos": []}
+    falso.leer = lambda ruta: {"texto": texto, "confianza": conf, "avisos": []}
     monkeypatch.setitem(sys.modules, "nivel2.ocr_local", falso)
+    monkeypatch.setattr(nivel2, "ocr_local", falso, raising=False)
+
+
+def test_proveedor_local(foto, monkeypatch):
+    _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423")
     r = api.leer_flanco(str(foto), proveedor="local")
     assert r["ancho_mm"] == 205 and r["dot"]["anyo"] == 2023 and r["confianza"] > 0.85
+    assert r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0
+
+
+def test_auto_local_basta(foto, monkeypatch):
+    _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+    ll = _llm_falso(monkeypatch, [])
+    r = api.leer_flanco(str(foto))  # motor="auto" por defecto
+    assert ll == [] and r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0
+    assert r["dot_fecha"] == "3423"
+
+
+def test_auto_recurre_al_barato(foto, monkeypatch):
+    _ocr_falso(monkeypatch, "TUBELESS 205/55", conf=0.4)  # sin servicio ni DOT
+    ll = _llm_falso(monkeypatch, [BUENA, BUENA])
+    modelos = []
+    orig = api.llm.pedir_json
+    def espia(prompt, imagenes, **k):
+        modelos.append(k.get("modelo"))
+        return orig(prompt, imagenes, **k)
+    monkeypatch.setattr(api.llm, "pedir_json", espia)
+    r = api.leer_flanco(str(foto), motor="auto")
+    assert len(ll) == 2 and set(modelos) == {api.MODELO_BARATO}
+    assert r["motor_usado"] == "local+barato" and r["coste_estimado_eur"] > 0
+    assert r["indice_carga"] == 91 and r["dot"]["anyo"] == 2023
+    assert validar(2, r)[1] == []
+
+
+def test_motor_barato_usa_lite(foto, monkeypatch):
+    modelos = []
+    def pedir_json(prompt, imagenes, **k):
+        modelos.append(k.get("modelo"))
+        return BUENA
+    monkeypatch.setattr(api.llm, "pedir_json", pedir_json)
+    r = api.leer_flanco(str(foto), motor="barato")
+    assert modelos == [api.MODELO_BARATO] * 2 and r["motor_usado"] == "barato"
+    assert "lite" in r["modelo_ia"]

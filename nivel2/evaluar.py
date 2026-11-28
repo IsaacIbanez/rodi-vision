@@ -2,7 +2,7 @@
 
     python -m nivel2.evaluar                               # fotos reales (data/propio/nivel2)
     python -m nivel2.evaluar --dir data/sintetico/nivel2   # banco sintético
-    python -m nivel2.evaluar --proveedor claude
+    python -m nivel2.evaluar --motor local|barato|auto|completo   (D-014)
 
 Lee `<dir>/etiquetas.csv` con columnas:
     archivo,codigo,notas
@@ -30,14 +30,20 @@ def _campo(d: dict, c: str):
     return d.get(c)
 
 
-def evaluar(directorio: Path, proveedor: str = "gemini", modelo: str | None = None) -> dict:
+def evaluar(directorio: Path, motor: str = "auto", modelo: str | None = None,
+            proveedor: str = "gemini") -> dict:
     filas = list(csv.DictReader(open(directorio / "etiquetas.csv", encoding="utf-8")))
     aciertos, total = defaultdict(int), defaultdict(int)
     por_nota: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     calibracion = []  # (confianza, todo_ok)
+    segundos, coste, motores = [], 0.0, defaultdict(int)
     for f in filas:
         real = interpretar(f["codigo"])
-        leido = leer_flanco(str(directorio / f["archivo"]), proveedor=proveedor, modelo=modelo)
+        leido = leer_flanco(str(directorio / f["archivo"]), motor=motor, modelo=modelo,
+                            proveedor=proveedor)
+        segundos.append(leido.get("segundos", 0))
+        coste += leido.get("coste_estimado_eur", 0)
+        motores[leido.get("motor_usado", "?")] += 1
         fallos = []
         for c in CAMPOS:
             esperado = _campo(real, c)
@@ -53,10 +59,11 @@ def evaluar(directorio: Path, proveedor: str = "gemini", modelo: str | None = No
                 fallos.append(f"{c}: {_campo(leido, c)} != {esperado}")
         calibracion.append((leido["confianza"], not fallos))
         print(f"{f['archivo']:<28} conf={leido['confianza']:.2f} lect={leido.get('lecturas', '-')} "
+              f"motor={leido.get('motor_usado')} {leido.get('segundos')} s "
               f"acuerdo={leido.get('acuerdo', {})}\n    {'OK' if not fallos else '; '.join(fallos)}"
               f"  [{f.get('notas', '')}]  leído: {leido.get('texto_leido')}", flush=True)
 
-    print(f"\n| Campo | {proveedor} |\n|---|---|")
+    print(f"\n| Campo | {motor} |\n|---|---|")
     for c in CAMPOS:
         if total[c]:
             print(f"| {c} | {aciertos[c]}/{total[c]} ({100 * aciertos[c] / total[c]:.0f} %) |")
@@ -65,6 +72,8 @@ def evaluar(directorio: Path, proveedor: str = "gemini", modelo: str | None = No
     print("\n| Condición | % campos OK |\n|---|---|")
     for nota, (ok, tt) in sorted(por_nota.items()):
         print(f"| {nota or '-'} | {ok}/{tt} ({100 * ok / max(tt, 1):.0f} %) |")
+    print(f"\nTiempo medio {sum(segundos) / max(len(segundos), 1):.1f} s/foto · coste estimado "
+          f"{coste:.4f} € ({coste / max(len(filas), 1):.5f} €/foto) · motores {dict(motores)}")
     altas = [ok for c, ok in calibracion if c >= 0.85]
     bajas = [ok for c, ok in calibracion if c < 0.85]
     print(f"\nCalibración: conf ≥ 0,85 → {sum(altas)}/{len(altas)} fotos perfectas; "
@@ -75,12 +84,13 @@ def evaluar(directorio: Path, proveedor: str = "gemini", modelo: str | None = No
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=str(DIR))
+    ap.add_argument("--motor", default="auto", choices=("local", "barato", "auto", "completo"))
     ap.add_argument("--proveedor", default="gemini")
     ap.add_argument("--modelo", default=None)
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    evaluar(Path(a.dir), a.proveedor, a.modelo)
+    evaluar(Path(a.dir), a.motor, a.modelo, a.proveedor)
 
 
 if __name__ == "__main__":

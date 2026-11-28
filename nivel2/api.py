@@ -13,6 +13,8 @@ Nunca lanza por una foto mala: campos null + avisos.
 """
 from __future__ import annotations
 
+import os
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Optional
@@ -132,51 +134,56 @@ def _votar(lecturas: list[tuple[dict, dict]]) -> tuple[dict, dict]:
 
 _PESO = {"unanime": 1.0, "mayoria": 0.75, "uno": 0.6, "empate": 0.4, "nada": 0.0}
 
+MOTORES = ("local", "barato", "auto", "completo")
+MODELO_BARATO = os.getenv("RODI_MODELO_BARATO", "gemini-3.5-flash-lite")
+# Coste ESTIMADO por llamada (1 imagen ~1.300 tokens de entrada + ~200 de salida).
+COSTE_LLAMADA_EUR = {"lite": 0.0002, "flash": 0.0008, "otro": 0.002}
+UMBRAL_AUTO = 0.7
 
-def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None = None,
-                desempate: bool = True) -> dict:
-    ruta = Path(ruta_imagen)
-    if not ruta.is_file():
-        out = interpretar("")
-        out["avisos"] = [f"No se encuentra la imagen: {ruta_imagen}"]
-        return out
 
-    lecturas, errores = [], []
-    if proveedor == "local":
-        # El OCR local ya prueba sus variantes por dentro (recorte, CLAHE, rasante, polar):
-        # una sola llamada con el recorte del neumático (~9 s en CPU en vez de ~28 s).
-        pares = ((preproceso.recortar(ruta) or ruta, PROMPT_A),)
-        desempate = False
-    else:
-        recorte = preproceso.recortar(ruta) or ruta
-        realzada = preproceso.realzar(recorte) or recorte
-        pares = ((recorte, PROMPT_A), (realzada, PROMPT_B))
-    for img, prompt in pares:
+def _coste(modelo: Optional[str], llamadas: int) -> float:
+    m = (modelo or llm.MODELO_GEMINI).lower()
+    k = "lite" if "lite" in m else "flash" if "flash" in m else "otro"
+    return round(COSTE_LLAMADA_EUR[k] * llamadas, 5)
+
+
+def _lecturas_local(ruta: Path) -> tuple[list, list]:
+    """El OCR local ya prueba sus variantes por dentro (recorte, CLAHE, rasante, polar):
+    una sola llamada con el recorte del neumático (~9 s en CPU)."""
+    lect, err = _leer(preproceso.recortar(ruta) or ruta, PROMPT_A, "local", None)
+    if lect is None:
+        return [], [err]
+    return [(lect, interpretar(_texto(lect)))], []
+
+
+def _lecturas_llm(ruta: Path, proveedor: str, modelo: Optional[str],
+                  desempate: bool) -> tuple[list, list, int]:
+    """Lecturas A (recorte) y B (CLAHE); C (desenrollado) si discrepan. -> (lect, err, llamadas)"""
+    recorte = preproceso.recortar(ruta) or ruta
+    realzada = preproceso.realzar(recorte) or recorte
+    lecturas, errores, llamadas = [], [], 0
+    for img, prompt in ((recorte, PROMPT_A), (realzada, PROMPT_B)):
         lect, err = _leer(img, prompt, proveedor, modelo)
+        llamadas += 1
         if lect is not None:
             lecturas.append((lect, interpretar(_texto(lect))))
         else:
             errores.append(err)
-
-    def _hace_falta_c() -> bool:
-        if len(lecturas) < 2:
-            return bool(lecturas) or not errores
-        _, ac = _votar(lecturas)
-        return any(a in ("empate", "uno", "nada") for a in ac.values())
-
-    if desempate and lecturas and _hace_falta_c():
+    hace_falta_c = (len(lecturas) == 1 or
+                    (len(lecturas) == 2 and any(a in ("empate", "uno", "nada")
+                                                for a in _votar(lecturas)[1].values())))
+    if desempate and hace_falta_c:
         polar = preproceso.desenrollar(ruta)
         if polar:
             lect, err = _leer(polar, PROMPT_C, proveedor, modelo)
+            llamadas += 1
             if lect is not None:
                 lecturas.append((lect, interpretar(_texto(lect))))
+    return lecturas, errores, llamadas
 
-    if not lecturas:
-        out = interpretar("")
-        out["avisos"] = [f"No se pudo leer el flanco ({', '.join(errores)}): repite la foto o "
-                         "introduce el código a mano"]
-        return out
 
+def _componer(lecturas: list, solo_local: bool) -> dict:
+    """Vota entre lecturas y monta la respuesta del contrato (sin motor ni coste)."""
     elegido, acuerdo = _votar(lecturas)
     out = interpretar("")
     out["avisos"] = []
@@ -189,12 +196,17 @@ def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None 
                     out[extra] = elegido[g][extra]
 
     # Texto leído: medida+servicio · DOT completo · fecha (4 últimos) por separado.
-    base = lecturas[0][0]
+    base = next((l for l, _ in lecturas if l.get("medida") or l.get("servicio")), lecturas[0][0])
     medida = " ".join(str(x) for x in (base.get("medida"), base.get("servicio"),
                                        *(base.get("marcas") or [])) if x)
+    if not medida:
+        medida = next((l["texto_libre"] for l, _ in lecturas if l.get("texto_libre")), "")
     dot_completo = next((l.get("dot_completo") for l, _ in lecturas if l.get("dot_completo")), None)
-    fecha = next((_fecha(l) for l, p in lecturas if p.get("dot") and
-                  (p["dot"]["semana"], p["dot"]["anyo"]) == _valor(out, "dot")), None)
+    fecha = None
+    for l, p in lecturas:
+        if p.get("dot") and (p["dot"]["semana"], p["dot"]["anyo"]) == _valor(out, "dot"):
+            fecha = _fecha(l) or f"{p['dot']['semana']:02d}{p['dot']['anyo'] % 100:02d}"
+            break
     out["texto_leido"] = " · ".join(x for x in (medida, dot_completo,
                                                 f"fecha {fecha}" if fecha else None) if x) or None
     out["dot_completo"] = dot_completo
@@ -203,29 +215,87 @@ def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None 
     if marca:
         out["marca_modelo"] = marca
 
-    # Avisos y confianza.
     nombres = {"medida": "la medida", "servicio": "carga/velocidad", "dot": "la fecha DOT"}
     for g, a in acuerdo.items():
         if a == "nada":
             out["avisos"].append(f"No se ha podido leer {nombres[g]}: introdúcelo a mano")
         elif a == "empate":
             out["avisos"].append(f"Lecturas distintas de {nombres[g]}: revisar a mano")
-        elif a == "uno" and proveedor != "local":
+        elif a == "uno" and not solo_local:
             out["avisos"].append(f"{nombres[g].capitalize()} solo se ha leído una vez: comprobar")
     if out["dot"] and out["dot"]["edad_anyos"] >= 6:
         out["avisos"].append(f"Neumático de {out['dot']['edad_anyos']} años")
     dudas = {d for l, _ in lecturas for d in (l.get("dudas") or [])}
     out["avisos"] += [f"Lectura dudosa: {d}" for d in sorted(dudas)][:3]
-    pesos = [_PESO[a] for a in acuerdo.values()]
-    if proveedor == "local":  # una sola lectura: grupos leídos × confianza del OCR
+    if solo_local:  # una sola lectura: grupos leídos × confianza del OCR
         pesos = [0.0 if a == "nada" else 1.0 for a in acuerdo.values()]
+    else:
+        pesos = [_PESO[a] for a in acuerdo.values()]
     conf = sum(pesos) / len(pesos)
-    if proveedor == "local" and isinstance(lecturas[0][0].get("conf_ocr"), (int, float)):
-        conf *= max(0.0, min(1.0, float(lecturas[0][0]["conf_ocr"])) ** 0.5)
-    if dudas:
+    conf_ocr = lecturas[0][0].get("conf_ocr")
+    if solo_local and isinstance(conf_ocr, (int, float)):
+        conf *= max(0.0, min(1.0, float(conf_ocr))) ** 0.5
+    if dudas and not solo_local:
         conf -= 0.05
     out["confianza"] = round(max(0.0, min(1.0, conf)), 2)
     out["lecturas"] = len(lecturas)
     out["acuerdo"] = acuerdo
-    out["modelo_ia"] = f"{proveedor}:{modelo or 'defecto'}"
+    return out
+
+
+def _sin_lectura(avisos: list[str]) -> dict:
+    out = interpretar("")
+    out["avisos"] = avisos
+    return out
+
+
+def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None,
+                proveedor: str = "gemini", desempate: bool = True) -> dict:
+    """Foto del flanco -> datos del neumático (D-014).
+
+    motor: "local" (OCR en CPU, sin internet, 0 €) · "barato" (Gemini Flash-Lite) ·
+    "auto" (local y, si no valida o confianza < 0,7, también barato y voto) ·
+    "completo" (Gemini por defecto, el más preciso). `proveedor="local"` = motor local.
+    La respuesta añade `motor_usado`, `coste_estimado_eur` y `segundos`.
+    """
+    t0 = time.perf_counter()
+    if proveedor == "local":
+        motor = "local"
+    if motor not in MOTORES:
+        motor = "auto"
+    ruta = Path(ruta_imagen)
+    if not ruta.is_file():
+        return _sin_lectura([f"No se encuentra la imagen: {ruta_imagen}"])
+
+    lecturas, errores, llamadas, usado = [], [], 0, []
+    modelo_llm = None
+    if motor in ("local", "auto"):
+        lect, err = _lecturas_local(ruta)
+        lecturas += lect
+        errores += err
+        usado.append("local")
+    if motor == "auto" and lecturas:
+        prov = _componer(lecturas, solo_local=True)
+        if prov["confianza"] >= UMBRAL_AUTO and all(a != "nada" for a in prov["acuerdo"].values()):
+            motor = "local"  # el local basta: no se gasta nada
+    if motor in ("barato", "auto", "completo"):
+        barato = motor in ("barato", "auto")
+        modelo_llm = modelo or (MODELO_BARATO if barato else None)
+        lect, err, n = _lecturas_llm(ruta, "gemini" if barato else proveedor, modelo_llm, desempate)
+        lecturas += lect
+        errores += err
+        llamadas += n
+        usado.append("barato" if barato else "completo")
+
+    if not lecturas:
+        motivo = ", ".join(e for e in errores if e)
+        out = _sin_lectura([f"No se pudo leer el flanco ({motivo}): repite la foto o "
+                            "introduce el código a mano"])
+    else:
+        out = _componer(lecturas, solo_local=(usado == ["local"]))
+    out["motor_usado"] = "+".join(usado)
+    out["coste_estimado_eur"] = _coste(modelo_llm, llamadas) if llamadas else 0.0
+    out["segundos"] = round(time.perf_counter() - t0, 1)
+    if llamadas:
+        out["modelo_ia"] = f"{'gemini' if 'barato' in usado else proveedor}:{modelo_llm or 'defecto'}"
     return out
