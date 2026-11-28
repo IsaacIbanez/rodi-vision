@@ -30,6 +30,8 @@ def medir(rutas: list[str]) -> dict:
         except (TypeError, ValueError):
             prof[z] = None
     avisos = [f"Foto: {d['problema']}"] if d.get("problema") else []
+    if avisos:  # si el modelo dice que la foto no sirve, no nos creemos sus cifras
+        prof = {z: None for z in ZONAS}
     try:
         conf = float(d.get("confianza") or 0.3) * 0.8
     except (TypeError, ValueError):
