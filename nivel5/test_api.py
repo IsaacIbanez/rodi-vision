@@ -96,3 +96,28 @@ def test_error_llm_no_lanza(video, monkeypatch):
     r = api.detectar(str(video))
     assert r["danos"] == [] and "No se pudo" in r["avisos"][0]
     assert validar(5, r)[1] == []
+
+
+def _d(pieza, tipo="rayon", gravedad="leve", t=1.0):
+    return {"id": 1, "pieza": pieza, "lado": None, "tipo": tipo, "gravedad": gravedad,
+            "timestamp_s": t, "confianza": 0.8}
+
+
+def test_comparar():
+    antes = {"danos": [_d("parachoques_delantero"), _d("puerta_delantera_izquierda", "golpe")],
+             "avisos": []}
+    despues = {"danos": [_d("parachoques_delantero"),
+                         _d("aleta_delantera_izquierda", "golpe", "media"),  # vecina -> mismo
+                         _d("retrovisor_derecho", "rotura", "grave")], "avisos": []}
+    r = api.comparar(antes, despues)
+    assert [x["pieza"] for x in r["nuevos"]] == ["retrovisor_derecho"]
+    assert [x["pieza"] for x in r["agravados"]] == ["aleta_delantera_izquierda"]
+    assert r["agravados"][0]["gravedad_antes"] == "leve"
+    assert [x["pieza"] for x in r["ya_estaban"]] == ["parachoques_delantero"]
+    assert any("nuevo" in a for a in r["avisos"])
+
+
+def test_comparar_lados_distintos_no_casan():
+    r = api.comparar({"danos": [_d("puerta_delantera_izquierda")]},
+                     {"danos": [_d("puerta_delantera_derecha")]})
+    assert len(r["nuevos"]) == 1

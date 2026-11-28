@@ -297,3 +297,51 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     if duracion and duracion < 8:
         avisos.append("Vídeo muy corto: da la vuelta completa al coche (20-40 s)")
     return out
+
+
+# ------------------------------------------------------------------ entrada vs. salida
+
+def _lateral(pieza: str) -> Optional[str]:
+    return "izquierda" if "izquierd" in pieza else "derecha" if "derech" in pieza else None
+
+
+def _mismo_dano(a: dict, b: dict) -> bool:
+    """Mismo daño en dos vídeos: misma pieza (o misma zona sin lateral) y tipo compatible."""
+    if a["pieza"] == "otro" or b["pieza"] == "otro":
+        return False
+    if a["pieza"] != b["pieza"]:
+        # Pieza vecina del mismo lado (ej. aleta/puerta): el LLM a veces duda en la frontera.
+        ra = re.sub(r"_(izquierd|derech)[ao]$", "", a["pieza"]).split("_")[0]
+        rb = re.sub(r"_(izquierd|derech)[ao]$", "", b["pieza"]).split("_")[0]
+        vecinas = {"aleta", "puerta"}
+        if not ({ra, rb} <= vecinas and _lateral(a["pieza"]) == _lateral(b["pieza"])):
+            return False
+    return a["tipo"] == b["tipo"] or "otro" in (a["tipo"], b["tipo"])
+
+
+def comparar(antes, despues) -> dict:
+    """Daños nuevos entre la entrada y la salida del taller.
+
+    `antes`/`despues`: ruta de vídeo o resultado de `detectar`. Devuelve
+    {"nuevos": [...], "agravados": [...], "ya_estaban": [...], "avisos": [...]}.
+    Un daño que ya estaba pero sube de gravedad va en `agravados`.
+    """
+    a = detectar(antes) if isinstance(antes, (str, Path)) else antes
+    d = detectar(despues) if isinstance(despues, (str, Path)) else despues
+    avisos = [f"entrada: {x}" for x in a.get("avisos", [])] + \
+             [f"salida: {x}" for x in d.get("avisos", [])]
+    libres = list(a.get("danos", []))
+    nuevos, agravados, ya = [], [], []
+    for dano in d.get("danos", []):
+        par = next((x for x in libres if _mismo_dano(x, dano)), None)
+        if par is None:
+            nuevos.append(dano)
+            continue
+        libres.remove(par)
+        if _ORDEN_GRAV[dano.get("gravedad")] > _ORDEN_GRAV[par.get("gravedad")]:
+            agravados.append(dict(dano, gravedad_antes=par.get("gravedad")))
+        else:
+            ya.append(dano)
+    if nuevos:
+        avisos.append(f"{len(nuevos)} daño(s) nuevo(s) respecto a la entrada: revisar con el cliente")
+    return {"nuevos": nuevos, "agravados": agravados, "ya_estaban": ya, "avisos": avisos}
