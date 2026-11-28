@@ -101,3 +101,8 @@ button:disabled { opacity: .35; }
 .marca { font-size: 11px; padding: 1px 6px; border-radius: 6px; margin-right: 6px; color: #fff; }
 .marca.nuevo { background: var(--rojo); } .marca.agravado { background: var(--naranja); }
 .consejo { position: absolute; top: 10px; left: 10px; right: 10px; background: rgba(0,0,0,.65); color: #fff; font-weight: 700; padding: 8px 10px; border-radius: 10px; font-size: 14px; }
+.presupuesto { background: var(--gris); border-radius: 16px; padding: 4px 16px 12px; }
+.presupuesto table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.presupuesto td { padding: 8px 0; border-bottom: 1px solid #e2e2e2; } .presupuesto .eur { text-align: right; font-weight: 700; white-space: nowrap; }
+.presupuesto .total td { border-bottom: 0; font-weight: 900; font-size: 17px; }
+.pie { text-align: center; font-size: 12px; color: var(--gris-texto); letter-spacing: 1px; margin: 8px 0 0; }

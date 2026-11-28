@@ -11,6 +11,7 @@ import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
 import { Salida } from './salida'
+import { presupuesto, total } from './presupuesto'
 import './styles.css'
 
 // Flujo rápido (< 3 min): una pantalla por neumático con las dos fotos; la IA trabaja en
@@ -404,6 +405,7 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
   const datos: InformeCompartido = {
     matricula: veh.matricula, fecha: new Date().toISOString(), seg,
     medidas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos ? medidaTexto(veh.neumaticos[p]!.datos!) : ''])),
+    llantas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos?.llanta_pulgadas ?? null])),
     inf, danos: danos.map(({ id, lado, descripcion, pieza, gravedad, miniatura }) => ({ id, lado, descripcion, pieza, gravedad, miniatura })),
   }
   const generarQr = async () => {
@@ -426,6 +428,11 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
 
 export function VistaInforme({ x }: { x: InformeCompartido }) {
   const { inf } = x
+  const [verPres, setVerPres] = useState(false)
+  const lineas = presupuesto(inf, x.llantas ?? {}, {
+    neumatico: l => `${t('presNeumatico')} ${l}`.trim(), montaje: t('presMontaje'), alineacion: t('presAlineacion'),
+  })
+  const [tmin, tmax] = total(lineas)
   const recs = [...inf.recomendaciones].sort((a, b) => 'abm'.indexOf(a.prioridad[0]) - 'abm'.indexOf(b.prioridad[0]))
   return (
     <section className="informe">
@@ -445,11 +452,21 @@ export function VistaInforme({ x }: { x: InformeCompartido }) {
       })}</div>
       {recs.length > 0 && <div className="recomendacion">{recs.map(r =>
         <p key={r.codigo} className={r.prioridad}>{t('recomendacion')} {r.texto}</p>)}</div>}
+      {lineas.length > 0 && !verPres && <button className="secundario no-print" onClick={() => setVerPres(true)}>💶 {t('verPresupuesto')}</button>}
+      {lineas.length > 0 && verPres && <div className="presupuesto">
+        <h3>{t('presupuesto')}</h3>
+        <table><tbody>{lineas.map(l => (
+          <tr key={l.concepto}><td>{l.cantidad} × {l.concepto}</td><td className="eur">{l.min * l.cantidad}–{l.max * l.cantidad} €</td></tr>))}
+          <tr className="total"><td>{t('total')}</td><td className="eur">{tmin}–{tmax} €</td></tr>
+        </tbody></table>
+        <p className="ayuda">{t('presNota')}</p>
+      </div>}
       {x.danos.length > 0 && <>
         <h3>{t('ficha')}</h3>
         <Coche danos={x.danos} />
         <ListaDanos danos={x.danos} />
       </>}
+      <p className="pie">RODI MOTOR SERVICES · {t('pieInforme')}</p>
     </section>
   )
 }
