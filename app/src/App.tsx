@@ -11,6 +11,8 @@ import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
 import { Salida } from './salida'
+import { CapturaN3 } from './capturaN3'
+import { MedidaN3 } from './medidaN3'
 import { borrarSesion, cargar, guardar } from './sesion'
 import './styles.css'
 
@@ -82,11 +84,13 @@ function Asistente() {
   const [danos, setDanos] = useState<DanoFicha[]>(s0.danos ?? [])
   const [, setLang] = useState(idioma())
   const [modoSalida, setModoSalida] = useState(s0.modoSalida ?? false)
+  const [modoN3, setModoN3] = useState(false)
+  const [motor, setMotor] = useState(api.motorN2())
   useEffect(() => { guardar('asistente', { paso, inicio, fin, matricula, neums, danos, modoSalida }) },
     [paso, inicio, fin, matricula, neums, danos, modoSalida])
 
   useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 500); return () => clearInterval(i) }, [])
-  const seg = inicio ? Math.floor(((fin ?? ahora) - inicio) / 1000) : 0
+  const seg = inicio ? Math.max(0, Math.floor(((fin ?? ahora) - inicio) / 1000)) : 0
   const avanzar = () => setPaso(p => { const s = siguiente(p); if (s.k === 'informe') setFin(Date.now()); return s })
   const cambiar = (pos: Posicion, c: Partial<Neum>) => setNeums(n => ({ ...n, [pos]: { ...n[pos], ...c } }))
 
@@ -98,8 +102,8 @@ function Asistente() {
       e => { console.error(e); cambiar(pos, { procDatos: 'error' }) })
   }
   const fotosBanda = useRef<Partial<Record<Posicion, File[]>>>({}).current
-  const lanzarBanda = (pos: Posicion, f: File) => {
-    const fs = [...(fotosBanda[pos] ?? []), f].slice(-3); fotosBanda[pos] = fs
+  const lanzarBanda = (pos: Posicion, fs: File[]) => {
+    fotosBanda[pos] = fs
     cambiar(pos, { fotosBanda: fs.length, procProf: 'pend' })
     api.medir(fs, pos).then(
       r => cambiar(pos, { prof: r, procProf: 'ok' }),
@@ -112,7 +116,7 @@ function Asistente() {
   }
   const nueva = () => {
     setMatricula(''); setNeums(neumsVacios()); setDanos([]); POSICIONES.forEach(p => delete fotosBanda[p])
-    setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false)
+    setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false)
     borrarSesion()
   }
 
@@ -124,14 +128,15 @@ function Asistente() {
         <button className="idioma" onClick={() => { const n = idioma() === 'ca' ? 'es' : 'ca'; setIdioma(n); setLang(n) }}>{idioma() === 'ca' ? 'ES' : 'CA'}</button>
         <span className={'crono ' + (seg > 180 ? 'tarde' : '')}>⏱ {Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</span>
       </header>
-      {!modoSalida && <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '✓', '360°', t('informe')].map((n, i) => {
+      {!modoSalida && !modoN3 && <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '✓', '360°', t('informe')].map((n, i) => {
         const pos = POSICIONES[i - 1]; const est = pos ? estadoNeum(neums[pos]) : undefined
         return <span key={n} className={i < numPaso(paso) ? 'hecho' : i === numPaso(paso) ? 'actual' : ''}
           style={est && i < numPaso(paso) ? { boxShadow: `inset 0 -4px 0 ${COLOR[est]}` } : undefined}>{n}</span>
       })}</div>}
 
       {modoSalida && <Salida onSalir={nueva} />}
-      {!modoSalida && paso.k === 'inicio' && (
+      {modoN3 && <MedidaN3 onSalir={nueva} />}
+      {!modoSalida && !modoN3 && paso.k === 'inicio' && (
         <section>
           <span className="etiqueta">{t('recepcion')}</span>
           <h2>{t('nueva')}</h2>
@@ -141,13 +146,19 @@ function Asistente() {
           <button className="principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}</button>
           <div className="separador">{t('o')}</div>
           <button className="secundario" onClick={() => setModoSalida(true)}>🚗 {t('irSalida')}</button>
+          <button className="secundario" onClick={() => setModoN3(true)}>📏 {t('irN3')}</button>
+          <div className="motor">
+            <span className="ayuda">{t('motorN2')}</span>
+            <div className="lados">{(['local', 'barato', 'auto'] as const).map(m =>
+              <button key={m} className={m === motor ? 'activo' : ''} onClick={() => { api.setMotorN2(m); setMotor(m) }}>{t(`motor_${m}`)}</button>)}</div>
+          </div>
         </section>
       )}
-      {!modoSalida && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
+      {!modoSalida && !modoN3 && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
         onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={f => lanzarBanda(paso.pos, f)} onSiguiente={avanzar} />}
-      {!modoSalida && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
-      {!modoSalida && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
-      {!modoSalida && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} />}
+      {!modoSalida && !modoN3 && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
+      {!modoSalida && !modoN3 && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
+      {!modoSalida && !modoN3 && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} />}
     </div>
   )
 }
@@ -161,7 +172,7 @@ function Confianza({ c, origen }: { c: number; origen: string }) {
 export function Avisos({ a }: { a: string[] }) {
   return a.length ? <ul className="avisos">{a.map(x => <li key={x}>⚠ {x}</li>)}</ul> : null
 }
-function Foto({ texto, onFoto, video, className = 'foto' }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string }) {
+export function Foto({ texto, onFoto, video, className = 'foto' }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string }) {
   const [revision, setRevision] = useState<{ f: File; c?: Calidad }>()
   const elegir = async (f: File) => {
     if (video) return onFoto(f)
@@ -194,7 +205,7 @@ const dotTexto = (d: DatosNeumatico) =>
 
 // ---------------------------------------------------------------- captura (1 pantalla por neumático)
 function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
-  pos: Posicion; n: Neum; onFlanco: (f: File) => void; onBanda: (f: File) => void; onSiguiente: () => void
+  pos: Posicion; n: Neum; onFlanco: (f: File) => void; onBanda: (fs: File[]) => void; onSiguiente: () => void
 }) {
   const [hecho, setHecho] = useState({ flanco: !!n.fotoFlanco || n.procDatos === 'ok', banda: n.fotosBanda > 0 || n.procProf === 'ok' })
   // Autoavance: con las dos fotos hechas, pasa solo al siguiente neumático.
@@ -208,12 +219,12 @@ function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
       <span className="etiqueta">{pos} · {POSICIONES.indexOf(pos) + 1}/4</span>
       <h2>{nombrePos(pos)}</h2>
       <p className="ayuda">{t('ayudaCaptura')}</p>
-      <div className="dos-fotos">
-        <Foto className={'foto grande ' + (hecho.flanco ? 'ok' : '')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
-          texto={<><span className="icono">{hecho.flanco ? '✓' : '1'}</span>{t('fotoFlanco')}<small>{t('ayudaFlancoCorta')}</small></>} />
-        <Foto className={'foto grande ' + (hecho.banda ? 'ok' : '')} onFoto={f => { onBanda(f); setHecho(h => ({ ...h, banda: true })) }}
-          texto={<><span className="icono">{hecho.banda ? '✓' : '2'}</span>{t('fotoBanda')}<small>{t('ayudaBandaCorta')}</small></>} />
-      </div>
+      <Foto className={'foto flanco ' + (hecho.flanco ? 'ok' : '')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
+        texto={<><span className="icono">{hecho.flanco ? '✓' : '1'}</span>{t('fotoFlanco')}<small>{t('ayudaFlancoCorta')}</small></>} />
+      <h3>2 · {t('dibujoMoneda')}</h3>
+      {hecho.banda
+        ? <p className="lectura valido">✓ {t('n3Hecho')}</p>
+        : <CapturaN3 Foto={Foto} onFotos={fs => { onBanda(fs); setHecho(h => ({ ...h, banda: true })) }} />}
       {hecho.flanco && hecho.banda
         ? <p className="cargando">{t('siguienteNeum')}</p>
         : <button className="secundario" onClick={onSiguiente}>{t('saltarNeum')}</button>}
@@ -259,10 +270,12 @@ function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: (
           {n.datos?.dot?.anyo ? ` · DOT ${dotTexto(n.datos)}` : ''}</span>
         {n.datos && <Confianza c={n.datos.confianza} origen={n.datos.origen} />}
       </div>
+      {n.datos?.motor_usado && <MotorInsignia d={n.datos} />}
       <div className="rev-linea">
         <span>{n.procProf === 'pend' ? '⏳ ' + t('midiendo') : zonas ? `${zonas} mm` : <i>{t('sinDibujo')}</i>}</span>
         {n.prof && <Confianza c={n.prof.confianza} origen={n.prof.origen} />}
       </div>
+      {n.prof && <Anotada p={n.prof} />}
       {(n.procDatos === 'error' || n.procProf === 'error') && <p className="error">⚠ {t('errorRed')}</p>}
       <Avisos a={avisos} />
       <span className="rev-editar">✏️ {t('editar')}</span>
@@ -316,6 +329,26 @@ function Editor({ pos, n, onGuardar, onCancelar }: { pos: Posicion; n: Neum; onG
         <button className="secundario" onClick={onCancelar}>{t('cancelar')}</button>
         <button className="principal" onClick={guardar}>{t('guardar')}</button>
       </div>
+    </div>
+  )
+}
+
+export function MotorInsignia({ d }: { d: DatosNeumatico }) {
+  const local = d.motor_usado === 'local'
+  return <span className={'insignia ' + (local ? 'local' : 'nube')}>
+    {local ? '🖥 ' + t('motorLocal') : '☁ ' + t('motorNube') + ` (${d.motor_usado})`} · {(d.coste_estimado_eur ?? 0).toFixed(4).replace('.', ',')} €
+    {d.segundos != null && ` · ${d.segundos.toFixed(1)} s`}</span>
+}
+
+/** Imagen anotada del N3 (cómo se ha medido) y su explicación, si el N3 la devuelve. */
+export function Anotada({ p }: { p: Profundidad }) {
+  const imgs = p.anotadas?.length ? p.anotadas : p.anotada ? [p.anotada] : []
+  if (!imgs.length && !p.explicacion) return null
+  const src = (x: string) => x.startsWith('data:') || x.startsWith('/') ? x : '/' + x
+  return (
+    <div className="anotada" onClick={e => e.stopPropagation()}>
+      {imgs.map((x, i) => <img key={i} src={src(x)} alt="" />)}
+      {p.explicacion && <p className="ayuda">{p.explicacion}</p>}
     </div>
   )
 }

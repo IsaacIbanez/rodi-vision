@@ -14,6 +14,9 @@ export interface DatosNeumatico {
   velocidad_kmh?: number | null
   dot: { semana: number | null; anyo: number | null; edad_anyos: number | null } | null
   texto_leido?: string
+  motor_usado?: string          // N2 (D-014): local | barato | local+barato | completo
+  coste_estimado_eur?: number
+  segundos?: number
   confianza: number
   origen: Origen
   avisos: string[]
@@ -22,6 +25,9 @@ export interface DatosNeumatico {
 export interface Profundidad {
   posicion: Posicion
   profundidad_mm: Record<Zona, number | null>
+  anotada?: string              // N3 (D-013): imagen con la medida superpuesta (data URL o ruta)
+  anotadas?: string[]
+  explicacion?: string
   confianza: number
   origen: Origen
   avisos: string[]

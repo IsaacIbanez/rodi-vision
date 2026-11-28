@@ -87,9 +87,13 @@ export async function interpretar(texto: string): Promise<DatosNeumatico> {
   catch (e) { if (!sinRed(e)) throw e; const r = mockInterpretar(texto); return { ...r, avisos: [...r.avisos, 'Validado sin conexión'] } }
 }
 
+export type MotorN2 = 'local' | 'barato' | 'auto'
+export const motorN2 = (): MotorN2 => (localStorage.getItem('rodi-motorN2') as MotorN2) || 'auto'
+export const setMotorN2 = (m: MotorN2) => localStorage.setItem('rodi-motorN2', m)
+
 export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
-  if (MOCK) { await espera(1200); return { ...DATOS_EJEMPLO } }
-  const fd = new FormData(); fd.append('imagen', imagen)
+  if (MOCK) { await espera(1200); return { ...DATOS_EJEMPLO, motor_usado: motorN2() === 'barato' ? 'barato' : 'local', coste_estimado_eur: motorN2() === 'barato' ? 0.0002 : 0 } }
+  const fd = new FormData(); fd.append('imagen', imagen); fd.append('motor', motorN2())
   return postForm('/api/n2', fd)
 }
 
