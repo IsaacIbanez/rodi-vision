@@ -69,6 +69,21 @@ def test_main_without_implemented_level(tmp_path, monkeypatch):
     assert main(["--nivel", "1", "--entrada", str(tmp_path), "--salida", str(tmp_path / "o.json")]) == 3
 
 
+def test_level5_summary_flags_videos_not_fully_analysed(tmp_path, capsys):
+    # D-037: an empty `danos` is "no damage" only when `analisis` == "completo".
+    import eval.corregir as c
+    for v in ("a", "b", "c", "d"):
+        (tmp_path / f"{v}.mp4").write_bytes(b"x")
+    salida = {"a": {"danos": [], "analisis": "completo", "avisos": []},
+              "b": {"danos": [], "analisis": "no_disponible", "motivo": "sin_cuota", "avisos": ["sin cuota"]},
+              "c": {"danos": [], "analisis": "parcial", "avisos": []},
+              "d": {"danos": [], "avisos": []}}  # older detectar() without the field: not flagged
+    inf = corregir(5, tmp_path, lambda ruta: salida[__import__("pathlib").Path(ruta).stem])
+    r = c.resumen(inf)
+    assert r["n5_sin_analisis_completo"] == {"b": "no_disponible (sin_cuota)", "c": "parcial"}
+    assert "n5_sin_analisis_completo" not in c.resumen(corregir(1, tmp_path, fake_n1))
+
+
 def test_main_with_cp1252_stdout_does_not_crash(tmp_path, monkeypatch):
     # T-106: `python -m eval.corregir ... > log.txt` on Windows → cp1252 stdout → UnicodeEncodeError on "✅".
     import io

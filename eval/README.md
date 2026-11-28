@@ -91,7 +91,11 @@ Output per video (N5 contract, `docs/CONTRATOS.md`; validated, no `avisos_contra
 "avisos", "_segundos"}` — e.g. angel: 3 damages, plate read, "Renault Clio (azul)".
 - **Engine:** Gemini (`gemini-3.5-flash-lite`, fallbacks `GEMINI_RESERVA`): one whole-video pass (walk-around,
   plate, vehicle) + batches of 6 sharp frames for the damages. **Needs `GEMINI_API_KEY`**; without it every video
-  returns `{"danos": [], "avisos": [...]}` (no crash, counted as warning).
+  returns `{"danos": [], "analisis": "no_disponible", "motivo": "sin_clave", "avisos": [...]}` (no crash, counted as
+  warning). **D-037: an empty `danos` means "no damage" only when `analisis` is `completo`** — the summary
+  (`_resumen.json` → `n5_sin_analisis_completo`) and the console line `⚠️ Level 5: N video(s) NOT fully analysed`
+  list the videos that were not (no key, quota, unreadable video). Note: the LLM disk cache answers even without a
+  key, so on a machine that already analysed a video the result can be `completo` offline.
 - **Time:** ~34 s per video cold (angel 34 s, bea 33 s on Isaac's laptop); a repeat run hits the LLM disk cache
   (`data/cache/llm/`, e.g. 8 s). `RODI_LLM_CACHE=0` forces fresh calls. All 5 videos: about 3 min (estimate; jordi and elisenda are longer).
 - Score against Rodi's sheets: see `data/rodi/nivel5/auditoria/README.md` (n3data, T-103).

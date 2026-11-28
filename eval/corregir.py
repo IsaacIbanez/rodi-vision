@@ -222,6 +222,12 @@ def resumen(report: dict) -> dict:
         "con_error": [i for i, d in res.items() if "error" in d],
         "con_avisos": [i for i, d in res.items() if d.get("avisos") and "error" not in d],
         "contrato_roto": [i for i, d in res.items() if d.get("avisos_contrato")],
+        # D-037: an empty `danos` means "no damage" only when `analisis` is `completo`. List the videos that were
+        # NOT fully analysed (no key, quota, unreadable video…) so nobody reads them as clean cars.
+        **({"n5_sin_analisis_completo": {i: f"{d.get('analisis')}" + (f" ({d['motivo']})" if d.get("motivo") else "")
+                                         for i, d in res.items()
+                                         if "error" not in d and d.get("analisis") not in (None, "completo")}}
+           if report.get("nivel") == 5 else {}),
         "segundos_total": round(sum(secs), 2),
         "segundos_medio": round(sum(secs) / len(secs), 3) if secs else 0.0,
         "elementos": sorted(res),
@@ -277,6 +283,9 @@ def main(argv: list[str] | None = None) -> int:
     r = resumen(report)
     print(f"✅ Level {args.nivel}: {r['total']} elements, {r['errores']} with error, {len(r['con_avisos'])} with warnings, "
           f"{r['segundos_medio']} s/element → {args.salida}")
+    if r.get("n5_sin_analisis_completo"):
+        print(f"⚠️ Level 5: {len(r['n5_sin_analisis_completo'])} video(s) NOT fully analysed — an empty damage list "
+              f"there does NOT mean no damage (D-037): {r['n5_sin_analisis_completo']}")
     return 0
 
 
