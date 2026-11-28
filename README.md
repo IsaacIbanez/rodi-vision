@@ -6,19 +6,29 @@ App web móvil que analiza neumáticos y daños de carrocería con la cámara de
 revisión de entrada en el taller (reto de Rodi Motor Services).
 
 ## Cómo se ejecuta
-Requisitos: Python 3.11+ y Node 20+.
+Requisitos: Python 3.11+ y Node 20+. En Windows, `py` en lugar de `python` si no tienes el alias.
 
+**1. Instalar**
 ```bash
 python -m venv .venv && .venv/Scripts/activate      # Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                                 # pon tu GEMINI_API_KEY
-
-cd app && npm install && npm run build && cd ..      # app web → app/dist
-uvicorn backend.main:app --host 0.0.0.0 --port 8000  # API + app en http://<ip>:8000
+cp .env.example .env                                 # pon tu GEMINI_API_KEY (ANTHROPIC_API_KEY opcional)
 ```
+> **rapidocr en Windows** (OCR local, plan B del N2): si `pip` intenta reinstalar OpenCV y choca con
+> `opencv-python-headless`, instálalo sin dependencias:
+> `pip install --no-deps rapidocr_onnxruntime` y luego `pip install onnxruntime pyclipper shapely`.
+> Comprobar: `python -c "from rapidocr_onnxruntime import RapidOCR"`.
 
-Desde el móvil (misma red): `http://<ip-del-portátil>:8000`. La cámara del navegador exige
-HTTPS fuera de `localhost`: para la demo usamos un túnel HTTPS hacia el puerto 8000.
+**2. Arrancar (un solo proceso sirve API + app)**
+```bash
+cd app && npm ci && npm run build && cd ..           # app web → app/dist
+uvicorn backend.main:app --host 0.0.0.0 --port 8000  # http://localhost:8000
+npx -y cloudflared tunnel --url http://localhost:8000   # URL https://….trycloudflare.com para el móvil
+```
+La cámara del navegador exige HTTPS fuera de `localhost`: en el móvil se abre la URL del túnel.
+Comprobar `https://…/api/salud` → los 5 niveles `"real"` y `"gemini": true`.
+Desarrollo de la app: `cd app && npm run dev` (Vite en :5173 con proxy a :8000); sin backend:
+`npm run dev:mock`. Más detalle en `app/README.md` y `docs/DEMO.md`.
 
 | Endpoint | Entrada | Salida (docs/CONTRATOS.md) |
 |---|---|---|
@@ -29,12 +39,22 @@ HTTPS fuera de `localhost`: para la demo usamos un túnel HTTPS hacia el puerto 
 | `POST /api/n5` | multipart `video` | `{"danos": [...]}` |
 | `GET /api/salud` | — | qué niveles están conectados |
 
-Tests: `python -m pytest backend core eval`.
+**3. Tests**
+```bash
+python -m pytest backend core eval nivel1 nivel2 nivel3 nivel4 nivel5 -q   # rápidos, sin Gemini
+python -m pytest eval -q -m lento                  # integración que llama a Gemini (N2, N5; ~7 min)
+RODI_LENTOS=1 python -m pytest eval -q             # todo
+```
+`eval/test_integracion.py` arranca el backend en memoria, llama a cada endpoint con entradas
+pequeñas y valida cada respuesta contra el contrato (`core.esquemas.validar`).
 
 ## Script de corrección
 ```bash
 python -m eval.corregir --nivel N --entrada <carpeta|archivo> --salida out.json
+python -m eval.corregir --nivel N --entrada <carpeta> --salida <carpeta>/   # un JSON por elemento
 ```
+Ejemplo: `python -m eval.corregir --nivel 1 --entrada codigos.txt --salida n1.json`
+(un código por línea → `{"nivel", "total", "errores", "resultados": {"0001": {...}}}`).
 Llama directamente a `nivelX/api.py` (sin servidor). Un elemento que falla no detiene el resto:
 su resultado lleva `error` y `avisos`. Entrada por nivel (provisional hasta confirmar el formato
 con Rodi): N1 `.txt`/`.csv` con un código por línea o un `.txt` por elemento · N2 una imagen por
@@ -46,8 +66,11 @@ elemento · N3 una subcarpeta por neumático con 1-3 fotos (posición deducida d
   medición (N3, plan B), redacción del informe (N4) y detección de daños en vídeo (N5).
   Todas las llamadas pasan por `core/llm.py`.
 - **Anthropic Claude API** (opcional, desactivada si no hay `ANTHROPIC_API_KEY`): segunda lectura.
+- **RapidOCR** (local, en CPU, sin red; modelos PaddleOCR en onnxruntime): plan B del N2 sin APIs
+  (`nivel2/ocr_local.py`, `leer_flanco(..., proveedor="local")`).
+- **Cloudflare Tunnel** (`cloudflared`, sin cuenta): URL HTTPS temporal para abrir la app en el móvil.
 - Librerías abiertas: FastAPI, OpenCV, Pillow, NumPy, React/Vite.
-- Los datos de Rodi no se envían a servicios externos sin su permiso (D-006).
+- Rodi permite enviar sus datos a IAs externas (D-011, sustituye a D-006 en ese punto).
 
 ---
 
@@ -133,5 +156,5 @@ coord/tareas/           brief de la tarea de cada persona (lo escribe el orquest
 coord/estado/           estado de cada persona
 coord/buzon/            mensajes
 scripts/                scripts de coordinación (hooks y comandos)
-data/                   datos (fuera de git)
+data/                   datos: rodi/ y propio/ en el repo privado (D-011); cache/, sintetico/, subidas/ fuera de git
 ```
