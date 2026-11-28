@@ -254,9 +254,8 @@ export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro' }: { 
   }
   const entrada = (txt: React.ReactNode, cls: string) => (
     <label className={cls}>{txt}
-      {/* Fotos: `capture` abre directamente la cámara trasera, sin pasar por la galería (petición de Nil).
-          Vídeo: sin `capture`, para poder elegir una vuelta de 360° ya grabada (plan B de docs/DEMO.md). */}
-      <input type="file" accept={video ? 'video/*' : 'image/*'} capture={video ? undefined : 'environment'} hidden
+      {/* D-022: fotos y vídeo se hacen siempre con la cámara trasera; no se ofrece la galería. */}
+      <input type="file" accept={video ? 'video/*' : 'image/*'} capture="environment" hidden
         onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
     </label>
   )
