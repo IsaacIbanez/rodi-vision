@@ -203,7 +203,8 @@ def _campos(texto: str) -> int:
     """How many N1 groups come out of the text (size, service, dot)."""
     try:
         from nivel1.api import interpretar
-        p = interpretar(texto)
+        from nivel2.postproceso import corregir   # T-132: score each plan as it will be parsed (fixed text)
+        p = interpretar(corregir(texto))
     except Exception:  # noqa: BLE001
         return 0
     return (p.get("ancho_mm") is not None and p.get("llanta_pulgadas") is not None) \
