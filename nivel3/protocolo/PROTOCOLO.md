@@ -1,4 +1,4 @@
-# Protocolo de fotos — Nivel 3 (v0.1)
+# Protocolo de fotos — Nivel 3 (v1 · D-020: solo estría exterior)
 
 > Dueño: `n3data`. Versión 0 (2026-11-28): sirve para **construir el dataset** y comparar
 > variantes. La versión final (v1) se queda con la variante más repetible, y con 1 a 3 fotos por rueda.
@@ -12,43 +12,35 @@
 > Para la demo: preparar 2-3 ruedas del stand con desgaste distinto (una cerca de 1,6 mm) y su
 > medida con profundímetro, para enseñar "app vs. profundímetro" en directo.
 
-## 1. Para el mecánico en recepción (borrador de la v1)
-1. Gira el volante (en las delanteras) o colócate de forma que veas la banda de frente.
-2. Limpia con la mano la zona de la foto (piedras, barro).
-3. Mete una **moneda de 1 €** de pie en el surco longitudinal de la zona (int/centro/ext), con
-   la **cara paralela a las paredes del surco**. Limpia y entera en el encuadre.
-4. Cámara **a ras de la banda** (a la altura de la goma), mirando **a lo ancho** del neumático,
-   con la cara de la moneda de frente, a **~15 cm**. ❌ No desde arriba (se ve el canto) ni en
-   diagonal desde arriba (se ve el fondo del surco y la medida sale corta).
-5. **Sin flash.** Si hay sombra dura, gírate para que la luz entre de lado, no de frente.
-6. Haz **3 fotos**: interior, centro y exterior (una por zona), o 1 foto de toda la banda si
-   la variante elegida lo permite.
+## 1. Para el mecánico en recepción (v1 · D-020: solo la estría EXTERIOR)
+> La app es un **diagnóstico rápido en recepción**: orienta y prioriza; la confirmación la da el
+> mecánico. Con el coche en el suelo solo se fotografía bien la **estría exterior** (la del lado de
+> la calle). Centro e interior salen como **"Revisión del mecánico: zona no visible sin desmontar"**.
 
-## 1a. Cotxe aparcat (sense poder girar el volant) — modo rápido
-En un coche aparcado solo se llega a **una zona** (normalmente la exterior o el centro de la parte
-de la banda que se ve por delante/detrás de la rueda). Vale igual: **1 foto con moneda por rueda**,
-en la zona que llegues, y apunta cuál es. Mejor muchas ruedas con 1 zona que pocas con 3.
-Truco: en las delanteras, la parte de delante de la rueda deja ver más banda que la de detrás.
+1. Ponte delante de la rueda (en las delanteras, la parte de delante deja ver más banda).
+2. Limpia con la mano la estría exterior (piedras, barro).
+3. Mete una **moneda de 1 €** de pie en la **estría exterior**, hasta el fondo, con la cara
+   paralela a las paredes. **Suéltala** (o sujétala solo por el canto de arriba): los dedos no
+   pueden tapar la moneda.
+4. Móvil **a ras de la goma**, a **un palmo (~15 cm)**, mirando de frente la cara de la moneda.
+   La moneda debe ocupar **al menos 1/4 de la foto**. ❌ No desde arriba ni desde lejos (rueda entera).
+5. **Sin flash.** Si hay sombra dura, gírate para que la luz entre de lado.
+6. **1 foto** (hasta 3 de la misma estría si la primera sale dudosa). Objetivo: **< 30 s por rueda**.
 
-## 1b. Captura guiada en la app: textos pantalla a pantalla (para `app`)
-> Usuario = mecánico en recepción, una mano con el móvil y otra con la moneda. Frases de ≤ 8
-> palabras, un dibujo por paso, botón grande. Objetivo: **< 45 s por rueda**. Sin profundímetro (D-016).
-
-| # | Pantalla | Texto principal | Ayuda (pequeña) | Al validar |
+### 1a. Captura guiada en la app (para `app`, T-030)
+| # | Pantalla | Texto principal | Ayuda | Al validar |
 |---|---|---|---|---|
-| 0 | Inicio rueda | "Dibujo · Delantera izquierda" | "Necesitas una moneda de 1 €" | — |
-| 1 | Zona interior | "Moneda de pie en el surco interior" | "La cara de la moneda mirando hacia ti" | — |
-| 2 | Encuadre | "Baja el móvil a ras de la goma" | "A un palmo (~15 cm). Sin flash." | Guía en pantalla: silueta de moneda centrada |
-| 3 | Foto | (disparo) | — | ✅ "Moneda detectada" · ⚠️ "No veo la moneda: acércate" · ⚠️ "Desde más abajo" (si se ve el canto) · ⚠️ "Muy oscura / movida: repite" |
-| 4-6 | Centro, exterior | igual que 1-3 con "surco central" / "surco exterior" | "Exterior = lado de la calle" | — |
-| 7 | Resultado | "6,2 · 5,9 · 4,1 mm" + semáforo | "Exterior más gastado: revisar alineación" (si dif. > 1,5 mm) | Foto con el borde de la moneda dibujado (D-013) |
+| 0 | Rueda | "Dibujo · Delantera izquierda" | "Necesitas una moneda de 1 €" | — |
+| 1 | Moneda | "Moneda de pie en la estría exterior" | "Hasta el fondo. Suéltala o cógela por arriba" | — |
+| 2 | Encuadre | "Móvil a ras de la goma, a un palmo" | "Que la moneda se vea grande. Sin flash." | Silueta de moneda grande en pantalla |
+| 3 | Foto | (disparo) | — | ✅ "Moneda detectada" · ⚠️ "Acércate: la moneda se ve pequeña" · ⚠️ "Mete la moneda hasta el fondo" · ⚠️ "Los dedos tapan la moneda" · ⚠️ "Muy oscura / movida" |
+| 4 | Resultado | "Exterior: 4,1 mm" + semáforo | "Centro e interior: revisión del mecánico" | Foto con el borde de la moneda dibujado |
 
-- Los avisos vienen de `nivel3/calidad.py` y de `medir()` (`avisos`): mostrar el **primero** en
-  grande, no una lista.
-- Si el mecánico no tiene moneda: botón secundario "Sin moneda" → 1 foto de toda la banda (modo
-  `llm`), con la etiqueta "estimación, menos precisa".
-- Con D-017, cada foto se sube al hacerla: el resultado de la zona puede aparecer ✅ mientras ya
-  se está haciendo la siguiente.
+- Avisos: el **primero** en grande, no una lista (vienen de `medir()` y `calidad.py`).
+- Sin moneda: "Sin moneda" → 1 foto, modo `llm`, etiqueta "estimación, menos precisa".
+- Lenguaje: "diagnóstico rápido", "orientativo", "lo confirma el mecánico". Nunca "medida oficial".
+
+> Histórico (v0, 3 zonas) y modo coche aparcado: sustituidos por esta sección (D-020).
 
 ## 2. Captura del dataset (v0, la hacemos nosotros)
 Por cada neumático (`neumatico_id` = `N01`, `N02`, …; si está montado: `N01-DI`):
