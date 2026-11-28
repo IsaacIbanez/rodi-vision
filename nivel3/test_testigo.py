@@ -43,3 +43,17 @@ def test_comprobacion_cruzada():
     aviso = t.comprobar(4.0, 5.6, "la plantilla")
     assert aviso and "1,6 mm" in aviso and "la plantilla" in aviso
     assert t.comprobar(None, 5.0) is None
+
+
+@pytest.mark.parametrize("ang,dx", [(6.0, 0.0), (-8.0, 0.0), (0.0, 0.2), (5.0, -0.15)])
+def test_rotated_or_off_centre_photo(ang, dx):
+    """Phone photos are rarely level or centred: deskew + search the strip with the indicator."""
+    import cv2
+    img, truth = t.sintetica(4.8, semilla=21)
+    h, w = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, 1.0)
+    M[0, 2] += dx * w
+    img = cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REFLECT)
+    r = t.medir_foto(img, metodo="clasico")
+    assert r["mm"] is not None and abs(r["mm"] - truth) < 0.4, (ang, dx, r["mm"])
+    assert ang == 0 or np.sign(r["giro_deg"]) == np.sign(ang)  # deskew in the right direction

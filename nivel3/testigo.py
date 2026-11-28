@@ -56,13 +56,13 @@ def _picos(perfil: np.ndarray, n: int = 8, sep: int = 4) -> list[tuple[float, fl
     return sorted((_subpixel(a, i), f) for i, f in out)
 
 
-def lineas(img, franja: float = 0.15) -> tuple[tuple[float, float, float] | None, float]:
+def lineas(img, franja: float = 0.15, centro: float = 0.5) -> tuple[tuple[float, float, float] | None, float]:
     """(y_sup, y_testigo, y_fondo) en px y su fuerza relativa (0-1), o (None, 0)."""
     gris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
     gris = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gris)
     g = cv2.GaussianBlur(gris, (0, 0), 1.5).astype(np.float32)
     h, w = g.shape
-    x0, x1 = int(w * (0.5 - franja / 2)), int(w * (0.5 + franja / 2))
+    x0, x1 = int(w * (centro - franja / 2)), int(w * (centro + franja / 2))
     gy = cv2.Sobel(g[:, x0:x1], cv2.CV_32F, 0, 1, ksize=3)
     # mediana por fila: un borde horizontal real cruza toda la franja; el ruido y la textura, no
     perfil = np.median(gy, axis=1)
@@ -89,7 +89,7 @@ def lineas(img, franja: float = 0.15) -> tuple[tuple[float, float, float] | None
                 # física de la escena: el interior del surco (sombra) es más oscuro que la cara del testigo
                 hueco = banda[int(ys) + 1:int(yt)].mean() if int(yt) > int(ys) + 1 else 255
                 cara = banda[int(yt) + 1:int(yf)].mean() if int(yf) > int(yt) + 1 else 0
-                if hueco >= cara:
+                if cara - hueco < max(8.0, 0.15 * cara):  # contraste claro, no ruido
                     continue
                 p = fs + ft + ff
                 if p > mejor_p:
@@ -121,11 +121,44 @@ def _lineas_llm(ruta) -> tuple[tuple[int, int, int] | None, float]:
         return None, 0.0
 
 
+def enderezar(img, max_deg: float = 20.0):
+    """Gira la foto para que los bordes horizontales (superficie, testigo, fondo) queden horizontales: mediana
+    del ángulo de los bordes fuertes casi horizontales. Devuelve (img_enderezada, ángulo_en_grados)."""
+    gris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
+    g = cv2.GaussianBlur(gris, (0, 0), 2).astype(np.float32)
+    gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    mag = np.hypot(gx, gy)
+    fuerte = mag > np.percentile(mag, 97)
+    ang = np.degrees(np.arctan2(gx[fuerte], gy[fuerte]))  # 0 = borde horizontal (gradiente vertical)
+    ang = (ang + 90) % 180 - 90
+    casi = np.abs(ang) < max_deg
+    if casi.sum() < 50:
+        return img, 0.0
+    a = float(np.median(ang[casi]))
+    if abs(a) < 0.3:
+        return img, 0.0
+    h, w = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), -a, 1.0)
+    return cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REPLICATE), a
+
+
+def lineas_buscando(img, franja: float = 0.12):
+    """Prueba franjas centradas entre el 25 % y el 75 % del ancho (el testigo no siempre queda centrado) y se
+    queda con la de bordes más fuertes que cumpla la física de la escena."""
+    mejor, mejor_f, mejor_c = None, 0.0, 0.5
+    for c in np.arange(0.25, 0.751, 0.05):
+        ls, f = lineas(img, franja=franja, centro=float(c))
+        if ls is not None and f > mejor_f + 1e-9:
+            mejor, mejor_f, mejor_c = ls, f, float(c)
+    return mejor, mejor_f, mejor_c
+
+
 def medir_foto(entrada, metodo: str = "auto") -> dict:
     img = _cargar(entrada)
     if img is None:
         return {"mm": None, "util_mm": None, "lineas": None, "confianza": 0.0, "aviso": "No se puede leer la foto."}
-    ls, conf = (None, 0.0) if metodo == "llm" else lineas(img)
+    img, giro = enderezar(img)
+    ls, conf, centro = (None, 0.0, 0.5) if metodo == "llm" else lineas_buscando(img)
     usado = "clasico"
     if ls is None and metodo in ("auto", "llm") and isinstance(entrada, (str, Path)):
         ls, conf = _lineas_llm(entrada)
@@ -140,7 +173,7 @@ def medir_foto(entrada, metodo: str = "auto") -> dict:
         aviso = "La goma está casi a ras del testigo: 1,6 mm o menos (ilegal)."
     return {"mm": float(mm), "util_mm": float(max(0.0, mm - TWI_MM)), "lineas": (float(ys), float(yt), float(yf)),
             "confianza": float(np.clip(0.4 + 0.5 * conf, 0, 0.9)), "aviso": aviso, "metodo": usado,
-            "img": img}
+            "img": img, "giro_deg": giro, "franja_centro": centro}
 
 
 def comprobar(mm_testigo: float | None, mm_otro: float | None, otro: str = "la moneda") -> str | None:
