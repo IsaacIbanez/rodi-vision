@@ -5,6 +5,8 @@ import { POSICIONES, ZONAS } from './types'
 import { idioma, nombrePos, setIdioma, t, textoEstado } from './i18n'
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
 import { analizarSeguro, type Calidad } from './calidad'
+import QRCode from 'qrcode'
+import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
 import './styles.css'
 
 type Paso =
@@ -30,6 +32,18 @@ function numPaso(p: Paso) {
 }
 
 export default function App() {
+  const [compartido, setCompartido] = useState<InformeCompartido | null>()
+  useEffect(() => { leerEnlace().then(setCompartido) }, [])
+  if (compartido === undefined) return null
+  if (compartido) return (
+    <div className="app"><header><span className="marca"><b>RODI</b> VISION</span></header>
+      <VistaInforme x={compartido} />
+      <section className="no-print"><button className="secundario" onClick={() => window.print()}>{t('imprimir')}</button></section>
+    </div>)
+  return <Asistente />
+}
+
+function Asistente() {
   const [paso, setPaso] = useState<Paso>({ k: 'inicio' })
   const [inicio, setInicio] = useState<number>()
   const [ahora, setAhora] = useState(Date.now())
@@ -224,20 +238,46 @@ function PasoVideo({ onOk }: { onOk: (d: Dano[]) => void }) {
 function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[]; seg: number; onNueva: () => void }) {
   const [inf, setInf] = useState<Informe>()
   const [error, setError] = useState<string>()
+  const [qr, setQr] = useState<{ url: string; img: string }>()
   const lang = idioma()
-  useEffect(() => { api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(String(e))) }, [veh, lang])
+  useEffect(() => { setQr(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(String(e))) }, [veh, lang])
   if (error) return <section><p className="avisos">Error: {error}</p></section>
   if (!inf) return <section><p className="cargando">{t('preparando')}</p></section>
+  const datos: InformeCompartido = {
+    matricula: veh.matricula, fecha: new Date().toISOString(), seg,
+    medidas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos ? medidaTexto(veh.neumaticos[p]!.datos!) : ''])),
+    inf, danos: danos.map(({ id, lado, descripcion }) => ({ id, lado, descripcion })),
+  }
+  const generarQr = async () => {
+    const url = await crearEnlace(datos)
+    setQr({ url, img: await QRCode.toDataURL(url, { errorCorrectionLevel: 'L', margin: 1, width: 320 }) })
+  }
+  return (
+    <>
+      <VistaInforme x={datos} />
+      <section className="no-print" style={{ paddingTop: 0 }}>
+        {qr && <div className="qr"><img src={qr.img} /><p className="ayuda">{t('qrAyuda')}</p>
+          <a href={qr.url} target="_blank">{t('abrirEnlace')}</a></div>}
+        {!qr && <button className="secundario" onClick={generarQr}>{t('qr')}</button>}
+        <button className="secundario" onClick={() => window.print()}>{t('imprimir')}</button>
+        <button className="principal" onClick={onNueva}>{t('nueva')}</button>
+      </section>
+    </>
+  )
+}
+
+export function VistaInforme({ x }: { x: InformeCompartido }) {
+  const { inf } = x
   const recs = [...inf.recomendaciones].sort((a, b) => 'abm'.indexOf(a.prioridad[0]) - 'abm'.indexOf(b.prioridad[0]))
   return (
     <section className="informe">
       <span className="etiqueta">{t('informeCliente')}</span>
-      <h2>{veh.matricula || t('sinMatricula')}</h2>
-      <p className="ayuda">{new Date().toLocaleDateString(idioma() === 'ca' ? 'ca-ES' : 'es-ES')} · {t('revisionEn')} {Math.floor(seg / 60)} min {seg % 60} s</p>
+      <h2>{x.matricula || t('sinMatricula')}</h2>
+      <p className="ayuda">{new Date(x.fecha).toLocaleDateString(idioma() === 'ca' ? 'ca-ES' : 'es-ES')} · {t('revisionEn')} {Math.floor(x.seg / 60)} min {x.seg % 60} s</p>
       <p className="resumen">{inf.resumen_cliente}</p>
       <div className="tarjeta">{POSICIONES.map(p => {
-        const n = inf.neumaticos[p], d = veh.neumaticos[p]?.datos
-        const extra = [d && medidaTexto(d), n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} ${t('anyos')}`, n?.estado && textoEstado(n.estado)].filter(Boolean).join(' · ')
+        const n = inf.neumaticos[p]
+        const extra = [x.medidas[p], n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} ${t('anyos')}`, n?.estado && textoEstado(n.estado)].filter(Boolean).join(' · ')
         return (
           <div className="neum" key={p}>
             <span className="punto" style={{ background: n?.estado ? COLOR[n.estado] : '#ccc' }} />
@@ -247,15 +287,11 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[
       })}</div>
       <div className="recomendacion">{recs.map(r =>
         <p key={r.codigo} className={r.prioridad}>{t('recomendacion')} {r.texto}</p>)}</div>
-      {danos.length > 0 && <>
+      {x.danos.length > 0 && <>
         <h3>{t('ficha')}</h3>
-        <Coche danos={danos} />
-        <ul className="danos">{danos.map(d => <li key={d.id}><span className="num">{d.id}</span>{d.descripcion}</li>)}</ul>
+        <Coche danos={x.danos} />
+        <ul className="danos">{x.danos.map(d => <li key={d.id}><span className="num">{d.id}</span>{d.descripcion}</li>)}</ul>
       </>}
-      <div className="no-print">
-        <button className="secundario" onClick={() => window.print()}>{t('imprimir')}</button>
-        <button className="principal" onClick={onNueva}>{t('nueva')}</button>
-      </div>
     </section>
   )
 }
@@ -265,7 +301,7 @@ const POS_LADO: Record<string, [number, number][]> = {
   delante: [[285, 60], [285, 100], [270, 35]], detras: [[15, 60], [15, 100], [30, 125]],
   izquierda: [[110, 18], [190, 18], [150, 18]], derecha: [[110, 142], [190, 142], [150, 142]],
 }
-function Coche({ danos }: { danos: Dano[] }) {
+function Coche({ danos }: { danos: Pick<Dano, 'id' | 'lado'>[] }) {
   const usados: Record<string, number> = {}
   return (
     <svg className="coche" viewBox="-10 -10 320 180">

@@ -39,3 +39,4 @@
 - [ ] Cifras reales de N2/N3 en la tabla de preguntas.
 - [ ] Ensayo cronometrado con un coche/neumático real.
 - [ ] Vídeo de reserva grabado.
+- Ojo: el QR del informe lleva el informe dentro de la URL, pero la URL apunta al túnel (cambia en cada arranque): generarlo con el túnel definitivo.
