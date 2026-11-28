@@ -22,6 +22,7 @@ import hashlib
 import os
 from concurrent.futures import ThreadPoolExecutor, wait
 import re
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -158,7 +159,8 @@ def _pedir_lote(grupo: list[tuple[float, Path]], proveedor: str, modelo: Optiona
     return llm.pedir_json(prompt, imagenes=[str(pth) for _, pth in grupo], proveedor=proveedor, modelo=modelo)
 
 
-def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lote: int | None = None) -> tuple[list[dict], list[str]]:
+def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lote: int | None = None,
+                          info: Optional[dict] = None) -> tuple[list[dict], list[str]]:
     """Damages found on sampled sharp frames, batches sent in parallel (T-114). A failed or late batch never fails
     the video: the others are kept and a warning says part of the video was not analysed."""
     muestras = _muestrear(ruta)
@@ -170,14 +172,19 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
     try:
         futuros = {pool.submit(_pedir_lote, g, proveedor, modelo): i for i, g in enumerate(grupos)}
         hechos, pendientes = wait(futuros, timeout=PLAZO_S)
+        errores: list[BaseException] = []
         for f in hechos:
             try:
                 respuestas[futuros[f]] = f.result()
-            except Exception:  # noqa: BLE001 — one failed batch must not lose the others
+            except Exception as e:  # noqa: BLE001 — one failed batch must not lose the others
                 fallidos += 1
+                errores.append(e)
         fallidos += len(pendientes)
+        errores += [TimeoutError("batch over the deadline")] * len(pendientes)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+    if info is not None:  # T-130: lets detectar() tell "analysis unavailable" / "partial" from "no damages"
+        info.update(total=len(grupos), ok=len(respuestas), errores=errores)
     avisos = []
     if fallidos:
         avisos.append(f"{fallidos} de {len(grupos)} tramos del vídeo no se pudieron analizar: "
@@ -447,15 +454,65 @@ def _fusionar(danos: list[dict]) -> list[dict]:
 
 # ------------------------------------------------------------------ API
 
+MENSAJE_NO_DISPONIBLE = {
+    "sin_cuota": "No se ha podido analizar el vídeo: el servicio de IA no tiene cuota ahora mismo. "
+                 "Repítelo más tarde o anota los daños a mano.",
+    "sin_clave": "No se ha podido analizar el vídeo: el servicio de IA no está configurado en este equipo. "
+                 "Anota los daños a mano.",
+    "sin_conexion": "No se ha podido analizar el vídeo: no hay conexión con el servicio de IA. "
+                    "Repítelo más tarde o anota los daños a mano.",
+    "video_ilegible": "No se ha podido leer el vídeo: repite la grabación.",
+    "error": "No se ha podido analizar el vídeo: repite la grabación o anota los daños a mano.",
+}
+_RED = ("connect", "getaddrinfo", "network", "name resolution", "timed out", "timeout", "unreachable",
+        "ssl", "connection", "dns", "socket")
+
+
+def _motivo(errores: list) -> str:
+    """Why the AI did not answer: sin_cuota > sin_clave > sin_conexion > error."""
+    errores = [e for e in errores if e is not None]
+    if any(isinstance(e, llm.LLMCuotaAgotada) for e in errores):
+        return "sin_cuota"
+    if any(isinstance(e, llm.LLMNoDisponible) for e in errores):
+        return "sin_clave"
+    if any(isinstance(e, (ConnectionError, TimeoutError)) or any(w in f"{type(e).__name__} {e}".lower() for w in _RED)
+           for e in errores):
+        return "sin_conexion"
+    return "error"
+
+
+def _no_disponible(motivo: str, t0: float) -> dict:
+    """Contract-valid answer when there is no analysis: empty list, but NOT "no damages" (`analisis`)."""
+    return {"danos": [], "avisos": [MENSAJE_NO_DISPONIBLE.get(motivo, MENSAJE_NO_DISPONIBLE["error"])],
+            "analisis": "no_disponible", "motivo": motivo, "motor_usado": "ninguno",
+            "tiempo_s": round(time.time() - t0, 1)}
+
+
 def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = None,
              guardar_frames: bool = True) -> dict:
+    """Level 5. Never raises (no key / no quota / no network → `analisis: "no_disponible"` + `motivo`, T-130).
+    Root status fields: `analisis` = completo | parcial | no_disponible, `motivo` (when not completo),
+    `motor_usado` = gemini | ninguno, `tiempo_s`."""
+    t0 = time.time()
+    try:
+        out = _detectar(ruta_video, proveedor, modelo, guardar_frames, t0)
+    except Exception as e:  # noqa: BLE001 — /api/n5 must never answer 500
+        return _no_disponible(_motivo([e]), t0)
+    out["tiempo_s"] = round(time.time() - t0, 1)
+    return out
+
+
+def _detectar(ruta_video: str, proveedor: str, modelo: Optional[str], guardar_frames: bool, t0: float) -> dict:
     ruta = Path(ruta_video)
     if not ruta.is_file():
-        return {"danos": [], "avisos": [f"No se encuentra el vídeo: {ruta_video}"]}
+        out = _no_disponible("video_ilegible", t0)
+        out["avisos"] = [f"No se encuentra el vídeo: {ruta_video}"]
+        return out
     por_frames = os.environ.get("RODI_N5_MODO", "frames") == "frames"
+    info: dict = {}
     # T-114: the frame pass runs while the whole-video pass (upload + walk-around/plate/vehicle) is in flight.
     fondo = ThreadPoolExecutor(max_workers=1)
-    fut_frames = fondo.submit(_danos_por_fotogramas, ruta, proveedor, modelo) if por_frames else None
+    fut_frames = fondo.submit(_danos_por_fotogramas, ruta, proveedor, modelo, None, info) if por_frames else None
     fondo.shutdown(wait=False)
     try:
         resp = llm.pedir_json(PROMPT, video=ruta, proveedor=proveedor, modelo=modelo)
@@ -463,15 +520,21 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     except Exception as e:  # no key, quota, unreadable video, D-006... -> never raises
         resp, error_video = {}, e
     danos_f, avisos_f = [], []
+    error_frames = None
     if fut_frames is not None:
         try:
             danos_f, avisos_f = fut_frames.result()
-        except Exception:  # noqa: BLE001
-            pass
-    if error_video is not None and not danos_f:
-        return {"danos": [], "avisos": [f"No se pudo analizar el vídeo ({type(error_video).__name__}): "
-                                        "repite la grabación o anota los daños a mano"]}
-
+        except Exception as e:  # noqa: BLE001
+            error_frames = e
+    errores = [error_video, error_frames] + list(info.get("errores") or [])
+    lotes_ok, lotes = info.get("ok", 0), info.get("total", 0)
+    if por_frames:
+        sin_analisis = lotes_ok == 0 and (lotes > 0 or error_video is not None or error_frames is not None)
+        parcial = not sin_analisis and (lotes_ok < lotes or error_video is not None)
+    else:
+        sin_analisis, parcial = error_video is not None, False
+    if sin_analisis:
+        return _no_disponible(_motivo(errores), t0)
     if isinstance(resp, list):
         resp = {"danos": resp}
     if not isinstance(resp, dict):
@@ -543,7 +606,10 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     from nivel5.postproceso import limpiar
     _precalentar_verificacion(danos)
     danos = limpiar(danos, frames_dir=DIR_FRAMES)
-    out: dict = {"danos": danos, "avisos": avisos}
+    out: dict = {"danos": danos, "avisos": avisos, "analisis": "parcial" if parcial else "completo",
+                 "motor_usado": proveedor}
+    if parcial:
+        out["motivo"] = _motivo(errores)
     mat = resp.get("matricula")
     if isinstance(mat, str) and len(re.sub(r"\W", "", mat)) >= 4:
         out["matricula"] = re.sub(r"\s+", " ", mat.strip().upper())
@@ -552,7 +618,8 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     if recorrido:
         out["recorrido"] = recorrido
     if not danos:
-        avisos.append("No se han detectado daños: revisa el vídeo por si acaso")
+        avisos.append("No se han detectado daños en la parte analizada: revisa el resto a mano" if parcial
+                      else "No se han detectado daños: revisa el vídeo por si acaso")
     if duracion and duracion < 8:
         avisos.append("Vídeo muy corto: da la vuelta completa al coche (20-60 s)")
     return out
@@ -563,7 +630,7 @@ def _precalentar_verificacion(danos: list[dict]) -> None:
     parallel (identical prompt + frame → limpiar() then reads them from the LLM cache). Never raises."""
     try:
         from nivel5 import postproceso as pp
-        if os.environ.get("RODI_N5_SIN_VERIFICAR") == "1" or not llm.disponible():
+        if os.environ.get("RODI_N5_SIN_VERIFICAR") == "1":
             return
         candidatos = []
         for d in danos:

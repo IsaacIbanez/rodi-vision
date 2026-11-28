@@ -14,6 +14,34 @@ is when there is no key or no frame). **`RODI_N5_SIN_VERIFICAR=1` turns that che
 On Rodi's 5 videos: real-or-plausible detections 66 % → 75 %, strict recall 7/9 unchanged; latency of `/api/n5`
 on sergi.mp4 with a cold cache: 45 s with the check, 42 s without (`data/rodi/nivel5/auditoria/README.md`).
 
+## Without the AI service: no key, quota exhausted, no network (T-130)
+`detectar()` never raises (so `/api/n5` never answers 500) and always returns the contract JSON plus three root
+status fields, so the app can tell **"analysis unavailable"** from **"the car has no damages"**:
+
+| field | values |
+|---|---|
+| `analisis` | `completo` (every frame batch answered) · `parcial` (some batches or the whole-video pass failed; what was found is kept) · `no_disponible` (nothing was analysed: `danos` is empty but this is NOT "no damages") |
+| `motivo` | only when not `completo`: `sin_cuota` (daily free quota used up) · `sin_clave` (no API key / library) · `sin_conexion` (network) · `video_ilegible` · `error` |
+| `motor_usado` | `gemini` (or the provider used) · `ninguno` |
+| `tiempo_s` | seconds of the whole call |
+
+With no key / no quota the answer comes in about the time of the frame extraction (~3 s on Rodi's videos): since
+T-124 `core.llm` fails at once instead of retrying. The first `avisos` line says why, in Spanish, for the
+receptionist. **Answers in the LLM cache are read before any key or quota check**, so the videos of the demo cache
+bundle (`nivel5/cache_demo`, T-128) answer normally (`completo`) with no key, no quota or no network.
+
+Environment switches:
+
+| variable | default | effect |
+|---|---|---|
+| `RODI_N5_MODO` | `frames` | `video` = old single whole-video pass for damages |
+| `RODI_N5_LOTE` | `6` | sampled frames per model call (changing it invalidates the cache bundle) |
+| `RODI_N5_HILOS` | `4` | parallel model calls (free tier: keep the per-minute rate low) |
+| `RODI_N5_PLAZO_S` | `90` | the frame pass gives up after this; late batches count as failed (`parcial`) |
+| `RODI_N5_SIN_VERIFICAR` | off | `1` = skip the "deformation or reflection?" check of dents/knocks |
+| `RODI_N5_MEJORA` | off | `1` = brighten dark/wet frames before sending them (T-112; measured: no recall gain) |
+| `RODI_LLM_CACHE` | `1` | `0` = never read/write the LLM cache (never on bulk runs: it spends quota) |
+
 ## How to record
 One full walk-around at a steady pace (20-60 s, 720p is enough), starting anywhere: Gemini returns the
 `recorrido` (which view is seen in each segment), as Rodi's sheets declare it. `lado` comes from the part;

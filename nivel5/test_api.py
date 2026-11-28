@@ -106,7 +106,8 @@ def test_error_llm_no_lanza(video, monkeypatch):
         raise RuntimeError("cuota")
     monkeypatch.setattr(api.llm, "pedir_json", falla)
     r = api.detectar(str(video))
-    assert r["danos"] == [] and "No se pudo" in r["avisos"][0]
+    assert r["danos"] == [] and "No se ha podido" in r["avisos"][0]
+    assert r["analisis"] == "no_disponible" and r["motivo"] == "error"
     assert validar(5, r)[1] == []
 
 
@@ -212,3 +213,79 @@ def test_one_failed_batch_never_fails_the_video(video, monkeypatch):
     assert [d["pieza"] for d in r["danos"]] == ["capo"]
     assert any("1 de 2 tramos" in a for a in r["avisos"]), r["avisos"]
     assert any("matrícula" in a for a in r["avisos"]), r["avisos"]
+
+
+
+# ---- T-130: Level 5 without LLM (no key / quota exhausted / no network) — zero real calls
+
+import time as _time
+
+import pytest
+from core import llm as _llm
+
+
+def _frames_mode(monkeypatch, n_batches=3):
+    monkeypatch.setenv("RODI_N5_MODO", "frames")
+    monkeypatch.setenv("RODI_N5_SIN_VERIFICAR", "1")
+    muestras = [(i * 0.6, Path(f"f{i}.jpg")) for i in range(6 * n_batches)]
+    monkeypatch.setattr(api, "_muestrear", lambda ruta: muestras)
+
+
+@pytest.mark.parametrize("error, motivo", [
+    (_llm.LLMNoDisponible("Falta GEMINI_API_KEY en .env"), "sin_clave"),
+    (_llm.LLMCuotaAgotada("Quota exhausted for gemini-3.5-flash-lite", 3600), "sin_cuota"),
+    (_llm.LLMError("ConnectError: [Errno 11001] getaddrinfo failed"), "sin_conexion"),
+])
+def test_no_llm_is_not_no_damages(video, monkeypatch, error, motivo):
+    _frames_mode(monkeypatch)
+
+    def falla(*a, **k):
+        raise error
+    monkeypatch.setattr(api.llm, "pedir_json", falla)
+    t = _time.time()
+    r = api.detectar(str(video))
+    assert _time.time() - t < 2
+    assert r["danos"] == [] and r["analisis"] == "no_disponible" and r["motivo"] == motivo
+    assert r["motor_usado"] == "ninguno" and "No se ha podido analizar" in r["avisos"][0]
+    assert not any("No se han detectado daños" in a for a in r["avisos"])
+    assert validar(5, r)[1] == []
+
+
+def test_partial_when_quota_ends_midway(video, monkeypatch):
+    _frames_mode(monkeypatch)
+
+    def fake(prompt, imagenes=(), video=None, **k):
+        if video is not None or "f0.jpg" not in imagenes[0]:
+            raise _llm.LLMCuotaAgotada("Quota exhausted", 3600)
+        return {"vista": "frontal", "danos": [{"fotograma": 1, "pieza": "capo", "tipo": "rayon", "confianza": 0.6}]}
+    monkeypatch.setattr(api.llm, "pedir_json", fake)
+    r = api.detectar(str(video), guardar_frames=False)
+    assert [d["pieza"] for d in r["danos"]] == ["capo"]
+    assert r["analisis"] == "parcial" and r["motivo"] == "sin_cuota"
+    assert any("2 de 3 tramos" in a for a in r["avisos"])
+    assert validar(5, r)[1] == []
+
+
+def test_complete_analysis_with_no_damages(video, monkeypatch):
+    _frames_mode(monkeypatch, n_batches=1)
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: {"vista": "frontal", "danos": []})
+    r = api.detectar(str(video), guardar_frames=False)
+    assert r["danos"] == [] and r["analisis"] == "completo" and "motivo" not in r
+    assert any("No se han detectado daños" in a for a in r["avisos"])
+
+
+def test_internal_crash_never_raises(video, monkeypatch):
+    """Whatever breaks inside (here frame extraction), /api/n5 gets a valid answer, never a 500."""
+    monkeypatch.setenv("RODI_N5_MODO", "frames")
+
+    def rompe(ruta):
+        raise RuntimeError("cv2 exploded")
+    monkeypatch.setattr(api, "_muestrear", rompe)
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: (_ for _ in ()).throw(_llm.LLMNoDisponible("x")))
+    r = api.detectar(str(video))
+    assert r["analisis"] == "no_disponible" and r["danos"] == [] and validar(5, r)[1] == []
+
+
+def test_missing_video_is_unreadable():
+    r = api.detectar("no/existe.mp4")
+    assert r["analisis"] == "no_disponible" and r["motivo"] == "video_ilegible"
