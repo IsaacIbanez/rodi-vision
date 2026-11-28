@@ -14,6 +14,7 @@ Nunca lanza por una foto mala: campos null + avisos.
 from __future__ import annotations
 
 import os
+import threading
 import time
 from collections import Counter
 from pathlib import Path
@@ -82,6 +83,30 @@ def _fecha(lect: dict) -> Optional[str]:
     return None
 
 
+# Tope por llamada al LLM (T-033). En la capa gratuita, con límite de peticiones, core.llm reintenta
+# con espera creciente y una lectura puede irse a minutos. Pasado el tope se sigue sin esa lectura
+# (en `auto` manda el OCR local); la llamada termina en segundo plano y queda en la caché de core.llm.
+TOPE_LLM_S = float(os.getenv("RODI_N2_TOPE_LLM_S", "20"))
+
+
+def _con_tope(fn, segundos: float):
+    res: dict = {}
+
+    def correr():
+        try:
+            res["v"] = fn()
+        except Exception as e:  # noqa: BLE001
+            res["e"] = e
+    hilo = threading.Thread(target=correr, daemon=True)
+    hilo.start()
+    hilo.join(segundos)
+    if hilo.is_alive():
+        raise TimeoutError(f"el LLM tarda más de {segundos:.0f} s")
+    if "e" in res:
+        raise res["e"]
+    return res["v"]
+
+
 def _leer(ruta: Path, prompt: str, proveedor: str, modelo: Optional[str]):
     if proveedor == "local":  # plan B sin APIs (D-010): OCR en el portátil, lo hace n3
         try:
@@ -92,7 +117,8 @@ def _leer(ruta: Path, prompt: str, proveedor: str, modelo: Optional[str]):
         except Exception as e:  # noqa: BLE001
             return None, type(e).__name__
     try:
-        lect = llm.pedir_json(prompt, imagenes=[ruta], proveedor=proveedor, modelo=modelo)
+        lect = _con_tope(lambda: llm.pedir_json(prompt, imagenes=[ruta], proveedor=proveedor,
+                                                modelo=modelo), TOPE_LLM_S)
         if not isinstance(lect, dict):
             raise llm.LLMError("respuesta no es un objeto JSON")
         return lect, None
@@ -180,6 +206,8 @@ def _lecturas_llm(ruta: Path, proveedor: str, modelo: Optional[str],
             lecturas.append((lect, _parsear(lect)))
         else:
             errores.append(err)
+            if err == "TimeoutError":
+                return lecturas, errores, llamadas  # si una tarda, las demás también: no esperar más
     hace_falta_c = (len(lecturas) == 1 or
                     (len(lecturas) == 2 and any(a in ("empate", "uno", "nada")
                                                 for a in _votar(lecturas)[1].values())))
@@ -331,6 +359,9 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         out = _componer(lecturas, solo_local=(usado == ["local"]))
         if usado == ["local", "barato"] and llamadas == 1:
             out["confirmado"] = True  # el barato ha confirmado la lectura local
+    if "TimeoutError" in errores:
+        out["avisos"].append(f"La IA en la nube tarda más de {TOPE_LLM_S:.0f} s (límite de peticiones): "
+                             "se usa lo leído hasta ahora; revisa la medida")
     out["motor_usado"] = "+".join(usado)
     out["coste_estimado_eur"] = _coste(modelo_llm, llamadas) if llamadas else 0.0
     out["tiempo_s"] = round(time.perf_counter() - t0, 1)

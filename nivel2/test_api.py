@@ -204,3 +204,31 @@ def test_postproceso_enganchado(foto, monkeypatch):
     r = api.leer_flanco(str(foto), motor="local")
     assert (r["ancho_mm"], r["perfil_pct"], r["llanta_pulgadas"]) == (205, 55, 16)
     assert r["indice_carga"] == 91 and r["codigo_velocidad"] == "V"
+
+
+def test_tope_llm_auto_manda_el_local(foto, monkeypatch):
+    # T-033: si Gemini tarda (límite de peticiones), en auto manda el OCR local y se avisa.
+    import time as _t
+    _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+    monkeypatch.setattr(api, "TOPE_LLM_S", 0.2)
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: (_t.sleep(2), BUENA)[1])
+    t0 = _t.perf_counter()
+    r = api.leer_flanco(str(foto), motor="auto")
+    assert _t.perf_counter() - t0 < 1.5
+    assert r["motor_usado"] == "local" and r["ancho_mm"] == 205
+    assert any("tarda" in a for a in r["avisos"])
+
+
+def test_tope_llm_barato_no_encadena_esperas(foto, monkeypatch):
+    import time as _t
+    llamadas = []
+    monkeypatch.setattr(api, "TOPE_LLM_S", 0.2)
+    def lento(*a, **k):
+        llamadas.append(1)
+        _t.sleep(1)
+        return BUENA
+    monkeypatch.setattr(api.llm, "pedir_json", lento)
+    t0 = _t.perf_counter()
+    r = api.leer_flanco(str(foto), motor="barato")
+    assert _t.perf_counter() - t0 < 1.0 and len(llamadas) == 1
+    assert r["ancho_mm"] is None and any("tarda" in a for a in r["avisos"])
