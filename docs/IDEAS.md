@@ -78,6 +78,16 @@
   - Roboflow `multichart/tyre-tread-detection-ulhub` — clase `tread-shallow` (CC BY 4.0)
   - Mendeley TyreNet (`32b5vfj6tc`) — 1.698 fotos de móvil, defectos (no profundidad)
   Descargar de Roboflow requiere cuenta (humano). Ojo: fotos de otros neumáticos/ángulos, sin moneda.
+- **(n3) Método de la demo (D-013/D-016), 2026-11-28 16:30** — `medir()` = `auto` (moneda; IA solo si
+  no hay moneda, marcada y con confianza ≤ 0,4). Banco sintético `py -m nivel3.sintetico` (40 fotos,
+  10 condiciones). **Aún sin fotos reales.**
+  | versión de `moneda` | MAE sintético | fotos medidas | falla en |
+  |---|---|---|---|
+  | círculo por mínimos cuadrados + banda horizontal (13:58) | 2,1 mm | 25/32 | torcida, reflejo, sombra, lejos |
+  | + anillo dorado (color) + RANSAC + recta de la banda inclinada | 0,08 mm | 32/32 | perspectiva (+5…+7 mm) |
+  | + elipse → plano de la cara de la moneda (idea de Isaac) | **0,07 mm** | **40/40** | — (de lejos, +0,3 mm) |
+  ~45 ms/foto, 0,3 s por rueda con 3 fotos. Devuelve `explicacion` y `anotada` (`/n3/<archivo>.jpg`:
+  elipse verde, banda cian, cota naranja). Riesgo abierto: el umbral del dorado con la luz real de la sala.
 
 ## Nivel 4 — Informe
 - Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
