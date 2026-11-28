@@ -301,3 +301,6 @@
   detections, 7 are sheet damages under another name/time, 1 real with the wrong side, 5 plausible real damages not
   in the sheet, 6 ambiguous, 1 duplicate, **only 5 true false positives — all dents/knocks read from reflections or
   water on glossy paint** → verification pass for abolladura/golpe ("deformation or reflection?", ≥ 2 frames).
+- **(n3data, T-107) N5 fair score** (`data/rodi/nivel5/auditoria/puntuar.py`, detectar() at b2b4893): **7/9 (78 %)** of the
+  clearly visible sheet damages found, 17/27 (63 %) incl. ambiguous ones, 23/35 (66 %) detections real or plausible,
+  side right 14/17 (82 %). Jury line: "on the damages you can actually see in Rodi's videos we find 8 out of 10".
