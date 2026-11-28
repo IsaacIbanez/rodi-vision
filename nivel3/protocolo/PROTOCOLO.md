@@ -1,4 +1,4 @@
-# Protocolo de fotos — Nivel 3 (v0)
+# Protocolo de fotos — Nivel 3 (v0.1)
 
 > Dueño: `n3data`. Versión 0 (2026-11-28): sirve para **construir el dataset** y comparar
 > variantes. La versión final (v1) se queda con la variante más repetible, y con 1 a 3 fotos por rueda.
@@ -7,9 +7,11 @@
 ## 1. Para el recepcionista (borrador de la v1)
 1. Gira el volante (en las delanteras) o colócate de forma que veas la banda de frente.
 2. Limpia con la mano la zona de la foto (piedras, barro).
-3. Mete una **moneda de 1 €** de canto en el surco principal de la zona (int/centro/ext), con
-   la cara mirando a la cámara. *(Variante pendiente de elegir: moneda / regla / rasante.)*
-4. Móvil **paralelo a la banda**, a **~15–20 cm**, con la moneda en el centro de la imagen.
+3. Mete una **moneda de 1 €** de pie en el surco longitudinal de la zona (int/centro/ext), con
+   la **cara paralela a las paredes del surco**. Limpia y entera en el encuadre.
+4. Cámara **a ras de la banda** (a la altura de la goma), mirando **a lo ancho** del neumático,
+   con la cara de la moneda de frente, a **~15 cm**. ❌ No desde arriba (se ve el canto) ni en
+   diagonal desde arriba (se ve el fondo del surco y la medida sale corta).
 5. **Sin flash.** Si hay sombra dura, gírate para que la luz entre de lado, no de frente.
 6. Haz **3 fotos**: interior, centro y exterior (una por zona), o 1 foto de toda la banda si
    la variante elegida lo permite.
@@ -22,12 +24,14 @@ Por cada neumático (`neumatico_id` = `N01`, `N02`, …; si está montado: `N01-
 qué surco y a qué distancia del borde (p. ej. `surco2 a 3cm del borde ext`). Zonas mirando
 el neumático montado desde fuera: exterior = lado que da a la calle.
 
+**Prioridad (pedida por `n3`):** moneda ×3 → libre → testigo → (45° con flash, como `libre_2`, si sobra) → regla/rasante.
+
 **Fotos** (`data/propio/nivel3/<neumatico_id>/<variante>_<n>.jpg`), en la misma zona de la
 vuelta donde se midió:
 
 | variante | cómo | nº |
 |---|---|---|
-| `moneda` | 1 € de canto en el surco de cada zona, foto de frente a ~15 cm | 3 (una por zona) |
+| `moneda` | 1 € de pie en el surco de cada zona; cámara a ras de la goma mirando a lo ancho, cara de la moneda de frente, ~15 cm, sin flash | 3 (una por zona) |
 | `regla` | regla/cinta apoyada cruzando la banda, foto de frente | 1–2 |
 | `rasante` | linterna de otro móvil a ras de la banda (casi paralela), sala sin luz directa | 1–2 |
 | `testigo` | primer plano de un testigo de desgaste (TWI, 1,6 mm) | 1 |
