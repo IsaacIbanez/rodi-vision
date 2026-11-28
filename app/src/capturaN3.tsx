@@ -28,7 +28,7 @@ export function EjemploMoneda() {
   )
 }
 
-/** 3 fotos guiadas; devuelve los archivos en orden interior, centro, exterior. */
+/** Hasta 3 fotos guiadas (interior, centro, exterior); con ≥ 1 ya se puede medir. */
 export function CapturaN3({ onFotos, Foto }: {
   onFotos: (fs: File[]) => void
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
@@ -61,6 +61,12 @@ export function CapturaN3({ onFotos, Foto }: {
           texto={<><span className="icono">{fotos[z] ? '✓' : ZONAS.indexOf(z) + 1}</span>{t(z)}</>} />))}
       </div>
       {siguiente && <p className="ayuda">{t('n3Toca')} <b>{t(siguiente)}</b></p>}
+      {/* Coche aparcado: a veces solo se llega a 1 zona. Se puede medir con las fotos que haya. */}
+      {siguiente && Object.keys(fotos).length > 0 &&
+        <button className="principal" onClick={() => onFotos(ZONAS.filter(x => fotos[x]).map(x => fotos[x]!))}>
+          {t('n3MedirYa')} ({Object.keys(fotos).length} {Object.keys(fotos).length === 1 ? t('n3Foto1') : t('n3FotoN')})
+        </button>}
+      {siguiente && !Object.keys(fotos).length && <p className="ayuda">{t('n3UnaBasta')}</p>}
     </div>
   )
 }
