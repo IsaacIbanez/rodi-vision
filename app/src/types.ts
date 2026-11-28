@@ -29,6 +29,7 @@ export interface Profundidad {
 
 export interface Vehiculo {
   matricula: string
+  idioma?: 'ca' | 'es'  // N4: idioma de los textos del informe (opcional, por defecto es)
   neumaticos: Partial<Record<Posicion, { datos?: DatosNeumatico; profundidad?: Profundidad }>>
 }
 

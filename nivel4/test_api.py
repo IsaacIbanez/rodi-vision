@@ -108,3 +108,12 @@ def test_datos_incompletos_no_rompen():
     # zonas sueltas: mínimo de las que haya, sin desgaste irregular
     r = inf(coche(DI={"profundidad": {"profundidad_mm": {"interior": None, "centro": 2.5, "exterior": None}}}))
     assert r["neumaticos"]["DI"]["min_mm"] == 2.5
+
+
+def test_idioma_catalan():
+    v = coche(TI=neum((2.7, 2.8, 2.7)), TD=neum((2.9, 3.0, 2.9)))
+    v["idioma"] = "ca"
+    r = inf(v)
+    assert "eix posterior" in r["recomendaciones"][0]["texto"]
+    assert r["resumen_cliente"].startswith("Hem revisat 4")
+    assert inf({**v, "idioma": "xx"})["resumen_cliente"].startswith("Hemos revisado")

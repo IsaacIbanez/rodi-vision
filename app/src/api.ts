@@ -2,7 +2,7 @@
 // VITE_MOCK=1 → respuestas simuladas con los JSON de ejemplo del contrato.
 // Sin VITE_API_URL usa rutas relativas (/api/...): en dev las pasa el proxy de Vite al backend :8000,
 // y servida por el backend (app/dist) van al mismo origen.
-// Campos multipart según backend/main.py: n2 `foto`, n3 `fotos` (1-3) + `posicion`, n5 `video`.
+// Campos multipart (CONTRATOS): n2 `imagen`, n3 `imagenes[]` (1-3) + `posicion`, n5 `video`.
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
 import { estadoPorMm, minMm } from './reglas'
 
@@ -77,7 +77,7 @@ export async function interpretar(texto: string): Promise<DatosNeumatico> {
 
 export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
   if (MOCK) { await espera(1200); return { ...DATOS_EJEMPLO } }
-  const fd = new FormData(); fd.append('foto', imagen)
+  const fd = new FormData(); fd.append('imagen', imagen)
   return postForm('/api/n2', fd)
 }
 
@@ -87,7 +87,7 @@ export async function medir(imagenes: File[], posicion: Posicion): Promise<Profu
     const [i, c, e] = MM_EJEMPLO[posicion]
     return { posicion, profundidad_mm: { interior: i, centro: c, exterior: e }, confianza: 0.8, origen: 'auto', avisos: [] }
   }
-  const fd = new FormData(); imagenes.slice(-3).forEach(f => fd.append('fotos', f)); fd.append('posicion', posicion)
+  const fd = new FormData(); imagenes.slice(-3).forEach(f => fd.append('imagenes[]', f)); fd.append('posicion', posicion)
   return postForm('/api/n3', fd)
 }
 

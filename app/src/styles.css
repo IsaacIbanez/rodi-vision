@@ -60,3 +60,4 @@ button:disabled { opacity: .35; }
 .coche { width: 100%; max-width: 360px; align-self: center; }
 .no-print { display: flex; flex-direction: column; gap: 8px; }
 @media print { header, .progreso, .no-print { display: none; } .app { max-width: none; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.idioma { padding: 4px 10px; font-size: 13px; background: transparent; color: #fff; border: 1px solid #777; border-radius: 8px; }

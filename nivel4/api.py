@@ -5,6 +5,7 @@
 Las REGLAS deciden todo (estado, avisos, recomendaciones). El LLM (Gemini, core/llm.py) solo
 reescribe `resumen_cliente` en lenguaje llano a partir de lo que ya han decidido las reglas;
 si no hay key o falla, se usa la plantilla. Nunca lanza por datos incompletos.
+Idioma de los textos: `vehiculo["idioma"]` = "es" (por defecto) | "ca".
 """
 from __future__ import annotations
 
@@ -14,8 +15,6 @@ from typing import Any, Optional
 
 POSICIONES = ("DI", "DD", "TI", "TD")
 ZONAS = ("interior", "centro", "exterior")
-NOMBRE = {"DI": "delantero izquierdo", "DD": "delantero derecho",
-          "TI": "trasero izquierdo", "TD": "trasero derecho"}
 EJES = {"delantero": ("DI", "DD"), "trasero": ("TI", "TD")}
 
 # Umbrales (presentación de Rodi, slide 8, y brief de app)
@@ -28,6 +27,67 @@ DIF_EJE_MM = 1.5        # diferencia de dibujo entre ruedas del mismo eje
 DIF_ZONA_MM = 1.0       # diferencia entre zonas del mismo neumático → desgaste irregular
 
 _PRIORIDAD = {"alta": 0, "media": 1, "baja": 2}
+
+TXT: dict[str, dict[str, str]] = {
+    "es": {
+        "DI": "delantero izquierdo", "DD": "delantero derecho", "TI": "trasero izquierdo", "TD": "trasero derecho",
+        "delantero": "delantero", "trasero": "trasero",
+        "sin_medida": "Sin medida de dibujo",
+        "edad_cambiar": "Tiene {e:.0f} años: más de {n}, hay que cambiarlo aunque tenga dibujo",
+        "rec_edad": "Cambiar el neumático {pos} por antigüedad ({e:.0f} años)",
+        "edad_aviso": "Tiene {e:.0f} años: revisar grietas y endurecimiento de la goma",
+        "irregular": "Desgaste irregular: {txt}",
+        "centro": "desgaste en el centro", "bordes": "desgaste en los dos bordes",
+        "interior": "desgaste en el lado interior", "exterior": "desgaste en el lado exterior",
+        "rec_presion_centro": "Revisar la presión de los neumáticos (desgaste en el centro: exceso de presión)",
+        "rec_presion_bordes": "Revisar la presión de los neumáticos (desgaste en los bordes: falta de presión)",
+        "rec_alineacion": "Revisar la alineación (desgaste en un solo lado)",
+        "rec_ilegal": "Cambiar los neumáticos del eje {eje}: por debajo del mínimo legal (1,6 mm), no se debe circular así",
+        "rec_cambiar": "Cambiar los neumáticos del eje {eje}",
+        "rec_planificar": "Planificar el cambio del eje {eje} en los próximos meses",
+        "dif_eje": "Diferencia de {d:.1f} mm con el otro neumático del eje {eje}",
+        "rec_dif_eje": "Los dos neumáticos del eje {eje} están desgastados de forma distinta: igualar el eje y revisar la alineación",
+        "rec_medidas_eje": "Las dos ruedas del eje {eje} tienen medidas distintas ({a} y {b}): deben ser iguales",
+        "rec_medidas_ejes": "Medidas distintas delante ({a}) y detrás ({b}): comprobar que es la configuración del fabricante",
+        "rec_ok": "Neumáticos en buen estado. Volver a revisar en la próxima visita",
+        "res_revisados": "Hemos revisado {n} de sus 4 neumáticos.",
+        "res_ilegal": "Alguno está por debajo del mínimo legal: por su seguridad, no debería circular así.",
+        "res_uno": "El {pos} tiene poco dibujo y conviene cambiarlo ya.",
+        "res_varios": "{n} tienen poco dibujo y conviene cambiarlos ya.",
+        "res_plan": "Todavía están dentro de lo legal, pero conviene planificar el cambio en los próximos meses.",
+        "res_ok": "Están en buen estado.", "res_ademas": "Además: ",
+        "llm_idioma": "español",
+    },
+    "ca": {
+        "DI": "davanter esquerre", "DD": "davanter dret", "TI": "posterior esquerre", "TD": "posterior dret",
+        "delantero": "davanter", "trasero": "posterior",
+        "sin_medida": "Sense mesura del dibuix",
+        "edad_cambiar": "Té {e:.0f} anys: més de {n}, cal canviar-lo encara que tingui dibuix",
+        "rec_edad": "Canviar el pneumàtic {pos} per antiguitat ({e:.0f} anys)",
+        "edad_aviso": "Té {e:.0f} anys: revisar esquerdes i enduriment de la goma",
+        "irregular": "Desgast irregular: {txt}",
+        "centro": "desgast al centre", "bordes": "desgast a les dues vores",
+        "interior": "desgast al costat interior", "exterior": "desgast al costat exterior",
+        "rec_presion_centro": "Revisar la pressió dels pneumàtics (desgast al centre: excés de pressió)",
+        "rec_presion_bordes": "Revisar la pressió dels pneumàtics (desgast a les vores: manca de pressió)",
+        "rec_alineacion": "Revisar l'alineació (desgast en un sol costat)",
+        "rec_ilegal": "Canviar els pneumàtics de l'eix {eje}: per sota del mínim legal (1,6 mm), no s'hi ha de circular",
+        "rec_cambiar": "Canviar els pneumàtics de l'eix {eje}",
+        "rec_planificar": "Planificar el canvi de l'eix {eje} en els propers mesos",
+        "dif_eje": "Diferència de {d:.1f} mm amb l'altre pneumàtic de l'eix {eje}",
+        "rec_dif_eje": "Els dos pneumàtics de l'eix {eje} estan desgastats de manera diferent: igualar l'eix i revisar l'alineació",
+        "rec_medidas_eje": "Les dues rodes de l'eix {eje} tenen mides diferents ({a} i {b}): han de ser iguals",
+        "rec_medidas_ejes": "Mides diferents davant ({a}) i darrere ({b}): comprovar que és la configuració del fabricant",
+        "rec_ok": "Pneumàtics en bon estat. Tornar a revisar a la propera visita",
+        "res_revisados": "Hem revisat {n} dels seus 4 pneumàtics.",
+        "res_ilegal": "N'hi ha algun per sota del mínim legal: per la seva seguretat, no hauria de circular així.",
+        "res_uno": "El {pos} té poc dibuix i convé canviar-lo ja.",
+        "res_varios": "{n} tenen poc dibuix i convé canviar-los ja.",
+        "res_plan": "Encara són dins del límit legal, però convé planificar el canvi en els propers mesos.",
+        "res_ok": "Estan en bon estat.", "res_ademas": "A més: ",
+        "llm_idioma": "català",
+    },
+}
 
 
 # ------------------------------------------------------------------ reglas básicas
@@ -96,11 +156,9 @@ def desgaste_irregular(zonas: dict[str, float]) -> Optional[str]:
     return None
 
 
-_TXT_IRREGULAR = {
-    "centro": ("desgaste en el centro", "presion", "Revisar la presión de los neumáticos (desgaste en el centro: exceso de presión)"),
-    "bordes": ("desgaste en los dos bordes", "presion", "Revisar la presión de los neumáticos (desgaste en los bordes: falta de presión)"),
-    "interior": ("desgaste en el lado interior", "alineacion", "Revisar la alineación (desgaste en un solo lado)"),
-    "exterior": ("desgaste en el lado exterior", "alineacion", "Revisar la alineación (desgaste en un solo lado)"),
+_IRREGULAR = {  # tipo → (código de recomendación, clave de texto)
+    "centro": ("presion", "rec_presion_centro"), "bordes": ("presion", "rec_presion_bordes"),
+    "interior": ("alineacion", "rec_alineacion"), "exterior": ("alineacion", "rec_alineacion"),
 }
 
 
@@ -109,6 +167,7 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
     """Informe del vehículo. `redactar`: usar el LLM para el resumen (por defecto, si hay
     GEMINI_API_KEY y RODI_N4_LLM != "0")."""
     vehiculo = vehiculo or {}
+    T = TXT.get(vehiculo.get("idioma") or "es", TXT["es"])
     neums_in: dict = vehiculo.get("neumaticos") or {}
     salida: dict[str, dict] = {}
     recs: dict[str, dict] = {}
@@ -126,88 +185,85 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
         edad = edad_anyos(datos, hoy)
         avisos: list[str] = []
         if mm is None:
-            avisos.append("Sin medida de dibujo")
+            avisos.append(T["sin_medida"])
         if edad is not None and edad > EDAD_CAMBIAR:
-            avisos.append(f"Tiene {edad:.0f} años: más de {EDAD_CAMBIAR}, hay que cambiarlo aunque tenga dibujo")
-            rec("alta", f"cambiar_edad_{p}", f"Cambiar el neumático {NOMBRE[p]} por antigüedad ({edad:.0f} años)")
+            avisos.append(T["edad_cambiar"].format(e=edad, n=EDAD_CAMBIAR))
+            rec("alta", f"cambiar_edad_{p}", T["rec_edad"].format(pos=T[p], e=edad))
         elif edad is not None and edad > EDAD_AVISO:
-            avisos.append(f"Tiene {edad:.0f} años: revisar grietas y endurecimiento de la goma")
+            avisos.append(T["edad_aviso"].format(e=edad))
         irr = desgaste_irregular(zonas)
         if irr:
-            txt, cod, texto_rec = _TXT_IRREGULAR[irr]
-            avisos.append(f"Desgaste irregular: {txt}")
-            rec("media", f"revisar_{cod}", texto_rec)
+            cod, clave = _IRREGULAR[irr]
+            avisos.append(T["irregular"].format(txt=T[irr]))
+            rec("media", f"revisar_{cod}", T[clave])
         salida[p] = {"min_mm": mm, "estado": estado_por_mm(mm), "edad_anyos": edad, "avisos": avisos}
 
     # --- por eje
     for eje, (a, b) in EJES.items():
-        ea, eb = salida[a]["estado"], salida[b]["estado"]
-        estados = {ea, eb}
+        ej = T[eje]
+        estados = {salida[a]["estado"], salida[b]["estado"]}
         if "ilegal" in estados:
-            rec("alta", f"cambiar_eje_{eje}",
-                f"Cambiar los neumáticos del eje {eje}: por debajo del mínimo legal (1,6 mm), no se debe circular así")
+            rec("alta", f"cambiar_eje_{eje}", T["rec_ilegal"].format(eje=ej))
         elif "cambiar" in estados:
-            rec("alta", f"cambiar_eje_{eje}", f"Cambiar los neumáticos del eje {eje}")
+            rec("alta", f"cambiar_eje_{eje}", T["rec_cambiar"].format(eje=ej))
         elif "planificar" in estados:
-            rec("media", f"planificar_eje_{eje}", f"Planificar el cambio del eje {eje} en los próximos meses")
+            rec("media", f"planificar_eje_{eje}", T["rec_planificar"].format(eje=ej))
         ma, mb = salida[a]["min_mm"], salida[b]["min_mm"]
         if ma is not None and mb is not None and abs(ma - mb) > DIF_EJE_MM:
-            msg = f"Diferencia de {abs(ma - mb):.1f} mm con el otro neumático del eje {eje}"
+            msg = T["dif_eje"].format(d=abs(ma - mb), eje=ej)
             salida[a]["avisos"].append(msg)
             salida[b]["avisos"].append(msg)
-            rec("media", f"diferencia_eje_{eje}",
-                f"Los dos neumáticos del eje {eje} están desgastados de forma distinta: igualar el eje y revisar la alineación")
+            rec("media", f"diferencia_eje_{eje}", T["rec_dif_eje"].format(eje=ej))
         da = _medida((neums_in.get(a) or {}).get("datos"))
         db = _medida((neums_in.get(b) or {}).get("datos"))
         if da and db and da != db:
             rec("alta", f"medidas_distintas_eje_{eje}",
-                f"Las dos ruedas del eje {eje} tienen medidas distintas ({_medida_txt(da)} y {_medida_txt(db)}): deben ser iguales")
+                T["rec_medidas_eje"].format(eje=ej, a=_medida_txt(da), b=_medida_txt(db)))
 
     # --- entre ejes
     md = _medida((neums_in.get("DI") or {}).get("datos")) or _medida((neums_in.get("DD") or {}).get("datos"))
     mt = _medida((neums_in.get("TI") or {}).get("datos")) or _medida((neums_in.get("TD") or {}).get("datos"))
     if md and mt and md != mt:
-        rec("baja", "medidas_distintas_ejes",
-            f"Medidas distintas delante ({_medida_txt(md)}) y detrás ({_medida_txt(mt)}): comprobar que es la configuración del fabricante")
+        rec("baja", "medidas_distintas_ejes", T["rec_medidas_ejes"].format(a=_medida_txt(md), b=_medida_txt(mt)))
 
     if not recs and all(s["estado"] == "correcto" for s in salida.values()):
-        rec("baja", "correcto", "Neumáticos en buen estado. Volver a revisar en la próxima visita")
+        rec("baja", "correcto", T["rec_ok"])
 
     recomendaciones = sorted(recs.values(), key=lambda r: _PRIORIDAD[r["prioridad"]])
-    resumen = _resumen_plantilla(salida, recomendaciones)
+    resumen = _resumen_plantilla(salida, recomendaciones, T)
     if redactar is None:
         redactar = bool(os.environ.get("GEMINI_API_KEY")) and os.environ.get("RODI_N4_LLM", "1") != "0"
     if redactar:
-        resumen = _redactar_llm(salida, recomendaciones, resumen) or resumen
+        resumen = _redactar_llm(salida, recomendaciones, resumen, T) or resumen
     return {"neumaticos": salida, "recomendaciones": recomendaciones, "resumen_cliente": resumen}
 
 
 # ------------------------------------------------------------------ redacción
-def _resumen_plantilla(salida: dict, recs: list[dict]) -> str:
+def _resumen_plantilla(salida: dict, recs: list[dict], T: dict) -> str:
     malos = [p for p, s in salida.items() if s["estado"] in ("ilegal", "cambiar")]
     ilegales = [p for p, s in salida.items() if s["estado"] == "ilegal"]
     plan = [p for p, s in salida.items() if s["estado"] == "planificar"]
     medidos = [p for p, s in salida.items() if s["min_mm"] is not None]
-    partes = [f"Hemos revisado {len(medidos)} de sus 4 neumáticos."]
+    partes = [T["res_revisados"].format(n=len(medidos))]
     if ilegales:
-        partes.append("Alguno está por debajo del mínimo legal: por su seguridad, no debería circular así.")
+        partes.append(T["res_ilegal"])
     if malos:
-        partes.append(f"{'El ' + NOMBRE[malos[0]] + ' tiene' if len(malos) == 1 else str(len(malos)) + ' tienen'} poco dibujo y conviene cambiarlo{'s' if len(malos) > 1 else ''} ya.")
+        partes.append(T["res_uno"].format(pos=T[malos[0]]) if len(malos) == 1 else T["res_varios"].format(n=len(malos)))
     elif plan:
-        partes.append("Todavía están dentro de lo legal, pero conviene planificar el cambio en los próximos meses.")
+        partes.append(T["res_plan"])
     elif medidos:
-        partes.append("Están en buen estado.")
+        partes.append(T["res_ok"])
     otras = [r for r in recs if not r["codigo"].startswith(("cambiar_eje", "planificar_eje", "correcto"))]
     if otras:
-        partes.append("Además: " + "; ".join(r["texto"][0].lower() + r["texto"][1:] for r in otras) + ".")
+        partes.append(T["res_ademas"] + "; ".join(r["texto"][0].lower() + r["texto"][1:] for r in otras) + ".")
     return " ".join(partes)
 
 
-def _redactar_llm(salida: dict, recs: list[dict], plantilla: str) -> Optional[str]:
+def _redactar_llm(salida: dict, recs: list[dict], plantilla: str, T: dict) -> Optional[str]:
     try:
         from core import llm
         prompt = (
-            "Eres el recepcionista de un taller. Reescribe este resumen para el cliente en español, "
+            f"Eres el recepcionista de un taller. Reescribe este resumen para el cliente en {T['llm_idioma']}, "
             "claro, amable y honesto, en 2-4 frases, sin tecnicismos. NO añadas datos, cifras ni "
             "recomendaciones que no estén aquí; no cambies ninguna decisión.\n\n"
             f"Resumen base: {plantilla}\n"
