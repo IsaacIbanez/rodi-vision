@@ -9,7 +9,7 @@ declare -A prev_libre prev_bloq
 prev_msgs=""
 primera=1
 while true; do
-  git fetch --quiet origin main 2>/dev/null || { sleep 60; continue; }
+  git fetch --quiet --no-write-fetch-head origin main:refs/remotes/origin/main 2>/dev/null || { sleep 60; continue; }
   REF=origin/main
   for r in $ROLES; do
     est="$(git show "$REF:coord/estado/$r.md" 2>/dev/null)" || continue
