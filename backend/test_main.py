@@ -28,7 +28,9 @@ def test_n1():
 
 
 def test_n2():
-    _ok(c.post("/api/n2", files={"imagen": IMG}))
+    # motor=local: OCR en CPU, sin llamar a Gemini (rápido y sin gastar cuota).
+    _ok(c.post("/api/n2", files={"imagen": IMG}, data={"motor": "local"}))
+    assert c.post("/api/n2", files={"imagen": IMG}, data={"motor": "xx"}).status_code == 400
 
 
 def test_n3():
