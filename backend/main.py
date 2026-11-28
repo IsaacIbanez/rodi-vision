@@ -21,6 +21,7 @@ import importlib
 import shutil
 import sys
 import tempfile
+import inspect
 import time
 import traceback
 import uuid
@@ -168,9 +169,20 @@ def n1(cuerpo: dict = Body(..., examples=[{"texto": "205/55 R16 91V DOT 1221"}])
 
 
 @app.post("/api/n2")
-def n2(imagen: UploadFile = File(...)) -> JSONResponse:
+def n2(imagen: UploadFile = File(...), motor: str = Form("auto")) -> JSONResponse:
+    """motor: local (OCR en CPU) | barato (Gemini Flash-Lite) | auto (D-014)."""
+    if motor not in ("local", "barato", "auto"):
+        raise HTTPException(400, "motor debe ser local, barato o auto")
     with _Subidas() as s:
-        return _ejecutar(2, _sim_n12, s.guardar(imagen))
+        ruta = s.guardar(imagen)
+        fn = _funcion(2)
+        try:
+            acepta_motor = fn is not None and "motor" in inspect.signature(fn).parameters
+        except (TypeError, ValueError):
+            acepta_motor = False
+        if acepta_motor:
+            return _ejecutar(2, _sim_n12, ruta, motor)
+        return _ejecutar(2, _sim_n12, ruta)
 
 
 @app.post("/api/n3")

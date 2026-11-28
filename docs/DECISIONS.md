@@ -185,3 +185,12 @@
   En la app y en la demo se enseñan los dos (selector o comparativa). Mismo enfoque donde aplique en el N5
   (modelo barato por defecto).
 - **Afecta a:** `n12` (dueño del N2), `n3` (autor del OCR local, apoya), `app` (selector/insignia), `orq` (backend: parámetro `motor`).
+
+## D-015 · Nivel 5 en pausa
+- **Fecha:** 2026-11-28 15:55
+- **Quién:** Isaac
+- **Contexto:** el N5 se está liando y hay más puntos en juego en N2 (dos motores) y N3 (demo en vivo).
+- **Decisión:** `n12` deja el N5 publicado tal cual, apunta en IDEAS qué funciona y qué no, y pasa al N2 de
+  dos motores y a ayudar a `n3` y `app`. Se retomará después con esas notas. `app` mantiene la ficha N5 que
+  ya tiene (con entrada manual), sin trabajo nuevo de N5.
+- **Afecta a:** `n12`, `app`
