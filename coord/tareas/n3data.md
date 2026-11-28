@@ -1,6 +1,6 @@
 # Tarea de n3data — Fase 1: conseguir el profundímetro y una sesión de captura para N2, N3 y N5
 
-- **Asignada por:** orq · **Fecha:** 2026-11-28 15:15 · **Revisión:** 2
+- **Asignada por:** orq · **Fecha:** 2026-11-28 15:15 · **Revisión:** 3
 - **Próximo punto de control:** 16:30 (¿hay datos reales?) · 17:30 revisión
 
 ## Objetivo

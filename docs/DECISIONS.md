@@ -163,3 +163,25 @@
   `seguridad`, `t_ini`, `t_fin`, `donde_se_ve`; en la raíz `vehiculo`, `matricula`, `recorrido`.
   `core/esquemas.py` y `docs/CONTRATOS.md` actualizados. Compatible hacia atrás (todo lo nuevo es opcional).
 - **Afecta a:** `n12` (produce), `app` (ficha N5: mostrar los tipos nuevos y, si quiere, seguridad/zona).
+
+## D-013 · Nivel 3: se juzga en la demo en vivo, no con un set ciego
+- **Fecha:** 2026-11-28 15:50
+- **Quién:** orq (respuesta de Rodi a #2, ver `docs/PREGUNTAS_RODI.md`)
+- **Contexto:** Rodi no tendrá fotos de test privadas del N3. Lo valora en la DEMO con los neumáticos de su
+  stand: que funcione, buena explicación, originalidad e iniciativa, y **UX para el mecánico que recepciona**.
+- **Decisión:** el N3 se optimiza para la demo: captura guiada en la app (protocolo con moneda), resultado
+  en segundos, explicación visual de cómo se ha medido (superposición sobre la foto) y robusto con luz de
+  sala. Seguimos midiendo nuestro error con el profundímetro (credibilidad: "error medio X mm") pero ya no
+  es un MAE sobre set ciego. **Ensayo con los neumáticos del stand de Rodi antes de la demo.**
+- **Afecta a:** `n3` (algoritmo + explicación visual), `n3data` (protocolo de demo + ensayo en el stand), `app` (pantalla de captura guiada N3).
+
+## D-014 · Nivel 2 con dos motores: OCR local y modelo barato
+- **Fecha:** 2026-11-28 15:50
+- **Quién:** Isaac (feedback de Rodi: "les mola el OCR local, pero los modelos baratos también sirven")
+- **Decisión:** `nivel2.api.leer_flanco(ruta, motor="auto")` con `motor ∈ local | barato | auto`.
+  `local` = `nivel2/ocr_local.py` (rapidocr en CPU, sin internet, coste 0). `barato` = Gemini Flash-Lite
+  (`gemini-3.5-flash-lite`). `auto` = local primero y, si el parser no valida o la confianza es baja,
+  modelo barato (y voto si discrepan). La respuesta incluye `motor_usado` y `coste_estimado_eur`.
+  En la app y en la demo se enseñan los dos (selector o comparativa). Mismo enfoque donde aplique en el N5
+  (modelo barato por defecto).
+- **Afecta a:** `n12` (dueño del N2), `n3` (autor del OCR local, apoya), `app` (selector/insignia), `orq` (backend: parámetro `motor`).

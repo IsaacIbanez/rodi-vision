@@ -1,6 +1,6 @@
 # Tarea de app — Fase 1: producto de demo (< 3 min), entrada/salida y demo de reserva
 
-- **Asignada por:** orq · **Fecha:** 2026-11-28 14:30 · **Revisión:** 3
+- **Asignada por:** orq · **Fecha:** 2026-11-28 14:30 · **Revisión:** 4
 - **Próximo punto de control:** 17:30
 
 ## Objetivo
@@ -17,6 +17,13 @@ Tu trabajo no depende de datos: sigue con el brief. Tu material es la fila 8 de
 `docs/MATERIAL.md` (móvil de la demo) y la fila 7 para Didac (`GEMINI_API_KEY` en su `.env`):
 pídeselo a Didac en tu próxima respuesta si aún no está. Endpoint nuevo disponible:
 `POST /api/n5/comparar` (ver CONTRATOS → Backend).
+
+## NUEVO (D-013 y D-014) — dentro del alcance del reto
+1. **Captura guiada del N3** para el mecánico: los pasos de `PROTOCOLO.md` (de `n3data`) en pantalla, con
+   ejemplo visual, y al acabar la imagen anotada de `n3` (`anotada`) con los mm por zona y su explicación.
+   Es lo que Rodi va a juzgar en vivo en el N3.
+2. **N2 con dos motores**: selector o comparativa "OCR local (sin internet, 0 €)" vs. "modelo barato",
+   mostrando `motor_usado` y `coste_estimado_eur` que devuelve el backend.
 
 ## Lee solo esto
 - `docs/CONTRATOS.md` → "Nivel 4" (campo opcional `idioma`) y "Nivel 5"
