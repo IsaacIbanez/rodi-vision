@@ -43,17 +43,27 @@ def test_normaliza_y_frame(video, monkeypatch, tmp_path):
     assert d2["confianza"] == 1.0
 
 
-def test_lado_corregido_por_posicion(video, monkeypatch):
-    # Vuelta: frontal -> lateral izquierdo (~25 %) -> trasera (~50 %) -> derecho (~75 %).
-    _resp(monkeypatch, {"primer_lateral": "izquierda", "danos": [
-        {"pieza": "puerta_delantera_derecha", "tipo": "golpe", "timestamp_s": 5, "confianza": 0.8},
-        {"pieza": "techo", "tipo": "abolladura", "timestamp_s": 15, "confianza": 0.6},
+def test_lado_por_recorrido(video, monkeypatch):
+    # Recorrido tipo Rodi que empieza por la trasera.
+    _resp(monkeypatch, {"recorrido": [
+        {"vista": "trasera", "t_ini": 0, "t_fin": 4}, {"vista": "lateral izquierdo", "t_ini": 4, "t_fin": 9},
+        {"vista": "frontal", "t_ini": 9, "t_fin": 13}, {"vista": "lateral_derecho", "t_ini": 13, "t_fin": 20}],
+        "vehiculo": "Renault Clio V (azul)", "danos": [
+        {"pieza": "puerta_delantera_derecha", "tipo": "golpe", "timestamp_s": 6, "confianza": 0.8,
+         "zona": "Puerta delantera derecha", "desperfecto": "Golpe", "t_ini": 5, "t_fin": 7},
+        {"pieza": "techo", "tipo": "otro", "timestamp_s": 15, "confianza": 0.4,
+         "desperfecto": "Pintura quemada"},
     ]})
     r = api.detectar(str(video), guardar_frames=False)
     d1, d2 = r["danos"]
-    assert d1["pieza"] == "puerta_delantera_izquierda" and d1["lado"] == "izquierda"
-    assert any("corregido" in a for a in r["avisos"])
-    assert d2["lado"] == "derecha"  # pieza sin lado propio -> sector
+    assert d1["pieza"] == "puerta_delantera_derecha" and d1["lado"] == "derecha"  # no se corrige
+    assert any("comprobar el lado" in a for a in r["avisos"])
+    assert d1["donde_se_ve"] == "0:05-0:07" and d1["seguridad"] == "media-alta"
+    assert d1["zona"] == "Puerta delantera derecha"
+    assert d2["lado"] == "derecha" and d2["seguridad"] == "media-baja"
+    assert d2["descripcion"] == "Pintura quemada"
+    assert r["vehiculo"] == "Renault Clio V (azul)" and r["recorrido"][1]["vista"] == "lateral_izquierdo"
+    assert validar(5, r)[1] == []
 
 
 def test_fusiona_duplicados(video, monkeypatch):

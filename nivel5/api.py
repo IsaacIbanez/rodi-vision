@@ -1,17 +1,19 @@
-"""Nivel 5: vídeo 360° del coche -> lista de daños localizados (para la ficha de `app`).
+"""Nivel 5: vídeo 360° del coche -> ficha de desperfectos (formato de las fichas de Rodi).
 
     from nivel5.api import detectar
     detectar("data/propio/nivel5/recorrido.mp4")
 
-1. Gemini ve el vídeo entero y devuelve daños (pieza de una lista cerrada, tipo, gravedad,
-   segundo), la matrícula si se ve y hacia qué lateral gira la vuelta.
-2. `lado` se deduce de la posición en el vídeo (inicio = delante, la vuelta avanza a ritmo
-   constante): corrige izquierda/derecha cuando el LLM se lía.
-3. Se fusionan daños repetidos (misma pieza y mismo tipo o segundos cercanos).
-4. Se guarda el fotograma más nítido de cada daño en data/cache/nivel5/<video>/ (servible
-   por el backend como `frames/<video>/<archivo>`).
+1. Gemini ve el vídeo entero y devuelve: el recorrido (qué parte del coche se ve en cada
+   tramo: Rodi no siempre empieza por delante), los desperfectos (pieza de una lista cerrada,
+   zona en texto como en las fichas de Rodi, tipo, gravedad, confianza, rango de tiempo), el
+   vehículo y la matrícula.
+2. `lado` sale de la pieza; si la pieza no tiene lado (techo, otro), del tramo del recorrido.
+   Si la pieza y el tramo se contradicen, se avisa (no se corrige a ciegas).
+3. Se fusionan daños repetidos (misma pieza y tiempos solapados o mismo tipo).
+4. Se guarda el fotograma más nítido de cada daño en data/cache/nivel5/<video>/ (servido por
+   el backend como `frames/<video>/<archivo>`).
 Nunca lanza: {"danos": [], "avisos": [...]}. Contrato: docs/CONTRATOS.md ("Nivel 5").
-Lista de piezas: nivel5/README.md.
+Lista de piezas y campos extra: nivel5/README.md.
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ from core import llm
 LADOS = ("delante", "detras", "izquierda", "derecha")
 TIPOS = ("rayon", "golpe", "abolladura", "rotura", "llanta_rascada", "otro")
 GRAVEDADES = ("leve", "media", "grave")
+VISTAS = ("frontal", "trasera", "lateral_izquierdo", "lateral_derecho", "techo", "detalle")
 DIR_FRAMES = Path("data/cache/nivel5")
 
 _DELANTE = ("parachoques_delantero", "capo", "parabrisas", "rejilla",
@@ -45,25 +48,28 @@ PIEZAS: dict[str, Optional[str]] = {
     "otro": None,
 }
 
-PROMPT = f"""Eres perito de un taller. El vídeo es una vuelta de 360° alrededor de un coche que
-empieza mirando el FRONTAL del coche.
-Lista SOLO los daños de carrocería, cristales, faros y llantas que se vean con claridad
-(no reflejos, suciedad, gotas, pegatinas ni sombras). Si no hay daños, lista vacía.
-Si el mismo daño se ve varias veces, ponlo UNA sola vez (en el segundo donde mejor se ve).
+PROMPT = f"""Eres perito de un taller y haces la ficha de entrada de un coche a partir de un
+vídeo en el que se le da la vuelta (360°). El recorrido puede empezar por cualquier lado.
 Izquierda/derecha son SIEMPRE las del coche (las del conductor sentado mirando hacia delante).
-Para cada daño:
-- "pieza": una de {sorted(PIEZAS)}
-- "tipo": uno de {list(TIPOS)}
-- "gravedad": uno de {list(GRAVEDADES)} (leve = solo estético; media = requiere chapa/pintura;
-  grave = pieza rota o afecta a la seguridad)
-- "descripcion": frase corta en español con tamaño aproximado (ej. "Rayón de unos 20 cm")
-- "timestamp_s": segundo del vídeo donde mejor se ve (número)
-- "confianza": 0-1, lo seguro que estás de que es un daño real
-Además, en la raíz:
-- "primer_lateral": "izquierda" o "derecha", el lateral DEL COCHE que aparece justo después
-  del frontal (null si no se sabe)
-- "matricula": la matrícula si se lee entera (ej. "1234 ABC"), si no null
-Devuelve solo JSON: {{"danos": [...], "primer_lateral": ..., "matricula": ...}}"""
+
+1. "recorrido": lista de tramos en orden, cada uno {{"vista": una de {list(VISTAS)},
+   "t_ini": segundos, "t_fin": segundos}}.
+2. "danos": desperfectos de carrocería, cristales, ópticas, llantas y tapacubos/tapas que se
+   vean. Incluye también los dudosos, pero con confianza baja. NO cuentes gotas de agua,
+   suciedad, reflejos, sombras, pegatinas ni líneas de diseño de la carrocería.
+   Si el mismo desperfecto se ve varias veces, ponlo UNA sola vez. Para cada uno:
+   - "pieza": una de {sorted(PIEZAS)}
+   - "zona": como en una ficha de taller, ej. "Paragolpes delantero, esquina izquierda"
+   - "tipo": uno de {list(TIPOS)} (picotazos, pintura quemada/desconchada, faro opaco o pieza
+     que falta -> "otro", y explícalo en "desperfecto")
+   - "desperfecto": frase corta, ej. "Rozaduras claras bajo el faro, hacia el paso de rueda"
+   - "gravedad": uno de {list(GRAVEDADES)} (leve = estético; media = chapa/pintura;
+     grave = pieza rota o afecta a la seguridad)
+   - "confianza": 0-1, lo seguro que estás de que es un desperfecto real
+   - "t_ini", "t_fin": segundos del vídeo donde se ve; "timestamp_s": donde mejor se ve
+3. "vehiculo": marca, modelo y color si se reconocen (ej. "Renault Clio V (azul)"), si no null
+4. "matricula": si se lee entera (ej. "1543 LBN"), si no null
+Devuelve solo JSON: {{"recorrido": [...], "danos": [...], "vehiculo": ..., "matricula": ...}}"""
 
 
 # ------------------------------------------------------------------ normalización
@@ -79,11 +85,14 @@ def _enum(valor, opciones, defecto=None):
     v = _plano(valor)
     if v in opciones:
         return v
-    alias = {"rayado": "rayon", "aranazo": "rayon", "abollado": "abolladura", "bollo": "abolladura",
-             "roto": "rotura", "grieta": "rotura", "fisura": "rotura", "trasero": "detras",
+    alias = {"rayado": "rayon", "rayada": "rayon", "aranazo": "rayon", "rozadura": "rayon",
+             "abollado": "abolladura", "bollo": "abolladura", "roto": "rotura",
+             "grieta": "rotura", "fisura": "rotura", "trasero": "detras", "trasera": "detras",
              "atras": "detras", "delantero": "delante", "frontal": "delante", "izq": "izquierda",
-             "der": "derecha", "baja": "leve", "alta": "grave", "moderada": "media",
-             "llanta": "llanta_rascada", "bordillazo": "llanta_rascada"}
+             "der": "derecha", "dcha": "derecha", "baja": "leve", "alta": "grave",
+             "moderada": "media", "llanta": "llanta_rascada", "bordillazo": "llanta_rascada",
+             "lateral_izquierda": "lateral_izquierdo", "lateral_derecha": "lateral_derecho",
+             "delantera": "frontal"}
     v = alias.get(v)
     return v if v in opciones else defecto
 
@@ -115,24 +124,40 @@ def _num(x) -> Optional[float]:
         return None
 
 
-def _cambiar_lado(pieza: str, lado: str) -> str:
-    viejo, nuevo = ("derech", "izquierd") if lado == "izquierda" else ("izquierd", "derech")
-    return pieza.replace(viejo, nuevo)
+def seguridad(conf: Optional[float]) -> Optional[str]:
+    """Confianza 0-1 -> escala de las fichas de Rodi."""
+    if conf is None:
+        return None
+    for umbral, txt in ((0.85, "alta"), (0.7, "media-alta"), (0.5, "media"), (0.3, "media-baja")):
+        if conf >= umbral:
+            return txt
+    return "baja"
 
 
-def _sector(t: float, duracion: float, primer_lateral: Optional[str]) -> Optional[str]:
-    """Lado según la posición en la vuelta. None en las esquinas (ambiguo)."""
-    f = (t / duracion) % 1.0
-    segundo = {"izquierda": "derecha", "derecha": "izquierda"}.get(primer_lateral or "")
-    if f < 0.08 or f > 0.92:
-        return "delante"
-    if 0.42 < f < 0.58:
-        return "detras"
-    if 0.17 < f < 0.33:
-        return primer_lateral
-    if 0.67 < f < 0.83:
-        return segundo
-    return None
+def _mmss(t: Optional[float]) -> Optional[str]:
+    return None if t is None else f"{int(t // 60)}:{int(t % 60):02d}"
+
+
+_LADO_DE_VISTA = {"frontal": "delante", "trasera": "detras", "lateral_izquierdo": "izquierda",
+                  "lateral_derecho": "derecha"}
+
+
+def _recorrido(bruto) -> list[dict]:
+    out = []
+    for r in bruto if isinstance(bruto, list) else []:
+        if not isinstance(r, dict):
+            continue
+        vista = _enum(r.get("vista"), VISTAS)
+        ti, tf = _num(r.get("t_ini")), _num(r.get("t_fin"))
+        if vista and ti is not None and tf is not None and tf >= ti:
+            out.append({"vista": vista, "t_ini": ti, "t_fin": tf})
+    return out
+
+
+def _vista_en(recorrido: list[dict], t: Optional[float]) -> Optional[str]:
+    if t is None:
+        return None
+    return next((r["vista"] for r in recorrido if r["t_ini"] <= t <= r["t_fin"]), None)
 
 
 # ------------------------------------------------------------------ vídeo
@@ -206,13 +231,21 @@ def _guardar_frame(ruta: Path, t: float, carpeta: Path, nombre: str) -> Optional
 _ORDEN_GRAV = {None: -1, "leve": 0, "media": 1, "grave": 2}
 
 
+def _solapan(a: dict, b: dict, margen: float = 1.0) -> bool:
+    ai, af = a.get("t_ini"), a.get("t_fin")
+    bi, bf = b.get("t_ini"), b.get("t_fin")
+    if None in (ai, af, bi, bf):
+        ta, tb = a.get("timestamp_s"), b.get("timestamp_s")
+        return ta is not None and tb is not None and abs(ta - tb) < 2
+    return ai <= bf + margen and bi <= af + margen
+
+
 def _fusionar(danos: list[dict]) -> list[dict]:
-    """Une daños de la misma pieza con el mismo tipo o a < 2 s."""
+    """Une daños de la misma pieza con el mismo tipo o tiempos solapados."""
     out: list[dict] = []
     for d in sorted(danos, key=lambda x: -(x["confianza"] or 0)):
         igual = next((o for o in out if o["pieza"] == d["pieza"] and d["pieza"] != "otro" and (
-            o["tipo"] == d["tipo"] or (o["timestamp_s"] is not None and d["timestamp_s"] is not None
-                                       and abs(o["timestamp_s"] - d["timestamp_s"]) < 2))), None)
+            (o["tipo"] == d["tipo"] and o["tipo"] != "otro") or _solapan(o, d))), None)
         if igual is None:
             out.append(dict(d, vistas=1))
             continue
@@ -221,9 +254,15 @@ def _fusionar(danos: list[dict]) -> list[dict]:
             igual["gravedad"] = d["gravedad"]
         if igual["tipo"] == "otro" and d["tipo"] != "otro":
             igual["tipo"] = d["tipo"]
+        for k, f in (("t_ini", min), ("t_fin", max)):
+            vals = [v for v in (igual.get(k), d.get(k)) if v is not None]
+            igual[k] = f(vals) if vals else None
     out.sort(key=lambda x: (x["timestamp_s"] is None, x["timestamp_s"] or 0))
     for i, d in enumerate(out, 1):
         d["id"] = i
+        d["donde_se_ve"] = (f"{_mmss(d['t_ini'])}-{_mmss(d['t_fin'])}"
+                            if d.get("t_ini") is not None and d.get("t_fin") is not None
+                            else _mmss(d.get("timestamp_s")))
     return out
 
 
@@ -236,7 +275,7 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
         return {"danos": [], "avisos": [f"No se encuentra el vídeo: {ruta_video}"]}
     try:
         resp = llm.pedir_json(PROMPT, video=ruta, proveedor=proveedor, modelo=modelo)
-    except Exception as e:  # sin key, cuota, vídeo ilegible... -> nunca lanza
+    except Exception as e:  # sin key, cuota, vídeo ilegible, D-006... -> nunca lanza
         return {"danos": [], "avisos": [f"No se pudo analizar el vídeo ({type(e).__name__}): "
                                         "repite la grabación o anota los daños a mano"]}
 
@@ -244,38 +283,49 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
         resp = {"danos": resp}
     if not isinstance(resp, dict):
         resp = {}
-    primer = _enum(resp.get("primer_lateral"), ("izquierda", "derecha"))
     duracion = _duracion(ruta)
+    recorrido = _recorrido(resp.get("recorrido"))
     avisos: list[str] = []
+
+    def _t(x):
+        t = _num(x)
+        return None if t is None or t < 0 or (duracion and t > duracion + 0.5) else t
 
     danos = []
     for d in resp.get("danos") or []:
         if not isinstance(d, dict):
             continue
-        t = _num(d.get("timestamp_s"))
-        if t is not None and (t < 0 or (duracion and t > duracion + 0.5)):
-            t = None
+        t, ti, tf = _t(d.get("timestamp_s")), _t(d.get("t_ini")), _t(d.get("t_fin"))
+        if ti is not None and tf is not None and tf < ti:
+            ti, tf = tf, ti
+        if t is None and ti is not None:
+            t = round((ti + (tf if tf is not None else ti)) / 2, 1)
         pieza = _pieza(d.get("pieza"))
-        lado = PIEZAS.get(pieza) or _enum(d.get("lado"), LADOS)
-        if t is not None and duracion:
-            sector = _sector(t, duracion, primer)
-            if (sector in ("izquierda", "derecha") and lado in ("izquierda", "derecha")
-                    and sector != lado and ("izquierd" in pieza or "derech" in pieza)):
-                avisos.append(f"{pieza}: lado corregido a {sector} por la posición en el vídeo")
-                pieza, lado = _cambiar_lado(pieza, sector), sector
-            elif lado is None and sector:
-                lado = sector
+        lado = PIEZAS.get(pieza)
+        vista = _vista_en(recorrido, t)
+        lado_vista = _LADO_DE_VISTA.get(vista or "")
+        if lado is None:
+            lado = lado_vista or _enum(d.get("lado"), LADOS)
+        elif (lado_vista in ("izquierda", "derecha") and lado in ("izquierda", "derecha")
+              and lado_vista != lado):
+            avisos.append(f"Daño en {pieza} visto durante el {vista.replace('_', ' ')}: "
+                          "comprobar el lado")
         conf = _num(d.get("confianza"))
+        conf = None if conf is None else max(0.0, min(1.0, conf))
         danos.append({
             "id": 0,
             "pieza": pieza,
             "lado": lado,
             "tipo": _enum(d.get("tipo"), TIPOS, "otro"),
             "gravedad": _enum(d.get("gravedad"), GRAVEDADES),
-            "descripcion": d.get("descripcion"),
+            "descripcion": d.get("desperfecto") or d.get("descripcion"),
+            "zona": d.get("zona"),
             "timestamp_s": t,
+            "t_ini": ti,
+            "t_fin": tf,
             "frame": None,
-            "confianza": None if conf is None else max(0.0, min(1.0, conf)),
+            "confianza": conf,
+            "seguridad": seguridad(conf),
         })
     danos = _fusionar(danos)
 
@@ -292,10 +342,14 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     mat = resp.get("matricula")
     if isinstance(mat, str) and len(re.sub(r"\W", "", mat)) >= 4:
         out["matricula"] = re.sub(r"\s+", " ", mat.strip().upper())
+    if isinstance(resp.get("vehiculo"), str) and resp["vehiculo"].strip():
+        out["vehiculo"] = resp["vehiculo"].strip()
+    if recorrido:
+        out["recorrido"] = recorrido
     if not danos:
         avisos.append("No se han detectado daños: revisa el vídeo por si acaso")
     if duracion and duracion < 8:
-        avisos.append("Vídeo muy corto: da la vuelta completa al coche (20-40 s)")
+        avisos.append("Vídeo muy corto: da la vuelta completa al coche (20-60 s)")
     return out
 
 
