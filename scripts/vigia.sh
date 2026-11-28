@@ -14,9 +14,9 @@ while true; do
   for r in $ROLES; do
     est="$(git show "$REF:coord/estado/$r.md" 2>/dev/null)" || continue
     ahora="$(echo "$est" | grep -m1 -- '- \*\*Ahora:\*\*')"
-    libre=0; echo "$ahora" | grep -qiE '\blibre\b|tarea terminada|todo hecho' && libre=1
+    libre=0; echo "$ahora" | grep -qiE 'blibreb|bfreeb|bidleb|tarea terminada|todo hecho' && libre=1
     bloq="$(echo "$est" | grep -m1 -- '- \*\*Bloqueado por:\*\*' | sed 's/.*Bloqueado por:\*\* *//')"
-    echo "$bloq" | grep -qiE '^(nada|—|-|ninguno)\.?$' && bloq=""
+    echo "$bloq" | grep -qiE '^(nada|—|-|ninguno|nothing|none|no|n/a)\.?$' && bloq=""
     if [ "$primera" = 0 ]; then
       [ "$libre" = 1 ] && [ "${prev_libre[$r]:-0}" = 0 ] && echo "LIBRE $r: ${ahora#*Ahora:** }"
       [ -n "$bloq" ] && [ "$bloq" != "${prev_bloq[$r]:-}" ] && echo "BLOQUEO $r: $bloq"
