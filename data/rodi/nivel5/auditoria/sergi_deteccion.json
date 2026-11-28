@@ -10,32 +10,18 @@
    "zona": "centro de la puerta",
    "timestamp_s": 9.5,
    "t_ini": 9.5,
-   "t_fin": 9.5,
+   "t_fin": 10.9,
    "frame": "frames/6456a12aa918/01_0095.jpg",
    "confianza": 0.9,
    "seguridad": "alta",
-   "vistas": 1,
-   "donde_se_ve": "0:09-0:09"
+   "vistas": 2,
+   "donde_se_ve": "0:09-0:09",
+   "fusionado_con": [
+    "puerta_delantera_izquierda"
+   ]
   },
   {
    "id": 2,
-   "pieza": "puerta_delantera_izquierda",
-   "lado": "izquierda",
-   "tipo": "picotazo",
-   "gravedad": "leve",
-   "descripcion": "Pequeños picotazos y marcas en la chapa",
-   "zona": "centro de la puerta",
-   "timestamp_s": 10.9,
-   "t_ini": 10.9,
-   "t_fin": 10.9,
-   "frame": "frames/6456a12aa918/02_0109.jpg",
-   "confianza": 0.8,
-   "seguridad": "media-alta",
-   "vistas": 1,
-   "donde_se_ve": "0:10-0:10"
-  },
-  {
-   "id": 3,
    "pieza": "parachoques_delantero",
    "lado": "delante",
    "tipo": "rayon",
@@ -52,7 +38,7 @@
    "donde_se_ve": "0:14-0:18"
   },
   {
-   "id": 4,
+   "id": 3,
    "pieza": "puerta_trasera_derecha",
    "lado": "derecha",
    "tipo": "rayon",
@@ -65,28 +51,14 @@
    "frame": "frames/6456a12aa918/04_0276.jpg",
    "confianza": 0.8,
    "seguridad": "media-alta",
-   "vistas": 1,
-   "donde_se_ve": "0:27-0:27"
+   "vistas": 2,
+   "donde_se_ve": "0:27-0:27",
+   "fusionado_con": [
+    "aleta_trasera_derecha"
+   ]
   },
   {
-   "id": 5,
-   "pieza": "aleta_trasera_derecha",
-   "lado": "derecha",
-   "tipo": "rayon",
-   "gravedad": "leve",
-   "descripcion": "Pequeña rozadura en el borde del paso de rueda",
-   "zona": "paso de rueda",
-   "timestamp_s": 27.6,
-   "t_ini": 27.6,
-   "t_fin": 27.6,
-   "frame": "frames/6456a12aa918/05_0276.jpg",
-   "confianza": 0.8,
-   "seguridad": "media-alta",
-   "vistas": 1,
-   "donde_se_ve": "0:27-0:27"
-  },
-  {
-   "id": 6,
+   "id": 4,
    "pieza": "parachoques_trasero",
    "lado": "detras",
    "tipo": "rayon",

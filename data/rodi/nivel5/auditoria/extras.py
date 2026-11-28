@@ -64,6 +64,13 @@ for video in sorted({r["video"] for r in sheet}):
                 tiles.append(np.vstack([bar, img]))
     cap.release()
 
+# keep the by-eye verdicts of a previous review (same video, part and time)
+old = {}
+if (HERE / "extras.csv").exists():
+    old = {(r["video"], r["pieza"], r["t"]): r["veredicto"]
+           for r in csv.DictReader(open(HERE / "extras.csv", encoding="utf-8")) if r.get("veredicto")}
+for r in out_rows:
+    r["veredicto"] = r["veredicto"] or old.get((r["video"], r["pieza"], str(r["t"])), "")
 with open(HERE / "extras.csv", "w", encoding="utf-8", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(out_rows[0]))
     w.writeheader()

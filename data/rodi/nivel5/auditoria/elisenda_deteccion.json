@@ -15,7 +15,8 @@
    "confianza": 0.9,
    "seguridad": "alta",
    "vistas": 1,
-   "donde_se_ve": "0:00-0:00"
+   "donde_se_ve": "0:00-0:00",
+   "verificacion": "Se aprecia claramente un hundimiento y deformación en la esquina inferior izquierda del parachoques."
   },
   {
    "id": 2,
@@ -36,23 +37,6 @@
   },
   {
    "id": 3,
-   "pieza": "puerta_delantera_izquierda",
-   "lado": "izquierda",
-   "tipo": "abolladura",
-   "gravedad": "leve",
-   "descripcion": "leve abolladura o hundimiento en la chapa",
-   "zona": "centro de la puerta",
-   "timestamp_s": 10.8,
-   "t_ini": 8.9,
-   "t_fin": 10.8,
-   "frame": "frames/9b3f47b43bfe/03_0108.jpg",
-   "confianza": 0.8,
-   "seguridad": "media-alta",
-   "vistas": 2,
-   "donde_se_ve": "0:08-0:10"
-  },
-  {
-   "id": 4,
    "pieza": "llanta_trasera_izquierda",
    "lado": "izquierda",
    "tipo": "llanta_rascada",
@@ -69,7 +53,7 @@
    "donde_se_ve": "0:14-0:14"
   },
   {
-   "id": 5,
+   "id": 4,
    "pieza": "aleta_trasera_izquierda",
    "lado": "izquierda",
    "tipo": "abolladura",
@@ -83,10 +67,11 @@
    "confianza": 0.9,
    "seguridad": "alta",
    "vistas": 1,
-   "donde_se_ve": "0:18-0:18"
+   "donde_se_ve": "0:18-0:18",
+   "verificacion": "Se aprecia claramente una abolladura hundida con pérdida de alineación y deformación de la chapa en la aleta trasera izquierda."
   },
   {
-   "id": 6,
+   "id": 5,
    "pieza": "parachoques_trasero",
    "lado": "detras",
    "tipo": "abolladura",
@@ -100,10 +85,11 @@
    "confianza": 0.9,
    "seguridad": "alta",
    "vistas": 1,
-   "donde_se_ve": "0:21-0:21"
+   "donde_se_ve": "0:21-0:21",
+   "verificacion": "Se observa claramente una deformación y hundimiento en la parte inferior derecha del parachoques trasero."
   },
   {
-   "id": 7,
+   "id": 6,
    "pieza": "aleta_trasera_derecha",
    "lado": "derecha",
    "tipo": "abolladura",
@@ -117,10 +103,11 @@
    "confianza": 0.9,
    "seguridad": "alta",
    "vistas": 1,
-   "donde_se_ve": "0:24-0:24"
+   "donde_se_ve": "0:24-0:24",
+   "verificacion": "Se aprecia claramente un hundimiento y deformación de la chapa en la esquina inferior derecha de la aleta trasera."
   },
   {
-   "id": 8,
+   "id": 7,
    "pieza": "llanta_trasera_derecha",
    "lado": "derecha",
    "tipo": "llanta_rascada",
@@ -137,7 +124,7 @@
    "donde_se_ve": "0:29-0:29"
   },
   {
-   "id": 9,
+   "id": 8,
    "pieza": "llanta_delantera_derecha",
    "lado": "derecha",
    "tipo": "llanta_rascada",

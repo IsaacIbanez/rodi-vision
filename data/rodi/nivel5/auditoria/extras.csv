@@ -1,10 +1,6 @@
 video,pieza,lado,tipo,t,conf,descripcion,clase,veredicto
-angel.mp4,aleta_trasera_izquierda,izquierda,abolladura,0.0,0.8,Abolladura leve en la chapa del paso de rueda trasero izquierdo,extra,"false_positive: wet car, water drops, no dent visible"
-angel.mp4,puerta_delantera_izquierda,izquierda,abolladura,6.6,0.8,leve abolladura u ondulación en la chapa de la puerta,extra,false_positive: reflections on wet blue paint
-bea.mp4,puerta_delantera_derecha,derecha,abolladura,11.5,0.9,Abolladura leve con deformación de chapa en el panel central,extra,ambiguous: dark car + red light; sheet #1 is the same door (picotazo)
 elisenda.mp4,parachoques_delantero,delante,golpe,0.0,0.9,Hundimiento y deformación en la esquina inferior izquierda del parachoques,extra,false_positive: front bumper looks intact
 elisenda.mp4,llanta_delantera_izquierda,izquierda,llanta_rascada,4.0,0.8,Raspadura superficial en el borde de la llanta,extra,ambiguous: rim edge faint; sheet #6 is the front-RIGHT rim (side?)
-elisenda.mp4,puerta_delantera_izquierda,izquierda,abolladura,10.8,0.8,leve abolladura o hundimiento en la chapa,extra,false_positive: reflection of the person/sky on white paint
 elisenda.mp4,llanta_trasera_izquierda,izquierda,llanta_rascada,14.8,0.9,Raspadura y arañazos en los radios y borde de la llanta,extra,ambiguous: rim marks not discernible
 elisenda.mp4,aleta_trasera_izquierda,izquierda,abolladura,18.6,0.9,Abolladura hundida con deformación en la chapa,extra,real_wrong_side: it is the rear-RIGHT wing deformation (sheet #4)
 elisenda.mp4,parachoques_trasero,detras,abolladura,21.9,0.9,Hundimiento y deformación leve en la parte baja del paragolpes trasero,extra,"real: rear bumper hit (sheet #1/#3), name 'paragolpes' in the sheet"
@@ -16,12 +12,11 @@ jordi.mp4,techo,izquierda,pintura,6.2,0.9,pintura y barniz quemado o deteriorado
 jordi.mp4,puerta_delantera_derecha,derecha,pintura,10.2,0.8,Pintura saltada o marca alrededor de la cerradura,extra,"plausible: faded paint on an old car, not in the sheet"
 jordi.mp4,retrovisor_derecho,derecha,pintura,11.5,0.9,Carcasa de retrovisor de color diferente/imprimación,extra,real: faded mirror (sheet #6)
 jordi.mp4,parachoques_delantero,delante,rayon,17.9,0.8,Rozadura leve en la esquina del parachoques delantero,extra,ambiguous: low resolution
-jordi.mp4,faro_delantero_izquierdo,delante,optica_opaca,24.0,0.9,Faro delantero izquierdo amarillento y opaco por desgaste,extra,real: yellowed headlight (sheet #5)
+jordi.mp4,faro_delantero_izquierdo,izquierda,optica_opaca,24.0,0.9,Faro delantero izquierdo amarillento y opaco por desgaste,extra,real: yellowed headlight (sheet #5)
 jordi.mp4,capo,delante,pintura,25.6,0.9,barniz quemado y mateado por la exposición solar,matches_sheet,
-jordi.mp4,faro_delantero_derecho,delante,optica_opaca,29.4,0.9,Faro delantero derecho amarillento y opaco,extra,real: yellowed headlight (sheet #5)
+jordi.mp4,faro_delantero_derecho,derecha,optica_opaca,29.4,0.9,Faro delantero derecho amarillento y opaco,extra,real: yellowed headlight (sheet #5)
 jordi.mp4,aleta_delantera_izquierda,izquierda,pintura,32.8,0.9,Desconchón o salto de pintura en la aleta izquierda,matches_sheet,
 jordi.mp4,llanta_delantera_izquierda,izquierda,falta_pieza,38.5,0.9,Falta el tapacubos,extra,real: missing hubcap (sheet #2)
-jordi.mp4,aleta_delantera_izquierda,izquierda,falta_pieza,42.6,0.8,falta el paso de rueda interior de plástico,extra,duplicate: same missing hubcap as llanta_delantera_izquierda
 jordi.mp4,puerta_trasera_izquierda,izquierda,rayon,49.3,0.8,Leve raya horizontal en el panel de la puerta,extra,ambiguous: low resolution
 jordi.mp4,techo,derecha,abolladura,53.1,0.9,marcas de reparacion o granizo en el techo,extra,false_positive: roof dent not visible (burnt paint already counted)
 jordi.mp4,maletero,detras,rayon,61.1,0.8,Rayón horizontal leve en el portón,extra,"plausible: old car, scratches near the boot not in the sheet"
@@ -29,8 +24,6 @@ jordi.mp4,parachoques_trasero,detras,rayon,61.8,0.8,Rayones superficiales en la 
 jordi.mp4,aleta_trasera_derecha,derecha,falta_pieza,71.6,1.0,Falta la tapa del depósito de combustible,matches_sheet,
 jordi.mp4,aleta_trasera_izquierda,izquierda,falta_pieza,72.4,0.9,Falta la tapa del depósito de combustible,matches_sheet,
 sergi.mp4,puerta_delantera_izquierda,izquierda,rayon,9.5,0.9,raya vertical alargada en la chapa,matches_sheet,
-sergi.mp4,puerta_delantera_izquierda,izquierda,picotazo,10.9,0.8,Pequeños picotazos y marcas en la chapa,matches_sheet,
 sergi.mp4,parachoques_delantero,delante,rayon,18.4,0.9,Leve rozadura en la esquina izquierda del parachoques,extra,real: impacts around the front plate (sheet #4)
 sergi.mp4,puerta_trasera_derecha,derecha,rayon,27.6,0.8,Leves arañazos y rozaduras,extra,plausible: sheet #2 lists marks on that door at 0:05-0:08
-sergi.mp4,aleta_trasera_derecha,derecha,rayon,27.6,0.8,Pequeña rozadura en el borde del paso de rueda,matches_sheet,
 sergi.mp4,parachoques_trasero,detras,rayon,30.1,0.8,Rozadura superficial en la esquina inferior izquierda,extra,plausible: sheet #7/#8 chips on the rear bumper corners
