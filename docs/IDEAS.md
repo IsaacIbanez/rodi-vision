@@ -147,3 +147,11 @@
   motion), Nerfstudio / Gaussian Splatting (gsplat, Brush, OpenSplat), Meshroom (AliceVision); visor web
   con three.js o un visor de splats. Riesgo: sin GPU el entrenamiento tarda de minutos a horas por vídeo →
   probar primero con un vídeo de Rodi y CPU. **En backlog**: el N5 está en pausa (D-015); se retoma con él.
+- (isaac) **Aumentar las fotos reales para mejorar el OCR local (N2) y el N3.** Plan de orq, por fases:
+  1. *Aumentado* (barato, seguro): de cada foto real → 30-50 variantes (reflejo, sol/contraluz, desenfoque,
+     giro, perspectiva, ruido de móvil, recorte). Sirve para **ajustar el preprocesado** (desenrollado,
+     contraste, giros) y **calibrar la confianza** de `auto` (cuándo fiarse del local y cuándo pagar Gemini).
+  2. *Fine-tuning* del reconocedor de RapidOCR (modelo PaddleOCR) con recortes de texto de flanco
+     generados (fuentes en relieve sobre goma) + los recortes reales aumentados. **Solo si** el local sale
+     < 70 % en fotos reales tras la fase 1, y con caja de tiempo de 2 h (CPU, sin GPU). Riesgo: sobreajustar
+     a 10 ruedas → validar siempre con fotos que no se hayan usado para entrenar.
