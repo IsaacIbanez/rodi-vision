@@ -77,7 +77,7 @@ def record(videos=VIDEOS, videos_dir: Path = VIDEOS_DIR) -> dict:
             out[v] = {"id": vid, "hits": sorted(set(seen["hits"])), "misses": sorted(set(seen["misses"])),
                       "frames": {f.name: hashlib.sha256(f.read_bytes()).hexdigest()[:16]
                                  for f in frames if not f.stem.endswith("_m")},
-                      "damages": len(res.get("danos", []))}
+                      "damages": len(res.get("danos", [])), "analisis": res.get("analisis")}
     finally:
         llm._leer_cache, llm._PROVEEDORES = saved[0], saved[1]
         for k, val in (("GEMINI_API_KEY", saved[2]), ("RODI_LLM_CACHE", saved[3])):
@@ -161,10 +161,11 @@ def check(rec: dict | None = None, bundle: Path = BUNDLE) -> tuple[bool, list[st
             ok = False
             lines.append(f"{v}: {r['error']}")
             continue
-        state = "OK" if not r["misses"] else "STALE"
-        ok &= not r["misses"]
+        complete = r.get("analisis") in (None, "completo")   # D-037: empty danos means "no damage" only if completo
+        state = "OK" if not r["misses"] and complete else "STALE"
+        ok &= not r["misses"] and complete
         lines.append(f"{v}: {state} — {len(r['hits'])} cached answers, {len(r['misses'])} missing, "
-                     f"{r['damages']} damages")
+                     f"{r['damages']} damages, analisis {r.get('analisis') or '?'}")
     lines.append("ALL OK: /api/n5 answers these videos from the cache, no key or quota needed" if ok else
                  "STALE: some answers are missing (prompt/batches/frames changed?) — those parts need the model")
     return ok, lines

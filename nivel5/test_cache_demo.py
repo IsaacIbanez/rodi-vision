@@ -68,3 +68,9 @@ def test_manifest_of_the_committed_bundle_is_complete():
     for v in man["videos"].values():
         assert not v["misses"]
         assert all((cd.BUNDLE / "llm" / f"{h}.txt").exists() for h in v["hits"])
+
+
+def test_check_requires_a_complete_analysis(tmp_path):
+    rec = {"a.mp4": {"hits": ["h1"], "misses": [], "damages": 0, "analisis": "parcial"}}
+    ok, lines = cd.check(rec, bundle=tmp_path)
+    assert not ok and "analisis parcial" in lines[0]
