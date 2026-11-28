@@ -80,7 +80,7 @@ def _duracion(ruta_video: Path) -> Optional[float]:
         cap = cv2.VideoCapture(str(ruta_video))
         n, fps = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
         cap.release()
-        return n / fps if fps else None
+        return n / fps if fps and n > 0 else None
     except Exception:
         return None
 
@@ -104,7 +104,7 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
         if not isinstance(d, dict):
             continue
         t = _num(d.get("timestamp_s"))
-        if t is not None and duracion and not 0 <= t <= duracion + 0.5:
+        if t is not None and duracion and duracion > 0 and not 0 <= t <= duracion + 0.5:
             t = None
         conf = _num(d.get("confianza"))
         dano = {
