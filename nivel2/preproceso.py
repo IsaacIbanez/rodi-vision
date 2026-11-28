@@ -102,7 +102,7 @@ def realzar(ruta: str | Path, lado_max: int = 2000) -> Optional[Path]:
 def desenrollar(ruta: str | Path) -> Optional[Path]:
     """Flanco en coordenadas polares: el texto curvado queda en una franja horizontal.
 
-    Se guarda la corona exterior (60-100 % del radio) como 2 franjas apiladas (0-180° y
+    Se guarda la corona exterior (60-100 % del radio) como 2 franjas apiladas que se solapan (0-225° y
     180-360°) para que la imagen no sea demasiado alargada. Realzada con CLAHE.
     """
     ruta = Path(ruta)
@@ -121,8 +121,10 @@ def desenrollar(ruta: str | Path) -> Optional[Path]:
     corona = polar[:, int(r * 0.6):]
     corona = cv2.rotate(corona, cv2.ROTATE_90_COUNTERCLOCKWISE)  # radio exterior arriba
     corona = cv2.resize(corona, (ancho, alto))
-    mitad = ancho // 2
-    tira = np.vstack([corona[:, :mitad], corona[:, mitad:mitad * 2]])
+    # Dos franjas que se solapan 45° para que ningún texto quede partido por la costura.
+    mitad, solape = ancho // 2, ancho // 8
+    ext = np.hstack([corona, corona[:, :solape]])
+    tira = np.vstack([ext[:, :mitad + solape], ext[:, mitad:mitad * 2 + solape]])
     gris = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(4, 16)).apply(
         cv2.cvtColor(tira, cv2.COLOR_BGR2GRAY))
     destino = _destino(ruta, "polar")

@@ -43,7 +43,8 @@ confunden con facilidad). No supongas valores habituales: solo lo que se ve.
 {_FORMATO}"""
 
 PROMPT_C = f"""Imagen del flanco de un neumático "desenrollado": la corona circular se ha
-convertido en dos franjas horizontales (arriba 0-180°, abajo 180-360°). El texto puede estar
+convertido en dos franjas horizontales que se solapan un poco (arriba 0-225°, abajo
+180-405°). El texto puede estar
 girado o invertido. Transcribe los códigos grabados sin inventar nada.
 {_FORMATO}"""
 
