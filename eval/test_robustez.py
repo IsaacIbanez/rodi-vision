@@ -209,3 +209,18 @@ def test_n3_no_indicator_never_invents_a_depth():  # T-088 finding, fixed by n3 
     files = [("imagenes[]", ("rotated.jpg", io.BytesIO(IMAGES["rotated_90"]()), "image/jpeg"))]
     body = client.post("/api/n3", files=files, data={"posicion": "DI"}).json()
     assert all(v is None for v in body["profundidad_mm"].values()), body["profundidad_mm"]
+
+
+def test_n3_ai_line_guess_is_labelled_never_a_depth(monkeypatch):
+    """T-127: with a key, when the local method finds no indicator, Gemini may still place the three lines (orq saw
+    3.2 mm). That number must come back only as a labelled estimate — `metodo_usado: estimacion_ia`,
+    `estimacion_ia_mm`, confianza ≤ 0.3, a warning — and never in `profundidad_mm` (which paints a colour)."""
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key")
+    monkeypatch.setattr(llm, "pedir_json", lambda *a, **k: {"superficie": 300, "testigo": 600, "fondo": 700,
+                                                            "seguro": True})
+    files = [("imagenes[]", ("rotated.jpg", io.BytesIO(IMAGES["rotated_90"]()), "image/jpeg"))]
+    body = client.post("/api/n3", files=files, data={"posicion": "DI"}).json()
+    assert all(v is None for v in body["profundidad_mm"].values()), body["profundidad_mm"]
+    assert body["metodo_usado"] == "estimacion_ia" and body["confianza"] <= 0.3
+    assert body["estimacion_ia_mm"] == {"centro": 6.4}  # 1.6 × (700 − 300) / (700 − 600)
+    assert "orientativo" in body["avisos"][0]

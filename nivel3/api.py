@@ -332,7 +332,11 @@ def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | N
                          apoyado: bool = False) -> dict:
     """Depth from one side photo of the wear indicator (TWI = 1.6 mm, D-024/D-025/D-030).
     One photo measures ONE groove: `estria` (default "centro"); the other two stay null and say how to
-    get them (ToF scan or their own indicator photo). Never copied to the other grooves."""
+    get them (ToF scan or their own indicator photo). Never copied to the other grooves.
+    Rule (T-127, D-038): a number that only exists because the AI placed the lines (testigo `metodo == "llm"`) is
+    NOT a measurement: `profundidad_mm` stays null (no colour), it goes to `estimacion_ia_mm` with
+    `metodo_usado: "estimacion_ia"`, `confianza` ≤ 0.3 and a "solo orientativo" warning. Without a key there is no
+    estimate at all (nulls + "repite la foto"). Depths above RODI_N3_MAX_MM are rejected here too."""
     from nivel3 import testigo as tw
     from nivel3.imagen import normalizar
     posicion = posicion if posicion in POSICIONES else None
@@ -355,6 +359,20 @@ def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | N
         return out
     mm = round(float(mm), 1)
     estria = estria if estria in ZONAS else "centro"
+    if r.get("metodo") == "llm":
+        # T-127: the local method did not find the indicator; the number only comes from the AI locating lines.
+        # It is never a measurement: no `profundidad_mm` (so nothing gets a colour), labelled, low confidence.
+        out["testigo_mm"] = out["dibujo_util_mm"] = None
+        out["metodo_usado"] = "estimacion_ia"
+        out["estimacion_ia_mm"] = {estria: mm}
+        out["confianza"] = min(0.3, float(r.get("confianza") or 0.3))
+        out["avisos"] = [f"No distingo el testigo con seguridad: la IA estima unos {_mm_txt(mm)} en la estría "
+                         f"{estria}, solo orientativo (sin color). Repite la foto de lado del surco."]
+        return out
+    if mm > MAX_CREIBLE_MM:  # T-127: same ceiling as the other methods (RODI_N3_MAX_MM)
+        out["testigo_mm"] = out["dibujo_util_mm"] = None
+        out["avisos"] = [f"La medida del testigo ({_mm_txt(mm)}) no es creíble: repite la foto de lado del surco."]
+        return out
     out["profundidad_mm"][estria] = mm
     otras = [z for z in ZONAS if z != estria]
     out["avisos"].append(f"Estrías {otras[0]} y {otras[1]} sin medida: haz la foto del testigo de esas estrías.")
@@ -370,6 +388,10 @@ def _con_testigo(out: dict, ruta: str, estria: str | None, apoyado: bool = False
     util, aviso_ingesta = normalizar(ruta)
     r = tw.medir_foto(util, apoyado=apoyado) if util else {"mm": None, "aviso": aviso_ingesta or "No se puede leer la foto del testigo."}
     mm = r.get("mm")
+    if mm is not None and (r.get("metodo") == "llm" or mm > MAX_CREIBLE_MM):  # T-127: an AI guess is no cross-check
+        out["testigo_mm"] = out["dibujo_util_mm"] = None
+        out["avisos"].append("No distingo el testigo con seguridad: no se usa para comprobar la medida.")
+        return
     out["testigo_mm"] = round(float(mm), 1) if mm is not None else None
     out["dibujo_util_mm"] = round(float(r["util_mm"]), 1) if mm is not None else None
     if r.get("aviso") and r["aviso"] not in out["avisos"]:
