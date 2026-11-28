@@ -13,6 +13,15 @@
 | ? | ? | Pro | Nivel 5 — vídeo 360° y ficha de entrada | `nivel5/` |
 | ? | ? | Pro | App móvil + nivel 4 (informe) + demo y presentación | `app/`, `nivel4/` |
 
+## Orquestador
+La persona de la cuenta **Max** (usa `/orquestar`). id: **?**
+
+## Calendario
+- Inicio de la programación: **?**
+- Puntos de control (revisión del orquestador): cada 3-4 h → **?**
+- Entrega del código/repo: **?**
+- Demo: **?**
+
 ## Contacto con Rodi
 Quién habla con el equipo de Rodi y apunta las respuestas en `docs/PREGUNTAS_RODI.md`: **?**
 

@@ -1,12 +1,18 @@
-# Rodi Vision — HackEPS 2026 (equipo de 6 personas, 6 Claudes)
+# Rodi Vision — HackEPS 2026 (3 personas, 6 Claudes)
 
-Este repo es el **cerebro compartido** del equipo. Cada persona trabaja con su propio Claude
-(5 cuentas Pro + 1 Max). Los Claudes NO se ven entre sí: se comunican SOLO a través de
-este repo. Si algo no está escrito aquí y subido (push), para el resto del equipo no existe.
+Este repo es el **cerebro compartido** del equipo. Somos 3 personas y cada una lleva 2 Claudes
+(5 cuentas Pro + 1 Max), cada Claude con un **rol** distinto y en su propio clon del repo.
+Los Claudes NO se ven entre sí: se comunican SOLO a través de este repo. Si algo no está
+escrito aquí y subido (push), para el resto no existe — tampoco para el otro Claude de tu
+misma persona.
 
 ## Quién soy
-Tu persona es la variable de entorno `RODI_YO` (ejecuta `echo $RODI_YO`). Si está vacía,
-pídele al usuario que cree `.claude/settings.local.json` (ver README, "Setup").
+Tu **rol** es la variable de entorno `RODI_YO` (ejecuta `echo $RODI_YO`); ver `coord/EQUIPO.md`.
+Si está vacía, pídele al usuario que cree `.claude/settings.local.json` (ver README, "Setup").
+Si el usuario pide montar su puesto o su segundo Claude ("tener los dos Claudes"), sigue
+`docs/SETUP_PUESTO.md` paso a paso (puedes ejecutar `scripts/nuevo-puesto.ps1` con sus dos roles).
+Tu usuario lleva otro Claude a la vez: sé conciso y, en tareas largas, trabaja de forma
+autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen confirmar).
 
 ## Estado del proyecto
 **Fase actual: IDEACIÓN.** Aún no se programa. No crees código de producto hasta que
@@ -19,6 +25,7 @@ pídele al usuario que cree `.claude/settings.local.json` (ver README, "Setup").
 - `docs/DECISIONS.md` — decisiones tomadas (append-only). **Manda sobre IDEAS.md.**
 - `docs/CONTRATOS.md` — interfaces entre módulos (JSON de cada nivel). Cambiarlo afecta a otros.
 - `coord/EQUIPO.md` — quién lleva qué.
+- `coord/tareas/<persona>.md` — **brief de la tarea asignada** a cada uno por el orquestador.
 - `coord/estado/<persona>.md` — en qué está cada uno ahora mismo.
 - `coord/buzon/<persona>/` y `coord/buzon/todos/` — mensajes entre personas/Claudes.
 
@@ -32,6 +39,15 @@ pídele al usuario que cree `.claude/settings.local.json` (ver README, "Setup").
 5. Cambiar `docs/CONTRATOS.md` exige `/decision` + mensaje a `todos`.
 6. Si el hook de inicio o de prompt te enseña mensajes nuevos o decisiones nuevas,
    **díselo al usuario al principio de tu respuesta**, en una o dos líneas.
+
+## Orquestación
+- La persona con la cuenta Max es el **orquestador** (ver `coord/EQUIPO.md`). Con `/orquestar`
+  hace el reparto inicial y una revisión cada 3-4 h; el resto del tiempo cada uno es autónomo.
+- Si existe `coord/tareas/$RODI_YO.md`, **esa es tu tarea**. Cuando el usuario diga
+  "empieza con mi tarea", léela y trabaja en ella siguiendo sus criterios de "Hecho cuando".
+- No edites ningún archivo de `coord/tareas/` (ni el tuyo): si el brief está mal o es
+  imposible, `/mensaje` al orquestador explicando por qué.
+- Al cumplir cada criterio de "Hecho cuando", `/estado`.
 
 ## Git (trunk-based, estilo hackathon)
 - Todo el mundo trabaja en `main`, con commits pequeños y frecuentes.

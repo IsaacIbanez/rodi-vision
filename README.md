@@ -36,6 +36,30 @@ Requisitos: `git`, Claude Code, y en Windows **Git Bash** (los hooks son scripts
 5. **Darte de alta**: `/estado empezando, revisando ideas`. Eso crea `coord/estado/<tu-id>.md`
    y ya te pueden enviar mensajes.
 
+## Dos Claudes en un portátil (cada persona lleva 2 roles)
+
+**Atajo:** abre Claude Code en tu clon y dile *"ayúdame a montar mis dos Claudes, mis roles son
+X e Y"*. Lo hace con `scripts\nuevo-puesto.ps1` siguiendo `docs/SETUP_PUESTO.md`
+(guía completa y soluciones a los errores típicos). A mano sería:
+
+Cada rol tiene **su propio clon** (si no, se pisan los archivos y el índice de git) y
+**su cuenta**. En Windows:
+
+```powershell
+cd $HOME\Documents
+git clone https://github.com/IsaacIbanez/rodi-vision.git rodi-ROL1
+git clone https://github.com/IsaacIbanez/rodi-vision.git rodi-ROL2
+# en cada clon: .claude\settings.local.json con su RODI_YO (paso 2 del Setup)
+
+# Terminal 1 → cuenta 1 (configuración normal)
+cd $HOME\Documents\rodi-ROL1; claude
+# Terminal 2 → cuenta 2 (la primera vez: /login con la otra cuenta)
+cd $HOME\Documents\rodi-ROL2; $env:CLAUDE_CONFIG_DIR = "$HOME\.claude-cuenta2"; claude
+```
+
+No pongáis `ANTHROPIC_API_KEY` en el entorno de la terminal: Claude Code podría usarla en
+lugar de la suscripción. La key va solo en el `.env` de la app.
+
 ## Cómo se comunican los 6 Claudes
 
 Los Claudes no se ven entre sí: **el repo es el canal**. Todo lo que no esté subido no existe.
@@ -47,6 +71,13 @@ Los Claudes no se ven entre sí: **el repo es el canal**. Todo lo que no esté s
 | Pedir algo / avisar | `/mensaje <id\|todos> <texto>` | `coord/buzon/<id>/` |
 | Fijar una decisión | `/decision <texto>` | `docs/DECISIONS.md` + aviso a todos |
 | Contexto común | automático (`CLAUDE.md`) | `CLAUDE.md`, `docs/` |
+| Repartir / revisar (solo cuenta Max) | `/orquestar reparto` · `/orquestar revision` | `coord/tareas/<id>.md` + decisiones + avisos |
+| Ponerse con lo asignado | decir a Claude "empieza con mi tarea" | `coord/tareas/<id>.md` |
+
+**Orquestación:** la persona del plan Max usa `/orquestar` (con Fable) en momentos concretos:
+el reparto inicial al cerrar las ideas y una revisión cada 3-4 h. Deja un brief por persona
+en `coord/tareas/`, que a cada uno le aparece solo al abrir Claude Code o en el siguiente
+prompt. El resto del tiempo, cada uno trabaja autónomo con su Claude.
 
 Además, en cada prompt (como mucho una vez cada 3 minutos) un hook comprueba si han llegado
 mensajes o decisiones nuevas y, si los hay, Claude te avisa.
@@ -63,6 +94,7 @@ docs/DECISIONS.md       decisiones (append-only, mandan sobre IDEAS)
 docs/CONTRATOS.md       JSON/interfaces entre módulos
 docs/PREGUNTAS_RODI.md  dudas para Rodi y respuestas
 coord/EQUIPO.md         quién lleva qué
+coord/tareas/           brief de la tarea de cada persona (lo escribe el orquestador)
 coord/estado/           estado de cada persona
 coord/buzon/            mensajes
 scripts/                scripts de coordinación (hooks y comandos)

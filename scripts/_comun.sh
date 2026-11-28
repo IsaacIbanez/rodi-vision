@@ -52,6 +52,29 @@ EOF
   return $hubo
 }
 
+TAREA_VISTA="$GITDIR/rodi-tarea-vista"
+
+# Imprime mi tarea (coord/tareas/$YO.md).
+#   modo "siempre": la imprime si existe (y la marca como vista).
+#   modo "si-cambia": solo si es nueva o ha cambiado desde la última vez.
+# Devuelve 0 si ha impreso algo.
+imprimir_tarea() {
+  local ref="$1" modo="$2" hash antes
+  hash="$(git rev-parse --quiet --verify "$ref:coord/tareas/$YO.md" 2>/dev/null)" || {
+    [ "$modo" = "siempre" ] && echo "## 📋 Tu tarea: ninguna asignada todavía (coord/tareas/$YO.md)."
+    return 1; }
+  antes="$(cat "$TAREA_VISTA" 2>/dev/null)"
+  echo "$hash" > "$TAREA_VISTA"
+  if [ "$modo" = "si-cambia" ] && [ "$hash" = "$antes" ]; then return 1; fi
+  if [ "$modo" = "si-cambia" ]; then
+    echo "## 📋 Tu tarea es nueva o ha cambiado (coord/tareas/$YO.md)"
+  else
+    echo "## 📋 Tu tarea (coord/tareas/$YO.md)"
+  fi
+  git show "$ref:coord/tareas/$YO.md" | head -80
+  return 0
+}
+
 # Imprime las líneas añadidas a DECISIONS.md desde la última vez. Devuelve 0 si había.
 imprimir_decisiones_nuevas() {
   local ref="$1" total antes

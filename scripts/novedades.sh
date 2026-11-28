@@ -22,8 +22,8 @@ if [ "$MODO" = "prompt" ]; then
   echo "$ahora" > "$MARCA"
   fetch_silencioso
   REF="$(ref_remota)"
-  { imprimir_mensajes_nuevos "$REF"; m=$?; imprimir_decisiones_nuevas "$REF"; d=$?; } > "$GITDIR/rodi-salida" 2>/dev/null
-  if [ "${m:-1}" -eq 0 ] || [ "${d:-1}" -eq 0 ]; then
+  { imprimir_tarea "$REF" si-cambia; t=$?; imprimir_mensajes_nuevos "$REF"; m=$?; imprimir_decisiones_nuevas "$REF"; d=$?; } > "$GITDIR/rodi-salida" 2>/dev/null
+  if [ "${t:-1}" -eq 0 ] || [ "${m:-1}" -eq 0 ] || [ "${d:-1}" -eq 0 ]; then
     echo "[Coordinación Rodi] Hay novedades del equipo. Avísale al usuario en 1-2 líneas al empezar tu respuesta."
     cat "$GITDIR/rodi-salida"
   fi
@@ -41,7 +41,7 @@ local_sin_subir="$(git rev-list --count "$REF"..HEAD 2>/dev/null || echo 0)"
 
 echo
 echo "## 👥 Estado del equipo (coord/estado/)"
-git ls-tree --name-only "$REF" -- coord/estado/ 2>/dev/null | grep -E '\.md$' | grep -v '/_plantilla\.md$' |
+git ls-tree --name-only "$REF" -- coord/estado/ 2>/dev/null | grep -E '\.md$' | grep -v '/_plantilla\.md$' | grep -v '/README\.md$' |
 while IFS= read -r f; do
   quien="$(basename "$f" .md)"
   [ "$quien" = "$YO" ] && quien="$quien (tú)"
@@ -49,6 +49,8 @@ while IFS= read -r f; do
   git show "$REF:$f" 2>/dev/null | grep -E '^\- \*\*' | head -6
 done
 
+echo
+imprimir_tarea "$REF" siempre || true
 echo
 imprimir_mensajes_nuevos "$REF" || echo "📭 Sin mensajes nuevos."
 imprimir_decisiones_nuevas "$REF" || true
