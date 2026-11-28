@@ -90,6 +90,8 @@ case "$cmd" in
       [ "$e" = "libre" ] || { echo "❌ $id no está libre (estado: $e, $(campo "$f" Quién))"; exit 1; }
       deps_ok "$f" || { echo "❌ $id espera dependencias: $(campo "$f" "Depende de")"; exit 1; }
       reservada_para_otro "$f" && { echo "❌ $id está reservada: $(campo "$f" Afinidad)"; exit 1; }
+      mias=$(grep -l -- "- \*\*Quién:\*\* $YO\$" "$DIR"/T-*.md 2>/dev/null | xargs -r grep -l -- "- \*\*Estado:\*\* cogida" | wc -l)
+      [ "$mias" -ge 2 ] && [ "${RODI_FORZAR:-}" != "1" ] && { echo "❌ Ya tienes $mias tareas cogidas (máx. 2, D-018): acaba o suelta una antes."; exit 1; }
       if c=$(choque "$f"); then echo "❌ $id choca con $c: elige otra"; exit 1; fi
       poner "$f" Estado cogida && poner "$f" Quién "$YO" && poner "$f" Desde "$(date '+%Y-%m-%d %H:%M')"         || { git checkout -- "$f"; echo "❌ No se pudo marcar $id (no se ha publicado nada)"; exit 1; }
       if publicar_tarea "$f" "coord: $YO coge $id"; then echo "✅ $id es tuya. Toca solo: $(campo "$f" Toca)"; exit 0; fi

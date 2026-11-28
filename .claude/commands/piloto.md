@@ -20,6 +20,7 @@ Este comando se repite en bucle con `/loop /piloto`; cada ejecución es **un cic
 6. **Trabajo: el TABLERO manda (D-018)** — `coord/tablero/T-NNN.md`, todos trabajan en todo:
    - `bash scripts/tarea.sh mias` → si tienes una cogida, **sigue con ella** en bloques de trabajo
      reales (código, pruebas, commits). Al cumplir su "Hecho cuando": `bash scripts/tarea.sh hecha T-NNN`.
+   - Máximo 2 cogidas a la vez (una activa + otra esperando a humanos); no acapares.
    - Sin tarea cogida → `bash scripts/tarea.sh siguiente`: coge sola la mejor libre para ti
      (prioridad + afinidad, sin chocar con nadie) y empieza **ya**, sin pedir permiso.
    - Si sale "No hay tareas libres": haz lo de "Si acabas antes" de tu brief y pon "libre" en tu estado
