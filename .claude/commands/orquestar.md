@@ -76,6 +76,10 @@ Cada ciclo:
 1. `bash scripts/novedades.sh piloto` (pull + mensajes + decisiones para `orq`) y
    `bash scripts/pasar-lista.sh` (D-008): rol sin alta, sin latido o con latido > 30 min → mensaje a
    ese rol; si sigue igual en el ciclo siguiente, díselo a Isaac (qué Claude abrir y dónde).
+1b. **Tablero (D-018):** `bash scripts/tarea.sh lista`. Que haya siempre ≥ 3 tareas libres útiles por
+   delante (créalas con `tarea.sh nueva` desde el backlog, IDEAS o lo que pidan los mensajes), con **Toca**
+   estrecho (archivos concretos, no carpetas enteras) para que no se bloqueen entre sí. Cogidas > 2 h sin
+   commits → mensaje a quien la tiene; si no responde, `soltar`. Prioriza lo que da puntos.
 2. **Mensajes a `orq`:** responde a dudas sobre briefs y contratos; si una propuesta afecta
    a otros, decide (D-00X + aviso) o escálala a Isaac si es de las que exigen parada.
 3. **Estados** (`coord/estado/*`): detecta "Bloqueado por", "Necesito de alguien", roles

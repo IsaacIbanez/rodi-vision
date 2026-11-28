@@ -214,3 +214,22 @@
   calculado. Vídeo 360°: se sube al terminar de grabar (o por trozos con `MediaRecorder` si da tiempo) y se
   procesa mientras se hace el resto. La app enseña el progreso por paso (⏳ / ✅) sin bloquear.
 - **Afecta a:** `app` (subida inmediata, cola, progreso), `orq` (backend con trabajos en paralelo).
+
+## D-018 · Tablero común: todos trabajan en todo, con candado por rutas
+- **Fecha:** 2026-11-28 16:45
+- **Quién:** Isaac
+- **Contexto:** con una tarea fija por rol, unos Claudes se quedan esperando mientras otros van cargados.
+- **Decisión:**
+  - El trabajo vive en `coord/tablero/T-NNN.md` (una tarea por archivo). Cualquier Claude coge cualquier tarea
+    libre con `bash scripts/tarea.sh siguiente` (prioridad + afinidad) o `coger T-NNN`.
+  - **Candado:** cada tarea declara en **Toca** las rutas que edita; el script no deja coger una tarea que
+    toque rutas de otra ya cogida. Coger es un push atómico: si dos lo intentan a la vez, gana uno y el otro
+    elige otra. Cada Claude solo edita las rutas de su tarea (más su estado, su buzón y añadir a `IDEAS.md`).
+  - Las carpetas dejan de ser "propiedad" para editar: el candado manda. Los dueños de `coord/EQUIPO.md` pasan a
+    ser **afinidad** (quién lo hace mejor) y revisores de contratos. Afinidad `solo X` = reservada (p. ej. lo
+    de Claude Design, solo `diseno`).
+  - Los clones (`rodi-vision`, `rodi-n12`, `rodi-diseno`…) son solo espacios de trabajo: uno por Claude, nunca
+    dos Claudes en el mismo clon (lo vigila `pasar-lista.sh`).
+  - `orq` mantiene el tablero lleno (crea, divide y prioriza tareas) y libera las cogidas sin avance.
+  - `coord/tareas/<rol>.md` queda como contexto del rol; `coord/HUMANOS.md` sigue para lo que solo hacen humanos.
+- **Afecta a:** todos (se aplica solo al hacer pull: `/piloto` se lee del repo)

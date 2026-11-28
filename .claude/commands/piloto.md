@@ -17,16 +17,21 @@ Este comando se repite en bucle con `/loop /piloto`; cada ejecución es **un cic
    - Si es para el humano (algo físico, una web, hablar con Rodi): díselo claro en la terminal.
    - Si no te toca: responde al remitente diciéndole a quién debería pedírselo.
 5. **Decisiones nuevas**: si cambian tu trabajo, adáptalo ahora.
-6. **Tarea** (`coord/tareas/$RODI_YO.md`):
-   - NUEVA o CAMBIADA → léela entera y **empieza a trabajar ya**, sin pedir permiso
-     (CLAUDE.md, rol, carpeta propia, contratos). Si cambió a mitad, reajusta lo que estabas haciendo.
-   - Sin cambios y no terminada → **sigue trabajando** en ella en este ciclo, en bloques
-     de trabajo reales (código, pruebas, commits), no solo mirando.
-   - Terminada (todo "Hecho cuando" cumplido) → publica estado "libre: <qué queda listo>" y
-     mira la sección "Si acabas antes" del brief; si no hay nada, espera al siguiente ciclo.
-   - Ninguna asignada → en fase de ideas, ayuda con lo que diga tu rol en `coord/EQUIPO.md`
-     y `docs/IDEAS.md` sin escribir código de producto; si no hay nada útil, espera.
-7. **Publica** tu trabajo con commits pequeños (prefijo de tu nivel, solo tus rutas:
+6. **Trabajo: el TABLERO manda (D-018)** — `coord/tablero/T-NNN.md`, todos trabajan en todo:
+   - `bash scripts/tarea.sh mias` → si tienes una cogida, **sigue con ella** en bloques de trabajo
+     reales (código, pruebas, commits). Al cumplir su "Hecho cuando": `bash scripts/tarea.sh hecha T-NNN`.
+   - Sin tarea cogida → `bash scripts/tarea.sh siguiente`: coge sola la mejor libre para ti
+     (prioridad + afinidad, sin chocar con nadie) y empieza **ya**, sin pedir permiso.
+   - Si sale "No hay tareas libres": haz lo de "Si acabas antes" de tu brief y pon "libre" en tu estado
+     para que `orq` cree más.
+   - **Candado:** solo editas las rutas del campo **Toca** de tu tarea (más tu estado, tu buzón y añadir
+     al final de `docs/IDEAS.md`). Si necesitas tocar algo fuera: crea una tarea con
+     `bash scripts/tarea.sh nueva …` o pídeselo por mensaje a quien tenga la tarea que lo toca.
+   - Bloqueada por algo externo → `bash scripts/tarea.sh soltar T-NNN "motivo"` y coge otra.
+   - Has encontrado trabajo nuevo útil → créalo como tarea (`nueva`); no lo hagas "de paso".
+   - Tu brief `coord/tareas/$RODI_YO.md` es **contexto** (qué sabe hacer tu rol, cómo trabaja): léelo si
+     cambia, pero la tarea concreta sale del tablero.
+7. **Publica** tu trabajo con commits pequeños (prefijo del nivel que tocas, solo las rutas de Toca:
    `bash scripts/publicar.sh "<prefijo>: …" <rutas>`) y, al cumplir un criterio o al
    bloquearte, actualiza `coord/estado/$RODI_YO.md` (formato de la plantilla) y publícalo.
 7b. **Latido (D-008)**: si la línea `- **Latido:**` de tu estado no existe o tiene > 15 min,

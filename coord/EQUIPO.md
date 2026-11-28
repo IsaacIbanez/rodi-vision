@@ -32,5 +32,6 @@ El rol `orq` (cuenta **Max**, usa `/orquestar`).
 Provisional: **cada humano pregunta lo de su nivel** (Nil: #2, #3 · Isaac: #1, #4, #5, #6, #7) y su Claude apunta la respuesta en `docs/PREGUNTAS_RODI.md` + `/mensaje todos` si cambia el plan.
 
 ## Reglas rápidas
-- Tu carpeta es tuya. Para tocar la de otro: `/mensaje` antes.
+- D-018: el trabajo sale del tablero (`coord/tablero/`); la columna "Carpeta propia" es **afinidad**, no
+  propiedad. Editas solo las rutas de tu tarea (**Toca**).
 - `core/` y `docs/CONTRATOS.md` son de todos: cambios solo con `/decision`.

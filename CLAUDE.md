@@ -26,7 +26,9 @@ autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen
 - `docs/CONTRATOS.md` — interfaces entre módulos (JSON de cada nivel). Cambiarlo afecta a otros.
 - `coord/EQUIPO.md` — quién lleva qué.
 - `coord/HUMANOS.md` — lo que solo pueden hacer los humanos (por persona), con lo que hace cada Claude mientras tanto.
-- `coord/tareas/<persona>.md` — **brief de la tarea asignada** a cada uno por el orquestador.
+- `coord/tablero/T-NNN.md` — **tablero común de tareas** (D-018): cualquiera coge cualquiera con
+  `bash scripts/tarea.sh siguiente`; solo editas las rutas de su campo **Toca**.
+- `coord/tareas/<rol>.md` — contexto de cada rol (cómo trabaja, afinidad).
 - `coord/estado/<persona>.md` — en qué está cada uno ahora mismo.
 - `coord/buzon/<persona>/` y `coord/buzon/todos/` — mensajes entre personas/Claudes.
 
@@ -60,7 +62,7 @@ autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen
 - Todo el mundo trabaja en `main`, con commits pequeños y frecuentes.
 - Siempre `git pull --rebase --autostash` antes de `git push`. **Nunca** `push --force`.
 - Commits de coordinación con prefijo `coord:`; los demás con el nivel: `n1:`, `n2:`… `app:`.
-- Cada persona toca sobre todo **su carpeta** (ver `coord/EQUIPO.md`) para evitar conflictos.
+- Cada Claude toca **solo las rutas de su tarea del tablero** (campo **Toca**, D-018): así nunca se pisan.
 - Si hay conflicto en un archivo que no es tuyo: no lo resuelvas a ciegas, avisa al dueño.
 
 ## Datos y secretos (importante)
