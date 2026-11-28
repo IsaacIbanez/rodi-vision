@@ -11,7 +11,7 @@
 | 3 | **≥ 10 fotos de flanco** (coches distintos; una con sol de frente, una a contraluz, una borrosa) + el **código real** de cada una tecleado | N2 | Isaac (`n12`) y Nil en su sesión | `data/propio/nivel2/` + `etiquetas.csv` | ⏳ |
 | 4 | **2 vídeos 360°** (~30 s, vuelta completa empezando por delante) de un coche con daños visibles + **lista real de daños** (pieza, lado). El 2.º vídeo, del mismo coche con un "daño nuevo" (p. ej. un trozo de cinta adhesiva en una puerta) para probar entrada/salida | N5 | Isaac (`n12`) | `data/propio/nivel5/` + `danos.csv` | ⏳ |
 | 5 | **Respuestas de Rodi**: #1 formato del script/JSON, #6 si podemos enviar sus datos a APIs externas (Gemini), #2 accesorio en las fotos del N3 | todos | Isaac (#1, #6), Nil (#2, #3) | `docs/PREGUNTAS_RODI.md` | ⏳ |
-| 6 | **Datos de ejemplo de Rodi** (si los tienen: textos N1, fotos N2/N3, vídeos N5) | eval | Isaac | `data/rodi/` | ⏳ |
+| 6 | **Datos de ejemplo de Rodi** (si los tienen: textos N1, fotos N2/N3, vídeos N5) | eval | Isaac | `data/rodi/` | 🟡 N5 ✅ (5 vídeos + fichas, Nil, 15:25) · N1/N2/N3 ⏳ |
 | 7 | **GEMINI_API_KEY** en el `.env` de cada portátil que ejecute código (Didac: el backend de la demo) | N2, N3, N4, N5 | cada humano (gratis, aistudio.google.com/apikey) | `.env` | Isaac ✅ · Nil ✅ · Didac ⏳ |
 | 8 | **Móvil de la demo** decidido (y que abra la app por el túnel) | demo | Didac (`app`) | `docs/DEMO.md` | ⏳ |
 
