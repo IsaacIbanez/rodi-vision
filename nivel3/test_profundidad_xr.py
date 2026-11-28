@@ -42,3 +42,13 @@ def test_exterior_side_can_be_flipped():
 def test_no_valid_capture_asks_for_wear_indicator():
     r = x.medir_xr([{"ancho": 4, "alto": 4, "raw_to_m": 0.001, "datos_b64": "", "proyeccion": list(np.eye(4).ravel())}])
     assert all(v is None for v in r["profundidad_mm"].values()) and "testigo" in r["avisos"][0]
+
+
+def test_explanation_and_annotated_picture(tmp_path, monkeypatch):
+    from pathlib import Path
+    import nivel3.profundidad_xr as mod
+    r = x.medir_xr([x.synthetic_capture((6.2, 3.4, 1.9), seed=i, noise_rel=0.01, blur_px=1.0) for i in range(4)])
+    assert "ToF" in r["explicacion"] and "exterior" in r["explicacion"]
+    assert r["anotada"].startswith("n3/tof_")
+    cache = Path(mod.__file__).resolve().parent.parent / "data" / "cache" / "nivel3"
+    assert (cache / r["anotada"].split("/", 1)[1]).is_file()

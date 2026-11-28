@@ -166,23 +166,28 @@ def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, 
         segs = segs[::-1]
     out = {z: None for z in ZONES}
     names = ZONES if len(segs) == 3 else (("interior", "exterior") if len(segs) == 2 else ("exterior",))
-    for z, s in zip(names, segs):
-        out[z] = s[1]
-    return out, {"u_mm": edges.tolist(), "depth_mm": np.nan_to_num(prof, nan=0).tolist()}
+    found = []
+    for z, sg in zip(names, segs):
+        out[z] = sg[1]
+        found.append({"zone": z, "u_mm": float(sg[0]), "depth_mm": float(sg[1]), "width_mm": float(sg[2])})
+    return out, {"u_mm": edges.tolist(), "depth_mm": np.nan_to_num(prof, nan=0).tolist(), "grooves": found}
 
 
 # ---------------------------------------------------------------- public API
 def medir_xr(capturas, exterior_right: bool = True) -> dict:
     caps = load_captures(capturas) if not isinstance(capturas, list) else [c.get("mapa", c) for c in capturas]
     per = []
+    first = None
     warnings: list[str] = []
     for c in caps:
         try:
             p = points_mm(c)
             if len(p) < 500:
                 continue
-            g, _ = grooves(p, exterior_right=exterior_right)
+            g, prof_info = grooves(p, exterior_right=exterior_right)
             per.append(g)
+            if first is None:
+                first = (c, prof_info)
         except Exception as e:  # noqa: BLE001 — one bad capture must not break the rest
             warnings.append(f"Captura descartada ({type(e).__name__}).")
     if not per:
@@ -204,9 +209,86 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
     if spreads and max(spreads) > 1.0:
         conf -= 0.3
         warnings.append("Las capturas no coinciden (más de 1 mm): escanea más quieto, a un palmo de la banda.")
-    return {"profundidad_mm": {z: (round(v, 1) if v is not None else None) for z, v in prof.items()},
-            "confianza": round(max(0.1, conf), 2), "origen": "auto", "avisos": warnings,
-            "metodo_usado": "tof", "capturas_validas": len(per)}
+    final = {z: (round(v, 1) if v is not None else None) for z, v in prof.items()}
+    out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2), "origen": "auto", "avisos": warnings,
+           "metodo_usado": "tof", "capturas_validas": len(per), "explicacion": explain(final, len(per))}
+    try:
+        out["anotada"] = annotate(first[0], first[1], final) if first else None
+    except Exception:  # noqa: BLE001 — the picture is a bonus; never break the measurement
+        out["anotada"] = None
+    return out
+
+
+def explain(prof: dict, n_caps: int) -> str:
+    """Short user-facing text (Spanish, like the rest of the N3 answers)."""
+    vals = {z: v for z, v in prof.items() if v is not None}
+    if not vals:
+        return "No se han podido medir las estrías con el sensor de profundidad ToF."
+    txt = (f"Medido con el sensor de profundidad ToF del móvil ({n_caps} captura(s), mediana): la superficie de la "
+           "banda es un plano y cada estría es lo que se hunde por debajo.")
+    if len(set(vals.values())) > 1:
+        z, v = min(vals.items(), key=lambda kv: kv[1])
+        txt += f" Estría más gastada: {z} ({v:.1f} mm).".replace(".", ",", 1)
+    return txt + " Diagnóstico rápido en recepción: orientativo, lo confirma el mecánico."
+
+
+def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
+    """Explanatory picture for the app/demo: coloured depth map (left) + profile across the tread with the 3
+    grooves and their mm (right). Saved in data/cache/nivel3/, returned as "n3/<file>.jpg"."""
+    import cv2
+    import hashlib
+    cache = Path(__file__).resolve().parent.parent / "data" / "cache" / "nivel3"
+    d = depth_metres(cap) * 1000.0
+    ok = np.isfinite(d)
+    # colour = how far each pixel sinks below the tread surface (the phone's tilt is removed with a robust
+    # plane fit in image coordinates), so the grooves stand out instead of the distance gradient
+    ii, jj = np.nonzero(ok)
+    A = np.c_[ii, jj, np.ones(len(ii))]
+    sel = np.ones(len(ii), bool)
+    for _ in range(3):
+        coef, *_ = np.linalg.lstsq(A[sel], d[ok][sel], rcond=None)
+        r = d[ok] - A @ coef
+        sel = np.abs(r - np.median(r)) < 2.0 * 1.4826 * np.median(np.abs(r - np.median(r))) + 1e-6
+    sink = np.zeros(d.shape)
+    sink[ok] = np.clip(r, 0, None)
+    sink = cv2.GaussianBlur(sink.astype(np.float32), (0, 0), 1.0)
+    norm = np.clip(255 * sink / 8.0, 0, 255).astype(np.uint8)  # 0 … 8 mm below the surface
+    heat = cv2.applyColorMap(255 - norm, cv2.COLORMAP_TURBO)  # deep = blue/dark, surface = red
+    heat[~ok] = 30
+    H = 480
+    heat = cv2.resize(heat, (int(heat.shape[1] * H / heat.shape[0]), H), interpolation=cv2.INTER_NEAREST)
+    # profile plot
+    W = 640
+    plot = np.full((H, W, 3), 30, np.uint8)
+    u = np.asarray(prof_info["u_mm"], float)
+    dep = np.asarray(prof_info["depth_mm"], float)
+    if len(u) > 1:
+        x = lambda v: int(40 + (v - u.min()) / max(np.ptp(u), 1e-6) * (W - 80))  # noqa: E731
+        top, scale = 90, (H - 160) / max(10.0, float(np.nanmax(dep)) + 1)
+        y = lambda mm: int(top + mm * scale)  # noqa: E731
+        cv2.line(plot, (40, y(0)), (W - 40, y(0)), (90, 220, 240), 1, cv2.LINE_AA)  # tread surface
+        pts = np.array([[x(a), y(max(b, 0))] for a, b in zip(u, dep)], np.int32)
+        cv2.polylines(plot, [pts], False, (255, 255, 255), 2, cv2.LINE_AA)
+        colours = {"ilegal": (40, 40, 220), "cambiar": (40, 140, 255), "planificar": (40, 210, 240), "correcto": (80, 200, 80)}
+        for g in prof_info.get("grooves", []):
+            mm = final.get(g["zone"])
+            if mm is None:
+                continue
+            state = "ilegal" if mm < 1.6 else "cambiar" if mm < 3 else "planificar" if mm < 4 else "correcto"
+            col = colours[state]
+            cx = x(g["u_mm"])
+            cv2.line(plot, (cx, y(0)), (cx, y(mm)), col, 3, cv2.LINE_AA)
+            label = f"{g['zone'].upper()} {mm:.1f} mm".replace(".", ",")
+            (tw, _), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2)
+            cv2.putText(plot, label, (max(5, min(W - tw - 5, cx - tw // 2)), y(mm) + 28), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.55, col, 2, cv2.LINE_AA)
+    cv2.putText(plot, "Perfil a lo ancho de la banda (ToF)", (20, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+                (255, 255, 255), 2, cv2.LINE_AA)
+    img = np.hstack([heat, np.full((H, 8, 3), 20, np.uint8), plot])
+    cache.mkdir(parents=True, exist_ok=True)
+    name = "tof_" + hashlib.sha1(cap["datos_b64"][:4000].encode()).hexdigest()[:12] + ".jpg"
+    cv2.imwrite(str(cache / name), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
+    return f"n3/{name}"
 
 
 # ---------------------------------------------------------------- synthetic ToF-like captures
