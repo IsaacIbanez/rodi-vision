@@ -78,10 +78,24 @@ python -m eval.corregir --nivel 4 --entrada n4 --salida out4.json
 #    cambiar_eje_trasero, revisar_alineacion, …; "redaccion": "plantilla"
 ```
 
-**Level 5** — damage in the 360° video (Gemini; paused, D-015; not run in this check):
+**Level 5** — damage in the 360° video (resumed, D-035/D-036; checked 2026-11-28 by T-106 on Rodi's `angel` and
+`bea` videos, `nivel5.api.detectar` in frame mode):
 ```bash
-python -m eval.corregir --nivel 5 --entrada data/rodi/nivel5/angel.mp4 --salida out5.json
+python -m eval.corregir --nivel 5 --entrada data/rodi/nivel5/angel.mp4 --salida out5.json   # one video
+python -m eval.corregir --nivel 5 --entrada data/rodi/nivel5/ --salida out5/              # one JSON per video
+# ✅ Level 5: 2 elements, 0 with error, 0 with warnings, … s/element → out5/
 ```
+Output per video (N5 contract, `docs/CONTRATOS.md`; validated, no `avisos_contrato`):
+`{"danos": [{"id", "pieza", "lado", "tipo", "gravedad", "descripcion", "timestamp_s", "t_ini", "t_fin",
+"donde_se_ve", "frame", "confianza", "zona", "seguridad", "vistas", ...}], "matricula", "vehiculo", "recorrido",
+"avisos", "_segundos"}` — e.g. angel: 3 damages, plate read, "Renault Clio (azul)".
+- **Engine:** Gemini (`gemini-3.5-flash-lite`, fallbacks `GEMINI_RESERVA`): one whole-video pass (walk-around,
+  plate, vehicle) + batches of 6 sharp frames for the damages. **Needs `GEMINI_API_KEY`**; without it every video
+  returns `{"danos": [], "avisos": [...]}` (no crash, counted as warning).
+- **Time:** ~34 s per video cold (angel 34 s, bea 33 s on Isaac's laptop); a repeat run hits the LLM disk cache
+  (`data/cache/llm/`, e.g. 8 s). `RODI_LLM_CACHE=0` forces fresh calls. All 5 videos: about 3 min (estimate; jordi and elisenda are longer).
+- Score against Rodi's sheets: see `data/rodi/nivel5/auditoria/README.md` (n3data, T-103).
+- Redirecting the output (`> log.txt`) on Windows works (console forced to UTF-8, T-106).
 
 ## Tests
 ```bash

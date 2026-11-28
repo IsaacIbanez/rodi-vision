@@ -69,6 +69,21 @@ def test_main_without_implemented_level(tmp_path, monkeypatch):
     assert main(["--nivel", "1", "--entrada", str(tmp_path), "--salida", str(tmp_path / "o.json")]) == 3
 
 
+def test_main_with_cp1252_stdout_does_not_crash(tmp_path, monkeypatch):
+    # T-106: `python -m eval.corregir ... > log.txt` on Windows → cp1252 stdout → UnicodeEncodeError on "✅".
+    import io
+    import sys
+
+    import eval.corregir as c
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    monkeypatch.setattr(c, "cargar_funcion", lambda n: fake_n1)
+    (tmp_path / "a.txt").write_text("205/55 R16 91V", encoding="utf-8")
+    assert main(["--nivel", "1", "--entrada", str(tmp_path), "--salida", str(tmp_path / "o.json")]) == 0
+    sys.stdout.flush()
+    assert "Level 1" in raw.getvalue().decode("utf-8")
+
+
 @pytest.mark.parametrize("mm,estado", [(1.5, "ilegal"), (1.6, "cambiar"), (3.0, "planificar"),
                                        (4.0, "planificar"), (4.1, "correcto"), (None, None)])
 def test_traffic_light(mm, estado):

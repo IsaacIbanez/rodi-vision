@@ -240,7 +240,19 @@ def escribir(salida: Path, report: dict) -> None:
                                          encoding="utf-8")
 
 
+def _consola_utf8() -> None:
+    """On Windows a redirected stdout is cp1252 and the ✅/❌ lines crashed AFTER writing the results (T-106)."""
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if enc != "utf8" and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _consola_utf8()
     ap = argparse.ArgumentParser(prog="python -m eval.corregir", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--nivel", type=int, required=True, choices=range(1, 6))
