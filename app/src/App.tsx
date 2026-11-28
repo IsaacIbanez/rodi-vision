@@ -215,7 +215,7 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[
       <p className="resumen">{inf.resumen_cliente}</p>
       <div className="tarjeta">{POSICIONES.map(p => {
         const n = inf.neumaticos[p], d = veh.neumaticos[p]?.datos
-        const extra = [d && medidaTexto(d), n?.edad_anyos != null && `${n.edad_anyos} años`, n?.estado && TEXTO_ESTADO[n.estado]].filter(Boolean).join(' · ')
+        const extra = [d && medidaTexto(d), n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} años`, n?.estado && TEXTO_ESTADO[n.estado]].filter(Boolean).join(' · ')
         return (
           <div className="neum" key={p}>
             <span className="punto" style={{ background: n?.estado ? COLOR[n.estado] : '#ccc' }} />
