@@ -132,3 +132,46 @@ def test_llm_lento_no_bloquea_el_informe(monkeypatch):
     r = informe(v, redactar=True, hoy=HOY)
     assert time.perf_counter() - t < 0.6
     assert r["resumen_cliente"] == informe(v, redactar=False, hoy=HOY)["resumen_cliente"]
+
+
+def solo_exterior(mm_ext, **kw):
+    """D-020: el N3 solo mide la estría exterior; centro e interior llegan a null."""
+    n = neum((5, 5, 5), **kw)
+    n["profundidad"]["profundidad_mm"] = {"interior": None, "centro": None, "exterior": mm_ext}
+    return n
+
+
+def test_solo_exterior_semaforo_por_la_exterior():
+    v = {"neumaticos": {"DI": solo_exterior(5.0), "DD": solo_exterior(5.2),
+                        "TI": solo_exterior(2.4), "TD": solo_exterior(2.6)}}
+    r = informe(v, redactar=False, hoy=HOY)
+    assert validar(4, r)[1] == []
+    assert r["neumaticos"]["DI"]["min_mm"] == 5.0 and r["neumaticos"]["DI"]["estado"] == "correcto"
+    assert r["neumaticos"]["TI"]["estado"] == "cambiar"
+    codigos = [x["codigo"] for x in r["recomendaciones"]]
+    assert "cambiar_eje_trasero" in codigos and "revisar_taller_zonas" in codigos
+    # No se inventan zonas: ni desgaste irregular ni presión/alineación con una sola zona
+    assert not any(c.startswith(("revisar_presion", "revisar_alineacion")) for c in codigos)
+    assert any("revisión del mecánico" in a for a in r["neumaticos"]["DI"]["avisos"])
+
+
+def test_solo_exterior_todo_bien_sigue_diciendo_correcto_y_taller():
+    v = {"neumaticos": {p: solo_exterior(6.5) for p in ("DI", "DD", "TI", "TD")}}
+    r = informe(v, redactar=False, hoy=HOY)
+    codigos = [x["codigo"] for x in r["recomendaciones"]]
+    assert "correcto" in codigos and "revisar_taller_zonas" in codigos
+    assert "diagnóstico rápido" in r["resumen_cliente"]
+
+
+def test_solo_exterior_diferencia_en_el_eje_pide_taller():
+    v = {"neumaticos": {"DI": solo_exterior(6.5), "DD": solo_exterior(4.2),
+                        "TI": solo_exterior(6.0), "TD": solo_exterior(6.0)}}
+    r = informe(v, redactar=False, hoy=HOY)
+    assert "diferencia_eje_delantero" in [x["codigo"] for x in r["recomendaciones"]]
+
+
+def test_solo_exterior_en_catalan():
+    v = {"idioma": "ca", "neumaticos": {p: solo_exterior(5.0) for p in ("DI", "DD", "TI", "TD")}}
+    r = informe(v, redactar=False, hoy=HOY)
+    assert "diagnòstic ràpid" in r["resumen_cliente"]
+    assert any("revisió del mecànic" in a for a in r["neumaticos"]["TD"]["avisos"])

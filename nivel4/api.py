@@ -58,6 +58,10 @@ TXT: dict[str, dict[str, str]] = {
         "res_plan": "Todavía están dentro de lo legal, pero conviene planificar el cambio en los próximos meses.",
         "res_ok": "Están en buen estado.", "res_ademas": "Además: ",
         "llm_idioma": "español",
+        "zonas_no_vistas": "{zonas}: revisión del mecánico (zona no visible sin desmontar)",
+        "zonas_txt": {"interior": "interior", "centro": "centro", "exterior": "exterior"}, "y": "y",
+        "rec_taller_zonas": "Confirmar en el taller el dibujo de las zonas no medidas (centro e interior)",
+        "res_diagnostico": "Es un diagnóstico rápido en recepción: orientativo, el mecánico lo confirma en el taller.",
     },
     "ca": {
         "DI": "davanter esquerre", "DD": "davanter dret", "TI": "posterior esquerre", "TD": "posterior dret",
@@ -87,6 +91,10 @@ TXT: dict[str, dict[str, str]] = {
         "res_plan": "Encara són dins del límit legal, però convé planificar el canvi en els propers mesos.",
         "res_ok": "Estan en bon estat.", "res_ademas": "A més: ",
         "llm_idioma": "català",
+        "zonas_no_vistas": "{zonas}: revisió del mecànic (zona no visible sense desmuntar)",
+        "zonas_txt": {"interior": "interior", "centro": "centre", "exterior": "exterior"}, "y": "i",
+        "rec_taller_zonas": "Confirmar al taller el dibuix de les zones no mesurades (centre i interior)",
+        "res_diagnostico": "És un diagnòstic ràpid a la recepció: orientatiu, el mecànic ho confirma al taller.",
     },
 }
 
@@ -172,6 +180,7 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
     neums_in: dict = vehiculo.get("neumaticos") or {}
     salida: dict[str, dict] = {}
     recs: dict[str, dict] = {}
+    parciales: list[str] = []  # neumáticos con alguna zona sin medir (D-020)
 
     def rec(prioridad: str, codigo: str, texto: str) -> None:
         if codigo not in recs or _PRIORIDAD[prioridad] < _PRIORIDAD[recs[codigo]["prioridad"]]:
@@ -187,6 +196,10 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
         avisos: list[str] = []
         if mm is None:
             avisos.append(T["sin_medida"])
+        elif len(zonas) < len(ZONAS):  # D-020: solo la estría exterior; no se inventan las demás
+            faltan = " ".join([T["zonas_txt"][z] for z in ZONAS if z not in zonas]).replace(" ", f" {T['y']} ")
+            avisos.append(T["zonas_no_vistas"].format(zonas=faltan).capitalize())
+            parciales.append(p)
         if edad is not None and edad > EDAD_CAMBIAR:
             avisos.append(T["edad_cambiar"].format(e=edad, n=EDAD_CAMBIAR))
             rec("alta", f"cambiar_edad_{p}", T["rec_edad"].format(pos=T[p], e=edad))
@@ -227,7 +240,9 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
     if md and mt and md != mt:
         rec("baja", "medidas_distintas_ejes", T["rec_medidas_ejes"].format(a=_medida_txt(md), b=_medida_txt(mt)))
 
-    if not recs and all(s["estado"] == "correcto" for s in salida.values()):
+    if parciales:
+        rec("baja", "revisar_taller_zonas", T["rec_taller_zonas"])
+    if all(s["estado"] == "correcto" for s in salida.values()) and not (set(recs) - {"revisar_taller_zonas"}):
         rec("baja", "correcto", T["rec_ok"])
 
     recomendaciones = sorted(recs.values(), key=lambda r: _PRIORIDAD[r["prioridad"]])
@@ -254,9 +269,10 @@ def _resumen_plantilla(salida: dict, recs: list[dict], T: dict) -> str:
         partes.append(T["res_plan"])
     elif medidos:
         partes.append(T["res_ok"])
-    otras = [r for r in recs if not r["codigo"].startswith(("cambiar_eje", "planificar_eje", "correcto"))]
+    otras = [r for r in recs if not r["codigo"].startswith(("cambiar_eje", "planificar_eje", "correcto", "revisar_taller_zonas"))]
     if otras:
         partes.append(T["res_ademas"] + "; ".join(r["texto"][0].lower() + r["texto"][1:] for r in otras) + ".")
+    partes.append(T["res_diagnostico"])
     return " ".join(partes)
 
 
@@ -266,7 +282,7 @@ def _redactar_llm(salida: dict, recs: list[dict], plantilla: str, T: dict) -> Op
         prompt = (
             f"Eres el recepcionista de un taller. Reescribe este resumen para el cliente en {T['llm_idioma']}, "
             "claro, amable y honesto, en 2-4 frases, sin tecnicismos. NO añadas datos, cifras ni "
-            "recomendaciones que no estén aquí; no cambies ninguna decisión.\n\n"
+            "recomendaciones que no estén aquí; no cambies ninguna decisión. Deja claro que es un diagnóstico rápido en recepción y que el mecánico lo confirma en el taller.\n\n"
             f"Resumen base: {plantilla}\n"
             f"Estado por rueda: { {p: (s['min_mm'], s['estado']) for p, s in salida.items()} }\n"
             f"Recomendaciones: {[r['texto'] for r in recs]}\n\nDevuelve solo el texto."
