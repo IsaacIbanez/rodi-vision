@@ -134,44 +134,39 @@ def test_llm_lento_no_bloquea_el_informe(monkeypatch):
     assert r["resumen_cliente"] == informe(v, redactar=False, hoy=HOY)["resumen_cliente"]
 
 
-def solo_exterior(mm_ext, **kw):
-    """D-020: el N3 solo mide la estría exterior; centro e interior llegan a null."""
+
+def parcial(i, c, e, **kw):
+    """D-023: alguna estría puede llegar a null (foto fallida)."""
     n = neum((5, 5, 5), **kw)
-    n["profundidad"]["profundidad_mm"] = {"interior": None, "centro": None, "exterior": mm_ext}
+    n["profundidad"]["profundidad_mm"] = {"interior": i, "centro": c, "exterior": e}
     return n
 
 
-def test_solo_exterior_semaforo_por_la_exterior():
-    v = {"neumaticos": {"DI": solo_exterior(5.0), "DD": solo_exterior(5.2),
-                        "TI": solo_exterior(2.4), "TD": solo_exterior(2.6)}}
+def test_tres_estrias_semaforo_por_la_minima_y_patron():
+    v = {"neumaticos": {"DI": neum((6.0, 6.0, 4.2)), "DD": neum((6.0, 6.0, 6.0)),
+                        "TI": neum((5.0, 5.0, 5.0)), "TD": neum((5.0, 5.0, 5.0))}}
     r = informe(v, redactar=False, hoy=HOY)
     assert validar(4, r)[1] == []
-    assert r["neumaticos"]["DI"]["min_mm"] == 5.0 and r["neumaticos"]["DI"]["estado"] == "correcto"
-    assert r["neumaticos"]["TI"]["estado"] == "cambiar"
+    assert r["neumaticos"]["DI"]["min_mm"] == 4.2
     codigos = [x["codigo"] for x in r["recomendaciones"]]
-    assert "cambiar_eje_trasero" in codigos and "revisar_taller_zonas" in codigos
-    # No se inventan zonas: ni desgaste irregular ni presión/alineación con una sola zona
-    assert not any(c.startswith(("revisar_presion", "revisar_alineacion")) for c in codigos)
-    assert any("revisión del mecánico" in a for a in r["neumaticos"]["DI"]["avisos"])
-
-
-def test_solo_exterior_todo_bien_sigue_diciendo_correcto_y_taller():
-    v = {"neumaticos": {p: solo_exterior(6.5) for p in ("DI", "DD", "TI", "TD")}}
-    r = informe(v, redactar=False, hoy=HOY)
-    codigos = [x["codigo"] for x in r["recomendaciones"]]
-    assert "correcto" in codigos and "revisar_taller_zonas" in codigos
+    assert "revisar_alineacion" in codigos          # un lado más gastado → alineación
+    assert "revisar_taller_zonas" not in codigos    # las 3 estrías medidas
     assert "diagnóstico rápido" in r["resumen_cliente"]
 
 
-def test_solo_exterior_diferencia_en_el_eje_pide_taller():
-    v = {"neumaticos": {"DI": solo_exterior(6.5), "DD": solo_exterior(4.2),
-                        "TI": solo_exterior(6.0), "TD": solo_exterior(6.0)}}
+def test_una_estria_null_no_se_inventa_y_pide_taller():
+    v = {"neumaticos": {"DI": parcial(None, 5.0, 4.8), "DD": neum((5.0, 5.0, 5.0)),
+                        "TI": neum((5.0, 5.0, 5.0)), "TD": neum((5.0, 5.0, 5.0))}}
     r = informe(v, redactar=False, hoy=HOY)
-    assert "diferencia_eje_delantero" in [x["codigo"] for x in r["recomendaciones"]]
+    assert r["neumaticos"]["DI"]["min_mm"] == 4.8
+    assert any("Interior: sin medida" in a for a in r["neumaticos"]["DI"]["avisos"])
+    codigos = [x["codigo"] for x in r["recomendaciones"]]
+    assert "revisar_taller_zonas" in codigos
+    assert not any(c.startswith(("revisar_presion", "revisar_alineacion")) for c in codigos)
 
 
-def test_solo_exterior_en_catalan():
-    v = {"idioma": "ca", "neumaticos": {p: solo_exterior(5.0) for p in ("DI", "DD", "TI", "TD")}}
+def test_estrias_null_en_catalan():
+    v = {"idioma": "ca", "neumaticos": {p: parcial(None, None, 5.0) for p in ("DI", "DD", "TI", "TD")}}
     r = informe(v, redactar=False, hoy=HOY)
     assert "diagnòstic ràpid" in r["resumen_cliente"]
-    assert any("revisió del mecànic" in a for a in r["neumaticos"]["TD"]["avisos"])
+    assert any("Interior i centre: sense mesura" in a for a in r["neumaticos"]["TD"]["avisos"])

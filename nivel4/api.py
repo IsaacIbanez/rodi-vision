@@ -58,9 +58,9 @@ TXT: dict[str, dict[str, str]] = {
         "res_plan": "Todavía están dentro de lo legal, pero conviene planificar el cambio en los próximos meses.",
         "res_ok": "Están en buen estado.", "res_ademas": "Además: ",
         "llm_idioma": "español",
-        "zonas_no_vistas": "{zonas}: revisión del mecánico (zona no visible sin desmontar)",
+        "zonas_no_vistas": "{zonas}: sin medida, repetir la foto o comprobar en el taller",
         "zonas_txt": {"interior": "interior", "centro": "centro", "exterior": "exterior"}, "y": "y",
-        "rec_taller_zonas": "Confirmar en el taller el dibujo de las zonas no medidas (centro e interior)",
+        "rec_taller_zonas": "Comprobar en el taller el dibujo de las estrías que no se han podido medir",
         "res_diagnostico": "Es un diagnóstico rápido en recepción: orientativo, el mecánico lo confirma en el taller.",
     },
     "ca": {
@@ -91,9 +91,9 @@ TXT: dict[str, dict[str, str]] = {
         "res_plan": "Encara són dins del límit legal, però convé planificar el canvi en els propers mesos.",
         "res_ok": "Estan en bon estat.", "res_ademas": "A més: ",
         "llm_idioma": "català",
-        "zonas_no_vistas": "{zonas}: revisió del mecànic (zona no visible sense desmuntar)",
+        "zonas_no_vistas": "{zonas}: sense mesura, repetir la foto o comprovar-ho al taller",
         "zonas_txt": {"interior": "interior", "centro": "centre", "exterior": "exterior"}, "y": "i",
-        "rec_taller_zonas": "Confirmar al taller el dibuix de les zones no mesurades (centre i interior)",
+        "rec_taller_zonas": "Comprovar al taller el dibuix de les estries que no s'han pogut mesurar",
         "res_diagnostico": "És un diagnòstic ràpid a la recepció: orientatiu, el mecànic ho confirma al taller.",
     },
 }
@@ -196,7 +196,7 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
         avisos: list[str] = []
         if mm is None:
             avisos.append(T["sin_medida"])
-        elif len(zonas) < len(ZONAS):  # D-020: solo la estría exterior; no se inventan las demás
+        elif len(zonas) < len(ZONAS):  # D-023: alguna estría sin medir (foto fallida); no se inventa
             faltan = " ".join([T["zonas_txt"][z] for z in ZONAS if z not in zonas]).replace(" ", f" {T['y']} ")
             avisos.append(T["zonas_no_vistas"].format(zonas=faltan).capitalize())
             parciales.append(p)
