@@ -268,3 +268,10 @@
   para que la app nunca se cuelgue. Para la demo, **clave de Gemini dedicada** en el portátil de la demo,
   que los Claudes no usan (si no, gastan su cuota antes de la demo).
 - **Afecta a:** todos los que llaman a `core/llm.py`; humanos (T15).
+
+## D-022 · Sin galería: los botones abren la cámara
+- **Fecha:** 2026-11-28 17:55
+- **Quién:** Isaac
+- **Decisión:** fotos y vídeo 360° se hacen siempre con la cámara (`capture="environment"`); no se ofrece elegir
+  archivos de la galería. Se elimina el plan B "subir un vídeo ya grabado" (el plan B de la demo es `?demo=1`).
+- **Afecta a:** `diseno` (App.tsx, T-022), `app`, `docs/DEMO.md`
