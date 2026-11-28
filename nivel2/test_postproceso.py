@@ -78,3 +78,25 @@ def test_does_not_invent_impossible_sizes():
 def test_never_raises():
     assert corregir(None) == ""
     assert isinstance(corregir("|||///!!!"), str)
+
+
+# --- T-132: patterns seen in Didac's real photos (local OCR) ---
+def test_t132_junk_inside_dot_code():
+    from nivel1.api import interpretar
+    from nivel2.postproceso import corregir
+    p = interpretar(corregir("205/45 R17 88Y STEEL DOT 1CX4L@21HP2624"))
+    assert p["dot"]["semana"] == 26 and p["dot"]["anyo"] == 2024 and p["ancho_mm"] == 205
+
+
+def test_t132_size_without_slash_and_junk_word_before_rim():
+    from nivel1.api import interpretar
+    from nivel2.postproceso import corregir
+    p = interpretar(corregir("RADIAL 18565 FICTENT R15 88H"))
+    assert (p["ancho_mm"], p["perfil_pct"], p["llanta_pulgadas"], p["indice_carga"]) == (185, 65, 15, 88)
+
+
+def test_t132_dot_cleanup_keeps_a_following_size():
+    from nivel1.api import interpretar
+    from nivel2.postproceso import corregir
+    p = interpretar(corregir("DOT XX@X 2826 205/55 R16 91V"))
+    assert p["ancho_mm"] == 205 and p["dot"]["anyo"] == 2026

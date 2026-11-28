@@ -93,6 +93,12 @@ def corregir(texto: str, hoy: _dt.date | None = None) -> str:
         hoy = hoy or _dt.date.today()
         t = re.sub(r"\s+", " ", str(texto).upper()).strip()
         t = re.sub(r"\b(?:D0T|DO7|D07|0OT|O0T|00T|DQT)\b", "DOT", t)
+        # T-132: OCR junk inside the DOT code ("DOT 1CX4L@21HP2624") hides the date: drop non-code symbols there
+        t = re.sub(r"(\bDOT\s*)(\S+(?:\s\S+){0,3})",
+                   lambda m: m.group(1) + re.sub(r"[^0-9A-Z |!/]", "", m.group(2)), t, count=1)
+        # T-132: size with the slash lost and a junk word before the rim ("18565 FICTENT R15 88H" -> 185/65 R15 88H)
+        t = re.sub(r"\b((?:1[2-9]|2[0-9]|3[0-5])5)([2-8][05])\b(?:\s+[A-Z]{2,})?\s+(Z?R\s?(?:1[0-9]|2[0-4]))\b",
+                   r"\1/\2 \3", t)
         t = _size(t)
         t = _dot(t, hoy)
         return t
