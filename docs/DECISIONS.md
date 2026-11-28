@@ -473,3 +473,8 @@
   T-132 (`n3data`/`n3`: Level 2 local-only accuracy). They touch only the paths of those tasks, never the Face ID
   files (`nivel3/profundidad_xr.py`, `tof-ios/`) and never `app/`. D-036 stays in force for everything else.
 - **Affects:** `n3`, `n3data`, `n12`, `tof`.
+- **Addendum 2026-11-29 00:22 (orq, requested by `n3`, T-127):** Level 3 may also return the optional
+  `estimacion_ia_mm` (`metodo_usado: "estimacion_ia"`, `confianza` ≤ 0.3) when only the LLM could place the lines on
+  a wear-indicator photo. It is never a depth: `profundidad_mm` stays null, no colour, no Level 4 verdict from it.
+  Written under the Level 3 section of `docs/CONTRATOS.md` (D-037 addendum). Note: this addendum belongs to D-037,
+  not to D-038 above.

@@ -54,6 +54,11 @@ the answer keeps the same shape and may add `metodo_usado`, `calibracion` (`{lec
 sensor reading and the correction applied) and `estrias` (`[{profundidad_mm, lectura_mm, ancho_mm}]`, EVERY groove
 found; with 4+ grooves `centro` is the shallowest of the middle ones). While the calibration rests on few tyres the
 result carries the "orientativa" warning and `confianza` ≤ 0.5.
+**D-037 addendum (T-127, AI estimate on the wear-indicator path; optional, additive):** when the local method finds
+no wear indicator and the LLM places the lines, the number is **not a depth**: `profundidad_mm` stays `null` (no
+colour, no verdict) and the answer may carry `estimacion_ia_mm` (`{groove: mm}`) with `metodo_usado:
+"estimacion_ia"`, `confianza` ≤ 0.3 and a "repeat the photo" warning. Consumers may show it greyed as an AI
+estimate or ignore it; never colour it, never use it for a Level 4 verdict. Without a key: nulls + warning.
 **D-023** (sustituye a D-020): se miden las **3 estrías**; una zona que no se pueda medir va a `null` con aviso "repite la foto". `anotada` se sirve en `GET /n3/<archivo>.jpg`.
 
 ## Nivel 4 — informe
