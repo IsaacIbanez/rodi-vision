@@ -357,7 +357,7 @@ def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | N
     estria = estria if estria in ZONAS else "centro"
     out["profundidad_mm"][estria] = mm
     otras = [z for z in ZONAS if z != estria]
-    out["avisos"].append(f"Estrías {otras[0]} y {otras[1]} sin medida: usa el escáner ToF o la foto de su testigo.")
+    out["avisos"].append(f"Estrías {otras[0]} y {otras[1]} sin medida: haz la foto del testigo de esas estrías.")
     out["confianza"] = float(r.get("confianza") or 0.6)
     out["explicacion"] = (f"Testigo de desgaste: {mm:.1f} mm de profundidad ({max(0.0, mm - 1.6):.1f} mm por encima "
                           "del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.").replace(".", ",", 2)
