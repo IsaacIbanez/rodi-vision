@@ -63,6 +63,19 @@ def _raise(exc: Exception):
     return f
 
 
+@pytest.fixture(autouse=True)
+def _no_developer_ai(monkeypatch):
+    """T-127: every test here starts with NO external AI, whatever key or LLM cache the developer's machine has, so
+    the suite gives the same result everywhere (a test that wants an AI condition uses `ai_down`, which overrides
+    this; a test of the LLM fallback mocks `llm.pedir_json` itself)."""
+    monkeypatch.setenv("RODI_LLM_CACHE", "0")
+    for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    exc = llm.LLMNoDisponible("Falta GEMINI_API_KEY en .env (test: AI disabled)")
+    monkeypatch.setattr(llm, "pedir_texto", _raise(exc))
+    monkeypatch.setattr(llm, "pedir_json", _raise(exc))
+
+
 @pytest.fixture(params=["no_key", "no_network", "quota_429"])
 def ai_down(request, monkeypatch):
     """The external AI fails in three realistic ways (the local pipelines must still answer)."""
@@ -72,10 +85,14 @@ def ai_down(request, monkeypatch):
         monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
         exc: Exception = llm.LLMNoDisponible("Falta GEMINI_API_KEY en .env")
-    elif request.param == "no_network":
-        exc = llm.LLMError("ConnectionError: [Errno 11001] getaddrinfo failed")
     else:
-        exc = llm.LLMError("ClientError: 429 RESOURCE_EXHAUSTED: quota exceeded")
+        # A (fake) key is present, so the levels really try the cloud and must survive its failure (T-127: before,
+        # this depended on whether the developer's machine had a key). The calls are mocked: nothing leaves the PC.
+        monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key")
+        if request.param == "no_network":
+            exc = llm.LLMError("ConnectionError: [Errno 11001] getaddrinfo failed")
+        else:
+            exc = llm.LLMError("ClientError: 429 RESOURCE_EXHAUSTED: quota exceeded")
     monkeypatch.setattr(llm, "pedir_texto", _raise(exc))
     monkeypatch.setattr(llm, "pedir_json", _raise(exc))
     return request.param
