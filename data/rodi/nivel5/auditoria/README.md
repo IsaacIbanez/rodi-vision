@@ -86,3 +86,7 @@ so it is kept as an opt-in (`RODI_N5_MEJORA=1`, hook proposed to `n3`), **off by
 every run (`puntuar.score(fuzzy=True)`); stopped on 2026-11-28 23:20 because Nil's free-tier key hit its daily quota
 (Flash-Lite 500/day, Flash 20/day). Run it with the demo key (HUMANOS T15) to know how stable 9/9 is; one earlier
 fresh run (the enhancement one) gave 8/9.
+
+## Current numbers (2026-11-28 23:40, after T-125: `nivel5.evaluar.pieza_real` reads every sheet zone)
+**strict 9/9 (100 %) · lenient 20/27 (74 %) · real-or-plausible 21/28 (75 %) · side right 17/20 (85 %)** —
+jordi's roof-edge chip is now matched too. Still missed: 7 damages, all graded `ambiguous` (not discernible by eye).
