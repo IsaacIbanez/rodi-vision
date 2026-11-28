@@ -310,3 +310,8 @@
   elisenda 3/3 · 5/6 · 4/9 → 3/3 · 5/6 · 4/8 | jordi 2/4 · 7/10 · 13/17 → 2/4 · 7/10 · 13/16 |
   sergi 2/2 · 5/7 · 6/6 → 2/2 · 5/7 · 4/4 (2 duplicates merged) | **total 7/9 · 17/27 · 23/35 (66 %) → 7/9 · 17/27 · 21/28 (75 %)**.
   Side right 14/17 unchanged. Latency `/api/n5` sergi.mp4, cold cache: 45 s with the reflection check, 42 s without.
+- **(n3data, T-112) Level 5 hard footage — tried and rejected by default:** frame enhancement before detection
+  (`nivel5/mejora.py`: grey-world balance for coloured light, CLAHE + gamma for dark frames). Better-looking frames
+  (bea under red light) but no recall gain on the audited truth (strict 9/9 → 8/9, lenient 19 → 18) and new
+  doubtful detections → opt-in `RODI_N5_MEJORA=1` only. Real finding: after fixing plural part names in the scorer,
+  **strict recall is 9/9**; the 8 lenient misses are all damages not discernible by eye in the video.
