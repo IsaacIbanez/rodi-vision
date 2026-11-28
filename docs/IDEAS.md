@@ -154,6 +154,15 @@
   - **Superseded by D-030 (n12, 19:30): no coins anywhere.** Level 3 = ToF depth scan (main) + side photo of the
     wear indicator (fallback). Ignore the coin re-shoot instructions above.
 
+- **ToF real — noise measurement (n12, 19:40, T-064).** Files `data/propio/nivel3/tof/R01_DI.json` (18 captures,
+  ~29 cm) and `R02_DI.json` (38 captures, ~19 cm): depth map **160×90**, quantised to **1 mm**. Within one capture,
+  robust noise around the fitted tread plane = **MAD 17-18 mm** (p90 |residual| 44-46 mm). Groove depths are
+  1.6-8 mm → the noise is 2-10× the signal: **with these captures the phone's depth gives centimetres, not
+  millimetres**; `medir_xr` correctly returns null for all grooves. Implication (D-027 asked to measure this
+  honestly): use ToF as the **live 3D visualisation** ("escaneo en vivo"), and the **wear-indicator photo** as the
+  measurement, unless a closer/steadier capture brings the noise under ~1 mm. Plumbing is ready: /api/n3 takes
+  `capturas_xr` (T-064).
+
 ## Nivel 4 — Informe
 - Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
   distintas); el LLM solo redacta en lenguaje claro.
