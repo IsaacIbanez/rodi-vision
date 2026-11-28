@@ -49,6 +49,22 @@
     5,8 s); n3 mide 96 % con el local en el suyo. Diferencia en investigación (¿imágenes generadas distintas?).
   - **16:45: resuelto — era la versión de RapidOCR.** Con `rapidocr` 3.10 (Python 3.14) el motor `local` da
     **71/72 (99 %) a 2,1 s/foto** en el sintético (antes, `rapidocr_onnxruntime` 1.2.3: 47 %). Fijar `rapidocr>=3`.
+- **FOTOS REALES (n12, 17:25, T-002)** — 14 flancos de Didac (`data/propio/nivel2/didac_*.jpg`, rueda entera desde
+  ~1 m, sol/contraluz). Etiquetas validadas con `--validar` (14/14 OK). **DOT pendiente** (no está en las etiquetas:
+  no puntúa). 5 campos/foto. Validación reservada (no ajustar): didac_03, 05, 14 (`reservadas.txt`).
+
+  | Motor | % campos OK | Fotos perfectas | Tiempo | Coste/foto | Notas |
+  |---|---|---|---|---|---|
+  | `local` (rapidocr 3) | 38/70 (54 %) | 5/14 | 6,2 s | 0 € | texto pequeño/curvo; se cuelan palabras ("185/65 FICTENT R15") |
+  | `barato` (Flash-Lite) | **60/70 (86 %)** | 11/14 | 10,7 s | 0,0006 € | conf ≥ 0,85 → 5/5 perfectas |
+  | `auto` | 59/70 (84 %) | 10/14 | 5,6 s | 0,0005 € | el local se aceptó en 2/14 y en 1 era erróneo (didac_04: 93Y por 98Y, conf 0,96) |
+  | `completo` (Flash) | ⏳ | | | | |
+
+  - Fallan también con el barato: didac_06 (82 por 86), didac_07 (texto diminuto: lee 225/45 ZR17 por 225/50 R18),
+    didac_09 (no lee la medida). Las 3 son fotos de la rueda entera a ~1 m: **la foto de cerca al texto manda**
+    (protocolo de captura en la app: "acércate hasta que la medida ocupe la mitad de la foto").
+  - Lección para `auto`: la confianza del OCR local no basta con fotos reales → que el barato **confirme** siempre
+    (1 llamada) cuando hay red; el local solo decide sin internet.
   - **(n3) T-017 `nivel2/postproceso.corregir(texto)`** (16:55): corrige confusiones O↔0, S↔5, B↔8, I↔1, Z↔2,
     '/' perdida o leída 7/1, "-R16", "RI6", "9IV" y la fecha DOT (SSAA solo dígitos), solo si el resultado es
     plausible (ancho 125-355 ×5, perfil 25-85 ×5, llanta 10-24, carga 50-130, semana 1-53, año ≤ actual).
