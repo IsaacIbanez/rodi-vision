@@ -30,8 +30,16 @@ MAX_PLAUSIBLE_MM = 9.0
 
 # ---------------------------------------------------------------- input
 def read_doc(path):
-    """JSON document of a capture file: escaneo.html `.json` or the native app's `.json.gz` (tof-android)."""
+    """JSON document of a capture file: escaneo.html `.json`, tof-android `.json.gz`, tof-ios `.json.zz`
+    (raw DEFLATE, what NSData.compressed(using: .zlib) writes)."""
     path = Path(path)
+    if path.suffix == ".zz":
+        import zlib
+        raw = path.read_bytes()
+        try:
+            return json.loads(zlib.decompress(raw, -15))
+        except zlib.error:
+            return json.loads(zlib.decompress(raw))
     if path.suffix == ".gz":
         import gzip
         with gzip.open(path, "rt", encoding="utf-8") as f:
@@ -158,8 +166,9 @@ def points_grid(cap: dict, d: np.ndarray | None = None) -> np.ndarray:
 
 
 def is_burst(caps: list[dict]) -> bool:
-    """Raw ToF burst from tof-android: many frames of the SAME view, phone resting (not hand-held WebXR captures)."""
-    return len(caps) >= 3 and all(c.get("formato") == "depth16" for c in caps) and         len({(c.get("ancho"), c.get("alto")) for c in caps}) == 1
+    """Raw depth burst from tof-android (DEPTH16) or tof-ios (`rafaga`): many frames of the SAME view, phone
+    resting (not hand-held WebXR captures)."""
+    return len(caps) >= 3 and all(c.get("formato") == "depth16" or c.get("rafaga") for c in caps) and len({(c.get("ancho"), c.get("alto")) for c in caps}) == 1
 
 
 def fuse_burst(caps: list[dict], min_share: float = 0.6) -> dict:
@@ -167,7 +176,7 @@ def fuse_burst(caps: list[dict], min_share: float = 0.6) -> dict:
     3 robust sigmas of the temporal median). The mean, not the median: the sensor quantises to 1 mm and its own
     noise dithers, so the mean recovers fractions of a mm. Pixels valid in < `min_share` of the frames → NaN.
     Extra keys: `_noise_mm` (median per-pixel temporal sigma), `_drift_mm` (first half vs second half), `_n`."""
-    D = np.array([depth_metres(c) for c in caps]) * 1000.0
+    D = np.array([depth_metres(c) * 1000.0 for c in caps], dtype=np.float32)  # float32: 60 × 640×480 frames
     ok = np.isfinite(D)
     share = ok.mean(axis=0)
     with np.errstate(all="ignore"):
@@ -184,7 +193,7 @@ def fuse_burst(caps: list[dict], min_share: float = 0.6) -> dict:
             drift = float(np.nanmedian(np.abs(np.nanmean(D[:half], axis=0) - np.nanmean(D[half:], axis=0))))                 if half >= 2 else 0.0
             noise = float(np.nanmedian(sig[np.isfinite(mean)])) if np.isfinite(mean).any() else float("nan")
     out = {k: v for k, v in caps[0].items() if k != "_d"}
-    out.update({"_d": mean / 1000.0, "_noise_mm": noise, "_drift_mm": drift, "_n": len(caps)})
+    out.update({"_d": mean.astype(np.float64) / 1000.0, "_noise_mm": noise, "_drift_mm": drift, "_n": len(caps)})
     return out
 
 
@@ -464,6 +473,7 @@ def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
 
 # ---------------------------------------------------------------- point clouds (iPhone TrueDepth scans: PLY / OBJ / XYZ)
 CLOUD_EXT = (".ply", ".obj", ".xyz", ".pts", ".txt", ".pcd")
+CAPTURE_EXT = (".json", ".json.gz", ".json.zz")
 _PLY_TYPES = {"char": "i1", "int8": "i1", "uchar": "u1", "uint8": "u1", "short": "i2", "int16": "i2", "ushort": "u2",
               "uint16": "u2", "int": "i4", "int32": "i4", "uint": "u4", "uint32": "u4", "float": "f4", "float32": "f4",
               "double": "f8", "float64": "f8"}
@@ -842,7 +852,7 @@ def bench(n: int = 10, captures: int = 5, **kw):
 def _stem(name: str) -> str:
     """File name without .json / .json.gz / cloud extension."""
     name = Path(name).name
-    for ext in (".json.gz", ".json", *CLOUD_EXT):
+    for ext in (".json.gz", ".json.zz", ".json", *CLOUD_EXT):
         if name.endswith(ext):
             return name[: -len(ext)]
     return Path(name).stem
@@ -877,7 +887,7 @@ def evaluate_folder(folder, exterior_right: bool = True) -> list[dict]:
                 truth[name] = vals
                 truth[_stem(name)] = vals
     rows, errs = [], []
-    files = [f for f in folder.iterdir() if f.name.endswith((".json", ".json.gz")) or f.suffix.lower() in CLOUD_EXT]
+    files = [f for f in folder.iterdir() if f.name.endswith(CAPTURE_EXT) or f.suffix.lower() in CLOUD_EXT]
     for f in sorted(files):
         r = medir_archivo(f, exterior_right=exterior_right)
         t = truth.get(f.name) or truth.get(_stem(f.name)) or {}

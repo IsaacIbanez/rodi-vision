@@ -62,3 +62,24 @@ def test_evaluate_folder_table_and_csv_truth(tmp_path, capsys):
     rows = cal.evaluate(tmp_path)
     assert [r["file"] for r in rows] == ["CAL01.json"] and abs(rows[0]["err_mm"]) < 0.4
     assert "MAE" in capsys.readouterr().out
+
+
+def test_ios_burst_file_zz(tmp_path):
+    """tof-ios: raw-DEFLATE JSON, uint16 in 0.1 mm units, `rafaga` flag, pinhole intrinsics → fused chunks."""
+    import zlib
+    caps = []
+    for i in range(30):
+        c = x.synthetic_capture((0.0, 5.0, 0.0), seed=4, tilt_deg=0.0, w=320, h=240, noise_rel=0.01, noise_seed=i)
+        raw = np.frombuffer(base64.b64decode(c["datos_b64"]), "<u2").astype(np.uint32) * 10  # mm → 0.1 mm
+        f = 1 / np.tan(np.radians(30.0))  # the synthetic camera: 60° field of view
+        caps.append({"mapa": {"ancho": 320, "alto": 240, "raw_to_m": 0.0001, "formato": "luminance-alpha",
+                              "rafaga": True, "datos_b64": base64.b64encode(raw.astype("<u2").tobytes()).decode()}})
+    cam = {"intrinsics": [f * 160, f * 160, 160.0, 120.0, 0.0], "pre_correction_array": [0, 0, 320, 240]}
+    doc = json.dumps({"dispositivo": "iPhone", "etiqueta": {"nota": "slot 9x5"}, "camara": cam, "capturas": caps})
+    comp = zlib.compressobj(6, zlib.DEFLATED, -15)
+    path = tmp_path / "CAL_slot_td_1.json.zz"
+    path.write_bytes(comp.compress(doc.encode()) + comp.flush())
+    r = cal.measure_file(path)
+    assert r["captures"] == 30 and r["valid"] == 3 and abs(r["err_mm"]) < 0.4, r
+    assert 1.0 < r["frame_noise_mm"] < 3.5
+    assert [q["file"] for q in cal.evaluate(tmp_path)] == [path.name]

@@ -1,0 +1,42 @@
+# Builds the unsigned iOS capture app (tof-ios/) on a GitHub macOS runner — nobody in the team has a Mac.
+# Runs ONLY when tof-ios/ changes or when started by hand (macOS minutes count 10x). Output: artifact RodiDepth-ipa,
+# to be signed + installed from Windows with Sideloadly / AltStore (free Apple ID).
+name: tof-ios
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tof-ios/**"
+      - ".github/workflows/tof-ios.yml"
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        working-directory: tof-ios
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build (Release, unsigned)
+        working-directory: tof-ios
+        run: |
+          set -o pipefail
+          xcodebuild -project RodiDepth.xcodeproj -target RodiDepth -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/out" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+            | tee build.log | grep -E "error|warning: unre|BUILD|\*\*" || true
+          test -d out/Release-iphoneos/RodiDepth.app || { tail -60 build.log; exit 1; }
+          mkdir Payload
+          cp -R out/Release-iphoneos/RodiDepth.app Payload/
+          zip -qr RodiDepth.ipa Payload
+          ls -l RodiDepth.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RodiDepth-ipa
+          path: tof-ios/RodiDepth.ipa
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: tof-ios/build.log

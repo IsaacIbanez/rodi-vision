@@ -1,0 +1,28 @@
+# tof-ios — raw TrueDepth capture on an iPhone (role `tof`, D-034)
+
+The scanning phone (Galaxy S25 Ultra) has **no depth camera**; an iPhone with Face ID has one: the front **TrueDepth**
+camera (structured light, 640×480, made for 25-50 cm). This one-screen app records N raw depth frames (filtering
+**off**) + the camera calibration, exactly like `tof-android` does for Android ToF cameras.
+
+## Build without a Mac
+`.github/workflows/tof-ios.yml` builds an **unsigned** `RodiDepth.ipa` on a GitHub macOS runner whenever `tof-ios/`
+changes (or by hand: `gh workflow run tof-ios`). Download it with `gh run download -n RodiDepth-ipa`.
+
+## Install from Windows (free Apple ID, valid 7 days)
+1. Install **iTunes** (Apple's web installer, not the Store one) and **Sideloadly** on the laptop.
+2. Plug the iPhone by USB, "Trust this computer". Drag `RodiDepth.ipa` into Sideloadly, type the Apple ID, Start.
+3. On the iPhone: Settings → General → VPN & Device Management → trust the developer; Settings → Privacy & Security →
+   **Developer Mode** → on (reboots).
+
+## Use (the screen faces AWAY from you: the camera is on the screen side)
+1. Rest the phone on a stand, screen towards the tread, **25-30 cm** away (below ~20 cm TrueDepth returns nothing).
+   Check the live line first: `centre 2xx mm · valid > 80 %`.
+2. Type label + note, tap **CAPTURE**: it starts **3 s later** (beep), records 60 frames (2 s), beeps and vibrates.
+3. **Share last file** → send `<label>_td_<time>.json.zz` to the laptop → `data/propio/nivel3/tof/`.
+
+## File format
+Raw-DEFLATE-compressed JSON (`.json.zz`), same shape as the other capture tools; read by
+`nivel3.profundidad_xr.load_captures`:
+`mapa = {t, ancho: 640, alto: 480, raw_to_m: 0.0001, formato: "luminance-alpha" (uint16 LE, 0.1 mm units, 0 = no
+depth), rafaga: true, datos_b64}`; `camara = {intrinsics: [fx, fy, cx, cy, 0], pre_correction_array: [0, 0, W, H],
+pixel_size_mm, accuracy, quality, filtered, native_type, device}`.

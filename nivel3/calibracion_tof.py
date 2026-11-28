@@ -19,13 +19,13 @@ per capture; the result is the median over captures and the spread between captu
 from __future__ import annotations
 
 import csv
-import json
 import re
 from pathlib import Path
 
 import numpy as np
 
-from nivel3.profundidad_xr import depth_metres, fit_plane, load_captures, points_grid
+from nivel3.profundidad_xr import (CAPTURE_EXT, _stem, depth_metres, fit_plane, fuse_burst, is_burst, load_captures,
+                                   points_grid, read_doc)
 
 _NUM = r"(\d+(?:[.,]\d+)?)"
 _TARGET = re.compile(
@@ -59,7 +59,7 @@ def truth_from_csv(folder: Path) -> dict:
         return out
     with open(f, encoding="utf-8-sig", newline="") as fh:
         for row in csv.DictReader(fh):
-            name, zone = Path((row.get("archivo") or "").strip()).stem, (row.get("zona") or "").strip().lower()
+            name, zone = _stem((row.get("archivo") or "").strip()), (row.get("zona") or "").strip().lower()
             try:
                 mm = float(str(row.get("mm_real", "")).replace(",", "."))
             except ValueError:
@@ -195,15 +195,20 @@ def temporal_noise(caps: list[dict], roi: float = 0.6) -> float | None:
     return float(np.median(np.std(d[:, ok], axis=0))) if ok.sum() >= 20 else None
 
 
-def measure_file(path, target: dict | None = None, roi: float = 0.6) -> dict:
+def measure_file(path, target: dict | None = None, roi: float = 0.6, fuse: int = 10) -> dict:
     """Evaluate one escaneo JSON against its target (from `target`, else from the note of its label)."""
     path = Path(path)
-    with open(path, encoding="utf-8") as f:
-        doc = json.load(f)
+    doc = read_doc(path)
     note = (doc.get("etiqueta") or {}).get("nota", "") if isinstance(doc, dict) else ""
-    target = target or parse_target(note) or parse_target(path.stem.replace("_", " "))
+    target = target or parse_target(note) or parse_target(_stem(path.name).replace("_", " "))
     caps = load_captures(doc)
     row = {"file": path.name, "target": target, "captures": len(caps), "note": note}
+    raw = caps
+    if is_burst(caps):
+        # raw sensor burst (phone resting): measure on fused chunks of `fuse` frames → the spread between chunks is
+        # the repeatability of a short scan; the per-frame noise is reported apart
+        row["frame_noise_mm"] = fuse_burst(caps)["_noise_mm"]
+        caps = [fuse_burst(caps[i:i + fuse]) for i in range(0, len(caps) - fuse + 1, fuse)] or [fuse_burst(caps)]
     if not target:
         row["error"] = "no target (note must say: flat | step <mm> | slot <width>x<depth>)"
         return row
@@ -221,7 +226,7 @@ def measure_file(path, target: dict | None = None, roi: float = 0.6) -> dict:
             per.append(m)
             dist.append(float(np.median(-p[:, 2])))
     row["valid"] = len(per)
-    row["temporal_mm"] = temporal_noise(caps, roi)
+    row["temporal_mm"] = temporal_noise(raw, roi)
     if not per:
         row["error"] = "the target is not resolved in any capture"
         return row
@@ -242,11 +247,10 @@ def evaluate(folder, only_cal: bool = True) -> list[dict]:
     folder = Path(folder)
     truth = truth_from_csv(folder)
     rows = []
-    for f in sorted(folder.glob("*.json")):
-        t = truth.get(f.stem)
-        if only_cal and not (t or f.stem.upper().startswith("CAL")):
-            with open(f, encoding="utf-8") as fh:
-                head = json.load(fh)
+    for f in sorted(x for x in folder.iterdir() if x.name.endswith(CAPTURE_EXT)):
+        t = truth.get(_stem(f.name))
+        if only_cal and not (t or f.name.upper().startswith("CAL")):
+            head = read_doc(f)
             if not parse_target((head.get("etiqueta") or {}).get("nota", "") if isinstance(head, dict) else ""):
                 continue
         rows.append(measure_file(f, t))
@@ -265,7 +269,7 @@ def table(rows: list[dict]) -> str:
         kind = t.get("kind", "?")
         if kind == "flat":
             meas, truth, err = f"plane RMS {f1(r.get('rms_mm'))} · p95 {f1(r.get('p95_mm'))}", "0", "—"
-            notes = f"temporal std/px {f1(r.get('temporal_mm'))}"
+            notes = f"per-frame noise/px {f1(r.get('frame_noise_mm', r.get('temporal_mm')))}"
         else:
             truth = f1(t.get("mm")) + (f" (w {f1(t.get('width_mm'))})" if kind == "slot" else "")
             meas = f1(r.get("mm")) + (f" (w {f1(r.get('width_mm'))}, deepest {f1(r.get('deepest_mm'))})" if kind == "slot" else "")
