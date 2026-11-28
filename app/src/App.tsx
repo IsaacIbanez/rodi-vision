@@ -238,11 +238,13 @@ function PasoRevision({ neums, cambiar, onOk }: { neums: Neums; cambiar: (p: Pos
   const pendientes = POSICIONES.filter(p => neums[p].procDatos === 'pend' || neums[p].procProf === 'pend').length
   const modelo = POSICIONES.map(p => neums[p].datos).find(d => d && medidaTexto(d))
   const sinMedida = POSICIONES.filter(p => !neums[p].datos || !medidaTexto(neums[p].datos!))
+  const faltan = POSICIONES.filter(p => minMm(neums[p].prof) == null)
   return (
     <section>
       <span className="etiqueta">{t('revisa')}</span>
       <h2>{t('revisaTitulo')}</h2>
       <p className="ayuda">{pendientes ? `${t('procesando')} (${pendientes})…` : t('revisaAyuda')}</p>
+      {faltan.length > 0 && !pendientes && <p className="error">⚠ {t('faltanDatos')} {faltan.join(', ')}</p>}
       {modelo && sinMedida.length > 0 && sinMedida.length < 4 &&
         <button className="secundario" onClick={() => sinMedida.forEach(p => cambiar(p, { datos: { ...modelo, dot: null, origen: 'manual', avisos: [], confianza: 1 } }))}>
           {t('copiarMedida')} ({medidaTexto(modelo)})</button>}

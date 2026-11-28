@@ -1,8 +1,8 @@
 # Estado de app
 
-- **Actualizado:** 2026-11-28 15:06
-- **Latido:** 2026-11-28 15:06 · piloto activo · rol app · clon rodi-vision · equipo DESKTOP-NPBOTNJ
-- **Ahora:** brief rev. 4 · ✅ Captura guiada N3 (PROTOCOLO de n3data: guía con dibujo de la moneda + 3 fotos interior/centro/exterior, en cada neumático y en el modo 'Mesurar un pneumàtic' para la demo/ensayo en el stand); muestra `anotada`/`anotadas` + `explicacion` del N3 si llegan (propuesto a n3). ✅ N2: selector de motor Local (0 €) / Model barat / Auto → campo `motor` en /api/n2, insignia con motor_usado + coste + segundos.
+- **Actualizado:** 2026-11-28 15:17
+- **Latido:** 2026-11-28 15:17 · piloto activo · rol app · clon rodi-vision · equipo DESKTOP-NPBOTNJ
+- **Ahora:** brief rev. 4 · ✅ Captura guiada N3 (PROTOCOLO de n3data: guía con dibujo de la moneda + 3 fotos interior/centro/exterior, en cada neumático y en el modo 'Mesurar un pneumàtic' para la demo/ensayo en el stand); muestra `anotada`/`anotadas` + `explicacion` del N3 si llegan (propuesto a n3). ✅ N2: selector de motor Local (0 €) / Model barat / Auto → campo `motor` en /api/n2, insignia con motor_usado + coste + tiempo_s. ✅ N4: resumen LLM con modelo barato y tope de 8 s → plantilla (de 94 s a ~2 s). ✅ N3: imagen anotada + explicación + primer aviso en grande; la revisión avisa de los neumáticos sin dibujo.
 - **Siguiente:** probar captura N3 con fotos reales de moneda (ensayo en el stand con n3data); entrada/salida en el móvil y vídeo de reserva (Didac). Sin extras (Didac).
 - **Bloqueado por:** nada.
 - **Necesito de alguien:** Didac → móvil de la demo (MATERIAL fila 8), probar entrada/salida con 2 vídeos, vídeo de reserva.

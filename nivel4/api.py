@@ -9,6 +9,7 @@ Idioma de los textos: `vehiculo["idioma"]` = "es" (por defecto) | "ca".
 """
 from __future__ import annotations
 
+import concurrent.futures
 import datetime as _dt
 import os
 from typing import Any, Optional
@@ -270,7 +271,16 @@ def _redactar_llm(salida: dict, recs: list[dict], plantilla: str, T: dict) -> Op
             f"Estado por rueda: { {p: (s['min_mm'], s['estado']) for p, s in salida.items()} }\n"
             f"Recomendaciones: {[r['texto'] for r in recs]}\n\nDevuelve solo el texto."
         )
-        texto = (llm.pedir_texto(prompt) or "").strip()
+        # Modelo barato y tope de tiempo: si el LLM tarda (reintentos por 429…), se usa la plantilla.
+        hilo = _POOL.submit(llm.pedir_texto, prompt, modelo=MODELO_REDACCION)
+        texto = (hilo.result(timeout=TIEMPO_MAX_LLM_S) or "").strip()
         return texto if 20 < len(texto) < 800 else None
-    except Exception:  # noqa: BLE001 — la redacción es opcional
+    except Exception:  # noqa: BLE001 — la redacción es opcional (incluye TimeoutError)
         return None
+
+
+# Redacción del resumen: el hilo sigue en segundo plano si se pasa del tope (y deja la respuesta
+# en la caché del LLM para la próxima vez), pero el informe no lo espera.
+TIEMPO_MAX_LLM_S = float(os.environ.get("RODI_N4_LLM_TIMEOUT", "8"))
+MODELO_REDACCION = os.environ.get("RODI_N4_MODELO", "gemini-3.5-flash-lite")
+_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2)

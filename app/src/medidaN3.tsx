@@ -6,7 +6,7 @@ import { t, textoEstado } from './i18n'
 import { COLOR, COLOR_TEXTO, estadoPorMm, minMm } from './reglas'
 import { ZONAS, type Profundidad } from './types'
 import { CapturaN3 } from './capturaN3'
-import { Anotada, Avisos, Foto, textoError } from './App'
+import { Anotada, Foto, textoError } from './App'
 
 export function MedidaN3({ onSalir }: { onSalir: () => void }) {
   const [res, setRes] = useState<Profundidad>()
@@ -33,7 +33,7 @@ export function MedidaN3({ onSalir }: { onSalir: () => void }) {
         {est && <div className="semaforo" style={{ background: COLOR[est], color: COLOR_TEXTO[est] }}>{textoEstado(est)} · {mm!.toFixed(1).replace('.', ',')} mm</div>}
         <div className="n3-mm">{ZONAS.map(z => (
           <div key={z}><b>{res.profundidad_mm[z]?.toFixed(1).replace('.', ',') ?? '–'}</b><span>{t(z)} · mm</span></div>))}</div>
-        <Avisos a={res.avisos} />
+        {res.avisos[0] && <p className="aviso-grande">⚠ {res.avisos[0]}</p>}
         {(res.anotada || res.anotadas?.length || res.explicacion) && <><h3>{t('n3Como')}</h3><Anotada p={res} /></>}
       </>}
       {(res || error) && <button className="principal" onClick={() => { setRes(undefined); setError(undefined); setIntento(i => i + 1) }}>{res ? t('n3Otro') : t('n3Repetir')}</button>}

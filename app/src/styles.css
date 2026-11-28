@@ -121,3 +121,4 @@ button:disabled { opacity: .35; }
 .n3-mm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
 .n3-mm div { background: var(--gris); border-radius: 14px; padding: 10px 4px; }
 .n3-mm b { display: block; font-size: 28px; font-weight: 900; } .n3-mm span { font-size: 13px; color: var(--gris-texto); text-transform: capitalize; }
+.aviso-grande { background: #fff3e0; border: 2px solid var(--naranja); border-radius: 14px; padding: 14px; font-size: 18px; font-weight: 800; margin: 0; }
