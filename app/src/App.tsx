@@ -243,7 +243,7 @@ function Confianza({ c, origen }: { c: number; origen: string }) {
 export function Avisos({ a }: { a: string[] }) {
   return a.length ? <ul className="rv-notas">{a.map(x => <li key={x}><Icono n="alerta" t="s" /><span>{x}</span></li>)}</ul> : null
 }
-/** Botón que abre la cámara (o la galería). Comprueba la calidad de la foto en el móvil antes de darla por buena. */
+/** Botón que abre la cámara. Comprueba la calidad de la foto en el móvil antes de darla por buena. */
 export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro' }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string }) {
   const [revision, setRevision] = useState<{ f: File; c?: Calidad }>()
   const elegir = async (f: File) => {
@@ -254,8 +254,9 @@ export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro' }: { 
   }
   const entrada = (txt: React.ReactNode, cls: string) => (
     <label className={cls}>{txt}
-      {/* Sin `capture`: el móvil ofrece Cámara o Galería/Archivos (para subir fotos ya hechas). */}
-      <input type="file" accept={video ? 'video/*' : 'image/*'} hidden
+      {/* Fotos: `capture` abre directamente la cámara trasera, sin pasar por la galería (petición de Nil).
+          Vídeo: sin `capture`, para poder elegir una vuelta de 360° ya grabada (plan B de docs/DEMO.md). */}
+      <input type="file" accept={video ? 'video/*' : 'image/*'} capture={video ? undefined : 'environment'} hidden
         onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
     </label>
   )
