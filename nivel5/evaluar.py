@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -154,7 +155,7 @@ def emparejar(reales: list[dict], detectados: list[dict]) -> dict:
     return res
 
 
-def evaluar_fichas(d: Path, solo: list[str] | None = None) -> None:
+def evaluar_fichas(d: Path, solo: list[str] | None = None, modelo: str | None = None) -> None:
     """Modo Rodi: cada <video>.mp4 con su ficha <video>.txt."""
     tot = defaultdict(int)
     for ficha in sorted(d.glob("*.txt")):
@@ -165,7 +166,9 @@ def evaluar_fichas(d: Path, solo: list[str] | None = None) -> None:
         if video is None:
             continue
         real = leer_ficha(ficha)
-        r = detectar(str(video))
+        t0 = time.perf_counter()
+        r = detectar(str(video), modelo=modelo)
+        tot["segundos"] += time.perf_counter() - t0
         e = emparejar_ficha(real["danos"], r["danos"])
         print(f"\n## {video.name}:{len(real['danos'])} en la ficha, {len(r['danos'])} detectados")
         print(f"  matrícula: ficha {real['matricula']} · leída {r.get('matricula')}")
@@ -207,18 +210,21 @@ def evaluar_fichas(d: Path, solo: list[str] | None = None) -> None:
     print(f"| Pieza bien pero fuera de tiempo | {tot['fuera']} |")
     print(f"| Detectados que no están en la ficha | {tot['fp']} |")
     print(f"| Matrícula correcta | {tot['mat_ok']}/{tot['videos']} |")
+    print(f"| Modelo · tiempo medio | {modelo or 'defecto'} · "
+          f"{tot['segundos'] / max(tot['videos'], 1):.0f} s/vídeo |")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=str(DIR))
     ap.add_argument("--solo", nargs="*", help="solo estos vídeos (sin extensión)")
+    ap.add_argument("--modelo", default=None, help="ej. gemini-3.5-flash-lite (D-014)")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     d = Path(a.dir)
     if not (d / "danos.csv").is_file() and list(d.glob("*.txt")):
-        evaluar_fichas(d, a.solo)
+        evaluar_fichas(d, a.solo, a.modelo)
         return
     por_video: dict[str, list[dict]] = defaultdict(list)
     for f in csv.DictReader(open(d / "danos.csv", encoding="utf-8")):

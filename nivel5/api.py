@@ -26,7 +26,8 @@ from typing import Optional
 from core import llm
 
 LADOS = ("delante", "detras", "izquierda", "derecha")
-TIPOS = ("rayon", "golpe", "abolladura", "rotura", "llanta_rascada", "otro")
+TIPOS = ("rayon", "golpe", "abolladura", "rotura", "llanta_rascada", "picotazo", "pintura",
+         "optica_opaca", "falta_pieza", "otro")  # D-012
 GRAVEDADES = ("leve", "media", "grave")
 VISTAS = ("frontal", "trasera", "lateral_izquierdo", "lateral_derecho", "techo", "detalle")
 DIR_FRAMES = Path("data/cache/nivel5")
@@ -60,8 +61,9 @@ Izquierda/derecha son SIEMPRE las del coche (las del conductor sentado mirando h
    Si el mismo desperfecto se ve varias veces, ponlo UNA sola vez. Para cada uno:
    - "pieza": una de {sorted(PIEZAS)}
    - "zona": como en una ficha de taller, ej. "Paragolpes delantero, esquina izquierda"
-   - "tipo": uno de {list(TIPOS)} (picotazos, pintura quemada/desconchada, faro opaco o pieza
-     que falta -> "otro", y explícalo en "desperfecto")
+   - "tipo": uno de {list(TIPOS)} (picotazo = impactos pequeños de piedra; pintura = barniz
+     quemado, descolorido o desconchado; optica_opaca = faro amarillento u opaco; falta_pieza =
+     tapacubos, tapa de combustible, embellecedor... que no está)
    - "desperfecto": frase corta, ej. "Rozaduras claras bajo el faro, hacia el paso de rueda"
    - "gravedad": uno de {list(GRAVEDADES)} (leve = estético; media = chapa/pintura;
      grave = pieza rota o afecta a la seguridad)

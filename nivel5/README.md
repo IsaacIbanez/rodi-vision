@@ -34,5 +34,5 @@ Por daño:
 - `vistas`: cuántas veces lo listó el modelo antes de fusionar duplicados.
 - `frame`: `frames/<id_video>/<nn>_<décimas>.jpg` (archivo en `data/cache/nivel5/<id_video>/`,
   fotograma más nítido en t ± 0,4 s; el backend lo sirve en `/frames/...`).
-Tipos que Rodi anota y no están en el contrato (picotazo, pintura quemada/desconchada, faro
-opaco, falta pieza) van como `tipo: "otro"` + `descripcion`.
+Tipos (D-012): rayon, golpe, abolladura, rotura, llanta_rascada, picotazo, pintura,
+optica_opaca, falta_pieza, otro.
