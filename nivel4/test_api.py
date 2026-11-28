@@ -170,3 +170,36 @@ def test_estrias_null_en_catalan():
     r = informe(v, redactar=False, hoy=HOY)
     assert "diagnòstic ràpid" in r["resumen_cliente"]
     assert any("Interior i centre: sense mesura" in a for a in r["neumaticos"]["TD"]["avisos"])
+
+
+def con_conf(mm, conf):
+    n = neum(mm)
+    n["profundidad"]["confianza"] = conf
+    return n
+
+
+def test_medida_no_creible_o_poco_fiable_no_da_verde():
+    """Feedback de app: 9-12 mm o confianza 0,4 (IA sin moneda) no pueden salir 'correcto'."""
+    v = {"idioma": "ca", "neumaticos": {"DI": con_conf((11.4, 11.4, 11.4), 0.89), "DD": con_conf((4.5, 4.5, 4.5), 0.4),
+                                        "TI": con_conf((6.0, 6.0, 6.0), 0.9), "TD": con_conf((6.0, 6.0, 6.0), 0.9)}}
+    r = informe(v, redactar=False, hoy=HOY)
+    assert validar(4, r)[1] == []
+    assert r["neumaticos"]["DI"]["estado"] is None and r["neumaticos"]["DD"]["estado"] is None
+    assert r["neumaticos"]["TI"]["estado"] == "correcto"
+    assert any("poc fiable" in a for a in r["neumaticos"]["DI"]["avisos"])
+    codigos = [x["codigo"] for x in r["recomendaciones"]]
+    assert "repetir_medida_DI" in codigos and "correcto" not in codigos
+    assert "bon estat" not in r["resumen_cliente"]
+
+
+def test_resumen_no_dice_buen_estado_con_recomendacion_alta():
+    v = {"idioma": "ca", "neumaticos": {p: neum((6, 6, 6), anyo=2014) for p in ("DI", "DD", "TI", "TD")}}
+    r = informe(v, redactar=False, hoy=HOY)
+    assert any(x["prioridad"] == "alta" for x in r["recomendaciones"])
+    assert "bon estat" not in r["resumen_cliente"]
+
+
+def test_edad_en_anyos_cumplidos_como_el_n2():
+    v = {"neumaticos": {"DI": neum((6, 6, 6), anyo=2020, semana=5)}}  # ~6,8 años
+    r = informe(v, redactar=False, hoy=HOY)
+    assert any("Tiene 6 años" in a for a in r["neumaticos"]["DI"]["avisos"])
