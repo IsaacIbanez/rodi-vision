@@ -74,6 +74,9 @@
 
   - DOT mal: didac_05 (0920 por 0924) y didac_06 (0923 por 0924) = último dígito del año en relieve pequeño;
     didac_14 sin leer. Validación (03/05/14): 15/17 campos.
+  - **18:55 (n12, T-074, D-032 local-first):** `auto` no longer calls the cloud when the local OCR is confident
+    (default). Real photos: auto = 84 % of fields without DOT (v1 behaviour); `RODI_N2_CONFIRM=1` restores the
+    cheap-model confirmation (86 %, ~0.0002 EUR/photo, needs network).
   - Conclusión: con fotos de la rueda entera a ~1 m el techo está en ~85 %; lo que falta es **foto de cerca**
     (medida y óvalo del DOT a 30-40 cm). Siguiente medida útil: 10 flancos hechos así.
 
