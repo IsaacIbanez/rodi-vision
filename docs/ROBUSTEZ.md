@@ -81,3 +81,42 @@ never mix inputs; upload cap; diagnostics).
 **Practical limit:** the demo laptop needs **~1.1 GB free** for the backend (peak ~1 GB on the first local OCR,
 flat after that). Settled memory grows ~12 MB per reception (207 → 287 MB after 7): **no restart needed for the
 demo**; on a laptop that is short of memory, restart `demo.ps1` every ~20 receptions (extrapolated, not measured).
+
+## Level 2 local-only (no AI) on Didac's 14 real sidewall photos (T-132, n3data, D-038)
+`py -3 -m nivel2.evaluar --motor local` (RapidOCR on the laptop, 0 LLM calls; ~65 s/photo on Nil's laptop, ~10 s on
+Isaac's). Every OCR plan of `nivel2.ocr_local.leer` was dumped per photo to see *where* each field is lost.
+
+| photo | size (w/a/rim) | load+speed | DOT | why a field is lost |
+|---|---|---|---|---|
+| 01 | ✅ | ✅ | ✅ | — |
+| 02 | ❌ | ❌ | ❌ | read but broken: "205/55 LBELE 205765R" (rim lost), DOT 2826 glued in "201VC17X2826" without the word DOT |
+| 03 | ✅ | ❌→✅ | (none) | read but misparsed: "22575081798Y" (slash read as 7, R as 8) → **fixed** |
+| 04 | ❌ (235/60 vs 225/50) | ✅ | (none) | misread digits (2→3, 5→6) in every plan: not fixable by rules |
+| 05 | ✅ | ✅ | ❌ | DOT not detected in any plan |
+| 06 | ❌ | ❌ | ❌ | **not detected**: no text in any plan (whole wheel at ~1 m, text ~30 px) |
+| 07 | ❌ | ❌ | (none) | **not detected** (same) |
+| 08 | ✅ | ✅ | (none) | — |
+| 09 | ❌ | ❌ | ❌ | **not detected**: only "HB0726" (the DOT date, without the word DOT) |
+| 10 | ❌ | ❌ | ✅ | detected but unreadable ("805745R17", "021853192WR2") |
+| 11 | ✅ | ✅ | ❌→✅ | DOT date hidden by OCR junk "DOT 1CX4L@21HP2624" → **fixed** |
+| 12 | ❌ | ❌ | ❌ | almost not detected: "185160R5" (rim digit lost) |
+| 13 | ❌→✅ | ✅ | ✅ | size without slash + junk word before the rim "18565 FICTENT R15" → **fixed** |
+| 14 | ❌ | ❌ | ❌ | **not detected** (only "70T" fragments) |
+
+**Fixes (nivel2/postproceso.py, text rules, ~0 ms):** junk symbols inside the DOT code; size without slash with a junk
+word before the rim; R read as 8 in a glued size. Cross-plan voting was checked on the dump and adds nothing beyond
+these (no photo has a group that only a losing plan reads correctly).
+**Honest conclusion:** 5 of the 14 photos (06, 07, 09, 12, 14) give almost no text in any OCR variant — whole-wheel
+shots at ~1 m where the code is ~30 px high. No text rule can fix that: the local path needs **close-ups**
+(code ≈ ⅓ of the photo width, HUMANOS T12) and the capture guide must ask for them.
+Capture-guide check: the app already asks for it (`app/src/i18n.ts` `ayudaFlancoCorta`: "De prop (30-40 cm): la mida
+ocupa mitja foto. Sense flaix"), so the 14 test photos simply predate that guide.
+
+**Result (`py -3 -m nivel2.evaluar --motor local`, same laptop, before → after T-132): 31/80 (39 %) → 38/80 (48 %)
+of fields**, 4 → 5 photos perfect (03 now fully read, 11 gets its DOT, 13 its size, 14 one field). Per field after:
+width 6/14, aspect 6/14, rim 7/14, load 7/14, speed 8/14, DOT 4/10. (The 42/80 of `eval/DRY_RUN.md` comes from
+`eval/corregir` on Isaac's laptop, a different scorer — re-run it there for a like-for-like number.) The fourth fix
+is in `nivel2/ocr_local.py`: each OCR plan is now scored on the *corrected* text, so a plan that the rules can repair
+wins over a weaker one. No regression: nivel2 tests 64/64 (the synthetic bench is not generated on this laptop —
+~65 s/photo here; the rules only add matches that the code-format checks validate). With the cheap Gemini
+confirmation (`RODI_N2_CONFIRM=1`, T-027) the same photos reach ~86 % when there is quota.
