@@ -26,6 +26,13 @@ import numpy as np
 
 ZONES = ("interior", "centro", "exterior")
 MAX_PLAUSIBLE_MM = 9.0
+# iPhone TrueDepth (structured light) reads a tyre groove SHALLOWER than it is: the groove is located to the mm and
+# the reading is repeatable, but the floor comes out at ~2/3 of the real depth (the sensor rounds a concave, black,
+# 8-12 mm wide slot; it is not our stacking: the grooves stay aligned within ±1 mm along 150 mm). Gain = real / read,
+# through the origin. Recompute with `python -m nivel3.profundidad_xr --gain data/propio/nivel3/tof`.
+# 2026-11-28: 1 tyre (DI, caliper 5.5 mm × 3 grooves), 1 capture (R01_DI_td_r1): read 3.8 / 3.4 / 3.5 mm.
+TRUEDEPTH_GAIN = 1.54
+TRUEDEPTH_GAIN_TYRES = 1  # tyres behind the gain: < 3 → the result is flagged as orientative
 
 
 # ---------------------------------------------------------------- input
@@ -278,6 +285,17 @@ def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, 
         var = float(np.var(mean[cnt >= 15])) if (cnt >= 15).sum() > 5 else 0.0
         if var > best_var:
             best_var, across = var, dvec
+    if len(p_mm) >= 5000:  # dense map: 1.5° off over a 150 mm groove smears it by 4 mm → refine to 0.25°
+        base = np.arctan2(across @ e2, across @ e1)
+        for ang in base + np.radians(np.arange(-3.0, 3.01, 0.25)):
+            dvec = np.cos(ang) * e1 + np.sin(ang) * e2
+            u = rel @ dvec
+            b = np.floor((u - u.min()) / 1.0).astype(int)
+            cnt = np.bincount(b)
+            mean = np.bincount(b, weights=depth) / np.maximum(cnt, 1)
+            var = float(np.var(mean[cnt >= 15])) if (cnt >= 15).sum() > 5 else 0.0
+            if var > best_var:
+                best_var, across = var, dvec
     if np.dot(across, [1.0, 0, 0]) < 0:
         across = -across  # +u = right of the depth image
     u = rel @ across
@@ -338,8 +356,16 @@ def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, 
 
 
 # ---------------------------------------------------------------- public API
-def medir_xr(capturas, exterior_right: bool = True) -> dict:
+def is_truedepth(caps: list[dict]) -> bool:
+    """Captures from the iPhone front TrueDepth camera (tof-ios)."""
+    cam = (caps[0].get("camara") or {}) if caps else {}
+    return "truedepth" in str(cam.get("device", "")).lower() or cam.get("native_type") in ("fdep", "hdep", "fdis", "hdis")
+
+
+def medir_xr(capturas, exterior_right: bool = True, corregir: bool = True) -> dict:
+    """`corregir=False` → raw sensor reading, without the TrueDepth gain (used to calibrate it)."""
     caps = load_captures(capturas) if not isinstance(capturas, list) else [c.get("mapa", c) for c in capturas]
+    gain = TRUEDEPTH_GAIN if corregir and is_truedepth(caps) else 1.0
     per = []
     first = None
     warnings: list[str] = []
@@ -375,7 +401,7 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
                 "avisos": ["El sensor de profundidad no distingue las estrías en estas capturas: acerca el móvil a "
                            "un palmo (~15 cm) con la banda llenando la pantalla, o usa la foto del testigo de "
                            "desgaste."], "metodo_usado": "tof"}
-    prof, spread = {}, {}
+    prof, spread, raw = {}, {}, {}
     need = max(3, int(np.ceil(0.5 * len(caps)))) if len(caps) >= 3 else len(caps)
     for z in ZONES:
         vals = [g[z] for g in per if g[z] is not None]
@@ -387,6 +413,9 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
                 warnings.append(f"Estría {z}: las capturas no coinciden ({len(vals)} de {len(caps)}), el sensor no la "
                                 "distingue bien.")
                 prof[z] = None
+        raw[z] = prof[z]
+        if prof[z] is not None:
+            prof[z] *= gain
         if prof[z] is not None and prof[z] > MAX_PLAUSIBLE_MM:
             warnings.append(f"Estría {z}: {prof[z]:.1f} mm no es creíble: repite el escaneo.".replace(".", ",", 1))
             prof[z] = None
@@ -408,6 +437,14 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
            "explicacion": explain(final, frames if burst else len(per))}
     if burst:
         out["frames"] = frames
+    if gain != 1.0 and conf > 0:
+        out["calibracion"] = {"sensor": "truedepth", "ganancia": gain, "neumaticos": TRUEDEPTH_GAIN_TYRES,
+                              "lectura_mm": {z: (round(v, 1) if v is not None else None) for z, v in raw.items()}}
+        if TRUEDEPTH_GAIN_TYRES < 3:
+            out["confianza"] = min(out["confianza"], 0.5)
+            out["avisos"].append("Profundidad corregida con la calibración del sensor del iPhone "
+                                 f"(×{gain:.2f}, ajustada con {TRUEDEPTH_GAIN_TYRES} neumático): orientativa."
+                                 .replace(".", ",", 1))
     try:
         out["anotada"] = annotate(first[0], first[1], final) if first else None
     except Exception:  # noqa: BLE001 — the picture is a bonus; never break the measurement
@@ -756,11 +793,58 @@ def annotate_cloud(info: dict, final: dict) -> str | None:
     return f"n3/{name}"
 
 
-def medir_archivo(path, exterior_right: bool = True) -> dict:
+def medir_archivo(path, exterior_right: bool = True, corregir: bool = True) -> dict:
     """One entry point for every depth-sensor file: point cloud (PLY/OBJ/XYZ) or captures JSON (.json / .json.gz)."""
     if Path(path).suffix.lower() in CLOUD_EXT:
         return medir_nube(path, exterior_right=exterior_right)
-    return medir_xr(load_captures(path), exterior_right=exterior_right)
+    return medir_xr(load_captures(path), exterior_right=exterior_right, corregir=corregir)
+
+
+def truedepth_gain(folder) -> dict:
+    """Gain of the TrueDepth reading (real / read, least squares through the origin) from every TrueDepth capture
+    in `folder` with caliper/gauge truth in `medidas.csv`. With >= 2 tyres: leave-one-tyre-out error."""
+    import csv
+    folder = Path(folder)
+    pairs = []  # (tyre, file, zone, read, real)
+    truth: dict = {}
+    with open(folder / "medidas.csv", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            zone = (row.get("zona") or "").strip().lower()
+            if zone in ZONES and (row.get("metodo") or "").strip().lower() != "estimate":
+                try:
+                    truth.setdefault(_stem((row.get("archivo") or "").strip()), {})[zone] = float(str(row["mm_real"]).replace(",", "."))
+                except ValueError:
+                    pass
+    for f in sorted(folder.iterdir()):
+        t = truth.get(_stem(f.name))
+        if not t or not f.name.endswith(CAPTURE_EXT):
+            continue
+        caps = load_captures(f)
+        if not is_truedepth(caps):
+            continue
+        r = medir_xr(caps, corregir=False)["profundidad_mm"]
+        tyre = "_".join(_stem(f.name).split("_")[:2])
+        for z in ZONES:
+            if r[z] is not None and z in t:
+                pairs.append((tyre, f.name, z, r[z], t[z]))
+                print(f"{f.name:<34} {z:<9} read {r[z]:.1f}  real {t[z]:.1f}  ratio {t[z] / r[z]:.2f}")
+    if not pairs:
+        print("no TrueDepth capture with truth")
+        return {}
+    x, y = np.array([q[3] for q in pairs]), np.array([q[4] for q in pairs])
+    gain = float((x * y).sum() / (x * x).sum())
+    tyres = sorted({q[0] for q in pairs})
+    out = {"gain": round(gain, 3), "tyres": len(tyres), "grooves": len(pairs),
+           "mae_fit_mm": round(float(np.abs(gain * x - y).mean()), 2)}
+    if len(tyres) >= 2:
+        errs = []
+        for t0 in tyres:
+            m = np.array([q[0] == t0 for q in pairs])
+            g = float((x[~m] * y[~m]).sum() / (x[~m] * x[~m]).sum())
+            errs += list(np.abs(g * x[m] - y[m]))
+        out["mae_leave_one_tyre_out_mm"] = round(float(np.mean(errs)), 2)
+    print(out)
+    return out
 
 
 def synthetic_cloud(depths=(6.0, 4.5, 3.0), seed=0, noise_mm=0.3, n=150_000, metres=True, sipes=True,
@@ -937,7 +1021,9 @@ def evaluate_folder(folder, exterior_right: bool = True) -> list[dict]:
 
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 2 and sys.argv[1] == "--gain":
+        truedepth_gain(sys.argv[2])
+    elif len(sys.argv) > 1:
         evaluate_folder(sys.argv[1], exterior_right="--exterior-left" not in sys.argv)
     else:
         bench()

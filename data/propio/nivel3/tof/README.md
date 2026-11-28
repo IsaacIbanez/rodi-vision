@@ -11,7 +11,8 @@
 | Orientation | grooves **vertical** on screen (phone in portrait), **outer sidewall on the RIGHT**. |
 | Light | indoors or shade. **No direct sun** on the tread (the ToF works in infrared). |
 | Tread | brushed clean and dry; same spot that was measured by hand (mark it with chalk). |
-| Amount | `tof-ios`: **60 frames**. `tof-android`: **100 frames**. Web tool (`escaneo.html`): **10 captures**. 3D scanning app: one slow pass, export **PLY point cloud**. |
+| Height | **camera at the height of the wheel centre** (phone standing on a 15-20 cm box). From the floor it sees the tread obliquely from below (R01_DI_td_r1). |
+| Amount | `tof-ios`: **20 frames** (60 adds nothing: the noise is a static pattern, not temporal; 17 MB vs 6 MB). `tof-android`: **100 frames**. Web tool (`escaneo.html`): **10 captures**. 3D scanning app: one slow pass, export **PLY point cloud**. |
 | Repeats | **3 scans per tyre**, lifting and re-placing the phone between them (`_r1`, `_r2`, `_r3`). |
 
 ## Order of a session (≈ 15 min)
@@ -45,3 +46,12 @@ python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves 
 | file | tool | verdict |
 |---|---|---|
 | `R01_DI.json`, `R02_DI.json` | escaneo.html (WebXR / ARCore, Samsung Internet), hand-held | ARCore's **smoothed** depth, 160×90. Same 2 mm cell varies ~6 mm between captures in the world frame; grooves "found" in 9 of 38 captures at random places. **Not usable for mm.** |
+
+## iPhone TrueDepth: what the first real capture says (2026-11-28, `R01_DI_td_r1`)
+- The 3 grooves are located to the mm (-33 / +2 / +38 mm) and the reading repeats across sub-bursts, but the sensor
+  reads the groove at ~2/3 of its depth: **3.8 / 3.4 / 3.5 mm read vs 5.5 mm by caliper**. Not a stacking artefact
+  (grooves aligned within ±1 mm along 150 mm); temporal noise 0.6 mm, static spatial pattern ~1.5 mm at ~10 mm scale.
+- `profundidad_xr.TRUEDEPTH_GAIN` (real / read) corrects it; today it rests on **1 tyre** → results are flagged
+  "orientativa" and capped at confidence 0.5. To make it a real calibration we need **tyres with different depths**
+  (the other wheels of the car, a worn tyre): caliper truth in `medidas.csv`, then
+  `python -m nivel3.profundidad_xr --gain data/propio/nivel3/tof` (prints the gain and the leave-one-tyre-out error).

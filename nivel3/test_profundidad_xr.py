@@ -126,3 +126,17 @@ def test_point_cloud_text_formats_and_flat_scan(tmp_path):
     flat = x.medir_nube(x.synthetic_cloud((0.0, 0.0, 0.0), seed=2, sipes=False))  # nothing to measure → honest nulls
     assert all(v is None for v in flat["profundidad_mm"].values()) and flat["confianza"] == 0.0
     assert x.medir_nube(tmp_path / "missing.ply")["confianza"] == 0.0
+
+
+def test_truedepth_gain_is_applied_and_reported():
+    """iPhone TrueDepth bursts: the reading is multiplied by the calibrated gain, the raw reading stays visible and
+    the result is flagged as orientative while the gain rests on fewer than 3 tyres."""
+    caps = [{**c, "camara": {"device": "Front TrueDepth Camera"}} for c in x.synthetic_burst((4.0, 3.0, 2.0), frames=12)]
+    raw = x.medir_xr(caps, corregir=False)
+    r = x.medir_xr(caps)
+    assert "calibracion" not in raw and r["calibracion"]["lectura_mm"] == raw["profundidad_mm"]
+    for z in x.ZONES:
+        assert raw["profundidad_mm"][z] is not None
+        assert abs(r["profundidad_mm"][z] - raw["profundidad_mm"][z] * x.TRUEDEPTH_GAIN) <= 0.11
+    if x.TRUEDEPTH_GAIN_TYRES < 3:
+        assert r["confianza"] <= 0.5 and any("orientativa" in a for a in r["avisos"])
