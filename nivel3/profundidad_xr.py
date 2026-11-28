@@ -29,27 +29,75 @@ MAX_PLAUSIBLE_MM = 9.0
 
 
 # ---------------------------------------------------------------- input
+def read_doc(path):
+    """JSON document of a capture file: escaneo.html `.json` or the native app's `.json.gz` (tof-android)."""
+    path = Path(path)
+    if path.suffix == ".gz":
+        import gzip
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def load_captures(src) -> list[dict]:
-    """Captures from a JSON file/dict saved by escaneo.html (or a bare list of `mapa` dicts)."""
+    """Captures from a file/dict saved by escaneo.html or tof-android (or a bare list of `mapa` dicts). The
+    file-level camera calibration of tof-android (`camara`) is attached to every capture."""
     if isinstance(src, (str, Path)):
-        with open(src, encoding="utf-8") as f:
-            src = json.load(f)
+        src = read_doc(src)
+    cam = src.get("camara") if isinstance(src, dict) else None
     if isinstance(src, dict):
         src = src.get("capturas", [src])
-    return [c.get("mapa", c) for c in src]
+    caps = [c.get("mapa", c) for c in src]
+    if cam:
+        caps = [c if "camara" in c else {**c, "camara": cam} for c in caps]
+    return caps
+
+
+MIN_CONFIDENCE = 3  # DEPTH16 confidence code (0 = 100 %, 1 = 0 %, 2…7 = 1/7…6/7): keep 0 and >= this
+
+
+def _raw(cap: dict) -> np.ndarray:
+    w, h = int(cap["ancho"]), int(cap["alto"])
+    fmt = cap.get("formato", "luminance-alpha")
+    return np.frombuffer(base64.b64decode(cap["datos_b64"]), dtype="<f4" if fmt == "float32" else "<u2",
+                         count=w * h).reshape(h, w)
 
 
 def depth_metres(cap: dict) -> np.ndarray:
-    """Depth buffer (alto × ancho) in metres; 0 / NaN = no data."""
-    raw = base64.b64decode(cap["datos_b64"])
-    w, h = int(cap["ancho"]), int(cap["alto"])
-    if cap.get("formato", "luminance-alpha") == "float32":
-        d = np.frombuffer(raw, dtype="<f4", count=w * h).astype(np.float64)
+    """Depth buffer (alto × ancho) in metres; NaN = no data / low confidence.
+    Formats: 'luminance-alpha' (uint16, WebXR), 'float32' (WebXR), 'depth16' (Android DEPTH16: 13 bits of mm +
+    3 bits of confidence; raw ToF from tof-android). `_d` = precomputed map (fused bursts)."""
+    if "_d" in cap:
+        return np.array(cap["_d"], dtype=np.float64)
+    raw = _raw(cap)
+    if cap.get("formato") == "depth16":
+        conf = (raw >> 13) & 7
+        d = (raw & 0x1FFF).astype(np.float64)
+        d[(conf != 0) & (conf < MIN_CONFIDENCE)] = 0
     else:
-        d = np.frombuffer(raw, dtype="<u2", count=w * h).astype(np.float64)
-    d = d.reshape(h, w) * float(cap.get("raw_to_m", 0.001))
+        d = raw.astype(np.float64)
+    d = d * float(cap.get("raw_to_m", 0.001))
     d[(d <= 0.03) | (d > 3.0) | ~np.isfinite(d)] = np.nan
     return d
+
+
+def _pinhole(cap: dict, w: int, h: int):
+    """(fx, fy, cx, cy) in depth-image pixels from the Camera2 calibration saved by tof-android, or None."""
+    cam = cap.get("camara") or {}
+    k = cam.get("intrinsics") or []
+    ref = cam.get("pre_correction_array") or cam.get("active_array")
+    if len(k) >= 4 and k[0] > 0 and k[1] > 0 and ref:
+        rw, rh = float(ref[2] - ref[0]), float(ref[3] - ref[1])
+        if rw > 0 and rh > 0:
+            return k[0] * w / rw, k[1] * h / rh, k[2] * w / rw, k[3] * h / rh
+    f, size = cam.get("focal_lengths_mm") or [], cam.get("physical_size_mm") or []
+    if f and len(size) == 2 and f[0] > 0 and size[0] > 0 and size[1] > 0:
+        return f[0] * w / size[0], f[0] * h / size[1], w / 2.0, h / 2.0
+    if cap.get("formato") == "depth16":  # no calibration at all: typical phone ToF, 72° horizontal field of view
+        fx = (w / 2.0) / np.tan(np.radians(36.0))
+        return fx, fx, w / 2.0, h / 2.0
+    return None
 
 
 def _mat(col_major) -> np.ndarray:
@@ -89,6 +137,13 @@ def points_grid(cap: dict, d: np.ndarray | None = None) -> np.ndarray:
         d = depth_metres(cap)
     h, w = d.shape
     jj, ii = np.meshgrid(np.arange(w), np.arange(h))
+    z = d * 1000.0
+    if "proyeccion" not in cap:  # native ToF camera: plain pinhole model
+        k = _pinhole(cap, w, h)
+        if k is None:
+            raise ValueError("capture without projection matrix or camera intrinsics")
+        fx, fy, cx, cy = k
+        return np.dstack([(jj + 0.5 - cx) / fx * z, -(ii + 0.5 - cy) / fy * z, -z])
     ud, vd = ((jj + 0.5) / w).ravel(), ((ii + 0.5) / h).ravel()  # normalised depth-buffer coordinates
     # normalised view coordinates: inverse of normDepthBufferFromNormView (acts on (u, v, 0, 1))
     M = np.linalg.inv(_mat(cap.get("norm_depth_from_norm_view", np.eye(4).ravel())))
@@ -96,10 +151,41 @@ def points_grid(cap: dict, d: np.ndarray | None = None) -> np.ndarray:
     uv, vv = q[0] / q[3], q[1] / q[3]
     P = _mat(cap["proyeccion"])
     ndc_x, ndc_y = 2 * uv - 1, 1 - 2 * vv  # view coords: origin top-left, y down
-    z = d.ravel() * 1000.0
+    z = z.ravel()
     X = (ndc_x + P[0, 2]) * z / P[0, 0]
     Y = (ndc_y + P[1, 2]) * z / P[1, 1]
     return np.c_[X, Y, -z].reshape(h, w, 3)
+
+
+def is_burst(caps: list[dict]) -> bool:
+    """Raw ToF burst from tof-android: many frames of the SAME view, phone resting (not hand-held WebXR captures)."""
+    return len(caps) >= 3 and all(c.get("formato") == "depth16" for c in caps) and         len({(c.get("ancho"), c.get("alto")) for c in caps}) == 1
+
+
+def fuse_burst(caps: list[dict], min_share: float = 0.6) -> dict:
+    """One low-noise capture from a still burst: per-pixel TRIMMED MEAN over time (mean of the frames within
+    3 robust sigmas of the temporal median). The mean, not the median: the sensor quantises to 1 mm and its own
+    noise dithers, so the mean recovers fractions of a mm. Pixels valid in < `min_share` of the frames → NaN.
+    Extra keys: `_noise_mm` (median per-pixel temporal sigma), `_drift_mm` (first half vs second half), `_n`."""
+    D = np.array([depth_metres(c) for c in caps]) * 1000.0
+    ok = np.isfinite(D)
+    share = ok.mean(axis=0)
+    with np.errstate(all="ignore"):
+        import warnings as _w
+        with _w.catch_warnings():
+            _w.simplefilter("ignore")
+            med = np.nanmedian(D, axis=0)
+            sig = 1.4826 * np.nanmedian(np.abs(D - med), axis=0)
+            keep = ok & (np.abs(D - med) <= np.maximum(3.0 * sig, 2.0))
+            cnt = keep.sum(axis=0)
+            mean = np.where(keep, D, 0.0).sum(axis=0) / np.maximum(cnt, 1)
+            mean[(share < min_share) | (cnt < 2)] = np.nan
+            half = len(caps) // 2
+            drift = float(np.nanmedian(np.abs(np.nanmean(D[:half], axis=0) - np.nanmean(D[half:], axis=0))))                 if half >= 2 else 0.0
+            noise = float(np.nanmedian(sig[np.isfinite(mean)])) if np.isfinite(mean).any() else float("nan")
+    out = {k: v for k, v in caps[0].items() if k != "_d"}
+    out.update({"_d": mean / 1000.0, "_noise_mm": noise, "_drift_mm": drift, "_n": len(caps)})
+    return out
 
 
 # ---------------------------------------------------------------- geometry
@@ -225,6 +311,20 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
     per = []
     first = None
     warnings: list[str] = []
+    frames = len(caps)
+    burst = is_burst(caps)
+    if burst:
+        # raw ToF burst (phone resting): fuse over time. 4 interleaved sub-bursts = 4 independent measurements of
+        # the same view → their spread is the real repeatability (confidence), their median the result.
+        try:
+            whole = fuse_burst(caps)
+            if whole["_drift_mm"] > 1.5:
+                warnings.append("El móvil se ha movido durante el escaneo: apóyalo en algo fijo y repite.")
+            k = 4 if frames >= 12 else 2 if frames >= 6 else 1
+            caps = [fuse_burst(caps[i::k]) for i in range(k)] if k > 1 else [whole]
+        except Exception as e:  # noqa: BLE001
+            warnings.append(f"Ráfaga ToF ilegible ({type(e).__name__}).")
+            caps = []
     for c in caps:
         try:
             p = points_mm(c)
@@ -272,7 +372,10 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
                            "un palmo (~15 cm) con la banda llenando la pantalla, o usa la foto del testigo de desgaste.")
     out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2) if conf > 0 else 0.0, "origen": "auto",
            "avisos": warnings,
-           "metodo_usado": "tof", "capturas_validas": len(per), "explicacion": explain(final, len(per))}
+           "metodo_usado": "tof", "capturas_validas": len(per),
+           "explicacion": explain(final, frames if burst else len(per))}
+    if burst:
+        out["frames"] = frames
     try:
         out["anotada"] = annotate(first[0], first[1], final) if first else None
     except Exception:  # noqa: BLE001 — the picture is a bonus; never break the measurement
@@ -353,11 +456,19 @@ def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
 
 
 # ---------------------------------------------------------------- synthetic ToF-like captures
+def synthetic_burst(depths=(6.0, 4.5, 3.0), frames=60, seed=0, **kw) -> list[dict]:
+    """A still raw-ToF burst (tof-android): `frames` DEPTH16 frames of one scene, 320×240, 1.5 % range noise."""
+    kw = {"w": 320, "h": 240, "noise_rel": 0.015, "fov_deg": 72.0, **kw}
+    return [synthetic_capture(depths, seed=seed, fmt="depth16", noise_seed=i, **kw) for i in range(frames)]
+
+
 def synthetic_capture(depths=(6.0, 4.5, 3.0), seed=0, w=240, h=180, dist_mm=200.0, tilt_deg=None,
-                      noise_rel=0.005, fov_deg=60.0, blur_px=0.0) -> dict:
+                      noise_rel=0.005, fov_deg=60.0, blur_px=0.0, fmt="luminance-alpha", noise_seed=None) -> dict:
     """One capture in the escaneo.html format: camera ~dist_mm above the tread, slight tilt; grooves run along the
     image y axis; interior on the left, exterior on the right. ToF-like noise: Gaussian ∝ distance, 1 mm
-    quantisation (uint16 mm), smoothing and flying pixels on edges."""
+    quantisation (uint16 mm), smoothing and flying pixels on edges.
+    `fmt="depth16"`: Android DEPTH16 samples (raw ToF, tof-android). `noise_seed`: same scene (`seed`), different
+    noise → frames of a still burst."""
     rnd = np.random.default_rng(seed)
     tilt = np.radians(tilt_deg if tilt_deg is not None else rnd.uniform(-12, 12))
     f = 1 / np.tan(np.radians(fov_deg) / 2)  # NDC focal (P[0] = P[5])
@@ -383,13 +494,19 @@ def synthetic_capture(depths=(6.0, 4.5, 3.0), seed=0, w=240, h=180, dist_mm=200.
     if blur_px > 0:  # ARCore smooths the depth map spatially: narrow grooves lose contrast
         import cv2
         z_cam = cv2.GaussianBlur(z_cam.astype(np.float32), (0, 0), blur_px).astype(np.float64)
+    if noise_seed is not None:
+        rnd = np.random.default_rng(1_000_003 * seed + noise_seed)
     z_cam += rnd.normal(0, noise_rel * dist_mm, z_cam.shape)
     # flying pixels / mixed depth at groove walls
     edge = np.abs(np.diff(floor, axis=1, prepend=floor[:, :1])) > 0
     z_cam[edge] = z_cam[edge] - floor[edge] * rnd.uniform(0, 1, edge.sum())
     raw = np.clip(np.round(z_cam), 1, 65535).astype("<u2")  # uint16 millimetres
     raw[rnd.random(raw.shape) < 0.01] = 0  # dropouts
-    return {"ancho": w, "alto": h, "raw_to_m": 0.001, "formato": "luminance-alpha",
+    if fmt == "depth16":  # 13 bits of mm + confidence in the top 3 bits (0 = 100 %, 1 = 0 %)
+        raw = (raw & 0x1FFF).astype("<u2")
+        junk = rnd.random(raw.shape) < 0.01  # wrong samples that the sensor itself flags as 0 % confidence
+        raw[junk] = ((raw[junk] + 40) & 0x1FFF) | (1 << 13)
+    return {"ancho": w, "alto": h, "raw_to_m": 0.001, "formato": fmt,
             "datos_b64": base64.b64encode(raw.tobytes()).decode(),
             "norm_depth_from_norm_view": np.eye(4).T.ravel().tolist(),
             "proyeccion": P.T.ravel().tolist(), "pose_vista": np.eye(4).ravel().tolist(), "vista_px": [w, h]}
@@ -416,6 +533,15 @@ def bench(n: int = 10, captures: int = 5, **kw):
     return e
 
 
+def _stem(name: str) -> str:
+    """File name without .json / .json.gz."""
+    name = Path(name).name
+    for ext in (".json.gz", ".json"):
+        if name.endswith(ext):
+            return name[: -len(ext)]
+    return Path(name).stem
+
+
 def evaluate_folder(folder, exterior_right: bool = True) -> list[dict]:
     """Run medir_xr on every escaneo JSON in `folder`; compare with `medidas.csv` if present
     (columns: archivo,interior,centro,exterior,notas — mm, empty if unknown)."""
@@ -426,6 +552,16 @@ def evaluate_folder(folder, exterior_right: bool = True) -> list[dict]:
         with open(folder / "medidas.csv", encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
                 name = (row.get("archivo") or "").strip()
+                if "zona" in row:  # long format (T-081): archivo,zona,mm_real,metodo,notas — one row per groove
+                    zone = (row.get("zona") or "").strip().lower()
+                    if zone in ZONES:
+                        try:
+                            mm = float(str(row.get("mm_real", "")).replace(",", "."))
+                        except ValueError:
+                            continue
+                        for key in (name, _stem(name)):
+                            truth.setdefault(key, {z: None for z in ZONES})[zone] = mm
+                    continue
                 vals = {}
                 for z in ZONES:
                     try:
@@ -433,11 +569,11 @@ def evaluate_folder(folder, exterior_right: bool = True) -> list[dict]:
                     except ValueError:
                         vals[z] = None
                 truth[name] = vals
-                truth[Path(name).stem] = vals
+                truth[_stem(name)] = vals
     rows, errs = [], []
-    for f in sorted(folder.glob("*.json")):
+    for f in sorted([*folder.glob("*.json"), *folder.glob("*.json.gz")]):
         r = medir_xr(load_captures(f), exterior_right=exterior_right)
-        t = truth.get(f.name) or truth.get(f.stem) or {}
+        t = truth.get(f.name) or truth.get(_stem(f.name)) or {}
         line = {"file": f.name, **r["profundidad_mm"], "captures": r.get("capturas_validas", 0),
                 "warnings": r["avisos"]}
         for z in ZONES:

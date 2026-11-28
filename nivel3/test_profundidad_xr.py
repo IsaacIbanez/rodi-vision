@@ -70,3 +70,34 @@ def test_real_r01_file_is_honest_if_present():
     r = x.medir_xr(x.load_captures(f))
     # 160x90 fused ARCore depth at ~30 cm: the grooves are not resolvable → no invented numbers
     assert all(v is None or 1.0 <= v <= 9.0 for v in r["profundidad_mm"].values())
+
+
+def test_raw_tof_burst_is_fused_over_time():
+    """tof-android: 60 DEPTH16 frames, phone resting, 3 mm of noise per pixel and frame → sub-mm after fusion."""
+    truth = (6.2, 4.1, 2.7)
+    caps = x.synthetic_burst(truth, frames=60)
+    assert x.is_burst(caps)
+    fused = x.fuse_burst(caps)
+    assert 2.0 < fused["_noise_mm"] < 4.5 and fused["_drift_mm"] < 0.8
+    r = x.medir_xr(caps)
+    for z, v in zip(x.ZONES, truth):
+        assert abs(r["profundidad_mm"][z] - v) < 0.5, r
+    assert r["frames"] == 60 and r["capturas_validas"] == 4 and r["confianza"] >= 0.6
+
+
+def test_depth16_confidence_and_gz_file(tmp_path):
+    import gzip
+    caps = x.synthetic_burst((5.0, 5.0, 5.0), frames=12)
+    raw = x._raw(caps[0])
+    d = x.depth_metres(caps[0])
+    assert np.isnan(d[((raw >> 13) & 7) == 1]).all() and np.nanmax(d) < 0.4  # 0 % confidence dropped, 13-bit range
+    f = tmp_path / "R05_tof_1.json.gz"
+    cam = {"intrinsics": [440.0, 440.0, 320.0, 240.0, 0.0], "pre_correction_array": [0, 0, 640, 480]}
+    with gzip.open(f, "wt", encoding="utf-8") as fh:
+        json.dump({"dispositivo": "t", "camara": cam,
+                   "capturas": [{"mapa": {k: v for k, v in c.items() if k != "proyeccion"}} for c in caps]}, fh)
+    loaded = x.load_captures(f)
+    assert len(loaded) == 12 and loaded[0]["camara"] == cam
+    g = x.points_grid(loaded[0])  # pinhole from the Camera2 intrinsics (scaled 640x480 → 320x240)
+    assert g.shape == (240, 320, 3) and abs(np.nanmedian(-g[..., 2]) - 200) < 5
+    assert abs(np.nanmax(g[..., 0]) - 200 * 160 / 220) < 12
