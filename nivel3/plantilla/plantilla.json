@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "unidades": "mm",
+  "origen": "centro de la ranura; x hacia el ArUco 1, y hacia arriba en el papel (perpendicular al surco)",
+  "diccionario": "DICT_4X4_50",
+  "lado_aruco_mm": 30.0,
+  "arucos": {
+    "0": {
+      "centro": [
+        -50.0,
+        0.0
+      ]
+    },
+    "1": {
+      "centro": [
+        50.0,
+        0.0
+      ]
+    }
+  },
+  "esquinas_orden": "OpenCV: sup-izq, sup-der, inf-der, inf-izq (tal como se ve el papel)",
+  "ranura": {
+    "largo_mm": 26.0,
+    "ancho_mm": 3.2,
+    "eje": "y (la moneda entra perpendicular a la tarjeta, a lo largo del surco)"
+  },
+  "tarjeta_mm": [
+    150.0,
+    56.0
+  ],
+  "regla_control_mm": 100,
+  "grosor_carton_mm": "medir y restar si la tarjeta va pegada a cartón (típico 1,5-2 mm)",
+  "moneda_eur": {
+    "diametro_mm": 23.25,
+    "grosor_mm": 2.33,
+    "borde_dorado_mm": 3.5
+  }
+}
