@@ -1,66 +1,50 @@
-# Tarea de n3data — Fase 0: protocolo de fotos v0 y dataset con profundímetro
+# Tarea de n3data — Fase 1: conseguir el profundímetro y una sesión de captura para N2, N3 y N5
 
-- **Asignada por:** orq · **Fecha:** 2026-11-28 13:30 · **Revisión:** 1
-- **Próximo punto de control:** 14:30 (cierre Fase 0) · siguiente 17:30
+- **Asignada por:** orq · **Fecha:** 2026-11-28 15:15 · **Revisión:** 2
+- **Próximo punto de control:** 16:30 (¿hay datos reales?) · 17:30 revisión
 
 ## Objetivo
-Un dataset propio (fotos de banda + mm reales por zona) que permita a `n3` medir su error
-desde hoy, y un protocolo de captura que un recepcionista pueda seguir en < 30 s por rueda.
+Que esta tarde existan **datos reales** para los tres niveles que hoy no se pueden medir:
+banda con mm reales (N3, 300 pts + desempate), flancos etiquetados (N2) y un vídeo 360° (N5).
+Sin datos reales no sabemos nuestro error: es lo más valioso que puede hacer el equipo ahora.
 
 ## Primera acción (< 10 min)
-Crea `nivel3/protocolo/PROTOCOLO.md` (v0) y la cabecera de `data/propio/nivel3/medidas.csv`,
-y pásale a Nil la lista de fotos de abajo. Mensaje a `n3` con el formato del CSV.
+Dile a Nil, lo primero y en 3 líneas: **la FAQ oficial de Rodi dice que podemos usar "los
+neumáticos y el profundímetro de la sala"** (`docs/RETO.md` → FAQ). Que vaya ahora al stand/equipo
+de Rodi y lo pida prestado (y pregunte #2 y #3 de `docs/PREGUNTAS_RODI.md` de paso). Apunta la
+respuesta en `docs/PREGUNTAS_RODI.md`.
 
-## Lee solo esto
-- `docs/RETO.md` → "Nivel 3 en detalle" · `docs/IDEAS.md` → Nivel 3
-- `docs/CONTRATOS.md` → Convenciones y "Nivel 3"
-- `docs/DECISIONS.md` → D-005 y D-006
+## Plan B, en este orden, si Rodi no lo tiene
+1. Comprar un medidor de dibujo (2-5 €) o un pie de rey con sonda de profundidad (~10 €) en una
+   gasolinera, tienda de recambios o ferretería cercana.
+2. Palillo/clip + regla milimetrada (anotar precisión ±0,5 mm en `notas`).
+No dediques tiempo a buscar datasets públicos: casi ninguno trae mm por zona y no se parecen a
+las fotos de prueba de Rodi.
 
-## Entradas
-Neumáticos y profundímetro de la sala (los maneja Nil). Móvil de Nil.
-
-## Entrega (contrato)
-- `data/propio/nivel3/medidas.csv` (fuera de git; `n3` está en el mismo portátil: acordad una
-  ruta común o copiadlo): `neumatico_id,foto,variante,zona,mm_real,punto_medida,notas`.
-  `variante` ∈ `moneda | regla | rasante | testigo | libre`.
-- Fotos en `data/propio/nivel3/<neumatico_id>/<variante>_<n>.jpg`.
-- `nivel3/protocolo/PROTOCOLO.md`: pasos para el recepcionista (distancia, ángulo, luz,
-  referencia, cuántas fotos).
-- En `docs/IDEAS.md` (Nivel 3): tabla de qué hay en el dataset y observaciones.
+## La sesión de captura (con Nil, en el parking o en la sala)
+Por cada coche/neumático (objetivo: ≥ 6 neumáticos hoy, con desgaste variado):
+- **N3**: mm reales interior/centro/exterior ×2 + fotos de banda según `PROTOCOLO.md` →
+  `data/propio/nivel3/` + `medidas.csv` (como en la rev. 1).
+- **N2**: 1 foto del flanco donde se lea el código + el código real tecleado →
+  `data/propio/nivel2/` + `etiquetas.csv` (formato: pregúntale a `n12`, que tiene `nivel2/evaluar.py`).
+- **N5**: 1 vídeo de 30 s dando la vuelta a un coche con algún daño visible, y la lista real de
+  daños (pieza, lado) → `data/propio/nivel5/`.
+Comparte N2 y N5 con `n12` (otro portátil: Drive privado / USB, nunca git) y avísale.
 
 ## Hecho cuando
-- [ ] (Fase 0, antes de 14:30) ≥ 3 neumáticos × 3 zonas medidos (cada zona 2 veces, para
-      conocer el error del propio profundímetro) y fotografiados en las variantes
-      disponibles; CSV completo y `n3` avisado
-- [ ] (Fase 0) `PROTOCOLO.md` v0 y nota en IDEAS de qué variante parece más repetible
-- [ ] (Fase 1) ≥ 10 neumáticos/posiciones con rango amplio (de ~2 mm a ~8 mm) con el
-      protocolo elegido; conjunto de **validación** separado que `n3` no usa para ajustar
-- [ ] Estado publicado en cada criterio
+- [ ] Respuesta de Rodi sobre el profundímetro (y #2, #3) apuntada
+- [ ] ≥ 6 neumáticos con mm reales + fotos; `n3` avisado y `validar_dataset.py` en verde
+- [ ] ≥ 6 flancos etiquetados y 1 vídeo 360° con su lista de daños, entregados a `n12`
+- [ ] Estado y latido publicados en cada criterio
 
 ## Necesitas de tu humano
-Pídeselo a Nil **ya**:
-1. Por cada neumático: medir con el profundímetro interior/centro/exterior (2 veces, apuntando
-   el punto exacto: qué surco y a qué distancia del borde) y hacer estas fotos de la banda:
-   a) con una moneda de 1 € metida en el surco de cada zona, b) con regla/cinta apoyada
-   cruzando la banda, c) con luz rasante (linterna de otro móvil a ras), d) primer plano
-   de un testigo de desgaste (TWI), e) una "libre" de frente. Sin flash salvo la rasante.
-2. Decir qué hardware hay: profundímetro (¿digital?), nº de neumáticos, láser de línea,
-   móvil con LiDAR, impresora (para una plantilla ArUco).
-3. Preguntar a Rodi: #2 (¿quién hace las fotos del test privado? ¿se admite accesorio?) y
-   #3 (¿en qué puntos miden cada zona?). Apunta las respuestas en `docs/PREGUNTAS_RODI.md`
-   y avisa a `todos`: **la #2 decide el enfoque del nivel 3**.
+Nil: ir a Rodi, la sesión de captura (~45 min) y subir los archivos a la carpeta compartida.
 
 ## Si acabas antes
-1. Plantilla imprimible (ArUco + escala) en `nivel3/protocolo/` si hay impresora.
-2. Script `nivel3/protocolo/validar_dataset.py`: cada fila tiene su foto y viceversa.
-3. Más neumáticos, sobre todo gastados (< 3 mm): es donde cambia el semáforo.
-4. Fotos "malas" a propósito (desenfoque, sombra) para probar robustez.
-
-## Fuera de alcance
-El algoritmo de medida (es de `n3`). Hardware que un recepcionista no usaría.
+1. Más neumáticos gastados (< 3 mm). 2. Fotos malas a propósito. 3. `PROTOCOLO.md` final.
 
 ## Dependencias
-`n3`: es tu cliente. Pregúntale qué fotos le sirven más y repite la captura a su medida.
+`n3` (dataset N3), `n12` (dataset N2/N5: formato de `etiquetas.csv`).
 
 ---
 Este brief lo coge tu piloto automático (`/loop /piloto`) en cuanto se publica: no hace falta
