@@ -101,8 +101,55 @@ def mean_or0(xs):
     return sum(xs) / len(xs) if xs else 0.0
 
 
-METODOS = {"base": _base, "moneda": _moneda, "llm": _llm, "rasante": _rasante, "combo": _combo}
-METODO_POR_DEFECTO = os.environ.get("RODI_N3_METODO", "base")
+def _explicar(prof: dict, n_fotos: int, n_ok: int) -> str:
+    vals = {z: v for z, v in prof.items() if v is not None}
+    if not vals:
+        return "No se ha podido medir: falta la moneda en la foto."
+    base = (f"Moneda de 1 € (Ø 23,25 mm) detectada en {n_ok} de {n_fotos} foto(s): lo que la banda "
+            "tapa de la moneda es la profundidad del dibujo.")
+    if len(set(round(v, 1) for v in vals.values())) > 1:
+        z, v = min(vals.items(), key=lambda kv: kv[1])
+        base += " Zona más gastada: " + z + " (" + f"{v:.1f}".replace(".", ",") + " mm)."
+    return base
+
+
+def _auto(rutas):
+    """Método de la demo (D-013/D-016): moneda; si no hay moneda en ninguna foto y hay LLM,
+    estimación por IA marcada como tal (nunca un valor fijo que se cuele en el informe)."""
+    from nivel3 import anotar, moneda
+    r = moneda.medir(rutas)
+    fotos = r.pop("_fotos", [])
+    prof = _aplica_cal("moneda", dict(r.get("profundidad_mm") or {}))
+    zonas = list(ZONAS) if len(fotos) == 3 else ["banda"]
+    n_ok = sum(f["mm"] is not None for f in fotos)
+    if len(fotos) == 3:
+        for f, z in zip(fotos, ZONAS):
+            f["mm"] = prof.get(z)
+    elif fotos:
+        fotos[0]["mm"] = prof.get("centro")
+    r.update({"profundidad_mm": prof, "_calibrado": True,
+              "explicacion": _explicar(prof, len(fotos), n_ok),
+              "anotada": anotar.componer(fotos[:len(zonas)], zonas)})
+    if n_ok == 0:
+        try:
+            from core import llm as _core_llm
+            hay_llm = _core_llm.disponible() and os.environ.get("RODI_N3_SIN_LLM") != "1"
+        except Exception:  # noqa: BLE001
+            hay_llm = False
+        if hay_llm:
+            d = _llm(rutas)
+            if any(v is not None for v in (d.get("profundidad_mm") or {}).values()):
+                r["profundidad_mm"] = _aplica_cal("llm", d["profundidad_mm"])
+                r["confianza"] = min(0.4, float(d.get("confianza") or 0.0))
+                r["avisos"] = list(r.get("avisos") or []) + [
+                    "Medida estimada por IA sin moneda (menos precisa): para medir bien, repite con la moneda."]
+                r["explicacion"] = "Sin moneda en la foto: estimación del dibujo por IA de visión (orientativa)."
+    return r
+
+
+METODOS = {"base": _base, "moneda": _moneda, "llm": _llm, "rasante": _rasante, "combo": _combo,
+           "auto": _auto}
+METODO_POR_DEFECTO = os.environ.get("RODI_N3_METODO", "auto")
 
 
 def _vacio(posicion, aviso):
@@ -162,12 +209,16 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
         v = (r.get("profundidad_mm") or {}).get(z)
         prof[z] = round(float(v), 1) if v is not None else None
     avisos = list(r.get("avisos") or [])
-    if all(v is None for v in prof.values()) and AVISO_REPETIR not in avisos:
+    if all(v is None for v in prof.values()) and not any("repite" in a.lower() for a in avisos):
         avisos.append(AVISO_REPETIR)
-    return {
+    out = {
         "posicion": posicion,
         "profundidad_mm": prof,
         "confianza": round(max(0.0, min(1.0, float(r.get("confianza") or 0.0))), 2),
         "origen": "auto",
         "avisos": avisos,
     }
+    for extra in ("explicacion", "anotada"):  # D-013: explicación visual (campos opcionales)
+        if r.get(extra):
+            out[extra] = r[extra]
+    return out

@@ -1,12 +1,14 @@
-"""Candidato A — moneda de 1 € de canto en el surco.
+"""Candidato A (método principal, D-013/D-016) — moneda de 1 € de pie en el surco.
 
-Geometría: la moneda (Ø 23,25 mm) entra hasta el fondo del surco; lo que queda tapado por
-la banda es la profundidad. Con la foto de frente (cara de la moneda hacia la cámara):
+Geometría: la moneda (Ø 23,25 mm) entra hasta el fondo del surco; lo que la banda tapa es la
+profundidad. Con la foto de frente (cara de la moneda hacia la cámara):
   1. segmenta la moneda (blob claro/metálico sobre goma oscura),
-  2. ajusta un círculo al borde visible (sin el corte recto de abajo) -> centro y radio R px,
-  3. el corte inferior del blob = superficie de la banda (y_t),
-  4. profundidad = (cy + R - y_t) px * 23,25 / (2R).
-Una foto = una zona. Si no encuentra moneda -> None + aviso.
+  2. ajusta un círculo robusto al borde visible → centro y radio R px (escala = 23,25 mm / 2R),
+  3. los puntos del contorno claramente DENTRO del círculo son el corte recto de la banda:
+     se ajusta una recta (vale aunque la foto esté torcida),
+  4. profundidad = R + distancia (con signo) del centro a esa recta, en mm.
+Una foto = una zona. Sin moneda → None + aviso claro para el recepcionista.
+~25 ms por foto en CPU.
 """
 from __future__ import annotations
 
@@ -14,80 +16,210 @@ import cv2
 import numpy as np
 
 DIAMETRO_MM = 23.25
+LADO_TRABAJO = 1200
+AVISO_SIN_MONEDA = "No veo la moneda: métela de pie en el surco, de cara al móvil, y repite la foto."
+
+
+def _mascaras(img):
+    """Máscaras candidatas de la moneda, de más a menos fiable.
+
+    1) Anillo DORADO: la goma es gris (saturación ~0) y el latón del 1 € es amarillo-anaranjado;
+       se rellena por dentro (centro plateado). Aguanta sombras y bandas claras.
+    2) Brillo (Otsu sobre V ecualizado): por si la luz de la sala apaga el color.
+    """
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    hue, s, v = hsv[..., 0].astype(np.int16), hsv[..., 1], hsv[..., 2]
+    k5, k9 = np.ones((5, 5), np.uint8), np.ones((9, 9), np.uint8)
+    out = []
+    oro = ((hue >= 8) & (hue <= 38) & (v > 40)).astype(np.uint8) * s
+    oro = cv2.GaussianBlur(oro, (5, 5), 0)
+    if oro.max() > 60:
+        _, m = cv2.threshold(oro, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, k5)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k9)
+        # Rellena el centro plateado. Con la moneda muy metida el anillo queda abierto (una "C"),
+        # pero lo visible (círculo cortado por una recta) es convexo → envolvente convexa.
+        relleno = np.zeros_like(m)
+        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        for c in cs:
+            if cv2.contourArea(c) > 50:
+                cv2.fillConvexPoly(relleno, cv2.convexHull(c), 255)
+        out.append(relleno)
+    vv = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(v)
+    _, m = cv2.threshold(cv2.GaussianBlur(vv, (7, 7), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, k5)
+    out.append(cv2.morphologyEx(m, cv2.MORPH_CLOSE, k9))
+    return out
 
 
 def _blob_moneda(img):
-    h, w = img.shape[:2]
-    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    v = hsv[..., 2]
-    # La goma es oscura; la moneda, bastante más clara. Umbral adaptado a la foto (Otsu).
-    _, m = cv2.threshold(cv2.GaussianBlur(v, (7, 7), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    for m in _mascaras(img):
+        c = _mejor_contorno(m, img.shape[:2])
+        if c is not None:
+            return c
+    return None
+
+
+def _mejor_contorno(m, forma):
+    h, w = forma
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     mejor, mejor_p = None, 0.0
     for c in cs:
         a = cv2.contourArea(c)
-        if a < 0.005 * h * w or a > 0.6 * h * w:
+        if a < 0.0015 * h * w or a > 0.6 * h * w:
             continue
         x, y, bw, bh = cv2.boundingRect(c)
-        if not (0.5 < bw / max(bh, 1) < 2.5):
+        if not (0.6 < bw / max(bh, 1) < 3.0):
             continue
-        # puntúa: grande y cerca del centro (el protocolo pide la moneda centrada)
+        # redondez del trozo visible: área / área del círculo que lo envuelve
+        (_, _), r = cv2.minEnclosingCircle(c)
+        llenado = a / (np.pi * r * r + 1e-6)
+        if llenado < 0.35:
+            continue
+        # puntúa: grande, redondo y cerca del centro (el protocolo pide la moneda centrada)
         cx, cy = x + bw / 2, y + bh / 2
         d = np.hypot((cx - w / 2) / w, (cy - h / 2) / h)
-        p = a * (1.0 - d)
+        p = a * llenado * (1.0 - d)
         if p > mejor_p:
             mejor, mejor_p = c, p
     return mejor
 
 
-def _ajusta_circulo(pts):
+def _circulo(pts):
     x, y = pts[:, 0].astype(float), pts[:, 1].astype(float)
     A = np.c_[2 * x, 2 * y, np.ones_like(x)]
     b = x ** 2 + y ** 2
     (cx, cy, c), *_ = np.linalg.lstsq(A, b, rcond=None)
-    return cx, cy, float(np.sqrt(c + cx ** 2 + cy ** 2))
+    return cx, cy, float(np.sqrt(max(c + cx ** 2 + cy ** 2, 1e-6)))
+
+
+def _circulo_robusto(pts, iteraciones=300, semilla=0):
+    """RANSAC de 3 puntos + refinado: ignora el corte recto de la banda y los reflejos."""
+    rnd = np.random.default_rng(semilla)
+    ancho = np.ptp(pts[:, 0])
+    rmin, rmax = 0.35 * ancho, 0.8 * ancho  # el ancho visible ≈ diámetro (salvo moneda muy tapada)
+    mejor, mejor_n = None, 0
+    n = len(pts)
+    for _ in range(iteraciones):
+        a, b, c = pts[rnd.choice(n, 3, replace=False)]
+        try:
+            cx, cy, R = _circulo(np.array([a, b, c]))
+        except np.linalg.LinAlgError:
+            continue
+        if not (rmin < R < rmax):
+            continue
+        tol = max(1.5, 0.012 * R)
+        k = int((np.abs(np.hypot(pts[:, 0] - cx, pts[:, 1] - cy) - R) < tol).sum())
+        if k > mejor_n:
+            mejor, mejor_n = (cx, cy, R), k
+    if mejor is None:
+        cx, cy, R = _circulo(pts)
+        return cx, cy, R, pts
+    cx, cy, R = mejor
+    for _ in range(2):
+        ok = np.abs(np.hypot(pts[:, 0] - cx, pts[:, 1] - cy) - R) < max(1.5, 0.015 * R)
+        if ok.sum() < 20:
+            break
+        cx, cy, R = _circulo(pts[ok])
+    usa = pts[np.abs(np.hypot(pts[:, 0] - cx, pts[:, 1] - cy) - R) < max(1.5, 0.015 * R)]
+    return cx, cy, R, usa
+
+
+def _recta(pts):
+    """Recta por PCA: (punto, dirección unitaria)."""
+    p0 = pts.mean(axis=0)
+    _, _, vt = np.linalg.svd(pts - p0)
+    d = vt[0]
+    return p0, d / np.linalg.norm(d)
+
+
+def detectar(img) -> dict | None:
+    """Geometría de la moneda en `img` (BGR, ya reescalada) o None.
+
+    {"cx","cy","R","linea": ((x0,y0),(x1,y1)), "tapado_px", "mm", "residuo", "inclinacion_deg"}
+    """
+    c = _blob_moneda(img)
+    if c is None:
+        return None
+    pts = c.reshape(-1, 2).astype(float)
+    if len(pts) < 40:
+        return None
+    cx, cy, R, borde = _circulo_robusto(pts)
+    r = np.hypot(pts[:, 0] - cx, pts[:, 1] - cy)
+    cuerda = pts[r < R * 0.94]
+    if len(cuerda) < 10:
+        return None  # moneda entera a la vista: no está metida en el surco
+    # La cuerda es la parte más baja del dentro-del-círculo; descarta huecos sueltos del relieve
+    p0, d = _recta(cuerda)
+    n = np.array([-d[1], d[0]])
+    if n[1] < 0:
+        n = -n  # normal apuntando hacia abajo (hacia la banda)
+    dist_centro = float(np.dot(np.array([cx, cy]) - p0, n))  # < 0 si el centro está por encima
+    tapado_px = R + dist_centro
+    res = float(np.abs(np.hypot(borde[:, 0] - cx, borde[:, 1] - cy) - R).mean() / R)
+    medio = int(round(R * 1.3))
+    return {
+        "cx": float(cx), "cy": float(cy), "R": float(R),
+        "linea": (tuple((p0 - d * medio).tolist()), tuple((p0 + d * medio).tolist())),
+        "tapado_px": float(tapado_px), "mm": float(tapado_px * DIAMETRO_MM / (2 * R)),
+        "residuo": res, "inclinacion_deg": float(np.degrees(np.arctan2(d[1], d[0]))),
+        "cobertura": float(len(borde) / len(pts)),
+    }
+
+
+def cargar(ruta: str):
+    img = cv2.imread(ruta)
+    if img is None:
+        return None
+    escala = LADO_TRABAJO / max(img.shape[:2])
+    if escala < 1:
+        img = cv2.resize(img, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
+    return img
+
+
+def evaluar_geometria(g: dict | None) -> tuple[float | None, float, list[str]]:
+    if g is None:
+        return None, 0.0, [AVISO_SIN_MONEDA]
+    mm, res = g["mm"], g["residuo"]
+    if not (0.0 <= mm <= 12.0):
+        return None, 0.0, ["La moneda no parece estar dentro del surco: métela hasta el fondo y repite."]
+    avisos = []
+    conf = float(np.clip(1.0 - res * 20, 0.1, 0.9))
+    if g["R"] < 45:
+        avisos.append("Moneda pequeña en la foto: acércate un palmo (~15 cm).")
+        conf *= 0.7
+    if res > 0.03:
+        avisos.append("Borde de la moneda poco nítido: la medida puede fallar.")
+    if abs(abs(g["inclinacion_deg"]) % 180 - 0) > 20 and abs(abs(g["inclinacion_deg"]) - 180) > 20:
+        avisos.append("Foto muy torcida: pon el móvil recto.")
+        conf *= 0.8
+    return mm, conf, avisos
 
 
 def medir_foto(ruta: str) -> tuple[float | None, float, list[str]]:
-    img = cv2.imread(ruta)
+    img = cargar(ruta)
     if img is None:
         return None, 0.0, ["No se puede leer la imagen."]
-    escala = 1200 / max(img.shape[:2])
-    if escala < 1:
-        img = cv2.resize(img, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
-    c = _blob_moneda(img)
-    if c is None:
-        return None, 0.0, ["No veo la moneda de 1 € en el surco."]
-    pts = c.reshape(-1, 2)
-    y_t = np.percentile(pts[:, 1], 98)  # corte inferior = superficie de la banda
-    borde = pts[pts[:, 1] < y_t - 0.04 * (y_t - pts[:, 1].min())]
-    if len(borde) < 30:
-        return None, 0.0, ["Moneda demasiado pequeña o tapada."]
-    cx, cy, R = _ajusta_circulo(borde)
-    tapado_px = cy + R - y_t
-    mm = tapado_px * DIAMETRO_MM / (2 * R)
-    # residuo del ajuste -> confianza
-    res = np.abs(np.hypot(borde[:, 0] - cx, borde[:, 1] - cy) - R).mean() / R
-    conf = float(np.clip(1.0 - res * 20, 0.1, 0.9))
-    avisos = []
-    if not (0.0 <= mm <= 12.0):
-        return None, 0.0, ["La moneda no parece estar dentro del surco."]
-    if res > 0.03:
-        avisos.append("Borde de la moneda poco nítido: la medida puede fallar.")
-    return mm, conf, avisos
+    return evaluar_geometria(detectar(img))
 
 
 def medir(rutas: list[str]) -> dict:
     """1 foto -> misma medida en las 3 zonas; 3 fotos -> interior, centro, exterior."""
     from nivel3.api import ZONAS
 
-    res = [medir_foto(r) for r in rutas[:3]]
-    avisos = sorted({a for _, _, av in res for a in av})
-    if len(res) == 3:
-        prof = {z: r[0] for z, r in zip(ZONAS, res)}
+    fotos = []
+    for r in rutas[:3]:
+        img = cargar(r)
+        g = detectar(img) if img is not None else None
+        mm, conf, av = evaluar_geometria(g) if img is not None else (None, 0.0, ["No se puede leer la imagen."])
+        fotos.append({"ruta": r, "img": img, "geo": g, "mm": mm, "conf": conf, "avisos": av})
+    avisos = []
+    for f in fotos:
+        avisos += [a for a in f["avisos"] if a not in avisos]
+    if len(fotos) == 3:
+        prof = {z: f["mm"] for z, f in zip(ZONAS, fotos)}
     else:
-        prof = {z: res[0][0] for z in ZONAS}
-    confs = [r[1] for r in res if r[0] is not None]
-    return {"profundidad_mm": prof, "confianza": min(confs) if confs else 0.0, "avisos": avisos}
+        prof = {z: fotos[0]["mm"] for z in ZONAS}
+    confs = [f["conf"] for f in fotos if f["mm"] is not None]
+    return {"profundidad_mm": prof, "confianza": min(confs) if confs else 0.0, "avisos": avisos,
+            "_fotos": fotos}

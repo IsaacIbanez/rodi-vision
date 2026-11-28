@@ -122,3 +122,38 @@ def test_csv_excel_espanol(foto, sin_cal, tmp_path, capsys):
     assert set(lecturas) == {("N01", "interior"), ("N01", "centro")}
     (ruta, (nid, var, zs)), = fotos.items()
     assert ruta.endswith("IMG_001.JPG") and zs == {"interior", "centro"}
+
+
+@pytest.mark.parametrize("deg", ["limpia", "desenfoque", "sombra", "torcida", "oscura", "ruido", "reflejo", "lejos"])
+def test_moneda_sintetica_robusta(deg):
+    """Banco sintético (nivel3/sintetico.py): error ≤ 0,5 mm con cada degradación."""
+    import cv2
+    from nivel3 import moneda, sintetico
+    for i, mm in enumerate((1.8, 4.4, 7.6)):
+        img = sintetico.generar(mm, deg, semilla=100 + i)
+        escala = moneda.LADO_TRABAJO / max(img.shape[:2])
+        img = cv2.resize(img, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
+        medido, _, _ = moneda.evaluar_geometria(moneda.detectar(img))
+        assert medido is not None and abs(medido - mm) <= 0.5, (deg, mm, medido)
+
+
+def test_auto_explica_y_anota(tmp_path, sin_cal, monkeypatch):
+    import cv2
+    from nivel3 import anotar, sintetico
+    monkeypatch.setattr(anotar, "DIR", tmp_path / "anotadas")
+    rutas = []
+    for z, mm in (("i", 6.0), ("c", 4.0), ("e", 2.2)):
+        ruta = tmp_path / f"{z}.jpg"
+        cv2.imwrite(str(ruta), sintetico.generar(mm, "limpia", semilla=7))
+        rutas.append(str(ruta))
+    r = api.medir(rutas, "TI", metodo="auto")
+    assert r["profundidad_mm"]["exterior"] < r["profundidad_mm"]["centro"] < r["profundidad_mm"]["interior"]
+    assert "exterior" in r["explicacion"]
+    assert (tmp_path / "anotadas" / r["anotada"].split("/", 1)[1]).is_file()
+
+
+def test_auto_sin_moneda_ni_llm(foto, sin_cal, monkeypatch):
+    monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
+    r = api.medir([foto], "DD", metodo="auto")
+    assert all(v is None for v in r["profundidad_mm"].values())
+    assert any("moneda" in a for a in r["avisos"]) and r["confianza"] == 0.0

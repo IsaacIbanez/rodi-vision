@@ -37,6 +37,7 @@ def cliente():
 def _sin_llm_en_n3_n4(monkeypatch):
     # En la parte rápida: N4 sin redacción LLM y N3 con su método por defecto (sin LLM).
     monkeypatch.setenv("RODI_N4_LLM", "0")
+    monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
 
 
 def _jpg(img) -> bytes:
@@ -54,6 +55,11 @@ def _banda_sintetica() -> bytes:
     rnd = np.random.default_rng(0)
     img = np.clip(img + rnd.normal(0, 6, img.shape), 0, 255).astype(np.uint8)
     return _jpg(img)
+
+
+def _moneda_sintetica(mm: float) -> bytes:
+    from nivel3.sintetico import generar
+    return _jpg(generar(mm, "limpia", semilla=3))
 
 
 def _flanco_sintetico() -> bytes:
@@ -91,11 +97,23 @@ def test_n1_sin_texto_es_400(cliente):
     assert cliente.post("/api/n1", json={}).status_code == 400
 
 
-def test_n3(cliente):
-    fotos = [("imagenes[]", ("banda.jpg", _banda_sintetica(), "image/jpeg"))]
+def test_n3_moneda_tres_zonas(cliente):
+    fotos = [("imagenes[]", (f"{z}.jpg", _moneda_sintetica(mm), "image/jpeg"))
+             for z, mm in (("int", 6.0), ("cen", 4.5), ("ext", 2.5))]
     d = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": "DI"}), 3)
     assert d["posicion"] == "DI"
-    assert set(d["profundidad_mm"]) == {"interior", "centro", "exterior"}
+    p = d["profundidad_mm"]
+    assert abs(p["interior"] - 6.0) <= 0.5 and abs(p["centro"] - 4.5) <= 0.5 and abs(p["exterior"] - 2.5) <= 0.5
+    assert d["explicacion"] and d["anotada"].startswith("n3/")
+    assert (RAIZ / "data" / "cache" / "nivel3" / d["anotada"].split("/", 1)[1]).is_file()
+
+
+def test_n3_sin_moneda_no_inventa(cliente):
+    """Sin moneda (y sin LLM): null + aviso, nunca un valor fijo que se cuele en el informe."""
+    fotos = [("imagenes[]", ("banda.jpg", _banda_sintetica(), "image/jpeg"))]
+    d = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": "DI"}), 3)
+    assert all(v is None for v in d["profundidad_mm"].values())
+    assert any("moneda" in a for a in d["avisos"])
 
 
 def test_n3_foto_que_no_es_imagen(cliente):
@@ -114,11 +132,12 @@ def test_flujo_n1_n3_n4(cliente):
     datos = _ok(cliente.post("/api/n1", json={"texto": "205/55 R16 91V DOT 1221"}), 1)
     neumaticos = {}
     for p in POSICIONES:
-        fotos = [("imagenes[]", ("banda.jpg", _banda_sintetica(), "image/jpeg"))]
+        fotos = [("imagenes[]", ("banda.jpg", _moneda_sintetica(5.0), "image/jpeg"))]
         prof = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": p}), 3)
         neumaticos[p] = {"datos": datos, "profundidad": prof}
     inf = _ok(cliente.post("/api/n4", json={"matricula": "1234ABC", "neumaticos": neumaticos}), 4)
     assert set(inf["neumaticos"]) == set(POSICIONES)
+    assert all(inf["neumaticos"][p]["estado"] == "correcto" for p in POSICIONES)  # 5 mm
     assert isinstance(inf["resumen_cliente"], str) and inf["resumen_cliente"]
 
 
