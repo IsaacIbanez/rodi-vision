@@ -6,7 +6,7 @@ import type { DanoFicha } from './ficha'
 const CLAVE = 'rodi-fichas'
 const MAX_FICHAS = 20
 
-export interface FichaEntrada { matricula: string; fecha: string; danos: DanoFicha[] }
+export interface FichaEntrada { matricula: string; fecha: string; danos: DanoFicha[]; firma?: string }
 
 export const normalizarMatricula = (m: string) => m.toUpperCase().replace(/[^0-9A-Z]/g, '')
 

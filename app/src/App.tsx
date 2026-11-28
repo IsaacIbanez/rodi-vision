@@ -10,6 +10,7 @@ import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
 import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
+import { Firma } from './firma'
 import { Salida } from './salida'
 import { presupuesto, total } from './presupuesto'
 import { borrarSesion, cargar, guardar } from './sesion'
@@ -417,7 +418,9 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
   const pedir = () => { setError(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }
   useEffect(() => { setQr(undefined); pedir() }, [clave, lang])
   // Ficha de entrada guardada en el navegador para comparar en la salida
-  useEffect(() => { guardarFicha({ matricula: veh.matricula, fecha: new Date().toISOString(), danos }) }, [danos])
+  const [firma, setFirma] = useState<string | undefined>(() => cargar<string | undefined>('firma', undefined))
+  const fechaEntrada = useRef(new Date().toISOString()).current
+  useEffect(() => { guardar('firma', firma); guardarFicha({ matricula: veh.matricula, fecha: fechaEntrada, danos, firma }) }, [danos, firma])
   if (error) return <section><p className="error">⚠ {error}</p><button className="principal" onClick={pedir}>{t('reintentar')}</button></section>
   if (!inf) return <section><p className="cargando">{t('preparando')}</p></section>
   const datos: InformeCompartido = {
@@ -433,6 +436,7 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
   return (
     <>
       <VistaInforme x={datos} />
+      <section style={{ paddingTop: 0 }}><h3>{t('firmaCliente')}</h3><Firma valor={firma} onCambio={setFirma} /></section>
       <section className="no-print" style={{ paddingTop: 0 }}>
         {qr && <div className="qr"><img src={qr.img} /><p className="ayuda">{t('qrAyuda')}</p>
           <a href={qr.url} target="_blank">{t('abrirEnlace')}</a></div>}
