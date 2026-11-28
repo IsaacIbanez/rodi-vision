@@ -1,0 +1,35 @@
+{
+ "danos": [],
+ "avisos": [
+  "Daño en puerta_delantera_izquierda visto durante el lateral derecho: comprobar el lado"
+ ],
+ "matricula": "1543 LBN",
+ "vehiculo": "Renault Clio (azul)",
+ "recorrido": [
+  {
+   "vista": "trasera",
+   "t_ini": 0.0,
+   "t_fin": 1.0
+  },
+  {
+   "vista": "lateral_derecho",
+   "t_ini": 1.0,
+   "t_fin": 8.0
+  },
+  {
+   "vista": "frontal",
+   "t_ini": 8.0,
+   "t_fin": 18.0
+  },
+  {
+   "vista": "lateral_izquierdo",
+   "t_ini": 18.0,
+   "t_fin": 24.0
+  },
+  {
+   "vista": "trasera",
+   "t_ini": 24.0,
+   "t_fin": 31.0
+  }
+ ]
+}

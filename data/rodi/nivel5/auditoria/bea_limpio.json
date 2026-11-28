@@ -1,0 +1,28 @@
+{
+ "danos": [],
+ "avisos": [],
+ "matricula": "8333 MPP",
+ "vehiculo": "Toyota C-HR (gris)",
+ "recorrido": [
+  {
+   "vista": "frontal",
+   "t_ini": 0.0,
+   "t_fin": 8.0
+  },
+  {
+   "vista": "lateral_derecho",
+   "t_ini": 8.0,
+   "t_fin": 16.0
+  },
+  {
+   "vista": "trasera",
+   "t_ini": 16.0,
+   "t_fin": 21.0
+  },
+  {
+   "vista": "lateral_izquierdo",
+   "t_ini": 21.0,
+   "t_fin": 26.0
+  }
+ ]
+}

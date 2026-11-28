@@ -42,3 +42,16 @@ or knocks**.
 | **total** | **7/9 (78 %)** | **17/27 (63 %)** | **23/35 (66 %)** |
 
 Side right among the found ones: 14/17 (82 %). Re-run after a new `detectar()`: `extras.py` (cache) then `puntuar.py`.
+
+## Precision post-processing (`nivel5/postproceso.py`, T-108) — before / after
+`limpiar_todo.py` applies `limpiar()` (canonical names → duplicate merge → Flash-Lite "deformation or reflection?"
+check of each dent/knock on its frame, 9 cached calls) to the same detections; `puntuar.py limpio` scores it.
+
+| | strict (visible) | lenient | real/plausible detections | detections |
+|---|---|---|---|---|
+| before (`deteccion`) | 7/9 (78 %) | 17/27 (63 %) | 23/35 (66 %) | 35 |
+| **after (`limpio`)** | **7/9 (78 %)** | **17/27 (63 %)** | **21/28 (75 %)** | 28 |
+
+Dropped: angel ×2 and elisenda left-door dents (reflections/water), bea door dent (ambiguous), 3 duplicates
+(jordi hubcap on wheel+wing, sergi repeated rear/door reports). Still wrong: elisenda front-bumper knock and jordi
+roof dent (the check says "deformation"). Strict recall unchanged.

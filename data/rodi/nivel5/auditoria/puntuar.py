@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE.parents[3]))
 from nivel5.evaluar import pieza_real  # noqa: E402
 
 MARGIN = 4.0
+SUFFIX = sys.argv[1] if len(sys.argv) > 1 else "deteccion"   # e.g. "limpio" for nivel5.postproceso output
 
 
 def _secs(s):
@@ -36,7 +37,7 @@ def main() -> None:
               for r in csv.DictReader(open(HERE / "extras.csv", encoding="utf-8")) if r["clase"] == "extra"}
     rows, tot = [], {"visible": [0, 0], "lenient": [0, 0], "side": [0, 0], "prec": [0, 0]}
     for video in sorted({r["video"] for r in truth}):
-        path = HERE / f"{Path(video).stem}_deteccion.json"
+        path = HERE / f"{Path(video).stem}_{SUFFIX}.json"
         dets = json.load(open(path, encoding="utf-8")).get("danos", []) if path.exists() else []
         found_v = found_l = n_v = n_l = 0
         for r in [x for x in truth if x["video"] == video]:

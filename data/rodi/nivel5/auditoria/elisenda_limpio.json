@@ -1,0 +1,191 @@
+{
+ "danos": [
+  {
+   "id": 1,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "golpe",
+   "gravedad": "media",
+   "descripcion": "Hundimiento y deformación en la esquina inferior izquierda del parachoques",
+   "zona": "esquina inferior izquierda",
+   "timestamp_s": 0.0,
+   "t_ini": 0.0,
+   "t_fin": 0.0,
+   "frame": "frames/9b3f47b43bfe/01_0000.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:00-0:00",
+   "verificacion": "Se aprecia claramente un hundimiento y deformación en la esquina inferior izquierda del parachoques."
+  },
+  {
+   "id": 2,
+   "pieza": "llanta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "descripcion": "Raspadura superficial en el borde de la llanta",
+   "zona": "borde exterior de la llanta",
+   "timestamp_s": 4.0,
+   "t_ini": 4.0,
+   "t_fin": 4.0,
+   "frame": "frames/9b3f47b43bfe/02_0040.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:04-0:04"
+  },
+  {
+   "id": 3,
+   "pieza": "llanta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "descripcion": "Raspadura y arañazos en los radios y borde de la llanta",
+   "zona": "borde exterior de la llanta",
+   "timestamp_s": 14.8,
+   "t_ini": 14.8,
+   "t_fin": 14.8,
+   "frame": "frames/9b3f47b43bfe/04_0148.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:14-0:14"
+  },
+  {
+   "id": 4,
+   "pieza": "aleta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "descripcion": "Abolladura hundida con deformación en la chapa",
+   "zona": "esquina inferior trasera",
+   "timestamp_s": 18.6,
+   "t_ini": 18.6,
+   "t_fin": 18.6,
+   "frame": "frames/9b3f47b43bfe/05_0186.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:18-0:18",
+   "verificacion": "Se aprecia claramente una abolladura hundida con pérdida de alineación y deformación de la chapa en la aleta trasera izquierda."
+  },
+  {
+   "id": 5,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "descripcion": "Hundimiento y deformación leve en la parte baja del paragolpes trasero",
+   "zona": "zona inferior central",
+   "timestamp_s": 21.9,
+   "t_ini": 21.9,
+   "t_fin": 21.9,
+   "frame": "frames/9b3f47b43bfe/06_0219.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:21-0:21",
+   "verificacion": "Se observa claramente una deformación y hundimiento en la parte inferior derecha del parachoques trasero."
+  },
+  {
+   "id": 6,
+   "pieza": "aleta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "descripcion": "Abolladura en la esquina inferior derecha del paso de rueda",
+   "zona": "esquina inferior derecha",
+   "timestamp_s": 24.4,
+   "t_ini": 24.4,
+   "t_fin": 24.4,
+   "frame": "frames/9b3f47b43bfe/07_0244.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:24-0:24",
+   "verificacion": "Se aprecia claramente un hundimiento y deformación de la chapa en la esquina inferior derecha de la aleta trasera."
+  },
+  {
+   "id": 7,
+   "pieza": "llanta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "descripcion": "Rasguño superficial en el borde de la llanta",
+   "zona": "labio exterior",
+   "timestamp_s": 29.4,
+   "t_ini": 29.4,
+   "t_fin": 29.4,
+   "frame": "frames/9b3f47b43bfe/08_0294.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:29-0:29"
+  },
+  {
+   "id": 8,
+   "pieza": "llanta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "descripcion": "Raspones y arañazos leves en el borde de la llanta de aleación",
+   "zona": "borde exterior de la llanta",
+   "timestamp_s": 48.7,
+   "t_ini": 36.5,
+   "t_fin": 51.6,
+   "frame": "frames/9b3f47b43bfe/09_0487.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 4,
+   "donde_se_ve": "0:36-0:51"
+  }
+ ],
+ "avisos": [
+  "Daño en llanta_delantera_izquierda visto durante el lateral derecho: comprobar el lado",
+  "Daño en puerta_delantera_izquierda visto durante el lateral derecho: comprobar el lado",
+  "Daño en puerta_delantera_izquierda visto durante el lateral derecho: comprobar el lado",
+  "Daño en llanta_trasera_izquierda visto durante el lateral derecho: comprobar el lado",
+  "Daño en llanta_trasera_derecha visto durante el lateral izquierdo: comprobar el lado",
+  "Daño en llanta_delantera_derecha visto durante el lateral izquierdo: comprobar el lado"
+ ],
+ "matricula": "6494 MGP",
+ "vehiculo": "Toyota Corolla Touring Sports (blanco)",
+ "recorrido": [
+  {
+   "vista": "frontal",
+   "t_ini": 0.0,
+   "t_fin": 2.0
+  },
+  {
+   "vista": "lateral_derecho",
+   "t_ini": 2.0,
+   "t_fin": 16.0
+  },
+  {
+   "vista": "trasera",
+   "t_ini": 16.0,
+   "t_fin": 25.0
+  },
+  {
+   "vista": "lateral_izquierdo",
+   "t_ini": 25.0,
+   "t_fin": 39.0
+  },
+  {
+   "vista": "frontal",
+   "t_ini": 39.0,
+   "t_fin": 41.0
+  },
+  {
+   "vista": "detalle",
+   "t_ini": 41.0,
+   "t_fin": 52.0
+  },
+  {
+   "vista": "lateral_izquierdo",
+   "t_ini": 52.0,
+   "t_fin": 60.0
+  }
+ ]
+}
