@@ -117,4 +117,4 @@ def test_proveedor_local(foto, monkeypatch):
     falso.leer = lambda ruta: {"texto": "205/55 R16 91V DOT 3423", "confianza": 0.8, "avisos": []}
     monkeypatch.setitem(sys.modules, "nivel2.ocr_local", falso)
     r = api.leer_flanco(str(foto), proveedor="local")
-    assert r["ancho_mm"] == 205 and r["dot"]["anyo"] == 2023 and r["confianza"] == 1.0
+    assert r["ancho_mm"] == 205 and r["dot"]["anyo"] == 2023 and r["confianza"] > 0.85

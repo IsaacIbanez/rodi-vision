@@ -84,7 +84,8 @@ def _leer(ruta: Path, prompt: str, proveedor: str, modelo: Optional[str]):
         try:
             from nivel2 import ocr_local
             r = ocr_local.leer(ruta)
-            return {"texto_libre": r.get("texto") or "", "dudas": r.get("avisos") or []}, None
+            return {"texto_libre": r.get("texto") or "", "dudas": r.get("avisos") or [],
+                    "conf_ocr": r.get("confianza")}, None
         except Exception as e:  # noqa: BLE001
             return None, type(e).__name__
     try:
@@ -139,10 +140,17 @@ def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None 
         out["avisos"] = [f"No se encuentra la imagen: {ruta_imagen}"]
         return out
 
-    recorte = preproceso.recortar(ruta) or ruta
-    realzada = preproceso.realzar(recorte) or recorte
     lecturas, errores = [], []
-    for img, prompt in ((recorte, PROMPT_A), (realzada, PROMPT_B)):
+    if proveedor == "local":
+        # El OCR local ya prueba sus variantes por dentro (recorte, CLAHE, rasante, polar):
+        # una sola llamada con la foto original (~9 s en CPU en vez de ~28 s).
+        pares = ((ruta, PROMPT_A),)
+        desempate = False
+    else:
+        recorte = preproceso.recortar(ruta) or ruta
+        realzada = preproceso.realzar(recorte) or recorte
+        pares = ((recorte, PROMPT_A), (realzada, PROMPT_B))
+    for img, prompt in pares:
         lect, err = _leer(img, prompt, proveedor, modelo)
         if lect is not None:
             lecturas.append((lect, interpretar(_texto(lect))))
@@ -201,14 +209,18 @@ def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None 
             out["avisos"].append(f"No se ha podido leer {nombres[g]}: introdúcelo a mano")
         elif a == "empate":
             out["avisos"].append(f"Lecturas distintas de {nombres[g]}: revisar a mano")
-        elif a == "uno":
+        elif a == "uno" and proveedor != "local":
             out["avisos"].append(f"{nombres[g].capitalize()} solo se ha leído una vez: comprobar")
     if out["dot"] and out["dot"]["edad_anyos"] >= 6:
         out["avisos"].append(f"Neumático de {out['dot']['edad_anyos']} años")
     dudas = {d for l, _ in lecturas for d in (l.get("dudas") or [])}
     out["avisos"] += [f"Lectura dudosa: {d}" for d in sorted(dudas)][:3]
     pesos = [_PESO[a] for a in acuerdo.values()]
+    if proveedor == "local":  # una sola lectura: grupos leídos × confianza del OCR
+        pesos = [0.0 if a == "nada" else 1.0 for a in acuerdo.values()]
     conf = sum(pesos) / len(pesos)
+    if proveedor == "local" and isinstance(lecturas[0][0].get("conf_ocr"), (int, float)):
+        conf *= max(0.0, min(1.0, float(lecturas[0][0]["conf_ocr"])) ** 0.5)
     if dudas:
         conf -= 0.05
     out["confianza"] = round(max(0.0, min(1.0, conf)), 2)
