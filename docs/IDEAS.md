@@ -1,0 +1,59 @@
+# Lluvia de ideas (abierta)
+
+> Aquí todo es propuesta. Lo que se decide pasa a `DECISIONS.md` y manda sobre esto.
+> Añade ideas al final de cada sección con tu nombre: `- (isaac) idea…`
+
+## Estrategia global
+- Los niveles 1–3 los corrige nuestro script → precisión medible; los 4–5 el jurado → producto y demo.
+- Orden propuesto: 1 → 2 → 4 → 5, y el 3 en paralelo desde el minuto 0 (es el que más
+  incertidumbre tiene, vale 300 y **desempata**).
+- Entrada manual en cada paso (lo dice la FAQ): si un nivel falla, la demo sigue.
+- Un único núcleo de lógica usado por el script de corrección Y por el backend de la app.
+
+## Nivel 1 — Desxifra el codi
+- Parser con regex + tablas (índice de carga, código de velocidad, DOT → edad). Sin IA.
+- Este parser sirve después para **validar** lo que salga del nivel 2.
+
+## Nivel 2 — Llegeix el flanc
+- LLM de visión (Claude/Gemini) directo sobre la foto, pidiendo JSON.
+- Validación con el parser del nivel 1; si no es válido, reintento con otro recorte o CLAHE.
+- Extra: "desenrollar" el flanco (detectar el círculo → coordenadas polares).
+- Protocolo de captura: luz rasante (linterna de otro móvil) para que el relieve haga sombra.
+
+## Nivel 3 — Quant dibuix queda?  (el protocolo de fotos lo definimos nosotros)
+- Referencia de escala en la foto: moneda de 1 € (borde dorado ~3,5 mm), regla, plantilla
+  impresa con marcador ArUco.
+- Testigos de desgaste (1,6 mm) como regla dentro del propio surco.
+- Láser de línea (o nivel láser de ferretería) con un soporte que fije ángulo y distancia →
+  triangulación, precisión por debajo del mm. Preguntar a Rodi si el accesorio entra en el
+  protocolo de sus fotos de prueba.
+- Luz rasante con ángulo conocido (giroscopio) → longitud de sombra.
+- LiDAR del móvil: Rodi lo sugiere, pero probablemente su ruido es de cm. Probar y medir.
+- Clave: **crear nuestro propio dataset** con los neumáticos y el profundímetro de la sala
+  y medir nuestro error medio real desde el principio.
+
+## Nivel 4 — Informe
+- Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
+  distintas); el LLM solo redacta en lenguaje claro.
+- Diagnóstico por patrón de desgaste: bordes → poca presión; centro → exceso de presión;
+  un solo borde → alineación.
+- Enlace/QR para el cliente; recomendación + presupuesto (útil para Rodi).
+
+## Nivel 5 — La volta de 360°
+- Base rápida: vídeo entero a un modelo que acepte vídeo (Gemini) → JSON con timestamp,
+  pieza, tipo y gravedad.
+- Mejora: frames muestreados + detector (YOLO con dataset público de daños, p. ej. CarDD),
+  deduplicar entre frames.
+- Posición en el vídeo → ángulo alrededor del coche → lado.
+- Ficha: silueta del coche desde arriba con daños numerados, miniaturas, matrícula por OCR,
+  firma del cliente.
+- Extra de Rodi: comparar entrada y salida.
+
+## Producto / demo
+- Asistente guiado (DI, DD, TI, TD, vuelta 360°) con cronómetro visible: < 3 min.
+- Control de calidad al capturar (desenfoque, reflejos) → "repite la foto" al momento.
+- Confianza por dato; si es baja, el recepcionista confirma o corrige.
+- Web móvil (PWA) con HTTPS; cálculo en portátil o nube.
+
+## Ideas nuevas
+<!-- añadid aquí -->

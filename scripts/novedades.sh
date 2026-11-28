@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Lo llaman los hooks de Claude Code y /sync. Lo que imprime entra en el contexto de Claude.
+#   inicio   → al abrir sesión: quién soy, estado del equipo, mensajes y decisiones nuevas.
+#   prompt   → en cada prompt (como mucho 1 fetch cada 3 min): solo si hay novedades.
+#   completo → igual que inicio pero sin limitar nada (lo usa /sync tras el pull).
+# Nunca debe romper la sesión: sale siempre con 0.
+
+MODO="${1:-inicio}"
+. "$(dirname "$0")/_comun.sh" || exit 0
+
+if [ -z "$YO" ]; then
+  [ "$MODO" = "prompt" ] && exit 0
+  echo "⚠️ RODI_YO no está definido. Pide al usuario que cree .claude/settings.local.json"
+  echo "   (copia de .claude/settings.local.json.example con su nombre) y reinicie Claude Code."
+  exit 0
+fi
+
+if [ "$MODO" = "prompt" ]; then
+  MARCA="$GITDIR/rodi-ultimo-fetch"
+  ahora="$(date +%s)"; ultimo="$(cat "$MARCA" 2>/dev/null || echo 0)"
+  [ $((ahora - ultimo)) -lt 180 ] && exit 0
+  echo "$ahora" > "$MARCA"
+  fetch_silencioso
+  REF="$(ref_remota)"
+  { imprimir_mensajes_nuevos "$REF"; m=$?; imprimir_decisiones_nuevas "$REF"; d=$?; } > "$GITDIR/rodi-salida" 2>/dev/null
+  if [ "${m:-1}" -eq 0 ] || [ "${d:-1}" -eq 0 ]; then
+    echo "[Coordinación Rodi] Hay novedades del equipo. Avísale al usuario en 1-2 líneas al empezar tu respuesta."
+    cat "$GITDIR/rodi-salida"
+  fi
+  exit 0
+fi
+
+[ "$MODO" = "inicio" ] && fetch_silencioso
+REF="$(ref_remota)"
+
+echo "# Coordinación Rodi Vision — eres el Claude de: ${YO}"
+detras="$(git rev-list --count HEAD.."$REF" 2>/dev/null || echo 0)"
+local_sin_subir="$(git rev-list --count "$REF"..HEAD 2>/dev/null || echo 0)"
+[ "$detras" -gt 0 ] && echo "⬇️ Vas ${detras} commit(s) por detrás de ${REF}: sugiere /sync al usuario."
+[ "$local_sin_subir" -gt 0 ] && echo "⬆️ Hay ${local_sin_subir} commit(s) locales sin subir."
+
+echo
+echo "## 👥 Estado del equipo (coord/estado/)"
+git ls-tree --name-only "$REF" -- coord/estado/ 2>/dev/null | grep -E '\.md$' | grep -v '/_plantilla\.md$' |
+while IFS= read -r f; do
+  quien="$(basename "$f" .md)"
+  [ "$quien" = "$YO" ] && quien="$quien (tú)"
+  echo "### $quien"
+  git show "$REF:$f" 2>/dev/null | grep -E '^\- \*\*' | head -6
+done
+
+echo
+imprimir_mensajes_nuevos "$REF" || echo "📭 Sin mensajes nuevos."
+imprimir_decisiones_nuevas "$REF" || true
+exit 0
