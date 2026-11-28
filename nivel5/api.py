@@ -134,7 +134,13 @@ def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[f
     finally:
         cap.release()
     res = []
+    mejora = os.environ.get("RODI_N5_MEJORA") == "1"  # T-112 opt-in (dark/wet frames); measured: no recall gain, off
     for t, (destino, peq) in out:
+        if mejora:
+            from nivel5.mejora import mejorar
+            peq2, ops = mejorar(peq)
+            if ops:  # own file name, so the LLM cache never mixes raw and enhanced frames
+                destino, peq = destino.with_name(f"{destino.stem}_m.jpg"), peq2
         if not destino.is_file():
             cv2.imwrite(str(destino), peq, [cv2.IMWRITE_JPEG_QUALITY, 85])
         res.append((t, destino))
