@@ -17,7 +17,7 @@ for r in $ROLES; do
     act=$(grep -m1 -- '- \*\*Actualizado:\*\*' "$f" | sed 's/.*Actualizado:\*\* *//')
     printf '%-7s %-8s %-6s %s\n' "$r" "—" "—" "⚠️ sin latido (último estado: $act)"; continue
   fi
-  fecha=$(echo "$lat" | cut -d'·' -f1 | sed 's/ *$//')
+  fecha=$(echo "$lat" | cut -c1-16)
   clon=$(echo "$lat" | sed -n 's/.*clon \([^ ·]*\).*/\1/p')
   equipo=$(echo "$lat" | sed -n 's/.*equipo \([^ ·]*\).*/\1/p')
   t=$(date -d "$fecha" +%s 2>/dev/null || echo 0)
