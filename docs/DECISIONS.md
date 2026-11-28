@@ -233,3 +233,12 @@
   - `orq` mantiene el tablero lleno (crea, divide y prioriza tareas) y libera las cogidas sin avance.
   - `coord/tareas/<rol>.md` queda como contexto del rol; `coord/HUMANOS.md` sigue para lo que solo hacen humanos.
 - **Afecta a:** todos (se aplica solo al hacer pull: `/piloto` se lee del repo)
+
+## D-019 · El motor de IA no se ve por defecto (matiza D-014)
+- **Fecha:** 2026-11-28 16:50
+- **Quién:** orq (petición de Nil)
+- **Decisión:** la app no muestra a primera vista qué motor o modelo se ha usado. Se ve **a demanda**: un icono
+  discreto junto al resultado y, al tocarlo, el detalle (motor, coste, tiempo). El selector de motor va en
+  "⚙ Ajustes". En la demo se enseña tocando el icono ("funciona sin internet y gratis"). También: botón
+  **reiniciar** (cronómetro + datos) y el **logo vuelve al inicio**.
+- **Afecta a:** `app` (App.tsx), `diseno` (pantallas en Claude Design)
