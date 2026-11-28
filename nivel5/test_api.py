@@ -6,34 +6,82 @@ from nivel5 import api
 
 
 @pytest.fixture
-def video(tmp_path):
+def video(tmp_path, monkeypatch):
     cv2 = pytest.importorskip("cv2")
     ruta = tmp_path / "coche.mp4"
     w = cv2.VideoWriter(str(ruta), cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
-    for i in range(50):  # 5 s
-        w.write(np.full((48, 64, 3), i * 5, np.uint8))
+    for i in range(200):  # 20 s
+        w.write(np.full((48, 64, 3), i % 250, np.uint8))
     w.release()
+    monkeypatch.setattr(api, "DIR_FRAMES", tmp_path / "frames")
     return ruta
 
 
-def test_normaliza_respuesta(video, monkeypatch, tmp_path):
-    resp = {"danos": [
+def _resp(monkeypatch, resp):
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: resp)
+
+
+def test_normaliza_y_frame(video, monkeypatch, tmp_path):
+    _resp(monkeypatch, {"primer_lateral": "izquierda", "matricula": " 1234 abc ", "danos": [
         {"pieza": "Parachoques Delantero", "lado": "frontal", "tipo": "arañazo",
-         "gravedad": "Leve", "descripcion": "Rayón 20 cm", "timestamp_s": "3.4", "confianza": 0.7},
-        {"pieza": "llanta_trasera_izquierda", "lado": "izquierda", "tipo": "llanta_rascada",
+         "gravedad": "Leve", "descripcion": "Rayón 20 cm", "timestamp_s": "0.8", "confianza": 0.7},
+        {"pieza": "rueda trasera izquierda", "tipo": "llanta_rascada",
          "gravedad": "media", "timestamp_s": 99, "confianza": 1.4},
         "basura",
-    ]}
-    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: resp)
-    monkeypatch.setattr(api, "DIR_FRAMES", tmp_path / "frames")
+    ]})
     r = api.detectar(str(video))
     assert validar(5, r)[1] == []
+    assert r["matricula"] == "1234 ABC"
     d1, d2 = r["danos"]
     assert (d1["id"], d1["pieza"], d1["lado"], d1["tipo"], d1["gravedad"]) == (
         1, "parachoques_delantero", "delante", "rayon", "leve")
-    assert d1["timestamp_s"] == 3.4 and d1["frame"].endswith("0034.jpg")
+    assert d1["frame"].startswith("frames/") and d1["frame"].endswith("_0008.jpg")
+    archivo = tmp_path / "frames" / d1["frame"].removeprefix("frames/")
+    assert archivo.is_file()
+    assert d2["pieza"] == "llanta_trasera_izquierda" and d2["lado"] == "izquierda"
     assert d2["timestamp_s"] is None and d2["frame"] is None  # fuera del vídeo
     assert d2["confianza"] == 1.0
+
+
+def test_lado_corregido_por_posicion(video, monkeypatch):
+    # Vuelta: frontal -> lateral izquierdo (~25 %) -> trasera (~50 %) -> derecho (~75 %).
+    _resp(monkeypatch, {"primer_lateral": "izquierda", "danos": [
+        {"pieza": "puerta_delantera_derecha", "tipo": "golpe", "timestamp_s": 5, "confianza": 0.8},
+        {"pieza": "techo", "tipo": "abolladura", "timestamp_s": 15, "confianza": 0.6},
+    ]})
+    r = api.detectar(str(video), guardar_frames=False)
+    d1, d2 = r["danos"]
+    assert d1["pieza"] == "puerta_delantera_izquierda" and d1["lado"] == "izquierda"
+    assert any("corregido" in a for a in r["avisos"])
+    assert d2["lado"] == "derecha"  # pieza sin lado propio -> sector
+
+
+def test_fusiona_duplicados(video, monkeypatch):
+    _resp(monkeypatch, {"danos": [
+        {"pieza": "aleta_trasera_derecha", "tipo": "rayon", "gravedad": "leve",
+         "timestamp_s": 14, "confianza": 0.6},
+        {"pieza": "aleta_trasera_derecha", "tipo": "rayon", "gravedad": "media",
+         "timestamp_s": 15.5, "confianza": 0.9},
+        {"pieza": "otro", "tipo": "otro", "timestamp_s": 3, "confianza": 0.3},
+        {"pieza": "otro", "tipo": "otro", "timestamp_s": 3.5, "confianza": 0.3},
+    ]})
+    r = api.detectar(str(video), guardar_frames=False)
+    aletas = [d for d in r["danos"] if d["pieza"] == "aleta_trasera_derecha"]
+    assert len(aletas) == 1 and aletas[0]["vistas"] == 2
+    assert aletas[0]["timestamp_s"] == 15.5 and aletas[0]["gravedad"] == "media"
+    assert sum(d["pieza"] == "otro" for d in r["danos"]) == 2  # "otro" no se fusiona
+    assert [d["id"] for d in r["danos"]] == [1, 2, 3]
+
+
+def test_piezas_sinonimos():
+    assert api._pieza("Paragolpes trasero") == "parachoques_trasero"
+    assert api._pieza("espejo izquierdo") == "retrovisor_izquierdo"
+    assert api._pieza("faro derecho") == "faro_delantero_derecho"
+    assert api._pieza("ventanilla trasera derecha") == "cristal_trasero_derecho"
+    assert api._pieza("cosa rara") == "otro"
+    assert all(("delanter" in p or "traser" in p or "izquierd" in p or "derech" in p)
+               or l is None or p in ("capo", "parabrisas", "rejilla", "maletero", "luna_trasera")
+               for p, l in api.PIEZAS.items())
 
 
 def test_sin_video_no_lanza():
