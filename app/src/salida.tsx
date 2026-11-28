@@ -6,6 +6,7 @@ import { t, idioma } from './i18n'
 import { Coche, ListaDanos, type DanoFicha } from './ficha'
 import { compararLocal, leerFicha, listarFichas, marcar, normalizarMatricula, type Comparacion, type FichaEntrada } from './fichas'
 import { Avisos, PasoVideo, textoError } from './App'
+import { useTrabajoN5 } from './fondoN5'
 import { Aviso, Barra, Icono, Procesando } from './ui'
 
 export function Salida({ onSalir }: { onSalir: () => void }) {
@@ -14,6 +15,7 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
   const [fase, setFase] = useState<'buscar' | 'video' | 'resultado'>('buscar')
   const [resultado, setResultado] = useState<{ danos: (DanoFicha & { marca: NonNullable<DanoFicha['marca']> })[]; avisos: string[]; local: boolean }>()
   const [error, setError] = useState<string>()
+  const n5 = useTrabajoN5('video-salida')
   const recientes = listarFichas().slice(0, 5)
   const fecha = (iso: string) => new Date(iso).toLocaleString(idioma() === 'ca' ? 'ca-ES' : 'es-ES', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -45,15 +47,18 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
     if (!resultado) return <section className="rv-seccion"><Procesando>{t('comparando')}</Procesando></section>
     const nuevos = resultado.danos.filter(d => d.marca === 'nuevo').length
     const agravados = resultado.danos.filter(d => d.marca === 'agravado').length
+    // D-037: without a complete analysis of the exit video, "no new damage" cannot be claimed
+    const sinAnalisis = !n5?.listo || !!n5.error || n5.analisis === 'no_disponible'
     return <>
       <section className="rv-seccion informe">
         <span className="rv-etiqueta">{t('salida')}</span>
         <h2 className="rv-titulo rv-matricula-titulo">{matricula}</h2>
         <p className="rv-ayuda">{t('entradaDel')} {entrada ? fecha(entrada.fecha) : '—'} · {t('salidaDel')} {fecha(new Date().toISOString())}</p>
-        <div className={'rv-veredicto ' + (nuevos ? 'malo' : agravados ? 'medio' : 'bueno')}>
-          <Icono n={nuevos || agravados ? 'alerta' : 'check'} t="l" />
-          {nuevos ? `${nuevos} ${t(nuevos === 1 ? 'danoNuevo1' : 'danoNuevoN')}` : agravados ? `${agravados} ${t('agravadosN')}` : t('sinNuevos')}
+        <div className={'rv-veredicto ' + (nuevos ? 'malo' : agravados || sinAnalisis ? 'medio' : 'bueno')}>
+          <Icono n={nuevos || agravados || sinAnalisis ? 'alerta' : 'check'} t="l" />
+          {nuevos ? `${nuevos} ${t(nuevos === 1 ? 'danoNuevo1' : 'danoNuevoN')}` : agravados ? `${agravados} ${t('agravadosN')}` : sinAnalisis ? t('n5SinVeredicto') : t('sinNuevos')}
         </div>
+        {n5?.analisis === 'parcial' && <Aviso>{t('n5ParcialInforme')}</Aviso>}
         <Coche danos={resultado.danos} />
         <div className="rv-leyenda"><span><i />{t('marcaNuevo')}</span><span><i className="peor" />{t('marcaAgravado')}</span><span><i className="ya" />{t('marcaYa')}</span></div>
         <ListaDanos danos={resultado.danos} />

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as api from './api'
 import { fotograma, type DanoFicha } from './ficha'
+import type { RespuestaN5 } from './types'
 
 export interface TrabajoN5 {
   inicio: number
@@ -10,6 +11,7 @@ export interface TrabajoN5 {
   danos?: DanoFicha[]
   avisos?: string[]
   error?: unknown
+  analisis?: RespuestaN5['analisis']   // D-037
   miniaturas: Record<number, string>
 }
 const trabajos: Record<string, TrabajoN5 | undefined> = {}
@@ -24,7 +26,10 @@ export function lanzarN5(clave: string, video: File) {
   api.detectarDanos(video).then(async res => {
     if (!vivo()) return
     const danos = res.danos.map((d, i) => ({ ...d, id: i + 1 })) as DanoFicha[]
-    poner(clave, { inicio, listo: true, danos, avisos: res.avisos ?? [], miniaturas: {} })
+    // No analysis (no quota / key / network): an empty list is NOT a clean car (D-037) — keep what the screen has
+    const analisis = res.analisis ?? 'completo'
+    poner(clave, { inicio, listo: true, danos: analisis === 'no_disponible' ? undefined : danos, avisos: res.avisos ?? [], analisis, miniaturas: {} })
+    if (analisis === 'no_disponible') return
     // Photo of each damage, taken from the video itself on the phone
     for (const d of danos) if (d.timestamp_s != null) {
       const m = await fotograma(video, d.timestamp_s)

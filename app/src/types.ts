@@ -92,6 +92,11 @@ export interface RespuestaN5 {
   matricula?: string             // read from the video
   vehiculo?: string              // "Renault Clio V (azul)"
   recorrido?: { vista: 'frontal' | 'trasera' | 'lateral_izquierdo' | 'lateral_derecho' | 'techo' | 'detalle'; t_ini: number; t_fin: number }[]
+  // D-037: empty `danos` means "no damage" ONLY when analisis = 'completo'
+  analisis?: 'completo' | 'parcial' | 'no_disponible'
+  motivo?: 'sin_cuota' | 'sin_clave' | 'sin_conexion' | 'video_ilegible' | 'error'
+  motor_usado?: string
+  tiempo_s?: number
 }
 
 export const POSICIONES: Posicion[] = ['DI', 'DD', 'TI', 'TD']

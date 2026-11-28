@@ -98,7 +98,8 @@ export function ListaDanos({ danos, onBorrar }: { danos: DanoFicha[]; onBorrar?:
     <ul className="rv-danos">{danos.map(d => (
       <li key={d.id} className="rv-dano">
         <span className={'rv-dano-num' + CLASE_MARCA[d.marca ?? 'nuevo']}>{d.id}</span>
-        {(d.miniatura || d.frame) && <img className="rv-dano-foto" src={d.miniatura ?? '/' + d.frame} alt="" onError={e => (e.currentTarget.style.display = 'none')} />}
+        {(d.miniatura || d.frame) && <img className="rv-dano-foto" src={d.miniatura ?? '/' + d.frame} alt=""
+          onError={e => { const im = e.currentTarget; if (d.frame && d.miniatura && !im.src.endsWith(d.frame)) im.src = '/' + d.frame; else im.style.display = 'none' }} />}
         <span className="rv-dano-txt">
           {d.marca && d.marca !== 'ya' && <span className={'rv-chip ' + (d.marca === 'nuevo' ? 'nuevo' : 'peor')}>{t(d.marca === 'nuevo' ? 'marcaNuevo' : 'marcaAgravado')}</span>}
           {d.pieza && d.pieza !== 'otra' && <b className="rv-dano-pieza">{nombrePieza(d.pieza)}: </b>}

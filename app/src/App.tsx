@@ -502,6 +502,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
   useEffect(() => {
     if (!tr?.listo) return
     if (tr.error) setError(`${textoError(tr.error)} ${t('errVideo')}`)
+    else if (tr.analisis === 'no_disponible') setError(`${tr.avisos?.[0] ?? t('n5NoDisponible')} ${t('errVideo')}`)
     else setAvisos(tr.avisos ?? [])
   }, [tr?.listo, tr?.inicio])
   const video = (f: File) => {
@@ -531,9 +532,9 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
       {error && <Aviso tipo="error">{error}</Aviso>}
       {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
       {danos && <>
-        <h3 className="rv-subtitulo">{t('ficha')}</h3>
+        <h3 className="rv-subtitulo">{t('ficha')}{tr?.analisis === 'parcial' && <> <span className="rv-chip media">{t('n5Parcial')}</span></>}</h3>
         <Coche danos={lista} />
-        {lista.length === 0 && <p className="rv-ayuda">{t('sinDanos')}</p>}
+        {lista.length === 0 && tr?.analisis !== 'no_disponible' && <p className="rv-ayuda">{t('sinDanos')}</p>}
       </>}
       <ListaDanos danos={lista} onBorrar={id => setDanos(lista.filter(x => x.id !== id))} />
       <div className="rv-segmentos" role="group">{LADOS.map(l =>
@@ -596,7 +597,8 @@ function PasoInforme({ veh, danos, seg, n5, onNueva, onIdioma }: { veh: Vehiculo
   return <>
     <VistaInforme x={datos(inf)} bajoFecha={<div className="no-print"><SelectorIdioma onIdioma={onIdioma} etiqueta={t('idiomaInforme')} /></div>} />
     {n5 && !n5.listo && <section className="rv-seccion no-print"><Aviso tipo="info"><Procesando>{t('buscando')} {segN5} s</Procesando><p className="rv-ayuda">{t('buscandoInforme')}</p></Aviso></section>}
-    {n5?.listo && n5.error && <section className="rv-seccion no-print"><Aviso tipo="error">{t('errVideoInforme')}</Aviso></section>}
+    {n5?.listo && (n5.error || n5.analisis === 'no_disponible') && <section className="rv-seccion no-print"><Aviso tipo="error">{t('errVideoInforme')}</Aviso></section>}
+    {n5?.listo && n5.analisis === 'parcial' && <section className="rv-seccion no-print"><Aviso>{t('n5ParcialInforme')}</Aviso></section>}
     <section className="rv-seccion rv-fija no-print">
       {qr && <div className="rv-qr rv-qr-grande">
         <img src={qr.img} alt="QR" />
