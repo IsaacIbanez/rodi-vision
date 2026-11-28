@@ -1,24 +1,40 @@
 # Diseño de la web (dueño: `diseno`) · T-008 / T-009
 
-Se diseña en Claude Design y solo después se pasa a `app/src/ui/` + `app/src/styles.css` (T-009).
+Se diseña en Claude Design y después se pasa a `app/src/ui/` + `app/src/styles.css` (T-009).
 Los enlaces son privados de la cuenta de Isaac: para que los abra otro, compartirlos desde su menú Share.
 
 - **Sistema de diseño Rodi Vision** — tokens (color AA, tipografía, espaciado, radios), 14 componentes con
-  ficha y reglas de uso, iconos propios, voz de los textos: https://claude.ai/artifact/3cue9fMnYEYUiiv8Sm3qtJ
-- **Pantallas de la web (móvil, 390 px)**: https://claude.ai/artifact/HN92iDSfGggTr89ZzRrFim
+  ficha y reglas de uso, 24 iconos propios, voz de los textos: https://claude.ai/artifact/3cue9fMnYEYUiiv8Sm3qtJ
+- **Pantallas de la web (móvil, 390 px)**, enlazadas como prototipo: https://claude.ai/artifact/HN92iDSfGggTr89ZzRrFim
 
-## Estado de las pantallas
-| Pantalla | Estado |
-|---|---|
-| 1 · Inici de la recepció | hecha, pendiente del ok de Isaac |
-| Captura guiada N3 (moneda) | pendiente |
-| Resultado por rueda (revisión, semáforo) | pendiente |
-| Informe para el cliente | pendiente |
-| Ficha de daños / entrega | pendiente |
+Isaac dio el visto bueno a la dirección visual el 28-11 ("de momento; iremos actualizando el frontend").
 
-## Decisiones de diseño (resumen)
+## Pantallas
+| # | Pantalla | Qué enseña |
+|---|---|---|
+| 1 | Inici de la recepció | matrícula en su placa, aviso de la moneda, accesos a entrega y a medir un neumático |
+| 2 | Captura: flanc i dibuix amb moneda | foto del flanco hecha y leyéndose, guía de la moneda, 3 zonas (hecha / ahora / pendiente), "Mesurar amb 1 foto" (T-015) |
+| 3 | Resultat del dibuix | semáforo grande, escala 0–8 mm, 3 zonas en sección, primer aviso en grande, imagen anotada (D-013) |
+| 4 | Revisió: resultat per roda | 4 tarjetas (una aún calculando, D-017), motor solo al tocar el icono de información (D-019) |
+| 5 | Fitxa de danys | coche con daños numerados, lista con foto, añadir a mano |
+| 6 | Informe per al client | frase resumen, 4 ruedas, recomendación, ficha, QR, idioma del informe |
+| — | Configuració | idioma y motor de lectura del flanco (D-019) |
+
+## Decisiones de diseño
 - El amarillo significa «ahora toca esto»: un solo elemento amarillo tocable por pantalla; la acción
   principal va en una barra fija abajo (pulgar).
-- Semáforo de Rodi con color + palabra + icono; rojo y verde oscurecidos para cumplir AA con texto blanco.
+- Semáforo de Rodi con color + palabra + icono; rojo y verde oscurecidos para cumplir AA con texto blanco
+  (`#c8281e`, `#197a3e`); naranja `#f26a1b` y amarillo con texto oscuro.
 - Fira Sans para todo; Fira Mono solo para lo grabado en el coche (medida, DOT, matrícula, DI/DD/TI/TD).
 - Sin emoji: iconos de trazo propios. Lo que está calculando el portátil se ve (rayas / giro), no bloquea.
+- D-019: cabecera = logo (vuelve al inicio) · cronómetro con objetivo «/ 3:00» · reiniciar · configuración.
+  **Propuesta de `diseno`:** el botón ES/CA sale de la cabecera (no cabe con los dos botones nuevos a
+  390 px): el idioma va en Configuració y, además, como selector en el informe, que es donde lo ve el cliente.
+- Reiniciar borra datos: pide confirmación antes.
+
+## Paso al código (T-009)
+- `app/src/ui/tokens.css`: los tokens. `app/src/ui/rv.css`: los componentes `rv-*` del sistema.
+- `app/src/styles.css`: las clases que ya usa la app (`.principal`, `.foto`, `.rev`…) con el aspecto nuevo,
+  sin tocar el marcado.
+- `app/src/ui/*.tsx`: componentes visuales (iconos, semáforo, zonas, cabecera, pasos…) para ir sustituyendo
+  el marcado de las pantallas cuando sus archivos estén libres en el tablero.
