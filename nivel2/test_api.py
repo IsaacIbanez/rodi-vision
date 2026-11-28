@@ -7,10 +7,13 @@ from nivel2 import api, preproceso
 
 @pytest.fixture
 def foto(tmp_path, monkeypatch):
+    """Neumático sintético: corona negra sobre fondo claro, con texto."""
     cv2 = pytest.importorskip("cv2")
     ruta = tmp_path / "flanco.jpg"
-    img = np.full((300, 400, 3), 40, np.uint8)
-    cv2.putText(img, "205/55 R16 91V", (20, 150), cv2.FONT_HERSHEY_SIMPLEX, 1, (60, 60, 60), 2)
+    img = np.full((600, 800, 3), 200, np.uint8)
+    cv2.circle(img, (400, 300), 260, (30, 30, 30), -1)
+    cv2.circle(img, (400, 300), 150, (120, 120, 120), -1)
+    cv2.putText(img, "205/55 R16 91V", (250, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (70, 70, 70), 2)
     cv2.imwrite(str(ruta), img)
     monkeypatch.setattr(preproceso, "DIR", tmp_path / "cache")
     return ruta
@@ -20,7 +23,7 @@ def _llm_falso(monkeypatch, respuestas):
     llamadas = []
 
     def pedir_json(prompt, imagenes, **k):
-        llamadas.append(imagenes[0])
+        llamadas.append((prompt, imagenes[0]))
         r = respuestas[len(llamadas) - 1]
         if isinstance(r, Exception):
             raise r
@@ -29,35 +32,58 @@ def _llm_falso(monkeypatch, respuestas):
     return llamadas
 
 
-def test_lectura_completa_sin_reintento(foto, monkeypatch):
-    ll = _llm_falso(monkeypatch, [{"medida": "205/55 R16", "servicio": "91V", "dot": "EJ8J 3423"}])
+BUENA = {"medida": "205/55 R16", "servicio": "91V", "dot_completo": "DOT EJ8J 3RT1 3423",
+         "dot_fecha": "3423", "marcas": ["XL"]}
+
+
+def test_dos_lecturas_coinciden(foto, monkeypatch):
+    ll = _llm_falso(monkeypatch, [BUENA, dict(BUENA)])
     r = api.leer_flanco(str(foto))
-    assert len(ll) == 1 and "reintento" not in r
-    assert r["ancho_mm"] == 205 and r["dot"]["anyo"] == 2023 and r["confianza"] == 1.0
+    assert len(ll) == 2 and ll[0][0] == api.PROMPT_A and ll[1][0] == api.PROMPT_B
+    assert str(ll[0][1]).endswith("_recorte.jpg") and str(ll[1][1]).endswith("_clahe.jpg")
+    assert r["ancho_mm"] == 205 and r["indice_carga"] == 91 and r["dot"]["semana"] == 34
+    assert r["xl"] is True
+    assert r["confianza"] == 1.0 and r["avisos"] == []
+    assert r["dot_completo"] == "DOT EJ8J 3RT1 3423" and r["dot_fecha"] == "3423"
+    assert "fecha 3423" in r["texto_leido"] and "205/55 R16 91V" in r["texto_leido"]
     assert validar(2, r)[1] == []
 
 
-def test_reintento_rellena_dot(foto, monkeypatch):
-    ll = _llm_falso(monkeypatch, [
-        {"medida": "205/55 R16", "servicio": "91V", "dot": None, "dudas": ["DOT con reflejo"]},
-        {"medida": "205/55 R16", "servicio": "91V", "dot": "DOT 3423"},
-    ])
+def test_discrepancia_desempata_c(foto, monkeypatch):
+    mala = dict(BUENA, dot_fecha="3421", dot_completo="DOT EJ8J 3RT1 3421")
+    ll = _llm_falso(monkeypatch, [mala, BUENA, BUENA])
     r = api.leer_flanco(str(foto))
-    assert len(ll) == 2 and str(ll[1]).endswith("_clahe.jpg")
-    assert r["reintento"] == "clahe" and r["dot"]["semana"] == 34
-    assert not any(a.startswith("No se encuentra el DOT") for a in r["avisos"])
-    assert r["confianza"] > 0.9
+    assert len(ll) == 3 and ll[2][0] == api.PROMPT_C
+    assert r["dot"]["anyo"] == 2023 and r["acuerdo"]["dot"] == "mayoria"
+    assert r["dot_fecha"] == "3423"
+    assert 0.8 < r["confianza"] < 1.0
+
+
+def test_empate_sin_c_baja_confianza(foto, monkeypatch):
+    mala = dict(BUENA, medida="205/65 R16")
+    _llm_falso(monkeypatch, [BUENA, mala])
+    monkeypatch.setattr(preproceso, "desenrollar", lambda r: None)
+    r = api.leer_flanco(str(foto))
+    assert r["perfil_pct"] == 55  # gana la lectura A
+    assert r["acuerdo"]["medida"] == "empate"
+    assert any("revisar" in a for a in r["avisos"]) and r["confianza"] < 0.85
+
+
+def test_dot_solo_en_dot_completo(foto, monkeypatch):
+    sin_fecha = dict(BUENA, dot_fecha=None)
+    _llm_falso(monkeypatch, [sin_fecha, sin_fecha])
+    r = api.leer_flanco(str(foto))
+    assert r["dot"]["anyo"] == 2023 and r["dot_fecha"] == "3423"
+
+
+def test_nada_legible(foto, monkeypatch):
+    vacia = {"medida": None, "servicio": None, "dot_completo": None, "dot_fecha": None,
+             "dudas": ["foto borrosa"]}
+    _llm_falso(monkeypatch, [vacia, vacia, vacia])
+    r = api.leer_flanco(str(foto))
+    assert r["ancho_mm"] is None and r["confianza"] == 0.0
+    assert any("a mano" in a for a in r["avisos"])
     assert validar(2, r)[1] == []
-
-
-def test_reintento_discrepa(foto, monkeypatch):
-    _llm_falso(monkeypatch, [
-        {"medida": "205/55 R16", "servicio": "91V", "dot": None},
-        {"medida": "205/65 R16", "servicio": "91V", "dot": "3423"},
-    ])
-    r = api.leer_flanco(str(foto))
-    assert r["perfil_pct"] == 55 and any("no coinciden" in a for a in r["avisos"])
-    assert r["confianza"] < 0.9
 
 
 def test_falla_llm_no_lanza(foto, monkeypatch):
@@ -67,6 +93,18 @@ def test_falla_llm_no_lanza(foto, monkeypatch):
     assert validar(2, r)[1] == []
 
 
-def test_realzar(foto):
-    out = preproceso.realzar(foto)
-    assert out and out.is_file()
+def test_sin_imagen():
+    r = api.leer_flanco("no_existe.jpg")
+    assert r["avisos"] and r["ancho_mm"] is None
+
+
+def test_preproceso(foto):
+    import cv2
+    c = preproceso.circulo(cv2.imread(str(foto)))
+    assert c and abs(c[0] - 400) < 20 and abs(c[1] - 300) < 20 and abs(c[2] - 260) < 25
+    rec = preproceso.recortar(foto)
+    h, w = cv2.imread(str(rec)).shape[:2]
+    assert w < 800 and abs(w - h) < 30
+    assert preproceso.realzar(foto).is_file()
+    pol = preproceso.desenrollar(foto)
+    assert pol and pol.is_file()

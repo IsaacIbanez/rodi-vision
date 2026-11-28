@@ -1,107 +1,209 @@
-"""Nivel 2: foto del flanco -> datos del neumático (prototipo Fase 0).
+"""Nivel 2: foto del flanco -> datos del neumático.
 
     from nivel2.api import leer_flanco
     leer_flanco("data/propio/nivel2/flanco1.jpg")
 
-LLM de visión (core.llm) transcribe los códigos -> nivel1.api.interpretar los valida.
+1. Recorte del neumático (Hough) para que el texto ocupe más píxeles.
+2. Dos lecturas independientes con el LLM de visión (core.llm): A = recorte en color con el
+   prompt normal; B = recorte realzado (CLAHE) con un prompt "carácter a carácter".
+3. Cada lectura pasa por nivel1.api.interpretar (validación). Voto campo a campo; si A y B
+   discrepan, tercera lectura C (flanco desenrollado en polares) para desempatar.
+4. `confianza` real: alta si todo coincide y el parser valida, baja si hay discrepancias.
 Nunca lanza por una foto mala: campos null + avisos.
 """
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
+from typing import Optional
 
 from core import llm
 from nivel1.api import interpretar
-from nivel2.preproceso import realzar
+from nivel2 import preproceso
 
-PROMPT = """Eres un experto en neumáticos. En la foto se ve el flanco de un neumático.
-Transcribe EXACTAMENTE los códigos grabados en la goma (no inventes nada que no se lea):
-- medida (ej. "205/55 R16"), índice de carga + código de velocidad (ej. "91V"),
-- marcas XL / M+S / RunFlat si aparecen,
-- el código DOT completo (ej. "DOT EJ8J 3RT1 3423"); los 4 últimos dígitos son semana+año.
-Si un trozo no se lee con seguridad, déjalo fuera y explícalo en "dudas".
-Devuelve solo JSON: {"medida": str|null, "servicio": str|null, "dot": str|null,
-"marcas": [str], "marca_modelo": str|null, "dudas": [str]}"""
+_FORMATO = """Devuelve solo JSON:
+{"medida": str|null, "servicio": str|null, "dot_completo": str|null, "dot_fecha": str|null,
+ "marcas": [str], "marca_modelo": str|null, "dudas": [str]}
+- medida: ej. "205/55 R16" (también "225/45 ZR17", "215/65 R16C")
+- servicio: índice de carga + código de velocidad, ej. "91V" o "109/107T"
+- dot_completo: todo el código que sigue a "DOT", ej. "DOT EJ8J 3RT1 3423"
+- dot_fecha: SOLO los 4 dígitos finales del DOT (semana+año, ej. "3423"); suele estar en un
+  óvalo aparte. Si no se ve, null.
+- marcas: XL, M+S, RunFlat/RFT, 3PMSF... solo si aparecen
+- dudas: lo que no se lee con seguridad (no lo pongas en los otros campos)"""
 
+PROMPT_A = f"""Eres un experto en neumáticos. La foto muestra el flanco de un neumático.
+Transcribe EXACTAMENTE los códigos grabados en la goma. No inventes ni completes nada que no
+se lea: es mejor null que un valor supuesto. El texto sigue la curva del neumático.
+{_FORMATO}"""
 
-def _texto(lectura: dict) -> str:
-    partes = [lectura.get("medida"), lectura.get("servicio"), *(lectura.get("marcas") or [])]
-    if lectura.get("dot"):
-        dot = str(lectura["dot"])
-        partes.append(dot if dot.upper().startswith("DOT") else f"DOT {dot}")
-    return " ".join(str(p) for p in partes if p)
+PROMPT_B = f"""Imagen en blanco y negro realzada del flanco de un neumático (letras en relieve).
+Lee carácter a carácter los códigos grabados, comprobando cada dígito (0/8, 1/7, 3/8, 5/6 se
+confunden con facilidad). No supongas valores habituales: solo lo que se ve.
+{_FORMATO}"""
 
+PROMPT_C = f"""Imagen del flanco de un neumático "desenrollado": la corona circular se ha
+convertido en dos franjas horizontales (arriba 0-180°, abajo 180-360°). El texto puede estar
+girado o invertido. Transcribe los códigos grabados sin inventar nada.
+{_FORMATO}"""
 
 CAMPOS = ("ancho_mm", "perfil_pct", "construccion", "llanta_pulgadas", "indice_carga",
           "carga_kg", "codigo_velocidad", "velocidad_kmh", "dot")
+# Campos que se votan juntos (si coinciden la medida, coinciden sus partes).
+GRUPOS = {
+    "medida": ("ancho_mm", "perfil_pct", "construccion", "llanta_pulgadas"),
+    "servicio": ("indice_carga", "carga_kg", "codigo_velocidad", "velocidad_kmh"),
+    "dot": ("dot",),
+}
 
 
-def _una_lectura(ruta: Path, proveedor: str, modelo: str | None) -> tuple[dict | None, str | None]:
+def _texto(lect: dict) -> str:
+    """Texto para el parser N1 a partir de la lectura del LLM."""
+    partes = [lect.get("medida"), lect.get("servicio"), *(lect.get("marcas") or [])]
+    fecha = _fecha(lect)
+    if fecha:
+        partes.append(f"DOT {fecha}")
+    return " ".join(str(p) for p in partes if p)
+
+
+def _fecha(lect: dict) -> Optional[str]:
+    """Los 4 dígitos de fecha: `dot_fecha`, o los 4 últimos dígitos de `dot_completo`."""
+    import re
+    for c in (lect.get("dot_fecha"), lect.get("dot_completo"), lect.get("dot")):
+        if c:
+            m = re.findall(r"(?<!\d)(\d{4})(?!\d)", str(c))
+            if m:
+                return m[-1]
+    return None
+
+
+def _leer(ruta: Path, prompt: str, proveedor: str, modelo: Optional[str]):
     try:
-        lectura = llm.pedir_json(PROMPT, imagenes=[ruta], proveedor=proveedor, modelo=modelo)
-        if not isinstance(lectura, dict):
+        lect = llm.pedir_json(prompt, imagenes=[ruta], proveedor=proveedor, modelo=modelo)
+        if not isinstance(lect, dict):
             raise llm.LLMError("respuesta no es un objeto JSON")
-        return lectura, None
+        return lect, None
     except Exception as e:  # foto mala, sin key, cuota... -> nunca lanza
         return None, type(e).__name__
 
 
-def _de_lectura(lectura: dict) -> dict:
-    out = interpretar(_texto(lectura))
-    out["avisos"] += [f"Lectura dudosa: {d}" for d in (lectura.get("dudas") or [])]
-    if lectura.get("marca_modelo"):
-        out["marca_modelo"] = lectura["marca_modelo"]
-    if lectura.get("dudas"):
-        out["confianza"] = round(out["confianza"] * 0.85, 2)
-    return out
+def _valor(parsed: dict, grupo: str):
+    v = tuple(parsed.get(c) for c in GRUPOS[grupo])
+    if grupo == "dot":
+        d = parsed.get("dot")
+        return (d["semana"], d["anyo"]) if d else None
+    return v if all(x is not None for x in v[:2]) else None
 
 
-def _combinar(a: dict, b: dict) -> dict:
-    """Rellena los huecos de `a` con `b`; si discrepan, se queda `a` y lo avisa."""
-    out, rellenos, choques = dict(a), 0, []
-    for c in CAMPOS:
-        if out.get(c) is None and b.get(c) is not None:
-            out[c], rellenos = b[c], rellenos + 1
-        elif b.get(c) is not None and out.get(c) != b[c]:
-            choques.append(c)
-    partes = [t for t in (a.get("texto_leido"), b.get("texto_leido")) if t]
-    out["texto_leido"] = " | ".join(dict.fromkeys(partes)) or None
-    avisos = [x for x in out["avisos"] if not x.startswith("No se encuentra")]
-    avisos += [x for x in b["avisos"] if x.startswith("No se encuentra") and x in a["avisos"]]
-    if choques:
-        avisos.append(f"Dos lecturas no coinciden en: {', '.join(choques)}; revisar a mano")
-    out["avisos"] = avisos
-    conf = max(a["confianza"], b["confianza"]) - 0.15 * len(choques)
-    if not choques and a["confianza"] and b["confianza"]:
-        conf += 0.05  # dos lecturas coherentes
-    out["confianza"] = round(max(0.0, min(1.0, conf)), 2)
-    return out
+def _votar(lecturas: list[tuple[dict, dict]]) -> tuple[dict, dict]:
+    """lecturas = [(lectura_llm, parsed)]. Devuelve (resultado por grupo, acuerdo por grupo).
+
+    acuerdo: "unanime" | "mayoria" | "uno" (solo una lectura lo vio) | "empate" | "nada"
+    """
+    elegido, acuerdo = {}, {}
+    for g in GRUPOS:
+        votos = [(_valor(p, g), p) for _, p in lecturas]
+        validos = [(v, p) for v, p in votos if v is not None]
+        if not validos:
+            elegido[g], acuerdo[g] = None, "nada"
+            continue
+        cuenta = Counter(v for v, _ in validos)
+        (top, n), *resto = cuenta.most_common()
+        empate = bool(resto) and resto[0][1] == n
+        fuente = next(p for v, p in validos if v == top)  # la primera (A) gana un empate
+        elegido[g] = fuente
+        if len(cuenta) == 1:
+            acuerdo[g] = "unanime" if n >= 2 else "uno"
+        else:
+            acuerdo[g] = "empate" if empate else "mayoria"
+    return elegido, acuerdo
+
+
+_PESO = {"unanime": 1.0, "mayoria": 0.75, "uno": 0.6, "empate": 0.4, "nada": 0.0}
 
 
 def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None = None,
-                reintento: bool = True) -> dict:
+                desempate: bool = True) -> dict:
     ruta = Path(ruta_imagen)
     if not ruta.is_file():
         out = interpretar("")
         out["avisos"] = [f"No se encuentra la imagen: {ruta_imagen}"]
         return out
 
-    lectura, error = _una_lectura(ruta, proveedor, modelo)
-    out = _de_lectura(lectura) if lectura else None
-    completa = out is not None and all(out.get(c) is not None for c in CAMPOS)
-    if reintento and not completa:
-        realzada = realzar(ruta)
-        if realzada:
-            lectura2, error2 = _una_lectura(realzada, proveedor, modelo)
-            if lectura2:
-                out2 = _de_lectura(lectura2)
-                out = _combinar(out, out2) if out else out2
-                out["reintento"] = "clahe"
-            error = error or error2
-    if out is None:
+    recorte = preproceso.recortar(ruta) or ruta
+    realzada = preproceso.realzar(recorte) or recorte
+    lecturas, errores = [], []
+    for img, prompt in ((recorte, PROMPT_A), (realzada, PROMPT_B)):
+        lect, err = _leer(img, prompt, proveedor, modelo)
+        if lect is not None:
+            lecturas.append((lect, interpretar(_texto(lect))))
+        else:
+            errores.append(err)
+
+    def _hace_falta_c() -> bool:
+        if len(lecturas) < 2:
+            return bool(lecturas) or not errores
+        _, ac = _votar(lecturas)
+        return any(a in ("empate", "uno", "nada") for a in ac.values())
+
+    if desempate and lecturas and _hace_falta_c():
+        polar = preproceso.desenrollar(ruta)
+        if polar:
+            lect, err = _leer(polar, PROMPT_C, proveedor, modelo)
+            if lect is not None:
+                lecturas.append((lect, interpretar(_texto(lect))))
+
+    if not lecturas:
         out = interpretar("")
-        out["avisos"] = [f"No se pudo leer el flanco ({error}): repite la foto o "
+        out["avisos"] = [f"No se pudo leer el flanco ({', '.join(errores)}): repite la foto o "
                          "introduce el código a mano"]
         return out
+
+    elegido, acuerdo = _votar(lecturas)
+    out = interpretar("")
+    out["avisos"] = []
+    for g, campos in GRUPOS.items():
+        if elegido[g] is not None:
+            for c in campos:
+                out[c] = elegido[g].get(c)
+            for extra in ("xl", "runflat", "ms", "zr", "indice_carga_doble"):
+                if g != "dot" and extra in elegido[g]:
+                    out[extra] = elegido[g][extra]
+
+    # Texto leído: medida+servicio · DOT completo · fecha (4 últimos) por separado.
+    base = lecturas[0][0]
+    medida = " ".join(str(x) for x in (base.get("medida"), base.get("servicio"),
+                                       *(base.get("marcas") or [])) if x)
+    dot_completo = next((l.get("dot_completo") for l, _ in lecturas if l.get("dot_completo")), None)
+    fecha = next((_fecha(l) for l, p in lecturas if p.get("dot") and
+                  (p["dot"]["semana"], p["dot"]["anyo"]) == _valor(out, "dot")), None)
+    out["texto_leido"] = " · ".join(x for x in (medida, dot_completo,
+                                                f"fecha {fecha}" if fecha else None) if x) or None
+    out["dot_completo"] = dot_completo
+    out["dot_fecha"] = fecha
+    marca = next((l.get("marca_modelo") for l, _ in lecturas if l.get("marca_modelo")), None)
+    if marca:
+        out["marca_modelo"] = marca
+
+    # Avisos y confianza.
+    nombres = {"medida": "la medida", "servicio": "carga/velocidad", "dot": "la fecha DOT"}
+    for g, a in acuerdo.items():
+        if a == "nada":
+            out["avisos"].append(f"No se ha podido leer {nombres[g]}: introdúcelo a mano")
+        elif a == "empate":
+            out["avisos"].append(f"Lecturas distintas de {nombres[g]}: revisar a mano")
+        elif a == "uno":
+            out["avisos"].append(f"{nombres[g].capitalize()} solo se ha leído una vez: comprobar")
+    if out["dot"] and out["dot"]["edad_anyos"] >= 6:
+        out["avisos"].append(f"Neumático de {out['dot']['edad_anyos']} años")
+    dudas = {d for l, _ in lecturas for d in (l.get("dudas") or [])}
+    out["avisos"] += [f"Lectura dudosa: {d}" for d in sorted(dudas)][:3]
+    pesos = [_PESO[a] for a in acuerdo.values()]
+    conf = sum(pesos) / len(pesos)
+    if dudas:
+        conf -= 0.05
+    out["confianza"] = round(max(0.0, min(1.0, conf)), 2)
+    out["lecturas"] = len(lecturas)
+    out["acuerdo"] = acuerdo
     out["modelo_ia"] = f"{proveedor}:{modelo or 'defecto'}"
     return out
