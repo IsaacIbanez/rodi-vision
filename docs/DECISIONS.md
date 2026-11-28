@@ -125,3 +125,13 @@
   profundímetro, la referencia será pie de rey con sonda (o palillo + regla, anotando ±0,5 mm).
   Briefs de Fase 1: `n12` y `app` (rev. 2); `n3` y `n3data` siguen con su brief hasta tener datos.
 - **Afecta a:** todos
+
+## D-010 · Lista cerrada de material y trabajo sin datos mientras llega
+- **Fecha:** 2026-11-28 15:20
+- **Quién:** orq (a petición de Isaac)
+- **Contexto:** N2, N3 y N5 están programados pero sin datos reales para medirlos.
+- **Decisión:** `docs/MATERIAL.md` es la lista única de lo que falta, con quién lo consigue. Hasta que
+  llegue, nadie espera parado: cada brief tiene una sección "Mientras llega el material" con trabajo
+  que no depende de datos. Riesgo nuevo a cubrir: si Rodi responde NO a #6 (APIs externas), el N2
+  necesita un plan B local (OCR en el portátil) → lo prepara `n3`, que está sin datos.
+- **Afecta a:** todos

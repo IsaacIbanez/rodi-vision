@@ -1,6 +1,6 @@
 # Tarea de app — Fase 1: producto de demo (< 3 min), entrada/salida y demo de reserva
 
-- **Asignada por:** orq · **Fecha:** 2026-11-28 14:30 · **Revisión:** 2
+- **Asignada por:** orq · **Fecha:** 2026-11-28 14:30 · **Revisión:** 3
 - **Próximo punto de control:** 17:30
 
 ## Objetivo
@@ -11,6 +11,12 @@ el extra de Rodi (comparar entrada y salida). Fase 0 y N4 están hechos: no reha
 ## Primera acción (< 10 min)
 Cronometra con Didac una recepción completa en el móvil (4 neumáticos + vuelta 360° + informe)
 con el backend real y apunta en `docs/IDEAS.md` (Producto): tiempo total y los 3 pasos más lentos.
+
+## Mientras llega el material (D-010)
+Tu trabajo no depende de datos: sigue con el brief. Tu material es la fila 8 de
+`docs/MATERIAL.md` (móvil de la demo) y la fila 7 para Didac (`GEMINI_API_KEY` en su `.env`):
+pídeselo a Didac en tu próxima respuesta si aún no está. Endpoint nuevo disponible:
+`POST /api/n5/comparar` (ver CONTRATOS → Backend).
 
 ## Lee solo esto
 - `docs/CONTRATOS.md` → "Nivel 4" (campo opcional `idioma`) y "Nivel 5"
