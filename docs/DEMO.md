@@ -5,8 +5,9 @@
 > Evaluación: 60 % niveles · **20 % utilidad real** (rápido y claro) · 10 % calidad técnica · 10 % presentación.
 
 ## Montaje (antes de entrar)
-- Portátil: `uvicorn backend.main:app --host 0.0.0.0 --port 8000` + `cd app && npm run dev`
-  + `npx -y cloudflared tunnel --url http://localhost:5173` → URL https en el móvil (comprobar 5 min antes).
+- Portátil (un solo proceso): `cd app && npm run build`, luego `uvicorn backend.main:app --host 0.0.0.0 --port 8000`
+  + `npx -y cloudflared tunnel --url http://localhost:8000` → URL https en el móvil (comprobar 5 min antes).
+  Necesita `GEMINI_API_KEY` en el `.env` del portátil (N2, N5 y redacción del N4).
 - Plan B sin red: `cd app && npm run dev:mock` (todo simulado, mismo flujo).
 - Plan C: vídeo grabado de la demo completa + capturas del informe (`docs/demo/`, fuera de git si sale material de Rodi).
 - Móvil con brillo al máximo, la app abierta en la pantalla de inicio y en **catalán**.
