@@ -182,7 +182,7 @@ function Asistente() {
             <span className="rv-matricula"><input value={matricula} placeholder="1234 ABC" autoCapitalize="characters" autoComplete="off"
               onChange={e => setMatricula(e.target.value.toUpperCase().replace(/\s/g, ''))} /></span>
           </label>
-          <Aviso tipo="info" icono="moneda">{t('tenMoneda')}</Aviso>
+          <Aviso tipo="info" icono="sensor">{t('n3Preparar')}</Aviso>
           <div className="rv-separador">{t('o')}</div>
           <button className="rv-boton fila" onClick={() => setModoSalida(true)}><Icono n="coche" /><span>{t('irSalida')}</span><Icono n="chevron" t="s" /></button>
           <button className="rv-boton fila" onClick={() => setModoN3(true)}><Icono n="regla" /><span>{t('irN3')}</span><Icono n="chevron" t="s" /></button>
@@ -304,7 +304,7 @@ function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
               : leido ? <span className="rv-codigo">{leido}</span> : t('ayudaFlancoCorta')}</small>
           </span>
         </>} />
-      <h3 className="rv-subtitulo">{t('dibujoMoneda')}</h3>
+      <h3 className="rv-subtitulo">{t('dibujoTitulo')}</h3>
       {hecho.banda
         ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
         : <CapturaN3 Foto={Foto} destacar={hecho.flanco} onFotos={fs => { onBanda(fs); setHecho(h => ({ ...h, banda: true })) }} />}

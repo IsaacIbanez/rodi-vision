@@ -20,7 +20,6 @@ const TRAZOS = {
   coche: '<path d="M3 16v-3.5l2-5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5l2 5V16M3 16h18M3 16v2.5M21 16v2.5M3.5 12h17"/>',
   neumatico: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
   regla: '<path d="M3 15.5L15.5 3l5.5 5.5L8.5 21 3 15.5zM7 12l2 2M10 9l2 2M13 6l2 2"/>',
-  moneda: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
   sensor: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7.5a3 3 0 0 1 4 0M8.5 5.5a5 5 0 0 1 7 0"/>',
   qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
   imprimir: '<path d="M7 8V3.5h10V8M7 17H4.5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H17M7 14h10v6.5H7z"/>',
