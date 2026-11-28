@@ -14,7 +14,7 @@ only a labelled fallback (D-032, `docs/LOCAL.md`).
 | N2 | Read the sidewall from a photo | Local OCR (RapidOCR, CPU) + N1 parser; Gemini Flash-Lite only if the local read is missing/doubtful | ✅ 84 % of fields on real photos (`auto`) |
 | N3 | Tread depth (interior / centre / exterior) | Side photo of the **wear indicator** (TWI = 1.6 mm, proportional method); 3D depth via iPhone TrueDepth in progress (D-035) | ✅ TWI local; depth sensor WIP |
 | N4 | Customer report + recommendations | Rules (Rodi's traffic light, DOT age, axles, wear pattern) + local ca/es templates; LLM wording opt-in | ✅ local, instant |
-| N5 | Damage from a 360° video | Gemini over the video → damage sheet like Rodi's (part, side, type, severity, time) | 🟡 resumed (D-035), accuracy being improved |
+| N5 | Damage from a 360° video | Gemini Flash-Lite on sharp frames (every 0.6 s) + one whole-video pass for walk-around, plate and vehicle → damage sheet like Rodi's (part, side, type, severity, time); entry/exit comparison | 🟡 on Rodi's 5 videos vs their sheets: exact part 9/29, same part or zone 16/29, strong damages 8/11 (T-092, improving) |
 
 ## How to run it
 Requirements: **Python 3.11+** and **Node 20+**. On Windows use `py -3` if there is no `python` alias.
