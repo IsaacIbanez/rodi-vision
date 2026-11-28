@@ -62,21 +62,49 @@ def _side_ok(side, det):
     return (side == "delante" and "delanter" in p) or (side == "detras" and ("traser" in p or "maletero" in p))
 
 
-def main() -> None:
+GOOD = ("real", "plausible", "real_wrong_side", "matches_sheet")
+
+
+def _t(d):
+    return float(d.get("timestamp_s") or d.get("t_ini") or 0)
+
+
+def load_truth():
     truth = list(csv.DictReader(open(HERE / "verdad.csv", encoding="utf-8")))
-    extras = {(r["video"], r["pieza"], r["t"]): r["veredicto"].split(":")[0]
-              for r in csv.DictReader(open(HERE / "extras.csv", encoding="utf-8")) if r["clase"] == "extra"}
-    missed = []
-    rows, tot = [], {"visible": [0, 0], "lenient": [0, 0], "side": [0, 0], "prec": [0, 0]}
+    reviewed = [r for r in csv.DictReader(open(HERE / "extras.csv", encoding="utf-8")) if r.get("veredicto")]
+    return truth, reviewed
+
+
+def _verdict(video, det, truth, reviewed, fuzzy):
+    """'good' / 'bad' / 'unreviewed' for one detection. Exact (video, part, t) review first; with `fuzzy`, also a
+    review of the same base part within ±2 s, or any sheet damage (even not_visible) of that base part in time."""
+    t = _t(det)
+    for r in reviewed:
+        if r["video"] == video and r["pieza"] == det.get("pieza") and r["t"] == str(round(t, 1)):
+            return "good" if r["veredicto"].split(":")[0] in GOOD else "bad"
+    if not fuzzy:
+        return "good"   # unreviewed counted as good when they match the sheet (historic behaviour of this table)
+    for r in reviewed:
+        if r["video"] == video and _base(r["pieza"]) == _base(det.get("pieza")) and abs(float(r["t"]) - t) <= 2:
+            return "good" if r["veredicto"].split(":")[0] in GOOD else "bad"
+    for r in truth:
+        if r["video"] == video and _base(truth_part(r["pieza"], r["lado"])[0]) == _base(det.get("pieza")) and                 _secs(r["t_ini"]) - MARGIN <= t <= _secs(r["t_fin"]) + MARGIN:
+            return "good"
+    return "unreviewed"
+
+
+def score(dets_by_video, fuzzy=False):
+    """dets_by_video: {video: [damage dicts]} → per-video rows + totals (strict, lenient, side, good/bad/unreviewed)."""
+    truth, reviewed = load_truth()
+    missed, rows = [], []
+    tot = {"visible": [0, 0], "lenient": [0, 0], "side": [0, 0], "prec": [0, 0], "unreviewed": 0}
     for video in sorted({r["video"] for r in truth}):
-        path = HERE / f"{Path(video).stem}_{SUFFIX}.json"
-        dets = json.load(open(path, encoding="utf-8")).get("danos", []) if path.exists() else []
+        dets = dets_by_video.get(video, [])
         found_v = found_l = n_v = n_l = 0
         for r in [x for x in truth if x["video"] == video]:
             part, side = truth_part(r["pieza"], r["lado"])
             t0, t1 = _secs(r["t_ini"]), _secs(r["t_fin"])
-            hit = [d for d in dets if _base(d.get("pieza")) == _base(part) and
-                   t0 - MARGIN <= float(d.get("timestamp_s") or d.get("t_ini") or -99) <= t1 + MARGIN]
+            hit = [d for d in dets if _base(d.get("pieza")) == _base(part) and t0 - MARGIN <= _t(d) <= t1 + MARGIN]
             if r["veredicto"] == "visible":
                 n_v += 1
                 found_v += bool(hit)
@@ -88,22 +116,37 @@ def main() -> None:
                 if hit:
                     tot["side"][1] += 1
                     tot["side"][0] += any(_side_ok(side, d) for d in hit)
-        good = sum(1 for d in dets if extras.get((video, d.get("pieza"), str(round(float(d.get("timestamp_s") or d.get("t_ini") or 0), 1))),
-                                                   "real") in ("real", "plausible", "real_wrong_side", "matches_sheet"))
+        verdicts = [_verdict(video, d, truth, reviewed, fuzzy) for d in dets]
+        good = verdicts.count("good")
         rows.append((video, found_v, n_v, found_l, n_l, good, len(dets)))
         tot["visible"][0] += found_v; tot["visible"][1] += n_v
         tot["lenient"][0] += found_l; tot["lenient"][1] += n_l
         tot["prec"][0] += good; tot["prec"][1] += len(dets)
+        tot["unreviewed"] += verdicts.count("unreviewed")
+    return {"rows": rows, "tot": tot, "missed": missed}
+
+
+def pct(a):
+    return f"{a[0]}/{a[1]} ({100 * a[0] / a[1]:.0f} %)" if a[1] else "–"
+
+
+def main() -> None:
+    truth, _ = load_truth()
+    dets = {}
+    for video in {r["video"] for r in truth}:
+        path = HERE / f"{Path(video).stem}_{SUFFIX}.json"
+        dets[video] = json.load(open(path, encoding="utf-8")).get("danos", []) if path.exists() else []
+    res = score(dets)
+    rows, tot = res["rows"], res["tot"]
     print("| video | strict (visible) | lenient (visible+ambiguous) | real/plausible detections |")
     print("|---|---|---|---|")
     for v, fv, nv, fl, nl, g, n in rows:
         print(f"| {v} | {fv}/{nv} | {fl}/{nl} | {g}/{n} |")
-    pct = lambda a: f"{a[0]}/{a[1]} ({100 * a[0] / a[1]:.0f} %)" if a[1] else "–"
     print(f"| **total** | **{pct(tot['visible'])}** | **{pct(tot['lenient'])}** | **{pct(tot['prec'])}** |")
     print(f"Side right among the found ones: {pct(tot['side'])}")
     if "--fallos" in sys.argv:
         print("Missed (visible/ambiguous):")
-        for m in missed:
+        for m in res["missed"]:
             print("  ", m)
 
 
