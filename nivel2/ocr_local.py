@@ -147,12 +147,19 @@ def _a_texto(cajas) -> str:
 
 
 _REGLAS = [
-    (r"(?<=[A-Z])(?=DOT)", " "),  # XDOT -> X DOT
+    (r"(?:D0T|DO7|D07|P0T|POT|0OT|DQT|D0O)(?=\s?[A-Z]{0,3}[0-9])", "DOT"),  # DOT mal leído (XPOT6DTA)
+    (r"\bX(?=DOT)", "XL "),  # XDOT -> XL DOT (la L del XL se pierde pegada al DOT)
+    (r"(?<=[A-Z])(?=DOT)", " "),  # ...XDOT -> ... DOT
     (r"DOT(?=[0-9A-Z])", "DOT "),  # DOT7RET -> DOT 7RET
     (r"\b(Z?R)(1[0-9]|2[0-4])(\d{2,3}(?:/\d{2,3})?)\s?([A-Z])", r"\1\2 \3\4"),  # R1692W -> R16 92W
     (r"\b(\d{2,3}(?:/\d{2,3})?[A-Z])(XL|RF)\b", r"\1 \2"),  # 92WXL -> 92W XL
     (r"\b(\d{3})\s*/\s*(\d{2})\s*(Z?R)\s*(\d{2})", r"\1/\2 \3\4"),  # 205 / 55R 16 -> 205/55 R16
 ]
+
+
+# Confianza del OCR × cuántos grupos del N1 salen (medida, servicio, DOT): sin medida ni DOT la
+# lectura casi no vale, y `motor="auto"` del N2 debe pasar enseguida al modelo barato (D-014).
+_FACTOR_CAMPOS = {0: 0.15, 1: 0.5, 2: 0.75, 3: 1.0}
 
 
 def normalizar(texto: str) -> str:
@@ -275,7 +282,7 @@ def leer(ruta_imagen) -> dict:
         avisos = [] if texto else ["El OCR local no ha encontrado texto: repite la foto con luz de lado."]
         if texto and campos == 0:
             avisos.append("El OCR local no reconoce medida ni DOT en el texto leído.")
-        return {"texto": texto, "confianza": round(conf * (0.5 + campos / 6), 2), "avisos": avisos,
+        return {"texto": texto, "confianza": round(conf * _FACTOR_CAMPOS[campos], 2), "avisos": avisos,
                 "motor": nombre, "variante": var}
     except Exception as e:  # noqa: BLE001 — el contrato prohíbe propagar
         return {"texto": "", "confianza": 0.0, "avisos": [f"OCR local falló ({type(e).__name__})."]}
