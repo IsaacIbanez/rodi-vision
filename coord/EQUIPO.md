@@ -24,7 +24,7 @@ El rol `orq` (cuenta **Max**, usa `/orquestar`).
 ## Calendario
 - Inicio de la programación: **2026-11-28 13:30** (reparto inicial)
 - Puntos de control: **14:30** (cierre Fase 0) → **17:30** → cada 3 h (los fija `orq` en `coord/estado/orq.md`)
-- Entrega del código/repo: **? (pendiente de que Isaac lo confirme)**
+- Entrega del código/repo: **domingo 2026-11-29 a las 11:00**
 - Demo: **? (pendiente de que Isaac lo confirme)**
 
 ## Contacto con Rodi

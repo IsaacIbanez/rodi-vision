@@ -13,7 +13,8 @@
 - **Última revisión:** 2026-11-28 13:30 (reparto inicial).
 - **Próximo punto de control:** 14:30 → revisión de la Fase 0 (fijar enfoque N2/N3/N5 y
   publicar briefs de Fase 1). Después 17:30 y cada 3 h.
-- **Sin confirmar:** hora de entrega y demo (EQUIPO.md); hardware de la sala; si hay datos de
+- **Entrega:** 2026-11-29 11:00 (Isaac: de momento sin congelado de funcionalidades).
+- **Sin confirmar:** hora de la demo; hardware de la sala; si hay datos de
   Rodi en `data/rodi/`; las 7 preguntas a Rodi (críticas: #1, #2, #6).
 - **Roles sin dar de alta al publicar el reparto:** n12, n3, n3data, app (ningún estado aún).
 - **Backlog sin asignar:** ver `coord/tareas/orq.md` → Backlog.
