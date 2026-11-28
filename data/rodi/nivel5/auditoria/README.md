@@ -79,3 +79,10 @@ dark frames (bea: L* 64, R/G 1.30; jordi: L* 65). Frames look much better (bea's
 truth recall did **not** improve: strict 9/9 → 8/9 (jordi's mirror lost), lenient 19 → 18; bea got 3 new detections,
 none on a sheet damage (one is the door's design crease). Local cost is a few ms per frame (no extra LLM calls),
 so it is kept as an opt-in (`RODI_N5_MEJORA=1`, hook proposed to `n3`), **off by default**.
+
+**Latency (T-112):** `/api/n5` on sergi.mp4 with a cold cache, before the key ran out: 45 s with the reflection check,
+42 s without; `mejora.py` adds no LLM calls (a few ms per frame). Per-video timing is n3's T-114.
+**Repeatability (not measured yet):** `repetir.py <model>:<runs>` re-runs the 5 videos with a cold cache and scores
+every run (`puntuar.score(fuzzy=True)`); stopped on 2026-11-28 23:20 because Nil's free-tier key hit its daily quota
+(Flash-Lite 500/day, Flash 20/day). Run it with the demo key (HUMANOS T15) to know how stable 9/9 is; one earlier
+fresh run (the enhancement one) gave 8/9.
