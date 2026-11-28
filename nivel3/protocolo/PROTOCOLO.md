@@ -24,6 +24,12 @@
 6. Haz **3 fotos**: interior, centro y exterior (una por zona), o 1 foto de toda la banda si
    la variante elegida lo permite.
 
+## 1a. Cotxe aparcat (sense poder girar el volant) — modo rápido
+En un coche aparcado solo se llega a **una zona** (normalmente la exterior o el centro de la parte
+de la banda que se ve por delante/detrás de la rueda). Vale igual: **1 foto con moneda por rueda**,
+en la zona que llegues, y apunta cuál es. Mejor muchas ruedas con 1 zona que pocas con 3.
+Truco: en las delanteras, la parte de delante de la rueda deja ver más banda que la de detrás.
+
 ## 1b. Captura guiada en la app: textos pantalla a pantalla (para `app`)
 > Usuario = mecánico en recepción, una mano con el móvil y otra con la moneda. Frases de ≤ 8
 > palabras, un dibujo por paso, botón grande. Objetivo: **< 45 s por rueda**. Sin profundímetro (D-016).
