@@ -33,7 +33,10 @@ cd app && npm run build && cd ..
 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 npx -y cloudflared tunnel --url http://localhost:8000     # → URL https://….trycloudflare.com en el móvil
 ```
-Comprobar `https://…/api/salud` → todos los niveles `"real"` y `"gemini": true`. Hacer **una lectura de
+Comprobar `https://…/api/salud` → todos los niveles `"real"` y `"gemini": true`. **Clave de Gemini dedicada** en el portátil de la demo (que no la usen los Claudes ese rato): en la capa
+gratuita, si se pasa del límite de peticiones, Gemini Flash llega a tardar minutos (medido: ~300 s/foto) y el
+N2 corta a los 20 s (`RODI_N2_TOPE_LLM_S`) y se queda con el OCR local. Medido en el portátil de Nil: auto
+45-190 s/foto con la clave compartida; en el de Isaac, sin competir, ~7 s. Hacer **una lectura de
 flanco de calentamiento** (la 1.ª carga del OCR local tarda más). El QR del informe apunta al túnel (cambia
 en cada arranque): generarlo con el túnel de la demo.
 
@@ -69,7 +72,9 @@ en cada arranque): generarlo con el túnel de la demo.
 ## Preguntas probables (respuesta corta)
 - **¿Qué precisión tiene el N2?** → banco sintético (12 flancos, 8 degradaciones): **local 99 %** de campos
   (2 s/foto, 0 €), **barato 100 %** (7 s, 0,0004 €/foto), **auto 100 %** (0,0003 €/foto; el local basta en 1 de
-  cada 4). Fotos reales (14 de Didac): ⏳ (`docs/IDEAS.md` → Nivel 2, `python -m nivel2.evaluar --motor todos`).
+  cada 4). **Fotos reales (14 de Didac, rueda entera a ~1 m): auto 86 %, barato 86 %, local 54 %**; con las 3
+  fotos de validación (no usadas para ajustar) 15/15. Los fallos son fotos donde la medida mide ~30 px: **de cerca
+  al texto (30-40 cm) sube**. Cuando la IA dice confianza ≥ 0,85, las lecturas fueron perfectas (6/6).
 - **¿Por qué dos motores?** → Rodi: "les mola el OCR local, pero los modelos baratos también sirven". Local =
   privacidad, sin internet, 0 €; barato = robustez con reflejos. `auto` combina y vota; un parser de reglas (N1)
   descarta lecturas imposibles (semana 60, fecha futura, medida no plausible).
