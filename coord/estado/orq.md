@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 00:37
-- **Latido:** 2026-11-29 00:37 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. Everyone has work: n12 T-141 (N4 edge cases) + T-120 (run 2 ~09:00), app T-142 (plan B data), n3data T-132 (N2 local reading), n3 → T-143 (pre-delivery code review, new). Done since midnight: T-127, T-137, T-139, T-140 (scriptssmoke.ps1). Waiting on humans: T5, T15, T25, T23, T24.
+- **Actualizado:** 2026-11-29 00:56
+- **Latido:** 2026-11-29 00:56 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. n3's review (T-143) → T-146/T-147 fixed by orq in core/llm.py (polling retried, uploaded video deleted; 452 passed), T-145 by n3. T-115 gated on T-148 (billed key). New: T-149 (N1 parser stress, n3). Running: n12 T-144 (server endurance) + T-120 run 2 at ~09:00, app T-142, n3data T-132. Human decisions pending: T5, T15, T25, T27 (N2 cloud confirmation in the demo), T23, T24.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
