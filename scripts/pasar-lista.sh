@@ -5,7 +5,7 @@ set -u
 . "$(dirname "$0")/_comun.sh" || exit 1
 traer_main
 
-ROLES="orq n12 n3 n3data app diseno"
+ROLES="orq n12 n3 n3data app diseno tof"
 ahora=$(date +%s)
 printf '%-7s %-8s %-6s %-14s %s\n' ROL LATIDO MIN CLON EQUIPO
 declare -A visto

@@ -414,3 +414,12 @@
   and it keeps working on board tasks. `orq` keeps the board stocked so nobody runs dry. Didac's Claude (`app`) is
   alone for now; Isaac may plug in a second Claude later.
 - **Affects:** everyone, especially `app` tonight.
+
+## D-034 · New role `tof` (Fable high, live with Isaac) owns the ToF algorithm and its validation
+- **Date:** 2026-11-28 19:35
+- **Who:** Isaac
+- **Decision:** a Fable session on the Max account (`Documents\rodi-tof`, `RODI_YO=tof`) takes over T-063
+  (`nivel3/profundidad_xr.py`) to perfect the ToF algorithm and to **prove it against trustworthy manual
+  measurements** (calibration targets of known size + manual groove readings). Brief: `coord/tareas/tof.md`.
+  `n3` keeps the wear indicator (T-040) and the end-to-end integration (T-064).
+- **Affects:** `tof`, `n3`, `app` (capture-tool requests), humans (calibration scans tonight).

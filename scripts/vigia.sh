@@ -4,7 +4,7 @@
 # Uso (Monitor de Claude): bash scripts/vigia.sh
 set -u
 cd "$(dirname "$0")/.." || exit 1
-ROLES="n12 n3 n3data app diseno"
+ROLES="n12 n3 n3data app diseno tof"
 declare -A prev_libre prev_bloq
 prev_msgs=""
 primera=1

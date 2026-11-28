@@ -12,6 +12,7 @@
 | `n3` | B | Pro | Nivel 3: visión y medida (algoritmo, métrica de error) | `nivel3/` |
 | `n3data` | B | Pro | Nivel 3: protocolo de fotos, hardware y dataset con el profundímetro | `nivel3/protocolo/`, `data/` |
 | `diseno` | A | **Max** (Fable) | Rediseño visual de la web (sin piloto, con Isaac en directo) | `app/src/ui/`, `app/src/styles.css` |
+| `tof` | A | **Max** (Fable high) | ToF tread-depth algorithm + manual ground truth (live with Isaac) | `nivel3/profundidad_xr.py`, `nivel3/calibracion_tof.py` |
 | `app` | C | Pro | App web móvil + nivel 4 (informe) + demo | `app/`, `nivel4/` |
 
 Personas: A = **Isaac** · B = **Nil** · C = **Didac**
