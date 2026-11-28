@@ -436,3 +436,15 @@
   - **Everything else in the app** is shared by **`n3`, `n3data` (Nil) and `app` (Didac)**: Level 5 (resumed, it
     was paused in D-015), integration, demo, README, robustness, English, polish.
 - **Affects:** everyone. Supersedes the ToF parts of D-027/D-029/D-031/D-034.
+
+## D-036 · Ownership by level: Nil = Level 5, Isaac + Fable = Level 3, Isaac's other Claude + Didac = the rest
+- **Date:** 2026-11-28 21:35
+- **Who:** Isaac
+- **Decision (board reservations, enforced with "solo" affinity):**
+  - **Level 5 (360° video, all of it)** → only Nil's Claudes: `n3`, `n3data`.
+  - **Level 3 (Face ID / TrueDepth + wear-indicator fallback)** → only `tof` (Fable, with Isaac).
+  - **Everything else** (Levels 1, 2, 4, app, backend, eval/grading script, demo, README, translations, robustness)
+    → only `n12` and `app` (Didac). `diseno` keeps its reserved design tasks.
+  - Claudes holding a task outside their new area finish it only if it is minutes from done; otherwise they
+    release it with a note so the right owner takes it.
+- **Affects:** everyone. Refines D-035.

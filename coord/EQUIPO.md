@@ -32,6 +32,11 @@ El rol `orq` (cuenta **Max**, usa `/orquestar`).
 ## Contacto con Rodi
 Provisional: **cada humano pregunta lo de su nivel** (Nil: #2, #3 · Isaac: #1, #4, #5, #6, #7) y su Claude apunta la respuesta en `docs/PREGUNTAS_RODI.md` + `/mensaje todos` si cambia el plan.
 
+## Current ownership (D-036)
+- **Level 5 (360° video):** `n3`, `n3data` (Nil).
+- **Level 3 (Face ID):** `tof` (Fable, with Isaac).
+- **Everything else:** `n12` (Isaac) and `app` (Didac). `diseno`: its reserved design tasks.
+
 ## Reglas rápidas
 - D-018: el trabajo sale del tablero (`coord/tablero/`); la columna "Carpeta propia" es **afinidad**, no
   propiedad. Editas solo las rutas de tu tarea (**Toca**).
