@@ -350,3 +350,6 @@
   "wrong sides" (sergi #1/#2) are probably sheet errors, and our geometric side (front left/right in the image) is
   right in 5/5. No stretch flip added (it would break the 3 videos where sheet and geometry agree).
 >>>>>>> Stashed changes
+- **(n3data, T-133) Level 5 side accuracy is 19/20 (95 %)**: Rodi's sheets for sergi and bea are mirrored
+  (checked frame by frame, n3 + n3data); `verdad.csv` now has `lado_visto`. Numbers: strict 9/9, lenient 20/27,
+  real-or-plausible 21/28, side 19/20. For the jury: "we even caught two sheets with left and right swapped".
