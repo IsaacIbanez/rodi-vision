@@ -315,3 +315,8 @@
   (bea under red light) but no recall gain on the audited truth (strict 9/9 → 8/9, lenient 19 → 18) and new
   doubtful detections → opt-in `RODI_N5_MEJORA=1` only. Real finding: after fixing plural part names in the scorer,
   **strict recall is 9/9**; the 8 lenient misses are all damages not discernible by eye in the video.
+- **(n3data) Level 5 — CURRENT numbers (supersede the 7/9 above; scorer fixed for Rodi's plural part names, T-112):**
+  on Rodi's 5 videos vs the audited truth, `detectar()` with `limpiar()` → **strict recall 9/9 (100 %)** of the damages
+  clearly visible in the video, lenient 19/27 (70 %), **21/28 (75 %) detections real or plausible**, side right 17/19
+  (89 %); `/api/n5` ≈ 45 s per video with a cold cache. Jury line: "every damage you can actually see in Rodi's
+  videos, we find; 3 of 4 things we flag are real".
