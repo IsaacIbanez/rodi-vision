@@ -1,17 +1,18 @@
-"""Aumentado de las fotos REALES de flanco (idea de Isaac, fase 1) — autor: n3, para el OCR local.
+"""Augmentation of the REAL sidewall photos (Isaac's idea, phase 1) — author: n3, for the local OCR.
 
     py -m nivel2.aumentar                       # data/propio/nivel2 → data/sintetico/nivel2_aumentado
     py -m nivel2.aumentar -n 30 --reservar 3
-    py -m nivel2.aumentar --calibrar            # OCR local sobre lo aumentado: tabla confianza → % perfectas
-    py -m nivel2.evaluar --dir data/sintetico/nivel2_aumentado --motor local   # % por condición
+    py -m nivel2.aumentar --calibrar            # local OCR on the augmented set: confidence → % perfect table
+    py -m nivel2.evaluar --dir data/sintetico/nivel2_aumentado --motor local   # % per condition
 
-- Entrada: carpeta con `etiquetas.csv` (archivo,codigo,notas) y las fotos (formato de n12).
-- **Reserva** (`--reservar`, 3 por defecto): fotos que NUNCA se aumentan ni se usan para ajustar; se eligen
-  de forma estable (hash del nombre) y se listan en `reservadas.txt`. Validad con ellas:
+- Input: folder with `etiquetas.csv` (archivo,codigo,notas) and the photos (n12's format).
+- **Reserve** (`--reservar`, 3 by default): photos that are NEVER augmented nor used for tuning; chosen
+  stably (hash of the file name) and listed in `reservadas.txt`. Validate with them:
   `py -m nivel2.evaluar --dir data/sintetico/nivel2_aumentado/reservadas --motor local`.
-- Salida (fuera de git, D-011): `<salida>/<foto>__<n>_<condiciones>.jpg` + `etiquetas.csv` con
-  notas = condiciones aplicadas, así `nivel2.evaluar` da el % por condición.
-Condiciones: reflejo, sol, contraluz, desenfoque, movida, giro, perspectiva, ruido, jpeg, recorte (1-3 por variante).
+- Output (outside git, D-011): `<salida>/<photo>__<n>_<conditions>.jpg` + `etiquetas.csv` with
+  notas = applied conditions, so `nivel2.evaluar` gives the % per condition.
+Conditions (data values, kept in Spanish): reflejo, sol, contraluz, desenfoque, movida, giro, perspectiva, ruido,
+jpeg, recorte (1-3 per variant).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ CONDICIONES = ("reflejo", "sol", "contraluz", "desenfoque", "movida", "giro", "p
                "jpeg", "recorte")
 
 
-# ---------------------------------------------------------------- transformaciones
+# ---------------------------------------------------------------- transformations
 def _reflejo(img, rnd):
     h, w = img.shape[:2]
     cx, cy = rnd.uniform(0.2, 0.8) * w, rnd.uniform(0.2, 0.8) * h
@@ -105,7 +106,7 @@ ORDEN = ("recorte", "giro", "perspectiva", "sol", "contraluz", "reflejo", "desen
 
 def variante(img, rnd, conds: list[str]):
     x = img.astype(np.float32)
-    for c in ORDEN:  # orden físico: geometría → luz → óptica → sensor → compresión
+    for c in ORDEN:  # physical order: geometry → light → optics → sensor → compression
         if c in conds:
             x = TRANSFORMAR[c](x, rnd)
     return np.clip(x, 0, 255).astype(np.uint8)
@@ -118,7 +119,7 @@ def leer_etiquetas(d: Path) -> list[dict]:
 
 
 def reservadas(filas: list[dict], k: int) -> set[str]:
-    """Las k fotos con menor hash del nombre: estable aunque se añadan fotos nuevas."""
+    """The k photos with the lowest name hash: stable even when new photos are added."""
     orden = sorted(filas, key=lambda r: hashlib.sha1(r["archivo"].encode()).hexdigest())
     return {r["archivo"] for r in orden[:k]}
 
@@ -134,7 +135,7 @@ def aumentar(entrada: Path, salida: Path, n: int, k: int, semilla: int = 0) -> t
         ruta = entrada / r["archivo"]
         img = cv2.imdecode(np.fromfile(str(ruta), np.uint8), cv2.IMREAD_COLOR) if ruta.is_file() else None
         if img is None:
-            print(f"  ⚠️ no se puede leer {ruta}")
+            print(f"  ⚠️ cannot read {ruta}")
             continue
         if r["archivo"] in res:
             shutil.copy(ruta, salida / "reservadas" / r["archivo"])
@@ -161,10 +162,10 @@ def aumentar(entrada: Path, salida: Path, n: int, k: int, semilla: int = 0) -> t
     return total, res
 
 
-# ---------------------------------------------------------------- calibración de la confianza
+# ---------------------------------------------------------------- confidence calibration
 def calibrar(d: Path, limite: int | None = None) -> None:
-    """OCR local sobre `d`: por tramo de confianza, % de lecturas perfectas (medida+servicio+DOT).
-    Sirve para fijar el umbral con el que `leer_flanco(motor="auto")` se fía del local."""
+    """Local OCR on `d`: per confidence bucket, % of perfect reads (size+service+DOT).
+    Used to set the threshold at which `leer_flanco(motor="auto")` trusts the local engine."""
     from nivel1.api import interpretar
     from nivel2 import ocr_local, preproceso
     filas = leer_etiquetas(d)[:limite]
@@ -179,33 +180,33 @@ def calibrar(d: Path, limite: int | None = None) -> None:
             and (p["dot"] or {}).get("semana") == (v["dot"] or {}).get("semana")
         datos.append((lect["confianza"], perfecta, r["notas"]))
         print(f"  {r['archivo']:<45} conf={lect['confianza']:.2f} {'OK' if perfecta else '--'}")
-    print("\n| confianza ≥ | fotos | % perfectas | % del total que se queda en local |")
+    print("\n| confidence ≥ | photos | % perfect | % of all that stays local |")
     print("|---|---|---|---|")
     for u in (0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95):
         sel = [ok for c, ok, _ in datos if c >= u]
         if sel:
             print(f"| {u:.2f} | {len(sel)} | {sum(sel) / len(sel):.0%} | {len(sel) / len(datos):.0%} |")
-    print("Umbral recomendado: el menor con ≥ 95 % perfectas (por debajo, auto debe pasar al barato).")
+    print("Recommended threshold: the lowest with ≥ 95 % perfect (below it, auto should go to the cheap model).")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--entrada", default=str(ENTRADA))
     ap.add_argument("--salida", default=str(SALIDA))
-    ap.add_argument("-n", type=int, default=30, help="variantes por foto")
-    ap.add_argument("--reservar", type=int, default=3, help="fotos reales que nunca se aumentan")
-    ap.add_argument("--calibrar", action="store_true", help="solo calibrar sobre --salida (ya aumentado)")
-    ap.add_argument("--limite", type=int, default=None, help="con --calibrar: máx. fotos")
+    ap.add_argument("-n", type=int, default=30, help="variants per photo")
+    ap.add_argument("--reservar", type=int, default=3, help="real photos that are never augmented")
+    ap.add_argument("--calibrar", action="store_true", help="only calibrate on --salida (already augmented)")
+    ap.add_argument("--limite", type=int, default=None, help="with --calibrar: max photos")
     a = ap.parse_args(argv)
     if a.calibrar:
         calibrar(Path(a.salida), a.limite)
         return 0
     entrada = Path(a.entrada)
     if not (entrada / "etiquetas.csv").is_file() or not leer_etiquetas(entrada):
-        print(f"Sin fotos etiquetadas en {entrada} (falta etiquetas.csv con archivo,codigo,notas).")
+        print(f"No labelled photos in {entrada} (missing etiquetas.csv with archivo,codigo,notas).")
         return 1
     total, res = aumentar(entrada, Path(a.salida), a.n, a.reservar)
-    print(f"{total} variantes en {a.salida} · reservadas (no tocar): {', '.join(sorted(res)) or '—'}")
+    print(f"{total} variants in {a.salida} · reserved (do not touch): {', '.join(sorted(res)) or '—'}")
     return 0
 
 
