@@ -3,6 +3,9 @@
     python -m nivel5.evaluar                     # data/propio/nivel5/danos.csv
     python -m nivel5.evaluar --dir otra/carpeta
 
+Modo Rodi (sin danos.csv): `python -m nivel5.evaluar --dir data/rodi/nivel5` lee las fichas
+<video>.txt (zona, desperfecto, seguridad, dónde se ve) y empareja también por tiempo.
+
 `<dir>/danos.csv` (una fila por daño real; un vídeo sin daños = una fila con pieza vacía):
     video,pieza,lado,tipo,gravedad,notas
     coche1.mp4,puerta trasera,izquierda,rayon,leve,rayón de 10 cm
@@ -18,31 +21,114 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from nivel5.api import PIEZAS, _enum, _pieza, detectar, LADOS
+from nivel5.api import LADOS, PIEZAS, _SINONIMOS, _enum, _pieza, _plano, detectar
 
 DIR = Path("data/propio/nivel5")
+
+
+def _estricta(texto: str) -> str:
+    """Como _pieza, pero exige que la palabra base de la pieza esté en el texto."""
+    c = _pieza(texto)
+    plano = _plano(texto)
+    for a, b in _SINONIMOS:
+        plano = plano.replace(a, b)
+    return c if c.split("_")[0] in plano else "otro"
 
 
 def pieza_real(pieza: str, lado: str) -> tuple[str, str | None]:
     """Pieza libre + lado -> (pieza canónica, lado canónico)."""
     lado_c = _enum(lado, LADOS)
-    p = _pieza(pieza)
-    if pieza and lado_c in ("izquierda", "derecha") and not any(
-            s in p for s in ("izquierd", "derech")):
-        # "puerta trasera" + izquierda -> puerta_trasera_izquierda (o retrovisor_izquierdo).
-        for suf in ("a", "o"):
-            cand = _pieza(f"{pieza} {lado_c[:-1]}{suf}")
-            if lado_c[:-1] in cand:
-                p = cand
-                break
-    elif p != "otro" and lado_c in ("izquierda", "derecha") and PIEZAS.get(p) in (
-            "izquierda", "derecha") and PIEZAS[p] != lado_c:
-        p = p.replace("izquierd", "#").replace("derech", "izquierd").replace("#", "derech")
+    p = _estricta(pieza)
+    propio = PIEZAS.get(p)
+    if p != "otro" and propio not in ("izquierda", "derecha"):
+        return p, propio or lado_c  # parachoques, capó, techo...: el lado es el de la pieza
+    if lado_c in ("izquierda", "derecha"):
+        if p == "otro" and pieza:
+            # "puerta trasera" + izquierda -> puerta_trasera_izquierda (o retrovisor_izquierdo).
+            for suf in ("a", "o"):
+                cand = _estricta(f"{pieza} {lado_c[:-1]}{suf}")
+                if lado_c[:-1] in cand:
+                    p = cand
+                    break
+        elif propio != lado_c:
+            p = p.replace("izquierd", "#").replace("derech", "izquierd").replace("#", "derech")
     return p, (PIEZAS.get(p) or lado_c)
 
 
 def _base(p: str) -> str:
     return p.split("_")[0]
+
+
+def _seg(mmss: str) -> float:
+    m, s = mmss.split(":")
+    return int(m) * 60 + int(s)
+
+
+def leer_ficha(ruta: Path) -> dict:
+    """Ficha .txt de Rodi -> {"matricula", "vehiculo", "recorrido", "danos": [...]}."""
+    import re
+    texto = ruta.read_text(encoding="utf-8", errors="replace")
+    cab = {k: (re.search(rf"^{k}:\s*(.+)$", texto, re.M) or [None, None])[1]
+           for k in ("Vehículo", "Matrícula", "Recorrido")}
+    danos = []
+    for linea in texto.splitlines():
+        c = [x.strip() for x in linea.split("|")]
+        if len(c) < 5 or not c[0].isdigit():
+            continue
+        zona, desperfecto, seg, donde = c[1], c[2], c[3].lower(), c[4]
+        z = zona.lower()
+        lado = ("izquierda" if re.search(r"izq", z) else "derecha" if re.search(r"derech|dcha", z)
+                else None)
+        primera = re.split(r"[,(]", zona)[0]
+        pieza, lado_c = pieza_real(primera, lado or "")
+        if pieza == "otro":
+            lado_c = lado or ("detras" if "traser" in z else "delante" if "delanter" in z else None)
+        if pieza in ("parachoques_delantero", "parachoques_trasero") and lado:
+            lado_c = lado_c  # esquina: el lado del contrato es delante/detras
+        rangos = []
+        for a, b in re.findall(r"(\d+:\d{2})(?:\s*-\s*(\d+:\d{2}))?", donde):
+            rangos.append((_seg(a), _seg(b or a)))
+        danos.append({"pieza": pieza, "lado": lado_c, "esquina": lado, "texto": zona,
+                      "desperfecto": desperfecto, "seguridad": seg, "rangos": rangos or None})
+    return {"matricula": cab["Matrícula"], "vehiculo": cab["Vehículo"],
+            "recorrido": cab["Recorrido"], "danos": danos}
+
+
+def _en_tiempo(real: dict, det: dict, margen: float = 2.0) -> bool:
+    if not real.get("rangos"):
+        return True  # "Todo el vídeo"
+    ti = det.get("t_ini") if det.get("t_ini") is not None else det.get("timestamp_s")
+    tf = det.get("t_fin") if det.get("t_fin") is not None else det.get("timestamp_s")
+    if ti is None:
+        return False
+    return any(ti <= b + margen and a - margen <= tf for a, b in real["rangos"])
+
+
+def emparejar_ficha(reales: list[dict], detectados: list[dict]) -> dict:
+    """Exacto (misma pieza y en tiempo) > zona (mismo lado/pieza vecina y en tiempo) >
+    pieza sin tiempo > falso positivo."""
+    libres_r, libres_d = list(reales), list(detectados)
+    res = {"exactos": [], "zona": [], "pieza_fuera_de_tiempo": [], "falsos_positivos": [],
+           "no_detectados": []}
+    reglas = (
+        ("exactos", lambda r, d: r["pieza"] == d["pieza"] and _en_tiempo(r, d)),
+        ("zona", lambda r, d: _en_tiempo(r, d) and (
+            (r["lado"] and r["lado"] == d.get("lado")) or
+            (r["esquina"] and r["esquina"] in (d["pieza"].replace("izquierd", "izquierda_")
+                                              .replace("derech", "derecha_")))
+            or _base(r["pieza"]) == _base(d["pieza"]) != "otro")),
+        ("pieza_fuera_de_tiempo", lambda r, d: r["pieza"] == d["pieza"] != "otro"),
+    )
+    for clave, regla in reglas:
+        for r in list(libres_r):
+            d = next((x for x in libres_d if regla(r, x)), None)
+            if d:
+                libres_r.remove(r)
+                libres_d.remove(d)
+                res[clave].append((r, d))
+    res["falsos_positivos"] = libres_d
+    res["no_detectados"] = libres_r
+    return res
 
 
 def emparejar(reales: list[dict], detectados: list[dict]) -> dict:
@@ -68,13 +154,72 @@ def emparejar(reales: list[dict], detectados: list[dict]) -> dict:
     return res
 
 
+def evaluar_fichas(d: Path, solo: list[str] | None = None) -> None:
+    """Modo Rodi: cada <video>.mp4 con su ficha <video>.txt."""
+    tot = defaultdict(int)
+    for ficha in sorted(d.glob("*.txt")):
+        if solo and ficha.stem not in solo:
+            continue
+        video = next((v for v in d.glob(f"{ficha.stem}.*") if v.suffix.lower() in
+                      (".mp4", ".mov", ".webm")), None)
+        if video is None:
+            continue
+        real = leer_ficha(ficha)
+        r = detectar(str(video))
+        e = emparejar_ficha(real["danos"], r["danos"])
+        print(f"\n## {video.name}:{len(real['danos'])} en la ficha, {len(r['danos'])} detectados")
+        print(f"  matrícula: ficha {real['matricula']} · leída {r.get('matricula')}")
+        print(f"  vehículo:  ficha {real['vehiculo']} · leído {r.get('vehiculo')}")
+        print(f"  recorrido: ficha {real['recorrido']}")
+        print(f"             leído {' > '.join(x['vista'] for x in r.get('recorrido', []))}")
+        for clave, icono in (("exactos", "✅"), ("zona", "🟡"), ("pieza_fuera_de_tiempo", "🕒")):
+            for x, y in e[clave]:
+                print(f"  {icono} [{x['seguridad']}] {x['texto'][:40]:<40} → {y['pieza']} "
+                      f"({y['tipo']}, {y.get('donde_se_ve')}, {y.get('seguridad')})")
+        for y in e["falsos_positivos"]:
+            print(f"  ❌ no está en la ficha: {y['pieza']} {y['tipo']} {y.get('donde_se_ve')} "
+                  f"[{y.get('seguridad')}] · {y.get('descripcion')}")
+        for x in e["no_detectados"]:
+            print(f"  ⬜ no detectado [{x['seguridad']}]: {x['texto']} · {x['desperfecto']}")
+        for av in r["avisos"]:
+            print(f"  · {av}")
+        tot["reales"] += len(real["danos"])
+        tot["fuertes"] += sum(x["seguridad"] in ("alta", "media-alta") for x in real["danos"])
+        tot["fuertes_ok"] += sum(x["seguridad"] in ("alta", "media-alta")
+                                 for x, _ in e["exactos"] + e["zona"])
+        tot["detectados"] += len(r["danos"])
+        tot["exactos"] += len(e["exactos"])
+        tot["zona"] += len(e["zona"])
+        tot["fuera"] += len(e["pieza_fuera_de_tiempo"])
+        tot["fp"] += len(e["falsos_positivos"])
+        tot["mat_ok"] += bool(real["matricula"] and r.get("matricula") and
+                              _plano(real["matricula"]) == _plano(r["matricula"]))
+        tot["videos"] += 1
+    n = max(tot["reales"], 1)
+    print("\n| Métrica | Valor |\n|---|---|")
+    print(f"| Vídeos | {tot['videos']} |")
+    print(f"| Daños en fichas / detectados | {tot['reales']} / {tot['detectados']} |")
+    print(f"| Pieza exacta (y en su tiempo) | {tot['exactos']}/{tot['reales']} "
+          f"({100 * tot['exactos'] / n:.0f} %) |")
+    print(f"| Exacta o misma zona | {tot['exactos'] + tot['zona']}/{tot['reales']} "
+          f"({100 * (tot['exactos'] + tot['zona']) / n:.0f} %) |")
+    print(f"| Daños de seguridad alta/media-alta encontrados | {tot['fuertes_ok']}/{tot['fuertes']} |")
+    print(f"| Pieza bien pero fuera de tiempo | {tot['fuera']} |")
+    print(f"| Detectados que no están en la ficha | {tot['fp']} |")
+    print(f"| Matrícula correcta | {tot['mat_ok']}/{tot['videos']} |")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=str(DIR))
+    ap.add_argument("--solo", nargs="*", help="solo estos vídeos (sin extensión)")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     d = Path(a.dir)
+    if not (d / "danos.csv").is_file() and list(d.glob("*.txt")):
+        evaluar_fichas(d, a.solo)
+        return
     por_video: dict[str, list[dict]] = defaultdict(list)
     for f in csv.DictReader(open(d / "danos.csv", encoding="utf-8")):
         por_video[f["video"]]  # vídeo sin daños: fila con pieza vacía
