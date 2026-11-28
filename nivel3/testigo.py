@@ -56,7 +56,8 @@ def _picos(perfil: np.ndarray, n: int = 8, sep: int = 4) -> list[tuple[float, fl
     return sorted((_subpixel(a, i), f) for i, f in out)
 
 
-def lineas(img, franja: float = 0.15, centro: float = 0.5) -> tuple[tuple[float, float, float] | None, float]:
+def lineas(img, franja: float = 0.15, centro: float = 0.5,
+           fila_superficie: tuple[float, float] | None = None) -> tuple[tuple[float, float, float] | None, float]:
     """(y_sup, y_testigo, y_fondo) en px y su fuerza relativa (0-1), o (None, 0)."""
     gris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
     gris = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gris)
@@ -92,6 +93,10 @@ def lineas(img, franja: float = 0.15, centro: float = 0.5) -> tuple[tuple[float,
                 if cara - hueco < max(8.0, 0.15 * cara):  # contraste claro, no ruido
                     continue
                 p = fs + ft + ff
+                if fila_superficie is not None:  # resting mode: the surface edge must be near the expected rows
+                    lo, hi = fila_superficie
+                    if not (lo * h <= ys <= hi * h):
+                        continue
                 if p > mejor_p:
                     mejor, mejor_p = (ys, yt, yf), p
     if mejor is None:
@@ -142,23 +147,48 @@ def enderezar(img, max_deg: float = 20.0):
     return cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REPLICATE), a
 
 
-def lineas_buscando(img, franja: float = 0.12):
+def lineas_buscando(img, franja: float = 0.12, fila_superficie: tuple[float, float] | None = None):
     """Prueba franjas centradas entre el 25 % y el 75 % del ancho (el testigo no siempre queda centrado) y se
     queda con la de bordes más fuertes que cumpla la física de la escena."""
     mejor, mejor_f, mejor_c = None, 0.0, 0.5
     for c in np.arange(0.25, 0.751, 0.05):
-        ls, f = lineas(img, franja=franja, centro=float(c))
+        ls, f = lineas(img, franja=franja, centro=float(c), fila_superficie=fila_superficie)
         if ls is not None and f > mejor_f + 1e-9:
             mejor, mejor_f, mejor_c = ls, f, float(c)
     return mejor, mejor_f, mejor_c
 
 
-def medir_foto(entrada, metodo: str = "auto") -> dict:
+# Resting mode (idea of Nil, approved by orq 19:44): the phone stands on its long edge ON the tread, camera at
+# tread level looking along the groove at the indicator. The edge on the tread fixes the roll (no deskew needed)
+# and the lens sits a few mm above the tread, so the tread-surface edge at the indicator appears just below the
+# image centre: rows 45-80 % of the height (looser than "exact row" because it depends on the distance).
+FILA_SUPERFICIE_APOYADO = (0.45, 0.80)
+INSTRUCCIONES_APOYADO = (
+    "1. Apoya el móvil de canto sobre la banda (el lado largo tocando la goma), con la cámara mirando a lo "
+    "largo del surco hacia el testigo de desgaste.",
+    "2. Deja el testigo a 3-6 cm de la cámara, en el centro de la pantalla; sin flash, con luz de lado si puedes.",
+    "3. Haz la foto sin mover el móvil (si no enfoca, toca el testigo en la pantalla).",
+)
+
+
+def medir_foto(entrada, metodo: str = "auto", apoyado: bool = False) -> dict:
+    """`apoyado=True`: photo taken with the phone resting on its edge on the tread (see INSTRUCCIONES_APOYADO):
+    no deskew (the roll is fixed by the tread) and the surface edge is searched near the image centre."""
     img = _cargar(entrada)
     if img is None:
         return {"mm": None, "util_mm": None, "lineas": None, "confianza": 0.0, "aviso": "No se puede leer la foto."}
-    img, giro = enderezar(img)
-    ls, conf, centro = (None, 0.0, 0.5) if metodo == "llm" else lineas_buscando(img)
+    if apoyado:
+        giro = 0.0
+        ls, conf, centro = (None, 0.0, 0.5) if metodo == "llm" else lineas_buscando(
+            img, fila_superficie=FILA_SUPERFICIE_APOYADO)
+        if metodo != "llm":  # the prior can be wrong for a given photo: keep the free search if clearly stronger
+            img2, giro2 = enderezar(img)
+            ls2, conf2, centro2 = lineas_buscando(img2)
+            if ls2 is not None and (ls is None or conf2 > 1.3 * conf):
+                ls, conf, centro, img, giro = ls2, conf2, centro2, img2, giro2
+    else:
+        img, giro = enderezar(img)
+        ls, conf, centro = (None, 0.0, 0.5) if metodo == "llm" else lineas_buscando(img)
     usado = "clasico"
     if ls is None and metodo in ("auto", "llm") and isinstance(entrada, (str, Path)):
         ls, conf = _lineas_llm(entrada)
@@ -190,7 +220,7 @@ def comprobar(mm_testigo: float | None, mm_otro: float | None, otro: str = "la m
 
 # ---------------------------------------------------------------- banco sintético
 def sintetica(mm: float, semilla: int = 0, px_mm: float | None = None, tam=(1200, 1600),
-              ruido: float = 6.0, desenfoque: float = 1.0):
+              ruido: float = 6.0, desenfoque: float = 1.0, apoyado: bool = False):
     """Vista a lo largo del surco a la altura del testigo: tacos claros a los lados, surco oscuro, cara del
     testigo (gris medio) de 1,6 mm sobre el fondo. Devuelve (img, verdad_mm)."""
     rnd = np.random.default_rng(semilla)
@@ -199,7 +229,7 @@ def sintetica(mm: float, semilla: int = 0, px_mm: float | None = None, tam=(1200
     H, W = H0 * SS, W0 * SS
     s = (px_mm if px_mm is not None else rnd.uniform(18, 40)) * SS
     img = np.full((H, W), 25.0)                                  # fondo lejano oscuro
-    y_sup = int(H * rnd.uniform(0.25, 0.4))
+    y_sup = int(H * (rnd.uniform(0.5, 0.65) if apoyado else rnd.uniform(0.25, 0.4)))
     y_f = int(round(y_sup + mm * s))
     y_t = int(round(y_f - TWI_MM * s))
     cx = W / 2 + rnd.uniform(-0.03, 0.03) * W
@@ -235,4 +265,12 @@ def _banco(n: int = 30):
 
 
 if __name__ == "__main__":
-    _banco()
+    import sys
+    rutas = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not rutas:
+        _banco()
+    for ruta in rutas:  # py -m nivel3.testigo foto.jpg [--apoyado]
+        r = medir_foto(ruta, apoyado="--apoyado" in sys.argv)
+        mm = r.get("mm")
+        print(f"{ruta}: " + (f"{mm:.1f} mm (dibujo útil {r['util_mm']:.1f} mm, {r.get('metodo')}, giro "
+                             f"{r.get('giro_deg', 0):.1f}°)" if mm is not None else f"sin medida — {r.get('aviso')}"))

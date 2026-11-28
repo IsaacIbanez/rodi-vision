@@ -57,3 +57,23 @@ def test_rotated_or_off_centre_photo(ang, dx):
     r = t.medir_foto(img, metodo="clasico")
     assert r["mm"] is not None and abs(r["mm"] - truth) < 0.4, (ang, dx, r["mm"])
     assert ang == 0 or np.sign(r["giro_deg"]) == np.sign(ang)  # deskew in the right direction
+
+
+def test_resting_mode_phone_on_its_edge():
+    """Idea (A) of Nil: phone resting on its edge on the tread → level photo, surface edge near the centre."""
+    errs = []
+    for i in range(8):
+        mm = float(np.random.default_rng(1200 + i).uniform(1.8, 8.0))
+        img, truth = t.sintetica(mm, semilla=300 + i, apoyado=True)
+        r = t.medir_foto(img, metodo="clasico", apoyado=True)
+        assert r["mm"] is not None, i
+        errs.append(abs(r["mm"] - truth))
+        assert r["giro_deg"] == 0.0
+    assert np.mean(errs) < 0.2
+    assert len(t.INSTRUCCIONES_APOYADO) == 3
+
+
+def test_resting_mode_falls_back_when_prior_is_wrong():
+    img, truth = t.sintetica(5.0, semilla=8)  # surface high in the frame (normal photo), but flagged as resting
+    r = t.medir_foto(img, metodo="clasico", apoyado=True)
+    assert r["mm"] is not None and abs(r["mm"] - truth) < 0.4
