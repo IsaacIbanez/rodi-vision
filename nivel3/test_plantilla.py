@@ -74,7 +74,9 @@ def test_api_auto_usa_la_plantilla_y_cae_a_la_moneda(tmp_path, monkeypatch):
     cv2.imwrite(str(con), img, [cv2.IMWRITE_JPEG_QUALITY, 95])
     r = api.medir([str(con)], "DI")
     assert r["metodo_usado"] == "plantilla"
-    assert all(abs(v - verdad) <= 0.3 for v in r["profundidad_mm"].values())  # 1 foto = toda la banda
+    # D-026: 1 foto con 1 sola moneda → exterior; las otras dos piden las 3 monedas (no se repite el valor)
+    p = r["profundidad_mm"]
+    assert abs(p["exterior"] - verdad) <= 0.3 and p["interior"] is None and p["centro"] is None
     assert "ArUco" in r["explicacion"] and (tmp_path / "anotadas" / r["anotada"].split("/", 1)[1]).is_file()
     sin = tmp_path / "moneda.jpg"
     cv2.imwrite(str(sin), sintetico.generar(5.0, "limpia", semilla=1))

@@ -13,6 +13,9 @@ POSICIONES = ("DI", "DD", "TI", "TD")
 AVISO_REPETIR = "No se ha podido medir la profundidad: repite la foto."
 # D-023: se miden las 3 estrías (una foto por estría). Enfoque D-020: diagnóstico rápido, lo confirma el mecánico.
 NOTA_MECANICO = "Diagnóstico rápido en recepción: orientativo, lo confirma el mecánico."
+# Un turismo nuevo trae ~8-9 mm de dibujo: por encima de esto la medida no es creíble (moneda mal puesta,
+# apoyada encima de la banda en vez de metida en el surco…) → null + aviso, para que el N4 no la dé por buena.
+MAX_CREIBLE_MM = float(os.environ.get("RODI_N3_MAX_MM", "9.0"))
 
 
 def _base(rutas: list[str]) -> dict:
@@ -122,10 +125,10 @@ def _explicar(prof: dict, n_fotos: int, n_ok: int, como: str) -> str:
     return txt + " " + NOTA_MECANICO
 
 
-def _anotar(fotos: list[dict]) -> str | None:
+def _anotar(fotos: list[dict], etiquetas: list[str] | None = None) -> str | None:
     from nivel3 import anotar
     n = len(fotos)
-    etiquetas = ["banda"] if n == 1 else list(ZONAS[:n])
+    etiquetas = etiquetas or (["banda"] if n == 1 else list(ZONAS[:n]))
     return anotar.componer(fotos, etiquetas)
 
 
@@ -152,9 +155,59 @@ def _plantilla(rutas):
     return r
 
 
+def _tres_monedas(ruta):
+    """D-026 (T-045): 1 foto por rueda con 3 monedas escalonadas → interior, centro y exterior.
+    None si la foto no tiene al menos 2 monedas (entonces manda el método de siempre)."""
+    from nivel3 import estrias
+    r = estrias.medir_foto(ruta)
+    monedas = [m for m in r["monedas"] if m.get("mm") is not None]
+    if len(monedas) < 2:
+        return None
+    cal = _calibracion().get("moneda") or {}
+    a_, b_ = float(cal.get("a", 1.0)), float(cal.get("b", 0.0))
+    for m in r["monedas"]:
+        if m.get("mm") is not None:
+            m["mm"] = max(0.0, a_ * m["mm"] + b_)
+    prof = {z: None for z in ZONAS}
+    for m in r["monedas"]:
+        prof[m["zona"]] = m["mm"]
+    exp = _explicar(prof, 1, 1, f"{len(r['monedas'])} monedas de 1 € en la misma foto (una por estría; la "
+                    "profundidad es lo que la banda tapa de cada moneda)")
+    return {"profundidad_mm": prof, "confianza": r["confianza"], "avisos": r["avisos"], "_calibrado": True,
+            "metodo_usado": "3_monedas", "explicacion": exp,
+            "anotada": _anotar([{"img": r["img"], "monedas": r["monedas"],
+                                 "mm": min((v for v in prof.values() if v is not None), default=None)}], ["rueda"])}
+
+
 def _auto(rutas):
-    """Método de la demo (D-013/D-016): plantilla ArUco si se ve (T-026); si no, moneda sola; si no hay
+    """Método de la demo: 1 foto con 3 monedas (D-026) → plantilla ArUco (T-026) → moneda sola; si no hay
     moneda en ninguna foto y hay LLM, estimación por IA marcada como tal (nunca un valor fijo)."""
+    from nivel3 import moneda
+    if len(rutas) == 1:
+        try:
+            r3 = _tres_monedas(rutas[0])
+        except Exception:  # noqa: BLE001 — si falla, siguen los métodos de siempre
+            r3 = None
+        if r3 is not None:
+            return r3
+        return _una_estria(_auto_varias(rutas))
+    return _auto_varias(rutas)
+
+
+def _una_estria(r: dict) -> dict:
+    """D-026: 1 foto con 1 sola moneda → no se repite en las 3 estrías: cuenta como la EXTERIOR (la más
+    cercana al móvil desde el hombro exterior) y las otras dos piden las 3 monedas."""
+    prof = dict(r.get("profundidad_mm") or {})
+    v = next((prof[z] for z in ("exterior", "centro", "interior") if prof.get(z) is not None), None)
+    if v is None:
+        return r
+    r["profundidad_mm"] = {"interior": None, "centro": None, "exterior": v}
+    aviso = "Solo veo 1 moneda: pon una en cada estría (3), escalonadas, y repite la foto."
+    r["avisos"] = [aviso] + [a for a in (r.get("avisos") or []) if a != aviso]
+    return r
+
+
+def _auto_varias(rutas):
     from nivel3 import moneda
     if os.environ.get("RODI_N3_PLANTILLA", "1") != "0":
         try:
@@ -296,10 +349,14 @@ def _medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str |
     r.pop("_calibrado", None)
     r["avisos"] = avisos_calidad + [a for a in (r.get("avisos") or []) if a not in avisos_calidad]
     prof = {}
+    avisos = list(r.get("avisos") or [])
     for z in ZONAS:
         v = (r.get("profundidad_mm") or {}).get(z)
+        if v is not None and float(v) > MAX_CREIBLE_MM:
+            avisos.append(f"Estría {z}: {float(v):.1f} mm no es creíble (un neumático nuevo trae ~8 mm): "
+                          "mete la moneda de pie hasta el fondo del surco y repite la foto.".replace(".", ",", 1))
+            v = None
         prof[z] = round(float(v), 1) if v is not None else None
-    avisos = list(r.get("avisos") or [])
     medidas = [z for z in ZONAS if prof[z] is not None]
     if medidas:  # D-023: una estría concreta sin medida → null + "repite la foto" de esa estría
         for z in ZONAS:

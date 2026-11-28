@@ -47,6 +47,27 @@ def _candidatos(img, maximo: int = 3) -> list[tuple[int, int, int, int]]:
     return [c for _, c in cajas[:maximo]]
 
 
+PLATA_MIN = 0.25  # fracción del centro de la moneda que debe ser plateada (poco saturada y clara)
+
+
+def _plata(img, g) -> float:
+    """Fracción plateada del centro visible de la moneda (radio 0,55 R, por encima de la banda)."""
+    h, w = img.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    dentro = (xx - g["cx"]) ** 2 + (yy - g["cy"]) ** 2 < (0.55 * g["R"]) ** 2
+    (lx0, ly0), (lx1, ly1) = g["linea"]
+    if abs(lx1 - lx0) > 1e-6:  # solo lo que queda por encima de la superficie de la banda
+        y_linea = ly0 + (xx - lx0) * (ly1 - ly0) / (lx1 - lx0)
+        dentro &= yy < y_linea
+    if dentro.sum() < 20:
+        return 0.0
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    s, v = hsv[..., 1].astype(int), hsv[..., 2].astype(int)
+    v_ref = np.percentile(v[dentro], 90)
+    plata = (s < 60) & (v > 0.55 * max(v_ref, 1)) & (v > 70)
+    return float(plata[dentro].mean())
+
+
 def _medir_caja(img, caja):
     x, y, bw, bh = caja
     m = int(0.6 * max(bw, bh))
@@ -54,6 +75,10 @@ def _medir_caja(img, caja):
     x1, y1 = min(img.shape[1], x + bw + m), min(img.shape[0], y + bh + m)
     recorte = img[y0:y1, x0:x1]
     g = moneda.detectar(recorte)
+    if g is not None and _plata(recorte, g) < PLATA_MIN:
+        g = None  # sin el centro plateado del 1 € no es una moneda (mano, manga, reflejo…)
+    if g is not None and not (0.4 * bw <= g["R"] <= 0.6 * bw):
+        g = None  # metida en el surco se ve más de media moneda: su ancho ≈ 2R (si no, el ajuste es de otra cosa)
     mm, conf, avisos = moneda.evaluar_geometria(g)
     if g is not None:  # geometría en coordenadas de la foto entera (para la anotada)
         g = dict(g)
@@ -76,6 +101,11 @@ def medir_foto(entrada) -> dict:
                 "avisos": ["No se puede leer la foto."], "img": None}
     monedas = [_medir_caja(img, c) for c in _candidatos(img)]
     monedas = [m for m in monedas if m["geo"] is not None]
+    if len(monedas) >= 2:  # coherencia entre monedas: tamaños parecidos y a una altura similar
+        r_max = max(m["R"] for m in monedas)
+        ref = max(monedas, key=lambda m: m["R"])
+        monedas = [m for m in monedas if m["R"] >= 0.45 * r_max
+                   and abs(m["geo"]["cy"] - ref["geo"]["cy"]) < 3 * r_max]
     avisos: list[str] = []
     prof = {z: None for z in ZONAS}
     orden = sorted(monedas, key=lambda m: -m["R"])  # más grande = más cerca = exterior
