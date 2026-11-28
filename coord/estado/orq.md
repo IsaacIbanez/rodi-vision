@@ -16,5 +16,16 @@
 - **Sin confirmar:** hora de la demo; hardware de la sala; si hay datos de
   Rodi en `data/rodi/`; las 7 preguntas a Rodi (críticas: #1, #2, #6).
 - **Roles sin dar de alta al publicar el reparto:** n12, n3, n3data, app (ningún estado aún).
-- **Backlog sin asignar:** ver `coord/tareas/orq.md` → Backlog.
+- **Backlog sin asignar (por rol, en orden; al quedar libre → revisión nueva de su brief):**
+  - `n12`: N2 robusto (recorte del flanco, CLAHE, voto de 2 lecturas, ≥ 90 % campos) → N5 base
+    `nivel5.api.detectar` con Gemini (vídeo) → deduplicar daños y lado por timestamp → matrícula por OCR.
+  - `n3`: con dataset real, elegir método y bajar a ≤ 1,0 mm → ≤ 0,5 mm; combinar métodos por
+    confianza; localizar zonas automáticamente; control de calidad → "repite la foto".
+  - `n3data`: ≥ 10 neumáticos con rango 2-8 mm, conjunto de validación aparte; plantilla ArUco
+    si hay impresora; fotos malas a propósito; PROTOCOLO.md final para el recepcionista.
+  - `app`: ficha N5 (silueta + daños) → comparar entrada/salida (extra de Rodi) → pulido de UX
+    (< 3 min, cronómetro) → guion DEMO.md + vídeo de reserva.
+  - `orq`: README raíz (ejecución + servicios), tests de integración, eval con data/propio,
+    adaptar eval al formato de Rodi (#1), revisión de Fase 0 a las 14:30.
+- **Vigía:** Monitor `bash scripts/vigia.sh` (LIBRE/BLOQUEO/MENSAJE); caduca cada 30 min → re-armar.
 - **Regla vigente (D-006):** datos de Rodi no van a APIs externas hasta la respuesta #6.
