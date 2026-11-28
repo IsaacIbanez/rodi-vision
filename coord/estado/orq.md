@@ -1,11 +1,10 @@
 # orq
 
-- **Actualizado:** 2026-11-28 13:35
-- **Ahora:** reparto inicial publicado (D-005, D-006). Fase 0 en marcha hasta las 14:30.
-- **Siguiente:** `core/esquemas.py`, `requirements.txt`, `eval/corregir.py`; vigilar; revisión a las 14:30.
+- **Actualizado:** 2026-11-28 13:50
+- **Ahora:** `/loop /orquestar vigilar` activo. Publicados `core/esquemas.py` (pydantic de CONTRATOS + `validar(nivel, datos)`), `eval/corregir.py` (14 tests ok) y `requirements.txt`.
+- **Siguiente:** `core/llm.py` (Gemini, D-007) y `backend/main.py`; revisión de Fase 0 a las 14:30.
 - **Bloqueado por:** nada.
-- **Necesito de alguien:** Isaac → hora de entrega y de demo; API keys (Claude Console + Gemini);
-  confirmar que Nil y Didac tienen `/loop /piloto` en marcha.
+- **Necesito de alguien:** Isaac → `GEMINI_API_KEY` en `.env`; arrancar `n12` y `app` (sin alta todavía); hora de la demo.
 - **Ofrezco / ya está listo:** contratos v2 con firmas `nivelX.api` (firmes), esqueleto de
   carpetas, `.env.example`, briefs de los 5 roles.
 
