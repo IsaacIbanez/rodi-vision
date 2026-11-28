@@ -135,6 +135,17 @@
   | + elipse → plano de la cara de la moneda (idea de Isaac) | **0,07 mm** | **40/40** | — (de lejos, +0,3 mm) |
   ~45 ms/foto, 0,3 s por rueda con 3 fotos. Devuelve `explicacion` y `anotada` (`/n3/<archivo>.jpg`:
   elipse verde, banda cian, cota naranja). Riesgo abierto: el umbral del dorado con la luz real de la sala.
+- **(n3) ToF depth → 3 grooves (T-063, D-029/D-030), 2026-11-28 19:35** — `nivel3/profundidad_xr.py`:
+  reads the escaneo.html JSON, crops the tread (nearest connected region), removes the tread curvature
+  (robust quadratic surface), profile across the tread → grooves, per-capture result + cross-capture consensus.
+  | data | result |
+  |---|---|
+  | synthetic ToF-like (5 captures) | clean 0.04 mm · noise 1.5 % 0.16 · ARCore-like smoothing 0.13 · all combined 0.91 mm at 25 cm / **0.39 mm at 15 cm** |
+  | **real R01_DI.json** (18 captures, 160×90 fused ARCore depth, ~29 cm, Samsung Internet) | **grooves NOT resolvable**: per capture only ±3 mm undulations, groove candidates inconsistent across captures (1-7 of 18) → honest output: all null, confidence 0, "acerca el móvil a ~15 cm… o usa la foto del testigo" |
+  Before the crop/curvature/consensus fixes the same file gave invented 171-228 mm "grooves" (background) and
+  then 3.6-6.2 mm (tread curvature). Next real test must be: Chrome, ~15 cm, tread filling the screen, still,
+  10 captures of the same spot + a depth-gauge reading. If ARCore still smooths the grooves away at 15 cm, the
+  wear indicator (T-040) is the measurement and ToF only shows the 3D view.
 
 - **(n12, 18:10) Fotos de moneda de Nil (F01-F11) NO medibles**: la moneda está apoyada sobre el hombro/banda,
   vista desde arriba o de lado, no metida de pie en un surco → la goma no tapa nada del borde (de ahí 9-12 mm).
