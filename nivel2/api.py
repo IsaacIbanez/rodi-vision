@@ -144,8 +144,8 @@ def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None 
     lecturas, errores = [], []
     if proveedor == "local":
         # El OCR local ya prueba sus variantes por dentro (recorte, CLAHE, rasante, polar):
-        # una sola llamada con la foto original (~9 s en CPU en vez de ~28 s).
-        pares = ((ruta, PROMPT_A),)
+        # una sola llamada con el recorte del neumático (~9 s en CPU en vez de ~28 s).
+        pares = ((preproceso.recortar(ruta) or ruta, PROMPT_A),)
         desempate = False
     else:
         recorte = preproceso.recortar(ruta) or ruta
