@@ -100,6 +100,10 @@ export function ListaDanos({ danos, onBorrar }: { danos: DanoFicha[]; onBorrar?:
           {d.descripcion}
           {d.gravedad && <> <span className={'rv-chip' + (d.gravedad === 'grave' ? ' baja' : d.gravedad === 'media' ? ' media' : '')}>{t(d.gravedad)}</span></>}
           {d.confianza != null && d.confianza < 1 && <small className="rv-ayuda"> · {Math.round(d.confianza * 100)}%</small>}
+          {/* Columns of Rodi's sheet (D-012): where on the car and where in the video */}
+          {(d.zona || d.donde_se_ve) && <small className="rv-ayuda" style={{ display: 'block' }}>
+            {[d.zona, d.donde_se_ve && `${t('dondeSeVe')} ${d.donde_se_ve}`].filter(Boolean).join(' · ')}
+          </small>}
         </span>
         {onBorrar && <button className="rv-dano-x" onClick={() => onBorrar(d.id)} aria-label={`${t('quitarDano')} ${d.id}`}><Icono n="x" t="s" /></button>}
       </li>))}
