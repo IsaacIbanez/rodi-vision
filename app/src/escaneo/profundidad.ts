@@ -62,6 +62,7 @@ export interface Captura {
   vista_px?: [number, number]            // viewport size of the view (for intrinsics in pixels)
   rgb_jpeg?: string                      // RGB camera frame (data URL) via WebXR raw camera access, if available
   tipo_profundidad?: string | null       // session.depthType: 'raw' (sensor) or 'smooth' (ARCore fused), if known
+  uso_profundidad?: string | null        // session.depthUsage
   rgb_px?: [number, number]              // its size; same intrinsics as `proyeccion` scaled to this size
 }
 
@@ -88,6 +89,7 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
   const binding = (window as any).XRWebGLBinding ? new (window as any).XRWebGLBinding(session, gl) : null
   const formato: string = session.depthDataFormat ?? 'luminance-alpha'
   const tipo: string | null = session.depthType ?? null   // 'raw' | 'smooth' | null (browser without depthType)
+  const uso: string | null = session.depthUsage ?? null    // 'cpu-optimized' | 'gpu-optimized'
   const frame = (_t: number, f: any) => {
     if (!vivo) return
     const layer = session.renderState.baseLayer
@@ -106,7 +108,7 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
           const rgb = leerRGB(gl, binding, view)
           pendiente({
             ...rgb,
-            t: Date.now(), ancho: d.width, alto: d.height, raw_to_m: d.rawValueToMeters, formato, tipo_profundidad: tipo,
+            t: Date.now(), ancho: d.width, alto: d.height, raw_to_m: d.rawValueToMeters, formato, tipo_profundidad: tipo, uso_profundidad: uso,
             datos_b64: btoa(bin),
             norm_depth_from_norm_view: Array.from(d.normDepthBufferFromNormView.matrix as Float32Array),
             proyeccion: Array.from(view.projectionMatrix as Float32Array),
