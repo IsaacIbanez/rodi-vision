@@ -8,7 +8,7 @@
 > Prioridad: 🔴 bloquea puntos ahora · 🟡 importante hoy · 🟢 antes de la demo.
 >
 > **Open 🔴 right now (2026-11-28 23:05):** T23 (Isaac: 3 calibration captures with the iPhone: flat, flat shifted
-> 1 cm, tyre 5.5 mm) · T24 (Didac: restart the demo server with `scriptsdemo.ps1`) · T12 (close-up sidewall photos + DOT) ·
+> 1 cm, tyre 5.5 mm) · T24 (Didac: restart the demo server with `scripts\demo.ps1`) · T12 (close-up sidewall photos + DOT) ·
 > T4 (rehearsal at Rodi's stand). Server to test on a phone: **https://month-featuring-clause-dual.trycloudflare.com** (Nil's).
 
 ## Material (fotos y vídeos)
