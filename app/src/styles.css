@@ -73,3 +73,7 @@ button:disabled { opacity: .35; }
 .grav.leve { background: #fff3b0; } .grav.media { background: #ffd2b8; } .grav.grave { background: #e03c31; color: #fff; }
 .lados { display: flex; gap: 6px; } .lados button { flex: 1; padding: 8px 4px; font-size: 14px; background: var(--gris); }
 .lados button.activo { background: var(--antracita); color: var(--amarillo); }
+.grabadora { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.grabadora video { width: 100%; border-radius: 16px; background: #000; aspect-ratio: 16 / 9; object-fit: cover; }
+.rec { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.6); color: #ff5a4f; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+.foto + .foto { background: var(--gris); color: var(--antracita); padding: 14px; font-size: 16px; }

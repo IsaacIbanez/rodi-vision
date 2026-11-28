@@ -8,6 +8,7 @@ import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
 import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
+import { Grabadora, puedeGrabar } from './grabadora'
 import './styles.css'
 
 type Paso =
@@ -242,6 +243,7 @@ function PasoVideo({ onOk }: { onOk: (d: DanoFicha[]) => void }) {
   const [nuevo, setNuevo] = useState('')
   const [lado, setLado] = useState<typeof LADOS[number]>('delante')
   const [avisos, setAvisos] = useState<string[]>([])
+  const [grabadora, setGrabadora] = useState(false)
   const video = async (f: File) => {
     setError(undefined); setAvisos([])
     const mb = f.size / 1e6
@@ -268,7 +270,12 @@ function PasoVideo({ onOk }: { onOk: (d: DanoFicha[]) => void }) {
       <span className="etiqueta">{t('carroceria')}</span>
       <h2>{t('vuelta')}</h2>
       <p className="ayuda">{t('ayudaVideo')}</p>
-      <Foto video texto={t('grabar')} onFoto={video} />
+      {grabadora
+        ? <Grabadora onVideo={f => { setGrabadora(false); video(f) }} onCancelar={() => setGrabadora(false)} />
+        : <>
+          {puedeGrabar() && <button className="foto" onClick={() => setGrabadora(true)}>{t('grabar')}</button>}
+          <Foto video texto={puedeGrabar() ? t('subirVideo') : t('grabar')} onFoto={video} />
+        </>}
       {cargando && <p className="cargando">{t('buscando')}</p>}
       {error && <p className="error">⚠ {error}</p>}
       <Avisos a={avisos} />
