@@ -1,9 +1,9 @@
 # n3data
 
-- **Actualizado:** 2026-11-28 18:26
-- **Latido:** 2026-11-28 18:26 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
-- **Ahora:** T-046 done (1 photo, 3 coins) · T-044 wear-indicator photo published, phone test pending (Nil)
-- **Siguiente:** ensayo en el stand (ENSAYO_DEMO.md, 3 ruedas) → medidas.csv + n3; ≥6 flancos N2 para n12 (N5 en pausa por D-015: sin vídeo propio)
-- **Bloqueado por:** nada (D-016: sin profundímetro, referencia = moneda + TWI)
-- **Necesito de alguien:** Nil → fotos T13 (3 monedas de pie, desde fuera) y probar la captura en el móvil
-- **Ofrezco / ya está listo:** app servida desde el portátil de Nil: https://edward-processor-buildings-paragraphs.trycloudflare.com · PROTOCOLO v1 (solo exterior) · demo ?demo=1
+- **Updated:** 2026-11-28 18:31
+- **Latido:** 2026-11-28 18:31 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
+- **Now:** T-056 done (nivel4 in English, 28 tests green) · T-044 (wear-indicator photo) waiting for the phone test
+- **Next:** take the next free task (prio 1 first); N3 protocol updates when n3/n12 settle the 3D scan (D-027/D-029)
+- **Blocked by:** nothing
+- **Need from someone:** Nil → T13 photos (3 coins standing in the grooves, from outside, flush with the rubber) and a phone test of "Mesurar un pneumàtic"
+- **Offering / ready:** app served from Nil's laptop: https://edward-processor-buildings-paragraphs.trycloudflare.com · PROTOCOLO v3 (1 photo, 3 coins, optional wear indicator) · demo ?demo=1 · nivel4 rules (3 grooves, unreliable measurements, English code)
