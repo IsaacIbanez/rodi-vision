@@ -59,6 +59,9 @@
   | `barato` (Flash-Lite) | **60/70 (86 %)** | 11/14 | 10,7 s | 0,0006 € | conf ≥ 0,85 → 5/5 perfectas |
   | `auto` | 59/70 (84 %) | 10/14 | 5,6 s | 0,0005 € | el local se aceptó en 2/14 y en 1 era erróneo (didac_04: 93Y por 98Y, conf 0,96) |
   | `completo` (Flash) | ⏳ | | | | |
+  | **`auto` v2 (T-027)** | **60/70 (86 %)** | 11/14 | 7,2 s | 0,0006 € | el barato **confirma** al local (1 llamada); arregla didac_04; conf ≥ 0,85 → 6/6 perfectas |
+
+  Validación (didac_03/05/14, no usadas para ajustar): auto v2 y barato **15/15**.
 
   - Fallan también con el barato: didac_06 (82 por 86), didac_07 (texto diminuto: lee 225/45 ZR17 por 225/50 R18),
     didac_09 (no lee la medida). Las 3 son fotos de la rueda entera a ~1 m: **la foto de cerca al texto manda**
