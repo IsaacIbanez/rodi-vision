@@ -97,13 +97,15 @@ def test_n1_sin_texto_es_400(cliente):
     assert cliente.post("/api/n1", json={}).status_code == 400
 
 
-def test_n3_moneda_tres_zonas(cliente):
-    fotos = [("imagenes[]", (f"{z}.jpg", _moneda_sintetica(mm), "image/jpeg"))
-             for z, mm in (("int", 6.0), ("cen", 4.5), ("ext", 2.5))]
+def test_n3_moneda_estria_exterior(cliente):
+    """D-020: 1-3 fotos de la estría exterior → exterior (mediana); centro e interior a null + aviso."""
+    fotos = [("imagenes[]", (f"ext{i}.jpg", _moneda_sintetica(mm), "image/jpeg"))
+             for i, mm in enumerate((4.4, 4.6, 4.5))]
     d = _ok(cliente.post("/api/n3", files=fotos, data={"posicion": "DI"}), 3)
     assert d["posicion"] == "DI"
     p = d["profundidad_mm"]
-    assert abs(p["interior"] - 6.0) <= 0.5 and abs(p["centro"] - 4.5) <= 0.5 and abs(p["exterior"] - 2.5) <= 0.5
+    assert p["interior"] is None and p["centro"] is None and abs(p["exterior"] - 4.5) <= 0.5
+    assert any("mecánico" in a for a in d["avisos"])
     assert d["explicacion"] and d["anotada"].startswith("n3/")
     assert (RAIZ / "data" / "cache" / "nivel3" / d["anotada"].split("/", 1)[1]).is_file()
 

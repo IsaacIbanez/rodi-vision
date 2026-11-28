@@ -48,14 +48,15 @@ def test_medir_tres_zonas_y_sin_plantilla():
     rutas = []
     import tempfile, os
     d = tempfile.mkdtemp()
-    for z, mm in (("i", 6.0), ("c", 4.0), ("e", 2.5)):
-        img, _ = pm.sintetica(mm, semilla=hash(z) % 100)
-        ruta = os.path.join(d, f"{z}.jpg")
+    for i in range(3):  # D-020: 3 fotos de la misma estría exterior (4,0 mm) desde ángulos distintos
+        img, _ = pm.sintetica(4.0, semilla=30 + i)
+        ruta = os.path.join(d, f"ext{i}.jpg")
         cv2.imwrite(ruta, img, [cv2.IMWRITE_JPEG_QUALITY, 95])
         rutas.append(ruta)
     r = pm.medir(rutas)
     p = r["profundidad_mm"]
-    assert p["exterior"] < p["centro"] < p["interior"] and r["confianza"] > 0.5
+    assert p["interior"] is None and p["centro"] is None
+    assert abs(p["exterior"] - 4.0) < 0.3 and r["confianza"] > 0.5
     vacio = os.path.join(d, "x.jpg")
     cv2.imwrite(vacio, np.full((600, 800, 3), 40, np.uint8))
     r = pm.medir([vacio])
@@ -72,9 +73,10 @@ def test_api_auto_usa_la_plantilla_y_cae_a_la_moneda(tmp_path, monkeypatch):
     img, verdad = pm.sintetica(3.3, semilla=21)
     cv2.imwrite(str(con), img, [cv2.IMWRITE_JPEG_QUALITY, 95])
     r = api.medir([str(con)], "DI")
-    assert r["metodo_usado"] == "plantilla" and abs(r["profundidad_mm"]["centro"] - verdad) <= 0.3
+    assert r["metodo_usado"] == "plantilla" and abs(r["profundidad_mm"]["exterior"] - verdad) <= 0.3
+    assert r["profundidad_mm"]["centro"] is None and r["profundidad_mm"]["interior"] is None
     assert "ArUco" in r["explicacion"] and (tmp_path / "anotadas" / r["anotada"].split("/", 1)[1]).is_file()
     sin = tmp_path / "moneda.jpg"
     cv2.imwrite(str(sin), sintetico.generar(5.0, "limpia", semilla=1))
     r = api.medir([str(sin)], "TD")
-    assert r["metodo_usado"] == "moneda" and abs(r["profundidad_mm"]["centro"] - 5.0) <= 0.3
+    assert r["metodo_usado"] == "moneda" and abs(r["profundidad_mm"]["exterior"] - 5.0) <= 0.3

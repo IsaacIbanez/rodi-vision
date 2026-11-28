@@ -216,19 +216,23 @@ def medir_foto(entrada, grosor_mm: float | None = None) -> dict | None:
 
 
 def medir(rutas: list[str]) -> dict:
-    """Como `moneda.medir`: 1 foto → la misma medida en las 3 zonas; 3 fotos → interior/centro/exterior.
-    Si alguna foto no tiene los ArUco, esa zona queda en None (api decide si cae a la moneda sola)."""
-    zonas = ("interior", "centro", "exterior")
+    """D-020: las 1-3 fotos son de la estría EXTERIOR → exterior = mediana; interior y centro = None.
+    Si ninguna foto tiene los ArUco, todo None (api cae a la moneda sola)."""
     fotos = [medir_foto(r) for r in rutas[:3]]
     avisos = []
     for f in fotos:
         a = (f or {}).get("aviso") if f else "No veo la plantilla (los 2 cuadros ArUco): que salgan enteros."
         if a and a not in avisos:
             avisos.append(a)
-    vals = [f.get("mm") if f else None for f in fotos]
-    prof = {z: v for z, v in zip(zonas, vals)} if len(fotos) == 3 else {z: vals[0] for z in zonas}
+    vals = [f["mm"] for f in fotos if f and f.get("mm") is not None]
     confs = [max(0.3, 0.95 - 0.1 * f["error_px"]) for f in fotos if f and f.get("mm") is not None]
-    return {"profundidad_mm": prof, "confianza": min(confs) if confs else 0.0, "avisos": avisos, "_fotos": fotos}
+    conf = float(np.median(confs)) if confs else 0.0
+    if len(vals) >= 2 and max(vals) - min(vals) > 1.0:
+        avisos.append("Las fotos no coinciden (más de 1 mm): repite la que se vea peor.")
+        conf *= 0.7
+    return {"profundidad_mm": {"interior": None, "centro": None,
+                               "exterior": float(np.median(vals)) if vals else None},
+            "confianza": conf, "avisos": avisos, "_fotos": fotos}
 
 
 # ---------------------------------------------------------------- banco sintético

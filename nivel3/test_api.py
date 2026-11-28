@@ -44,17 +44,19 @@ def test_metodo_que_explota_no_propaga(foto, sin_cal, monkeypatch):
 
 
 def test_redondeo_1_decimal(foto, sin_cal, monkeypatch):
-    monkeypatch.setitem(api.METODOS, "f", _fijo({"interior": 4.26, "centro": 4.24, "exterior": None}, 0.7))
+    monkeypatch.setitem(api.METODOS, "f", _fijo({"interior": 4.26, "centro": 4.24, "exterior": 4.26}, 0.7))
     r = api.medir([foto], metodo="f")
-    assert r["profundidad_mm"] == {"interior": 4.3, "centro": 4.2, "exterior": None}
+    # D-020: solo se mide la exterior; las otras dos, a null con "revisión del mecánico"
+    assert r["profundidad_mm"] == {"interior": None, "centro": None, "exterior": 4.3}
+    assert api.AVISO_MECANICO in r["avisos"]
 
 
 def test_combo_media_ponderada(foto, sin_cal, monkeypatch):
     monkeypatch.setitem(api.METODOS, "a", _fijo({z: 4.0 for z in api.ZONAS}, 0.6))
-    monkeypatch.setitem(api.METODOS, "b", _fijo({"interior": 5.0, "centro": 5.0, "exterior": None}, 0.2))
+    monkeypatch.setitem(api.METODOS, "b", _fijo({"interior": 5.0, "centro": 5.0, "exterior": 5.0}, 0.2))
     monkeypatch.setenv("RODI_N3_COMBO", "a,b")
     r = api.medir([foto], metodo="combo")
-    assert r["profundidad_mm"] == {"interior": 4.2, "centro": 4.2, "exterior": 4.0}
+    assert r["profundidad_mm"] == {"interior": None, "centro": None, "exterior": 4.2}
     assert 0 < r["confianza"] <= 1
 
 
@@ -69,8 +71,8 @@ def test_combo_avisa_si_discrepan(foto, sin_cal, monkeypatch):
 def test_calibracion_se_aplica(foto, sin_cal, monkeypatch):
     monkeypatch.setitem(api.METODOS, "f", _fijo({z: 4.0 for z in api.ZONAS}, 0.7))
     sin_cal.write_text(json.dumps({"f": {"a": 1.0, "b": 0.5}}), encoding="utf-8")
-    assert api.medir([foto], metodo="f")["profundidad_mm"]["centro"] == 4.5
-    assert api.medir([foto], metodo="f", calibrar=False)["profundidad_mm"]["centro"] == 4.0
+    assert api.medir([foto], metodo="f")["profundidad_mm"]["exterior"] == 4.5
+    assert api.medir([foto], metodo="f", calibrar=False)["profundidad_mm"]["exterior"] == 4.0
 
 
 def test_ajustar_y_loo():
@@ -86,7 +88,7 @@ def test_evaluar_csv_extremo_a_extremo(foto, sin_cal, monkeypatch, tmp_path, cap
     monkeypatch.setitem(evaluar.METODOS, "f", api.METODOS["f"])
     csv = tmp_path / "medidas.csv"
     csv.write_text("neumatico_id,foto,variante,zona,mm_real,punto_medida,notas\n"
-                   f"N01,{foto},moneda,centro,4.6,1,\nN01,{foto},moneda,centro,4.4,2,\n", encoding="utf-8")
+                   f"N01,{foto},moneda,exterior,4.6,1,\nN01,{foto},moneda,exterior,4.4,2,\n", encoding="utf-8")
     assert evaluar.main(["--csv", str(csv), "--metodo", "base"]) == 0
     assert "0.50" in capsys.readouterr().out  # base 5.0 vs verdad 4.5
 
@@ -139,17 +141,20 @@ def test_moneda_sintetica_robusta(deg):
 
 
 def test_auto_explica_y_anota(tmp_path, sin_cal, monkeypatch):
+    """D-020: 3 fotos de la estría exterior → exterior = mediana; interior y centro a null."""
     import cv2
     from nivel3 import anotar, sintetico
     monkeypatch.setattr(anotar, "DIR", tmp_path / "anotadas")
     rutas = []
-    for z, mm in (("i", 6.0), ("c", 4.0), ("e", 2.2)):
-        ruta = tmp_path / f"{z}.jpg"
-        cv2.imwrite(str(ruta), sintetico.generar(mm, "limpia", semilla=7))
+    for i, mm in enumerate((4.0, 4.3, 3.9)):
+        ruta = tmp_path / f"ext{i}.jpg"
+        cv2.imwrite(str(ruta), sintetico.generar(mm, "limpia", semilla=7 + i))
         rutas.append(str(ruta))
     r = api.medir(rutas, "TI", metodo="auto")
-    assert r["profundidad_mm"]["exterior"] < r["profundidad_mm"]["centro"] < r["profundidad_mm"]["interior"]
-    assert "exterior" in r["explicacion"]
+    p = r["profundidad_mm"]
+    assert p["interior"] is None and p["centro"] is None and abs(p["exterior"] - 4.0) <= 0.2
+    assert "exterior" in r["explicacion"].lower() and "mecánico" in r["explicacion"]
+    assert api.AVISO_MECANICO in r["avisos"]
     assert (tmp_path / "anotadas" / r["anotada"].split("/", 1)[1]).is_file()
 
 

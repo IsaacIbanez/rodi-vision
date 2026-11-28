@@ -269,9 +269,8 @@ def medir_foto(ruta: str) -> tuple[float | None, float, list[str]]:
 
 
 def medir(rutas: list[str]) -> dict:
-    """1 foto -> misma medida en las 3 zonas; 3 fotos -> interior, centro, exterior."""
-    from nivel3.api import ZONAS
-
+    """D-020: las 1-3 fotos son de la estría EXTERIOR → exterior = mediana de lo medido; interior y
+    centro = None (api.medir añade "Revisión del mecánico")."""
     fotos = []
     for r in rutas[:3]:
         img = cargar(r)
@@ -281,10 +280,12 @@ def medir(rutas: list[str]) -> dict:
     avisos = []
     for f in fotos:
         avisos += [a for a in f["avisos"] if a not in avisos]
-    if len(fotos) == 3:
-        prof = {z: f["mm"] for z, f in zip(ZONAS, fotos)}
-    else:
-        prof = {z: fotos[0]["mm"] for z in ZONAS}
+    vals = [f["mm"] for f in fotos if f["mm"] is not None]
+    exterior = float(np.median(vals)) if vals else None
     confs = [f["conf"] for f in fotos if f["mm"] is not None]
-    return {"profundidad_mm": prof, "confianza": min(confs) if confs else 0.0, "avisos": avisos,
-            "_fotos": fotos}
+    conf = float(np.median(confs)) if confs else 0.0
+    if len(vals) >= 2 and max(vals) - min(vals) > 1.0:
+        avisos.append("Las fotos no coinciden (más de 1 mm): repite la que se vea peor.")
+        conf *= 0.7
+    return {"profundidad_mm": {"interior": None, "centro": None, "exterior": exterior}, "confianza": conf,
+            "avisos": avisos, "_fotos": fotos}

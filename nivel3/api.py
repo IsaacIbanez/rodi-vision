@@ -11,6 +11,9 @@ import os
 ZONAS = ("interior", "centro", "exterior")
 POSICIONES = ("DI", "DD", "TI", "TD")
 AVISO_REPETIR = "No se ha podido medir la profundidad: repite la foto."
+# D-020: con el coche en el suelo solo se fotografía bien la estría exterior. Las demás no se inventan.
+ZONAS_MEDIDAS = ("exterior",)
+AVISO_MECANICO = "Interior y centro: revisión del mecánico (zona no visible sin desmontar)."
 
 
 def _base(rutas: list[str]) -> dict:
@@ -101,49 +104,52 @@ def mean_or0(xs):
     return sum(xs) / len(xs) if xs else 0.0
 
 
-def _explicar(prof: dict, n_fotos: int, n_ok: int) -> str:
-    vals = {z: v for z, v in prof.items() if v is not None}
-    if not vals:
-        return "No se ha podido medir: falta la moneda en la foto."
-    base = (f"Moneda de 1 € (Ø 23,25 mm) detectada en {n_ok} de {n_fotos} foto(s): lo que la banda "
-            "tapa de la moneda es la profundidad del dibujo.")
-    if len(set(round(v, 1) for v in vals.values())) > 1:
-        z, v = min(vals.items(), key=lambda kv: kv[1])
-        base += " Zona más gastada: " + z + " (" + f"{v:.1f}".replace(".", ",") + " mm)."
-    return base
+def _mm_txt(v: float) -> str:
+    return f"{v:.1f}".replace(".", ",") + " mm"
+
+
+def _explicar(prof: dict, n_fotos: int, n_ok: int, como: str) -> str:
+    v = prof.get("exterior")
+    if v is None:
+        return "No se ha podido medir la estría exterior: falta la moneda en la foto."
+    return (f"Estría exterior: {_mm_txt(v)} ({como}; {n_ok} de {n_fotos} foto(s), mediana). "
+            "Diagnóstico rápido en recepción: centro e interior los revisa el mecánico.")
+
+
+def _anotar(fotos: list[dict], clave_mm: str = "mm") -> str | None:
+    from nivel3 import anotar
+    n = len(fotos)
+    etiquetas = ["exterior" if n == 1 else f"exterior {i + 1}/{n}" for i in range(n)]
+    return anotar.componer(fotos, etiquetas)
 
 
 def _plantilla(rutas):
     """T-026: plantilla con 2 ArUco + moneda de pie en la ranura. Si en ninguna foto se ven los ArUco,
     devuelve None (el que llama cae a la moneda sola)."""
-    from nivel3 import anotar, plantilla_medir
+    from nivel3 import plantilla_medir
     r = plantilla_medir.medir(rutas)
     fotos = r.pop("_fotos", [])
     if not any(f is not None for f in fotos):
         return None
     prof = _aplica_cal("plantilla", dict(r.get("profundidad_mm") or {}))
-    zonas = list(ZONAS) if len(fotos) == 3 else ["banda"]
-    vals = list(prof.values()) if len(fotos) == 3 else [prof.get("centro")]
-    vinetas = [{"img": (f or {}).get("img"), "plantilla": f, "mm": v, "ruta": rr}
-               for f, v, rr in zip(fotos, vals, rutas)]
-    n_ok = sum(v is not None for v in vals)
-    exp = (f"Plantilla con 2 marcas ArUco detectada en {sum(f is not None for f in fotos)} de {len(fotos)} "
-           "foto(s): las marcas dan el plano de la banda y la escala; la profundidad es lo que la moneda "
-           "(23,25 mm) NO sobresale de la tarjeta.")
-    vs = {z: v for z, v in prof.items() if v is not None}
-    if len(set(round(v, 1) for v in vs.values())) > 1:
-        z, v = min(vs.items(), key=lambda kv: kv[1])
-        exp += " Zona más gastada: " + z + " (" + f"{v:.1f}".replace(".", ",") + " mm)."
-    r.update({"profundidad_mm": prof, "_calibrado": True, "explicacion": exp if n_ok else
+    cal = _calibracion().get("plantilla") or {}
+    a_, b_ = float(cal.get("a", 1.0)), float(cal.get("b", 0.0))
+    vinetas = [{"img": (f or {}).get("img"), "plantilla": f, "ruta": rr,
+                "mm": (max(0.0, a_ * f["mm"] + b_) if f and f.get("mm") is not None else None)}
+               for f, rr in zip(fotos, rutas)]
+    n_ok = sum(v["mm"] is not None for v in vinetas)
+    r.update({"profundidad_mm": prof, "_calibrado": True, "metodo_usado": "plantilla",
+              "explicacion": _explicar(prof, len(fotos), n_ok, "plantilla con 2 marcas ArUco: lo que la moneda "
+                                       "de 23,25 mm no sobresale de la tarjeta") if n_ok else
               "Se ve la plantilla pero no se ha podido medir la moneda.",
-              "anotada": anotar.componer(vinetas[:len(zonas)], zonas), "metodo_usado": "plantilla"})
+              "anotada": _anotar(vinetas)})
     return r
 
 
 def _auto(rutas):
     """Método de la demo (D-013/D-016): plantilla ArUco si se ve (T-026); si no, moneda sola; si no hay
     moneda en ninguna foto y hay LLM, estimación por IA marcada como tal (nunca un valor fijo)."""
-    from nivel3 import anotar, moneda
+    from nivel3 import moneda
     if os.environ.get("RODI_N3_PLANTILLA", "1") != "0":
         try:
             rp = _plantilla(rutas)
@@ -154,16 +160,15 @@ def _auto(rutas):
     r = moneda.medir(rutas)
     fotos = r.pop("_fotos", [])
     prof = _aplica_cal("moneda", dict(r.get("profundidad_mm") or {}))
-    zonas = list(ZONAS) if len(fotos) == 3 else ["banda"]
+    cal = _calibracion().get("moneda") or {}
+    a_, b_ = float(cal.get("a", 1.0)), float(cal.get("b", 0.0))
+    for f in fotos:
+        if f["mm"] is not None:
+            f["mm"] = max(0.0, a_ * f["mm"] + b_)
     n_ok = sum(f["mm"] is not None for f in fotos)
-    if len(fotos) == 3:
-        for f, z in zip(fotos, ZONAS):
-            f["mm"] = prof.get(z)
-    elif fotos:
-        fotos[0]["mm"] = prof.get("centro")
     r.update({"profundidad_mm": prof, "_calibrado": True, "metodo_usado": "moneda",
-              "explicacion": _explicar(prof, len(fotos), n_ok),
-              "anotada": anotar.componer(fotos[:len(zonas)], zonas)})
+              "explicacion": _explicar(prof, len(fotos), n_ok, "moneda de 1 €: lo que la banda tapa de la moneda"),
+              "anotada": _anotar(fotos)})
     if n_ok == 0:
         try:
             from core import llm as _core_llm
@@ -193,7 +198,7 @@ def _vacio(posicion, aviso):
         "profundidad_mm": {z: None for z in ZONAS},
         "confianza": 0.0,
         "origen": "auto",
-        "avisos": [aviso],
+        "avisos": [aviso, AVISO_MECANICO],
     }
 
 
@@ -242,8 +247,12 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
     prof = {}
     for z in ZONAS:
         v = (r.get("profundidad_mm") or {}).get(z)
+        if z not in ZONAS_MEDIDAS:  # D-020: la zona no se mide (aunque un método diera algo)
+            v = None
         prof[z] = round(float(v), 1) if v is not None else None
     avisos = list(r.get("avisos") or [])
+    if AVISO_MECANICO not in avisos:
+        avisos.append(AVISO_MECANICO)
     if all(v is None for v in prof.values()) and not any("repite" in a.lower() for a in avisos):
         avisos.append(AVISO_REPETIR)
     out = {
