@@ -32,18 +32,49 @@ def _cv():
 
 
 # ---------------------------------------------------------------- motores OCR
+VERSION_RAPID = None  # "rapidocr 3.x" o "rapidocr_onnxruntime 1.x" (informativo)
+
+
+def _caja(caja, txt, conf):
+    xs, ys = [float(p[0]) for p in caja], [float(p[1]) for p in caja]
+    return (str(txt), float(conf), (min(xs), min(ys), max(ys) - min(ys)))
+
+
 def _motor_rapid():
-    from rapidocr_onnxruntime import RapidOCR
+    """RapidOCR con cualquiera de sus dos paquetes (mismos modelos PaddleOCR, distinta API):
+    - `rapidocr` ≥ 3 (Python 3.13+): eng(img) -> objeto con .boxes / .txts / .scores (None si nada)
+    - `rapidocr_onnxruntime` 1.x (Python ≤ 3.12): eng(img) -> ([[caja, texto, conf], ...], tiempos)
+    """
+    global VERSION_RAPID
+    try:
+        from rapidocr import RapidOCR  # 3.x
+        eng = RapidOCR()
+        VERSION_RAPID = "rapidocr " + _version("rapidocr")
+
+        def f(img):
+            r = eng(img)
+            if r is None or getattr(r, "boxes", None) is None or getattr(r, "txts", None) is None:
+                return []
+            return [_caja(c, t, s) for c, t, s in zip(r.boxes, r.txts, r.scores)]
+        return f
+    except ImportError:
+        pass
+    from rapidocr_onnxruntime import RapidOCR  # 1.x
     eng = RapidOCR()
+    VERSION_RAPID = "rapidocr_onnxruntime " + _version("rapidocr_onnxruntime")
 
     def f(img):
         res, _ = eng(img)
-        out = []
-        for caja, txt, conf in res or []:
-            xs, ys = [p[0] for p in caja], [p[1] for p in caja]
-            out.append((txt, float(conf), (min(xs), min(ys), max(ys) - min(ys))))
-        return out
+        return [_caja(c, t, s) for c, t, s in (res or [])]
     return f
+
+
+def _version(paquete: str) -> str:
+    try:
+        from importlib.metadata import version
+        return version(paquete)
+    except Exception:  # noqa: BLE001
+        return "?"
 
 
 def _motor_easy():
@@ -283,6 +314,6 @@ def leer(ruta_imagen) -> dict:
         if texto and campos == 0:
             avisos.append("El OCR local no reconoce medida ni DOT en el texto leído.")
         return {"texto": texto, "confianza": round(conf * _FACTOR_CAMPOS[campos], 2), "avisos": avisos,
-                "motor": nombre, "variante": var}
+                "motor": nombre, "version_ocr": VERSION_RAPID if nombre == "rapid" else None, "variante": var}
     except Exception as e:  # noqa: BLE001 — el contrato prohíbe propagar
         return {"texto": "", "confianza": 0.0, "avisos": [f"OCR local falló ({type(e).__name__})."]}
