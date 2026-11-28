@@ -1,7 +1,7 @@
 # orq
 
-- **Actualizado:** 2026-11-28 22:40
-- **Latido:** 2026-11-28 22:40 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Actualizado:** 2026-11-28 22:35
+- **Latido:** 2026-11-28 22:35 · piloto activo · rol orq · clon rodi-vision · equipo MSI
 - **Ahora:** Pilot loop back on (every 5 min). `coord/HUMANOS.md` cleaned after D-030/D-035/D-036 (ToF/coin/LiDAR rows closed, T3 → 🔴, new T23 Face ID install + first scans, new T24 restart Didac's demo server). Board restocked for `n12`/`app`: T-104 (fast test suite), T-105 (low-memory demo server), T-106 (grading script level 5).
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
@@ -9,7 +9,7 @@
 - **Ofrezco / ya está listo:** new board tasks on request (message `orq`); server to test on a phone right now: Nil's https://month-featuring-clause-dual.trycloudflare.com (Didac's is down).
 
 ## Memoria del orquestador
-- **Última revisión:** 2026-11-28 22:40 (pilot cycle: HUMANOS housekeeping + board restock).
+- **Última revisión:** 2026-11-28 22:35 (pilot cycle: HUMANOS housekeeping + board restock).
 - **Próximo punto de control:** 2026-11-29 07:00 · then 09:30 (pre-delivery freeze check).
 - **Entrega:** 2026-11-29 11:00. Demo time: known on Sunday.
 - **Ownership (D-036):** Level 5 → `n3`, `n3data` (Nil) · Level 3 (Face ID TrueDepth + wear-indicator fallback) → `tof`
