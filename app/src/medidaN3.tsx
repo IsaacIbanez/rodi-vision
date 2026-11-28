@@ -14,9 +14,9 @@ export function MedidaN3({ onSalir }: { onSalir: () => void }) {
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string>()
   const [intento, setIntento] = useState(0)
-  const medir = async (fs: File[], testigo?: File, estria?: Zona) => {
+  const medir = async (fs: File[], testigo?: File, estria?: Zona, escaneo?: object) => {
     setCargando(true); setError(undefined)
-    try { setRes(await api.medir(fs, 'DI', testigo, estria)) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
+    try { setRes(await api.medir(fs, 'DI', testigo, estria, escaneo)) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
   }
   const mm = minMm(res)
   return <>

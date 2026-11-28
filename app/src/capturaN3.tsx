@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { t } from './i18n'
 import { Icono } from './ui'
 import { ZONAS, type Zona } from './types'
+import { EscaneoToF, type EscaneoXR } from './escaneo/EscaneoToF'
 
 /** Illustration: the groove seen from the side with the wear indicator in the centre and the phone
  *  flush with the rubber, one hand span away. Depth ≈ 1.6 mm × (groove height / indicator height). */
@@ -26,20 +27,22 @@ export function EjemploTestigo() {
 /** Per tyre: ToF scan (opens the depth scanner) or, as a fallback, one side photo of the wear indicator.
  *  The photo is sent both as the main image and as `testigo`, so /api/n3 returns `testigo_mm`.
  *  `destacar` = false leaves the button without the highlight (when another action comes first). */
-export function CapturaN3({ onFotos, Foto, destacar = true }: {
-  onFotos: (fs: File[], testigo?: File, estria?: Zona) => void
+export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
+  onFotos: (fs: File[], testigo?: File, estria?: Zona, escaneo?: EscaneoXR) => void
+  rueda?: string
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
   destacar?: boolean
 }) {
   const [hecha, setHecha] = useState(false)
+  const [sinTof, setSinTof] = useState<string>()   // why the ToF scan is not available on this phone
   const [estria, setEstria] = useState<Zona>('centro')  // one TWI photo = one groove (T-076)
   // The guide opens by itself the first time; then it is one tap away.
   const [verGuia, setVerGuia] = useState(() => !localStorage.getItem('rodi-guiaN3'))
   return (
     <div className="rv-pila">
-      <a className="rv-boton principal" href="escaneo.html">
-        <Icono n="camara" />{t('n3Tof')}<small>{t('n3TofSub')}</small>
-      </a>
+      {!hecha && !sinTof && <EscaneoToF rueda={rueda} onNoDisponible={setSinTof}
+        onEscaneo={e => { setHecha(true); onFotos([], undefined, undefined, e) }} />}
+      {sinTof && <p className="rv-ayuda">{t('n3TofNoDisponible')}</p>}
       <p className="rv-ayuda">{t('n3SinTof')}</p>
       {verGuia
         ? <div className="rv-guia">
