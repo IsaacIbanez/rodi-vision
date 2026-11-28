@@ -1,5 +1,5 @@
 // Medir un neumático suelto (N3): lo que Rodi juzga en vivo con las ruedas de su stand (D-013).
-// Captura guiada con moneda → resultado en segundos: semáforo, mm por zona y cómo se ha medido.
+// ToF scan or wear-indicator photo → result in seconds: traffic light, mm per groove and how it was measured.
 import { useState } from 'react'
 import * as api from './api'
 import { t } from './i18n'
