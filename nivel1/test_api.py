@@ -12,7 +12,7 @@ def f(texto):
     return interpretar(texto, hoy=HOY)
 
 
-def test_caso_contrato():
+def test_contract_case():
     r = f("205/55 R16 91V DOT 3423")
     assert r["ancho_mm"] == 205 and r["perfil_pct"] == 55
     assert r["construccion"] == "R" and r["llanta_pulgadas"] == 16
@@ -26,7 +26,7 @@ def test_caso_contrato():
     assert errores == []
 
 
-# (texto, ancho, perfil, llanta, ic, vel, (semana, anyo) | None)
+# (text, width, aspect, rim, load index, speed, (week, year) | None)
 CASOS = [
     ("205/55R16 91V DOT 3423", 205, 55, 16, 91, "V", (34, 2023)),
     ("205/55 R 16 91 V", 205, 55, 16, 91, "V", None),
@@ -58,7 +58,7 @@ CASOS = [
 
 
 @pytest.mark.parametrize("texto,ancho,perfil,llanta,ic,vel,dot", CASOS)
-def test_variantes(texto, ancho, perfil, llanta, ic, vel, dot):
+def test_variants(texto, ancho, perfil, llanta, ic, vel, dot):
     r = f(texto)
     assert (r["ancho_mm"], r["perfil_pct"], r["llanta_pulgadas"]) == (ancho, perfil, llanta)
     assert (r["indice_carga"], r["codigo_velocidad"]) == (ic, vel)
@@ -70,13 +70,13 @@ def test_variantes(texto, ancho, perfil, llanta, ic, vel, dot):
     assert validar(1, r)[1] == []
 
 
-def test_zr_construccion_r():
+def test_zr_construction_r():
     r = f("225/45ZR17 94W")
     assert r["construccion"] == "R" and r.get("zr") is True
 
 
-def test_diagonal():
-    r = f("5.00-16")  # sin "/": no es medida métrica -> no inventa
+def test_bias_ply():
+    r = f("5.00-16")  # no "/": not a metric size -> does not invent
     assert r["ancho_mm"] is None
     r = f("195/80-15 96Q")
     assert r["construccion"] == "D" and r["llanta_pulgadas"] == 15
@@ -87,62 +87,62 @@ def test_xl_runflat_ms():
     assert r["xl"] and r["runflat"] and r["ms"]
 
 
-def test_carga_doble():
+def test_dual_load_index():
     r = f("215/65 R16C 109/107T")
     assert r["indice_carga_doble"] == 107
 
 
-def test_llanta_media_pulgada():
+def test_half_inch_rim():
     r = f("215/75 R17.5 126/124M")
     assert r["llanta_pulgadas"] == 17.5 and r["indice_carga"] == 126
 
 
-def test_tablas_completas():
+def test_complete_tables():
     assert all(i in CARGA_KG for i in range(60, 126))
     assert CARGA_KG[60] == 250 and CARGA_KG[100] == 800 and CARGA_KG[125] == 1650
     assert {"L", "M", "N", "P", "Q", "R", "S", "T", "U", "H", "V", "W", "Y"} <= VELOCIDAD_KMH.keys()
 
 
-def test_edad_y_avisos_vejez():
+def test_age_and_old_tyre_warnings():
     r = f("205/55 R16 91V DOT 0115")
     assert r["dot"]["edad_anyos"] == 11
     assert any("sustituir" in a for a in r["avisos"])
 
 
 @pytest.mark.parametrize("texto", ["", "   ", None, 12345, "hola que tal", "@@@///***"])
-def test_invalidos_no_lanzan(texto):
+def test_invalid_do_not_raise(texto):
     r = f(texto)
     assert r["ancho_mm"] is None and r["indice_carga"] is None and r["dot"] is None
     assert r["avisos"] and r["confianza"] == 0.0
     assert validar(1, r)[1] == []
 
 
-def test_dot_semana_invalida():
+def test_dot_invalid_week():
     r = f("205/55 R16 91V DOT 6023")
     assert r["dot"] is None and any("semana" in a for a in r["avisos"])
 
 
-def test_dot_futuro():
+def test_dot_in_the_future():
     r = f("205/55 R16 91V DOT 1030")
     assert r["dot"] is None and any("futuro" in a for a in r["avisos"])
 
 
-def test_parcial_baja_confianza():
+def test_partial_low_confidence():
     r = f("205/55 R16")
     assert r["ancho_mm"] == 205 and r["indice_carga"] is None
     assert 0 < r["confianza"] < 0.5
 
 
-def test_ruido_ocr():
+def test_ocr_noise():
     r = f("..TUBELESS.. 205/55 R16 91V ~~ DOT: EJ8J 3423 | MADE IN SPAIN")
     assert r["indice_carga"] == 91 and r["dot"]["anyo"] == 2023
 
 
-def test_sin_hoy_no_falla():
+def test_without_today_does_not_fail():
     assert interpretar("205/55 R16 91V DOT 3423")["dot"]["anyo"] == 2023
 
 
-# T-016: errores típicos del OCR (foto real de Didac: "205155R16 91V").
+# T-016: typical OCR errors (real photo from Didac: "205155R16 91V").
 @pytest.mark.parametrize("texto,ancho,perfil,llanta,ic,vel", [
     ("RADIAL 205155R16 91V DOT 2826", 205, 55, 16, 91, "V"),
     ("RADIAL 205/55 TUBELESS 205155R16 91V DOT EJ8J 2826", 205, 55, 16, 91, "V"),  # T-020
@@ -152,13 +152,13 @@ def test_sin_hoy_no_falla():
     ("195/65 R1591H", 195, 65, 15, 91, "H"),
     ("TUBELESS 185/65 R18101W XL", 185, 65, 18, 101, "W"),
 ])
-def test_ocr_pegado(texto, ancho, perfil, llanta, ic, vel):
+def test_ocr_glued(texto, ancho, perfil, llanta, ic, vel):
     r = f(texto)
     assert (r["ancho_mm"], r["perfil_pct"], r["llanta_pulgadas"]) == (ancho, perfil, llanta)
     assert (r["indice_carga"], r["codigo_velocidad"]) == (ic, vel)
 
 
-def test_ocr_no_inventa_barra():
-    # Un número de 6 cifras que no es una medida plausible no se convierte.
+def test_ocr_does_not_invent_slash():
+    # A 6-digit number that is not a plausible size is not converted.
     r = f("123199R16")
     assert r["ancho_mm"] is None

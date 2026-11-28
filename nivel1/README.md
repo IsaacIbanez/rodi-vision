@@ -1,6 +1,8 @@
 # nivel1/
 
-- **Dueño:** `n12`
-- **Qué va aquí:** Parser del código del neumático desde texto. Sin IA.
-- **Contrato:** nivel1.api.interpretar(texto) -> dict.
-- Para tocar esta carpeta sin ser el dueño: `/mensaje n12` antes.
+- **Affinity:** `n12` (D-018: edited through the board task that lists it in **Toca**).
+- **What lives here:** parser of the tyre code from text (size, load index, speed symbol, DOT date). No AI,
+  runs locally (D-032). Also used by Level 2 to validate every OCR/LLM reading.
+- **Contract:** `nivel1.api.interpretar(texto) -> dict` (docs/CONTRATOS.md, "Nivel 1 y 2"). Public names, JSON
+  keys and the user-facing warnings stay in Spanish (D-028 phase 2).
+- **Tests:** `python -m pytest nivel1`
