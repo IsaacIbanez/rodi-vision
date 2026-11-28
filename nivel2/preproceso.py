@@ -63,21 +63,50 @@ def circulo(img) -> Optional[tuple[int, int, int]]:
     return int(cx / e), int(cy / e), int(r / e)
 
 
+def caja_goma(img) -> Optional[tuple[int, int, int, int]]:
+    """(x0, y0, x1, y1) de la mancha oscura más grande (la goma). Aguanta perspectiva
+    (elipse), donde Hough encuentra círculos de menos y corta el texto."""
+    cv2, np = _cv()
+    h, w = img.shape[:2]
+    e = min(1.0, 600 / max(h, w))
+    peq = cv2.resize(img, (int(w * e), int(h * e))) if e < 1 else img
+    gris = cv2.GaussianBlur(cv2.cvtColor(peq, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+    _, mask = cv2.threshold(gris, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    cs, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not cs:
+        return None
+    c = max(cs, key=cv2.contourArea)
+    x, y, bw, bh = cv2.boundingRect(c)
+    area = bw * bh
+    if not 0.15 * peq.shape[0] * peq.shape[1] < area < 0.97 * peq.shape[0] * peq.shape[1]:
+        return None  # demasiado pequeña (no es la rueda) o es toda la foto (no recorta nada)
+    m = int(0.04 * max(bw, bh))
+    return (max(int((x - m) / e), 0), max(int((y - m) / e), 0),
+            min(int((x + bw + m) / e), w), min(int((y + bh + m) / e), h))
+
+
 def recortar(ruta: str | Path, lado_max: int = 2000) -> Optional[Path]:
-    """Recorta al neumático (círculo exterior + 5 % de margen). Si no lo encuentra, solo reduce."""
+    """Recorta al neumático: caja de la goma (mancha oscura) o, si no, círculo de Hough + 5 %.
+    Si no encuentra nada, solo reduce."""
     ruta = Path(ruta)
     img = _leer(ruta)
     if img is None:
         return None
     cv2, _ = _cv()
-    c = circulo(img)
-    if c:
-        cx, cy, r = c
-        m = int(r * 1.05)
-        h, w = img.shape[:2]
-        x0, y0, x1, y1 = max(cx - m, 0), max(cy - m, 0), min(cx + m, w), min(cy + m, h)
-        if (x1 - x0) * (y1 - y0) > 0.15 * h * w:  # descarta círculos minúsculos (tapacubos)
-            img = img[y0:y1, x0:x1]
+    h, w = img.shape[:2]
+    caja = caja_goma(img)
+    if caja is None:
+        c = circulo(img)
+        if c:
+            cx, cy, r = c
+            m = int(r * 1.05)
+            caja = (max(cx - m, 0), max(cy - m, 0), min(cx + m, w), min(cy + m, h))
+            if (caja[2] - caja[0]) * (caja[3] - caja[1]) <= 0.15 * h * w:
+                caja = None  # descarta círculos minúsculos (tapacubos)
+    if caja:
+        x0, y0, x1, y1 = caja
+        img = img[y0:y1, x0:x1]
     destino = _destino(ruta, "recorte")
     cv2.imwrite(str(destino), _reducir(img, lado_max), [cv2.IMWRITE_JPEG_QUALITY, 92])
     return destino
