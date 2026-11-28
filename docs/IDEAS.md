@@ -320,6 +320,33 @@
   clearly visible in the video, lenient 19/27 (70 %), **21/28 (75 %) detections real or plausible**, side right 17/19
   (89 %); `/api/n5` ≈ 45 s per video with a cold cache. Jury line: "every damage you can actually see in Rodi's
   videos, we find; 3 of 4 things we flag are real".
+<<<<<<< Updated upstream
 - **(n3data, T-125) Level 5 numbers, final for tonight:** strict **9/9**, lenient **20/27 (74 %)**, real-or-plausible
   **21/28 (75 %)**, side **17/20 (85 %)** (evaluar.pieza_real now maps all 29 sheet zones; jordi's roof edge counted).
   Not measured: run-to-run stability (one fresh run gave 8/9) — `repetir.py` needs a key with quota (T15).
+=======
+- **(n3) T-114 — N5 latency + sides, 2026-11-28 23:50.**
+  *Latency.* Frame batches now run in parallel (`RODI_N5_HILOS`, default 4; `RODI_N5_LOTE` frames per call, default 6;
+  `RODI_N5_PLAZO_S` = 90 s deadline), the whole-video pass (plate/walk-around/vehicle) runs at the same time, and the
+  dent/knock reflection checks of `postproceso.limpiar` are pre-run in parallel (same prompt → limpiar reads them from
+  the LLM cache). A failed or late batch only adds a warning ("N de M tramos…"); if the whole-video pass fails the
+  frame damages are still returned. Cold cache (`RODI_LLM_CACHE=0`):
+  | video | before (sequential, T-092) | after (4 parallel, reserve model gemini-3.1-flash-lite) |
+  |---|---|---|
+  | angel (9 batches) | ~45 s (mean of the 5) | **18 s** |
+  | elisenda (17 batches) | ~45 s (mean) | 53 s — per-minute free-tier limit: 429 → back-off |
+  The real limit is the **free-tier request rate/quota**, not our code: ~20 calls per video. Tonight Nil's key used
+  up the **daily** quota of gemini-3.5-flash-lite (500/day), and then every call wastes ~30 s on retries before the
+  reserve model (70-240 s per video) → asked n12/app to make `core/llm.py` skip to the reserve model at once
+  on a per-day 429. Next: `RODI_N5_LOTE=10` (≈ half the calls) once the quota is back, checked on the audited score.
+  *Score unchanged* (`auditoria/extras.py` from cache + `puntuar.py`): strict 9/9, lenient 19/27, real/plausible
+  21/26 (81 %), side 17/19.
+  *Sides — Rodi's sheets look mirrored in 2 of 5 videos.* Checked by eye on the sampled frames: angel 7 s and
+  jordi 2 s match the sheet (front on the left of the image + steering wheel behind the window = left side). But
+  **sergi 9 s** (sheet: "lateral derecho", "puerta delantera derecha") shows the mirror on the left of the image,
+  the handle towards the back and the steering wheel behind the window → the car's **left** front door; its next
+  frame (15 s) is the front-**left** corner (plate readable, so the video is not mirrored). **bea 24 s** (sheet:
+  second stretch "lateral derecho") shows the front on the left of the image → **left** side. So the 2 remaining
+  "wrong sides" (sergi #1/#2) are probably sheet errors, and our geometric side (front left/right in the image) is
+  right in 5/5. No stretch flip added (it would break the 3 videos where sheet and geometry agree).
+>>>>>>> Stashed changes
