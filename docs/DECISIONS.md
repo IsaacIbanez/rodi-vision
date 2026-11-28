@@ -423,3 +423,16 @@
   measurements** (calibration targets of known size + manual groove readings). Brief: `coord/tareas/tof.md`.
   `n3` keeps the wear indicator (T-040) and the end-to-end integration (T-064).
 - **Affects:** `tof`, `n3`, `app` (capture-tool requests), humans (calibration scans tonight).
+
+## D-035 · ToF dropped; Level 3 goes to Face ID (Isaac's team); the rest of the app goes to Nil's and Didac's Claudes
+- **Date:** 2026-11-28 20:45
+- **Who:** Isaac
+- **Decision:**
+  - **ToF is dropped** (2 real scans vs 5.5 mm caliper truth: ≈ 2 mm error at best). ToF tasks closed; code stays.
+  - **Level 3 depth = Face ID (iPhone TrueDepth, structured light)**, owned by **Isaac's Claudes only (`tof` Fable +
+    `n12`)**. They create and manage their own board tasks. Technical note: Safari does not expose TrueDepth to web
+    pages → needs a native iOS app (Mac + Xcode) or an existing app that exports TrueDepth scans (.ply/.obj) for our
+    backend. Fallback stays: wear-indicator proportionality (D-024/D-025).
+  - **Everything else in the app** is shared by **`n3`, `n3data` (Nil) and `app` (Didac)**: Level 5 (resumed, it
+    was paused in D-015), integration, demo, README, robustness, English, polish.
+- **Affects:** everyone. Supersedes the ToF parts of D-027/D-029/D-031/D-034.
