@@ -4,7 +4,15 @@
 > variantes. La versión final (v1) se queda con la variante más repetible, y con 1 a 3 fotos por rueda.
 > Objetivo: < 30 s por rueda para un recepcionista, sin herramientas raras.
 
-## 1. Para el recepcionista (borrador de la v1)
+> **Cambio 15:40 (respuesta de Rodi, ver `docs/PREGUNTAS_RODI.md`):** no hay fotos de test
+> privadas. Se evalúa en **demo con los neumáticos del stand**: que funcione, explicación,
+> originalidad y **UX para el mecánico que recepciona el coche**. El usuario es un mecánico:
+> sabe qué es un surco y lleva el móvil en la mano. Prioridad del protocolo: **rapidez y guía en
+> pantalla** (la app dice qué zona toca y si la foto vale) por encima de la precisión de laboratorio.
+> Para la demo: preparar 2-3 ruedas del stand con desgaste distinto (una cerca de 1,6 mm) y su
+> medida con profundímetro, para enseñar "app vs. profundímetro" en directo.
+
+## 1. Para el mecánico en recepción (borrador de la v1)
 1. Gira el volante (en las delanteras) o colócate de forma que veas la banda de frente.
 2. Limpia con la mano la zona de la foto (piedras, barro).
 3. Mete una **moneda de 1 €** de pie en el surco longitudinal de la zona (int/centro/ext), con
