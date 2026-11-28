@@ -1,163 +1,129 @@
 # Rodi Vision — HackEPS 2026
 
-> ⚠️ Repo **privado**. Los datos de Rodi no se pueden publicar.
+> ⚠️ **Private repo.** Rodi's data lives in `data/rodi/` and must never be published (D-011).
 
-App web móvil que analiza neumáticos y daños de carrocería con la cámara del móvil para la
-revisión de entrada en el taller (reto de Rodi Motor Services).
+Mobile web app for the **check-in at the workshop**: with the phone's camera the mechanic reads the tyre
+sidewall, measures the tread, gets the customer report and records the car's damage — a **quick diagnosis at
+reception** that the mechanic confirms (D-020). Everything runs **on the laptop, local first**; external AI is
+only a labelled fallback (D-032, `docs/LOCAL.md`).
 
-## Cómo se ejecuta
-Requisitos: Python 3.11+ y Node 20+. En Windows, `py` en lugar de `python` si no tienes el alias.
+## Levels and status
+| Level | What | How (local first) | Status |
+|---|---|---|---|
+| N1 | Tyre code from text (`205/55 R16 91V DOT 1221`) | Rules parser, no AI (`nivel1/`) | ✅ local, instant |
+| N2 | Read the sidewall from a photo | Local OCR (RapidOCR, CPU) + N1 parser; Gemini Flash-Lite only if the local read is missing/doubtful | ✅ 84 % of fields on real photos (`auto`) |
+| N3 | Tread depth (interior / centre / exterior) | Side photo of the **wear indicator** (TWI = 1.6 mm, proportional method); 3D depth via iPhone TrueDepth in progress (D-035) | ✅ TWI local; depth sensor WIP |
+| N4 | Customer report + recommendations | Rules (Rodi's traffic light, DOT age, axles, wear pattern) + local ca/es templates; LLM wording opt-in | ✅ local, instant |
+| N5 | Damage from a 360° video | Gemini over the video → damage sheet like Rodi's (part, side, type, severity, time) | 🟡 resumed (D-035), accuracy being improved |
 
-**1. Instalar**
+## How to run it
+Requirements: **Python 3.11+** and **Node 20+**. On Windows use `py -3` if there is no `python` alias.
+
+**1. Install**
 ```bash
-python -m venv .venv                                 # Windows sin alias `python`: py -3 -m venv .venv
+python -m venv .venv                                 # Windows without `python`: py -3 -m venv .venv
 .venv\Scripts\Activate.ps1                           # PowerShell · Git Bash: source .venv/Scripts/activate · Linux/Mac: source .venv/bin/activate
-pip install -r requirements.txt                      # ~3 min la primera vez
-cp .env.example .env                                 # pon tu GEMINI_API_KEY (ANTHROPIC_API_KEY opcional)
+pip install -r requirements.txt                      # ~3 min the first time
+cp .env.example .env                                 # put your GEMINI_API_KEY (optional: everything except N5 works without it)
 ```
-> Si PowerShell no deja ejecutar `Activate.ps1`: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
->
-> **rapidocr en Windows** (OCR local, plan B del N2): si `pip` intenta reinstalar OpenCV y choca con
-> `opencv-python-headless`, instálalo sin dependencias:
-> `pip install --no-deps rapidocr_onnxruntime` y luego `pip install onnxruntime pyclipper shapely`.
-> Comprobar: `python -c "from rapidocr_onnxruntime import RapidOCR"`.
+> If PowerShell refuses `Activate.ps1`: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+> RapidOCR on Windows: if `pip` clashes with `opencv-python-headless`, install it without dependencies:
+> `pip install --no-deps rapidocr_onnxruntime` then `pip install onnxruntime pyclipper shapely`.
 
-**2. Arrancar (un solo proceso sirve API + app)**
+**2. Start (one process serves the API and the app)**
 ```bash
-cd app && npm ci && npm run build && cd ..           # app web → app/dist
+cd app && npm ci && npm run build && cd ..           # web app → app/dist
 uvicorn backend.main:app --host 0.0.0.0 --port 8000  # http://localhost:8000
-npx -y cloudflared tunnel --url http://localhost:8000   # URL https://….trycloudflare.com para el móvil
+npx -y cloudflared tunnel --url http://localhost:8000   # HTTPS URL https://….trycloudflare.com for the phone
 ```
-La cámara del navegador exige HTTPS fuera de `localhost`: en el móvil se abre la URL del túnel.
-Comprobar `https://…/api/salud` → los 5 niveles `"real"` y `"gemini": true`.
-Desarrollo de la app: `cd app && npm run dev` (Vite en :5173 con proxy a :8000); sin backend:
-`npm run dev:mock`. Más detalle en `app/README.md` y `docs/DEMO.md`.
+The phone camera needs HTTPS outside `localhost`: open the tunnel URL on the phone. Check
+`https://…/api/salud` → the 5 levels `"real"`. App development: `cd app && npm run dev` (Vite on :5173 with a
+proxy to :8000); without backend: `npm run dev:mock`; recorded offline demo: open the app with `?demo=1`.
 
-| Endpoint | Entrada | Salida (docs/CONTRATOS.md) |
+| Endpoint | Input | Output (docs/CONTRATOS.md) |
 |---|---|---|
-| `POST /api/n1` | JSON `{"texto": "205/55 R16 91V DOT 1221"}` | datos del neumático |
-| `POST /api/n2` | multipart `imagen` | datos del neumático |
-| `POST /api/n3` | multipart `imagenes[]` (1-3) + `posicion` (DI/DD/TI/TD) | profundidad por zona |
-| `POST /api/n4` | JSON del vehículo | informe + recomendaciones |
+| `POST /api/n1` | JSON `{"texto": "205/55 R16 91V DOT 1221"}` | tyre data |
+| `POST /api/n2` | multipart `imagen` (+ `motor`: local / barato / auto) | tyre data + `motor_usado` |
+| `POST /api/n3` | multipart `imagenes[]` (wear-indicator photo) + `posicion` (DI/DD/TI/TD) [+ `testigo_estria`] | depth per groove + `metodo_usado` |
+| `POST /api/n4` | JSON vehicle | report + recommendations + `redaccion` |
 | `POST /api/n5` | multipart `video` | `{"danos": [...]}` |
-| `GET /api/salud` | — | qué niveles están conectados |
+| `GET /api/salud` | — | which levels are connected, whether Gemini is available |
+
+JSON keys and form fields stay in Spanish (contract v2; English "contract v3" is D-028 phase 2).
 
 **3. Tests**
 ```bash
-python -m pytest backend core eval nivel1 nivel2 nivel3 nivel4 nivel5 -q   # rápidos, sin Gemini
-python -m pytest eval -q -m lento                  # integración que llama a Gemini (N2, N5; ~7 min)
-RODI_LENTOS=1 python -m pytest eval -q             # todo
+python -m pytest backend core eval nivel1 nivel2 nivel3 nivel4 nivel5 -q   # fast, no Gemini
+python -m pytest eval -q -m lento                  # integration that calls Gemini (N2, N5)
 ```
-`eval/test_integracion.py` arranca el backend en memoria, llama a cada endpoint con entradas
-pequeñas y valida cada respuesta contra el contrato (`core.esquemas.validar`).
+`eval/test_integracion.py` runs the backend in memory and validates every endpoint against the contract;
+`eval/test_robustez.py` throws 85 failure cases at it (no key, no network, quota, bad photos, odd JSON) —
+0 errors 500 (`docs/ROBUSTEZ.md`).
 
-## Script de corrección
+## Grading script
 ```bash
-python -m eval.corregir --nivel N --entrada <carpeta|archivo> --salida out.json
-python -m eval.corregir --nivel N --entrada <carpeta> --salida <carpeta>/   # un JSON por elemento
+python -m eval.corregir --nivel N --entrada <folder|file> --salida out.json      # everything in one JSON
+python -m eval.corregir --nivel N --entrada <folder> --salida <folder>/          # one JSON per element
 ```
-Ejemplo: `python -m eval.corregir --nivel 1 --entrada codigos.txt --salida n1.json`
-(un código por línea → `{"nivel", "total", "errores", "resultados": {"0001": {...}}}`).
-Llama directamente a `nivelX/api.py` (sin servidor). Un elemento que falla no detiene el resto:
-su resultado lleva `error` y `avisos`. Entrada por nivel (provisional hasta confirmar el formato
-con Rodi): N1 `.txt`/`.csv` con un código por línea o un `.txt` por elemento · N2 una imagen por
-elemento · N3 una subcarpeta por neumático con 1-3 fotos (posición deducida del nombre, p. ej.
-`coche1_DI`) · N4 un `.json` de vehículo por elemento · N5 un vídeo por elemento.
+Calls `levelX/api.py` directly (no server). Input per level and reproducible examples: `eval/README.md`.
 
-## Servicios externos que usamos
-- **Google Gemini API** (Google AI Studio, capa gratuita): lectura del flanco (N2), apoyo a la
-  medición (N3, plan B), redacción del informe (N4) y detección de daños en vídeo (N5).
-  Todas las llamadas pasan por `core/llm.py`.
-- **Anthropic Claude API** (opcional, desactivada si no hay `ANTHROPIC_API_KEY`): segunda lectura.
-- **RapidOCR** (local, en CPU, sin red; modelos PaddleOCR en onnxruntime): plan B del N2 sin APIs
-  (`nivel2/ocr_local.py`, `leer_flanco(..., proveedor="local")`).
-- **Cloudflare Tunnel** (`cloudflared`, sin cuenta): URL HTTPS temporal para abrir la app en el móvil.
-- Librerías abiertas: FastAPI, OpenCV, Pillow, NumPy, React/Vite.
-- Rodi permite enviar sus datos a IAs externas (D-011, sustituye a D-006 en ese punto).
+## Services we use
+- **Google Gemini API** (Google AI Studio, free tier, **Flash-Lite** by default, D-021) — only as a fallback:
+  N2 when the local OCR doubts, N4 wording when `RODI_N4_LLM=1`, N5 video analysis. All calls go through
+  `core/llm.py` (retries, time caps, disk cache). Rodi allows sending their data to external AIs (D-011).
+- **Anthropic Claude API** — optional second reading, off unless `ANTHROPIC_API_KEY` is set.
+- **RapidOCR** (local, CPU, no network; PaddleOCR models on onnxruntime) — N2 local OCR.
+- **OpenCV / NumPy** (local) — N3 wear-indicator measurement, photo quality checks, N5 frames.
+- **Cloudflare Tunnel** (`cloudflared`, no account) — temporary HTTPS URL to open the app on the phone.
+- Open libraries: FastAPI, Pydantic, Pillow, React, Vite.
+
+## Docs
+- `docs/DEMO.md` — demo script and plan B · `docs/LOCAL.md` — what works offline
+- `docs/ROBUSTEZ.md` — failure cases and answers · `docs/CONTRATOS.md` — JSON contracts per level
+- `nivel3/protocolo/PROTOCOLO.md` — how the mechanic takes the N3 photo · `docs/DECISIONS.md` — decisions log
 
 ---
 
-## Setup del equipo (una vez por persona, ~5 min)
+## Team setup (once per person, ~5 min)
+Requirements: `git`, Claude Code and, on Windows, **Git Bash** (the hooks are bash scripts).
 
-Requisitos: `git`, Claude Code, y en Windows **Git Bash** (los hooks son scripts bash).
+1. **Clone** the private repo.
+2. **Tell Claude who you are**: `cp .claude/settings.local.json.example .claude/settings.local.json` and put your
+   id from `coord/EQUIPO.md`.
+3. **API key**: `cp .env.example .env` with your own `GEMINI_API_KEY` (free in Google AI Studio). Keys never go to
+   the repo. Do not put `ANTHROPIC_API_KEY` in the terminal environment (Claude Code would use it instead of the
+   subscription).
+4. **Open Claude Code** in the folder (`claude`); a hook shows the team status and new messages.
+5. **Register**: `/estado starting`, then `/loop /piloto`.
 
-1. **Clonar** el repo privado y entrar en la carpeta.
-2. **Decir a Claude quién eres**: copia el ejemplo y pon tu id (el de `coord/EQUIPO.md`,
-   minúsculas y sin acentos):
-   ```bash
-   cp .claude/settings.local.json.example .claude/settings.local.json
-   # edita "tunombre" → tu id
-   ```
-3. **API key** (cuando haga falta programar): `cp .env.example .env` y pon tu
-   `GEMINI_API_KEY` (gratis en Google AI Studio, una por persona; D-007). `ANTHROPIC_API_KEY`
-   es opcional. Las keys nunca van al repo ni al grupo.
-4. **Abrir Claude Code** en la carpeta (`claude`). Al arrancar, un hook le enseña el estado
-   del equipo y los mensajes nuevos. Acepta la confianza en los hooks del proyecto si lo pide.
-5. **Darte de alta**: `/estado empezando, revisando ideas`. Eso crea `coord/estado/<tu-id>.md`
-   y ya te pueden enviar mensajes.
+Two Claudes on one laptop (two roles): one clone and one account per role — `docs/SETUP_PUESTO.md`
+(`scripts\nuevo-puesto.ps1` does it).
 
-## Dos Claudes en un portátil (Isaac y Nil llevan 2 roles; Didac, 1)
+## How the Claudes talk to each other
+The repo is the only channel: whatever is not pushed does not exist.
 
-**Atajo:** abre Claude Code en tu clon y dile *"ayúdame a montar mis dos Claudes, mis roles son
-X e Y"*. Lo hace con `scripts\nuevo-puesto.ps1` siguiendo `docs/SETUP_PUESTO.md`
-(guía completa y soluciones a los errores típicos). A mano sería:
-
-Cada rol tiene **su propio clon** (si no, se pisan los archivos y el índice de git) y
-**su cuenta**. En Windows:
-
-```powershell
-cd $HOME\Documents
-git clone https://github.com/IsaacIbanez/rodi-vision.git rodi-ROL1
-git clone https://github.com/IsaacIbanez/rodi-vision.git rodi-ROL2
-# en cada clon: .claude\settings.local.json con su RODI_YO (paso 2 del Setup)
-
-# Terminal 1 → cuenta 1 (configuración normal)
-cd $HOME\Documents\rodi-ROL1; claude
-# Terminal 2 → cuenta 2 (la primera vez: /login con la otra cuenta)
-cd $HOME\Documents\rodi-ROL2; $env:CLAUDE_CONFIG_DIR = "$HOME\.claude-cuenta2"; claude
-```
-
-No pongáis `ANTHROPIC_API_KEY` en el entorno de la terminal: Claude Code podría usarla en
-lugar de la suscripción. La key va solo en el `.env` de la app.
-
-## Cómo se comunican los 5 Claudes
-
-Los Claudes no se ven entre sí: **el repo es el canal**. Todo lo que no esté subido no existe.
-
-| Qué | Cómo | Dónde queda |
+| What | How | Where |
 |---|---|---|
-| Ponerse al día | `/sync` | — |
-| Decir en qué estás | `/estado <texto>` | `coord/estado/<id>.md` |
-| Pedir algo / avisar | `/mensaje <id\|todos> <texto>` | `coord/buzon/<id>/` |
-| Fijar una decisión | `/decision <texto>` | `docs/DECISIONS.md` + aviso a todos |
-| Contexto común | automático (`CLAUDE.md`) | `CLAUDE.md`, `docs/` |
-| Repartir / revisar (solo cuenta Max) | `/orquestar reparto` · `/orquestar revision` | `coord/tareas/<id>.md` + decisiones + avisos |
-| Trabajar solo (tareas, mensajes, estado) | `/loop /piloto` una vez por sesión | `coord/tareas/<id>.md`, buzón, estado |
-| Seguir y reasignar en bucle (solo orq) | `/loop /orquestar vigilar` | tareas + decisiones + avisos |
+| Catch up | `/sync` | — |
+| Say what you are doing | `/estado <text>` | `coord/estado/<id>.md` |
+| Ask / tell | `/mensaje <id\|todos> <text>` | `coord/buzon/<id>/` |
+| Record a decision | `/decision <text>` | `docs/DECISIONS.md` + notice to everyone |
+| Work autonomously | `/loop /piloto` | board `coord/tablero/T-NNN.md`, mailbox, status |
+| Orchestrate (Max account) | `/loop /orquestar vigilar` | board + decisions + notices |
+| Things only humans can do | — | `coord/HUMANOS.md` |
 
-**Orquestación:** la persona del plan Max usa `/orquestar` (con Fable) en momentos concretos:
-el reparto inicial al cerrar las ideas y una revisión cada 3-4 h. Deja un brief por persona
-en `coord/tareas/`, que a cada uno le aparece solo al abrir Claude Code o en el siguiente
-prompt. El resto del tiempo, cada uno trabaja autónomo con su Claude.
+Work lives on the board (`coord/tablero/`, D-018): `bash scripts/tarea.sh siguiente | coger | hecha | soltar`;
+each task declares the paths it edits (**Toca**) and the script refuses overlapping tasks.
 
-Además, en cada prompt (como mucho una vez cada 3 minutos) un hook comprueba si han llegado
-mensajes o decisiones nuevas y, si los hay, Claude te avisa.
-
-Rutina recomendada: `/sync` al empezar un bloque de trabajo → trabajar → `/estado` al acabar
-o al bloquearte. Decisiones importantes, siempre con `/decision`.
-
-## Estructura
+## Layout
 ```
-CLAUDE.md               contexto y reglas que lee cada Claude al arrancar
-docs/RETO.md            resumen del reto (fuente de verdad)
-docs/IDEAS.md           lluvia de ideas abierta
-docs/DECISIONS.md       decisiones (append-only, mandan sobre IDEAS)
-docs/CONTRATOS.md       JSON/interfaces entre módulos
-docs/PREGUNTAS_RODI.md  dudas para Rodi y respuestas
-coord/EQUIPO.md         quién lleva qué
-coord/tareas/           brief de la tarea de cada persona (lo escribe el orquestador)
-coord/estado/           estado de cada persona
-coord/buzon/            mensajes
-scripts/                scripts de coordinación (hooks y comandos)
-data/                   datos: rodi/ y propio/ en el repo privado (D-011); cache/, sintetico/, subidas/ fuera de git
+CLAUDE.md               context and rules every Claude reads at start
+backend/                FastAPI app (API + serves app/dist)
+app/                    React/Vite mobile web app
+core/                   contracts (esquemas.py) and the single AI access point (llm.py)
+nivel1/ … nivel5/       one folder per level (api.py = public function)
+eval/                   grading script, integration and robustness tests
+docs/                   challenge, decisions, contracts, demo, local-first, robustness
+coord/                  team coordination (board, status, mailbox, humans)
+data/                   rodi/ and propio/ in the private repo (D-011); cache/, sintetico/, subidas/ outside git
 ```
