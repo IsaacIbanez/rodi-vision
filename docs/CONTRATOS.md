@@ -49,6 +49,11 @@ Cada uno responde el JSON del nivel correspondiente.
 ```
 `explicacion` y `anotada` son opcionales (D-013).
 **D-024 (testigo):** si llega la foto `testigo`, la respuesta añade `testigo_mm` (profundidad por proporción con el TWI de 1,6 mm) y `dibujo_util_mm` (lo que queda sobre el testigo); si discrepa > 1 mm de la estría correspondiente, aviso de comprobación cruzada. Sin foto de testigo, todo igual.
+**D-037 (Face ID / TrueDepth scan, D-035; optional, additive):** when `/api/n3` receives the scan file (`escaneo`),
+the answer keeps the same shape and may add `metodo_usado`, `calibracion` (`{lectura_mm, factor, ancho_mm}`: raw
+sensor reading and the correction applied) and `estrias` (`[{profundidad_mm, lectura_mm, ancho_mm}]`, EVERY groove
+found; with 4+ grooves `centro` is the shallowest of the middle ones). While the calibration rests on few tyres the
+result carries the "orientativa" warning and `confianza` ≤ 0.5.
 **D-023** (sustituye a D-020): se miden las **3 estrías**; una zona que no se pueda medir va a `null` con aviso "repite la foto". `anotada` se sirve en `GET /n3/<archivo>.jpg`.
 
 ## Nivel 4 — informe
@@ -94,3 +99,12 @@ falta_pieza | otro` · `gravedad`: `leve | media | grave`.
 Opcionales por daño (estilo ficha de Rodi, D-012): `zona`, `seguridad` (`alta|media|baja`), `t_ini`,
 `t_fin`, `donde_se_ve`. Opcionales en la raíz: `vehiculo`, `matricula`, `recorrido`
 (lista de `{vista, t_ini, t_fin}`). Detalle en `nivel5/README.md`.
+
+**D-037 (optional root fields, additive — nothing existing changes):**
+- `analisis`: `completo | parcial | no_disponible`. **An empty `danos` only means "no damage found" when
+  `analisis` is `completo`**; with `no_disponible` the video could not be analysed (the app must say so, not show a
+  clean car), with `parcial` some frame batches failed and `danos` holds what was found.
+- `motivo` (only when `analisis` is not `completo`): `sin_cuota | sin_clave | sin_conexion | video_ilegible | error`.
+- `motor_usado`: provider/model that answered (`ninguno` when nothing ran) · `tiempo_s`: seconds spent.
+- `pieza` uses the canonical vocabulary of `nivel5/postproceso.py` (one name per part; the example above is
+  illustrative).

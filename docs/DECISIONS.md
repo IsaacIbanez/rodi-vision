@@ -448,3 +448,17 @@
   - Claudes holding a task outside their new area finish it only if it is minutes from done; otherwise they
     release it with a note so the right owner takes it.
 - **Affects:** everyone. Refines D-035.
+
+## D-037 · Contract: optional status fields for Level 5 and Face ID fields for Level 3 (additive)
+- **Date:** 2026-11-28 23:50
+- **Who:** orq (requested by `n3` after T-130 and by `tof`'s TrueDepth work; additive, no existing field changes)
+- **Decision:** `docs/CONTRATOS.md` gains optional fields, already produced by the code:
+  - **Level 5 root:** `analisis` (`completo | parcial | no_disponible`), `motivo` (`sin_cuota | sin_clave |
+    sin_conexion | video_ilegible | error`), `motor_usado`, `tiempo_s`. Rule for every consumer (app, grading
+    script, report): **an empty `danos` means "no damage" only when `analisis` is `completo`**.
+  - **Level 3 (scan file `escaneo`):** `metodo_usado`, `calibracion` (`lectura_mm`, `factor`, `ancho_mm`), `estrias`
+    (every groove). Flagged "orientativa" with `confianza` ≤ 0.5 until `tof` publishes the calibration verdict.
+  - Operational rule of tonight, kept until a billed key exists (HUMANOS T15): no cold-cache bulk LLM runs on the
+    free-tier keys; `core/llm.py` does not retry a per-day 429 (T-124).
+- **Affects:** `app` (T-116: read `analisis` before showing "no damages"), `n12` (eval / grading script), `n3`,
+  `n3data`, `tof`.
