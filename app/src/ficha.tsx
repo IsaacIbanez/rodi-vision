@@ -2,7 +2,7 @@
 // como el slide 9 de Rodi. Las fotos de cada daño se sacan en el móvil del propio vídeo
 // (fotograma en `timestamp_s`), sin pedir nada más al backend.
 import type { Dano } from './types'
-import { t } from './i18n'
+import { nombrePieza, t } from './i18n'
 import { Icono } from './ui'
 
 export type DanoFicha = Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Dano> & {
@@ -20,13 +20,17 @@ const X_PIEZA: [RegExp, number][] = [
   [/^(puerta|cristal)_delanter/, 182], [/^(puerta|cristal)_traser/, 118], [/^estribo/, 150],
   [/^(capo|parabrisas)/, 235], [/^(maletero|luna_trasera)/, 45], [/^techo/, 150],
 ]
-function posicionBase(d: DanoFicha): [number, number] {
+export function posicionBase(d: DanoFicha): [number, number] {
   const p = (d.pieza ?? '').toLowerCase()
   const izq = /izquierd/.test(p), der = /derech/.test(p)
   const xp = X_PIEZA.find(([r]) => r.test(p))?.[1]
   if (/^(capo|parabrisas|techo|maletero|luna_trasera)/.test(p)) return [xp!, 80]   // piezas de arriba
-  if (/^parachoques_delantero|^rejilla/.test(p) || (d.lado === 'delante' && xp == null)) return [300, izq ? 40 : der ? 120 : 80]
-  if (/^parachoques_trasero/.test(p) || (d.lado === 'detras' && xp == null)) return [0, izq ? 40 : der ? 120 : 80]
+  // The part name wins over `lado` (T-116: a rear bumper must never land on the front)
+  const yExtremo = izq ? 40 : der ? 120 : 80
+  if (/^parachoques_trasero/.test(p)) return [0, yExtremo]
+  if (/^(parachoques_delantero|rejilla)/.test(p)) return [300, yExtremo]
+  if (d.lado === 'delante' && xp == null) return [300, yExtremo]
+  if (d.lado === 'detras' && xp == null) return [0, yExtremo]
   const x = xp ?? (/delanter/.test(p) ? 225 : /traser/.test(p) ? 75 : 150)
   const lado = izq ? 'izquierda' : der ? 'derecha' : d.lado
   return [x, lado === 'izquierda' ? 8 : lado === 'derecha' ? 152 : 80]
@@ -97,6 +101,7 @@ export function ListaDanos({ danos, onBorrar }: { danos: DanoFicha[]; onBorrar?:
         {(d.miniatura || d.frame) && <img className="rv-dano-foto" src={d.miniatura ?? '/' + d.frame} alt="" onError={e => (e.currentTarget.style.display = 'none')} />}
         <span className="rv-dano-txt">
           {d.marca && d.marca !== 'ya' && <span className={'rv-chip ' + (d.marca === 'nuevo' ? 'nuevo' : 'peor')}>{t(d.marca === 'nuevo' ? 'marcaNuevo' : 'marcaAgravado')}</span>}
+          {d.pieza && d.pieza !== 'otra' && <b className="rv-dano-pieza">{nombrePieza(d.pieza)}: </b>}
           {d.descripcion}
           {d.gravedad && <> <span className={'rv-chip' + (d.gravedad === 'grave' ? ' baja' : d.gravedad === 'media' ? ' media' : '')}>{t(d.gravedad)}</span></>}
           {d.confianza != null && d.confianza < 1 && <small className="rv-ayuda"> · {Math.round(d.confianza * 100)}%</small>}

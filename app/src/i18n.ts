@@ -39,6 +39,8 @@ const ES = {
   n3Paso3: 'Móvil a ras de la goma, mirando a lo largo del surco, con el testigo en medio de la foto y a un palmo.', n3Paso4: 'Foto en horizontal, sin flash directo. El testigo mide 1,6 mm: la app saca la profundidad por proporción.',
   n3Entendido: 'Entendido', n3VerGuia: 'Cómo hacer la foto', n3Toca: 'Ahora:', n3EjemploAlt: 'Surco visto de lado con el testigo de desgaste en el centro', n3Testigo: 'Foto del testigo de desgaste', n3TestigoSub: 'de lado, a ras, testigo en medio de la foto', n3TestigoHecho: 'hecha: se envía con la foto de la banda', n3TestigoUtil: 'Dibujo útil sobre el testigo', n3TestigoTotal: 'profundidad según el testigo:', diagnosticoRapido: 'Diagnóstico rápido y orientativo: la confirmación la da el mecánico.',
   dondeSeVe: 'se ve en', 
+  buscandoAyuda: 'Suele tardar unos 45 s. Puedes seguir: los daños llegarán solos a la ficha del informe.', buscandoInforme: 'Los daños aparecerán en la ficha en cuanto acabe el análisis del vídeo.',
+  errVideo: 'Repite el vídeo o añade los daños a mano.', errVideoInforme: 'No se ha podido analizar el vídeo de la vuelta 360°: la ficha solo tiene los daños añadidos a mano.',
   vtofTitulo: 'Medición 3D con el sensor ToF', vtofConfianza: 'confianza', vtofMapa: 'Mapa de profundidad de la banda', vtofPerfil: 'Corte transversal de la banda con las 3 estrías', vtofNoResuelta: 'no resuelta', vtofLado: 'Interior a la izquierda, exterior a la derecha. Amarillo → rojo = más hundido.', vtofSinMapa: 'No hay mapa de profundidad para dibujar.', vtofNoResueltoTexto: 'El sensor no distingue las estrías en este escaneo: usa la foto del testigo de desgaste.', 
   n3ComoFoto: 'Cómo haces la foto del testigo', n3DeLado: 'De lado', n3Apoyado: 'Apoyado en la banda', n3Apoyado1: 'Apoya el móvil sobre la banda por el canto más cercano a la cámara, mirando a lo largo del surco hacia el testigo.', n3Apoyado2: 'Testigo a 3-6 cm, en el centro de la pantalla; sin flash, con luz de lado si puedes.', n3Apoyado3: 'Haz la foto sin mover el móvil (si no enfoca, toca el testigo en la pantalla).', 
   n3TofEscaneando: 'Escaneando', n3TofQuieto: 'quieto, capturando…', n3TofDistancia: 'acerca o aleja el móvil (8-30 cm)', n3TofComo: 'Vertical, surcos de arriba abajo, flanco exterior a la derecha.', n3TofYa: 'Ya está', n3TofNoDisponible: 'Este móvil o navegador no da profundidad (hace falta Chrome Android con sensor ToF/ARCore).', 
@@ -112,6 +114,8 @@ const CA: Record<Clave, string> = {
   n3Paso3: 'Mòbil arran de la goma, mirant al llarg del solc, amb el testimoni al mig de la foto i a un pam.', n3Paso4: "Foto en horitzontal, sense flaix directe. El testimoni fa 1,6 mm: l'app en treu la profunditat per proporció.",
   n3Entendido: 'Entesos', n3VerGuia: 'Com fer la foto', n3Toca: 'Ara:', n3EjemploAlt: 'Solc vist de costat amb el testimoni de desgast al centre', n3Testigo: 'Foto del testimoni de desgast', n3TestigoSub: 'de costat, arran, testimoni al mig de la foto', n3TestigoHecho: "feta: s'envia amb la foto de la banda", n3TestigoUtil: 'Dibuix útil sobre el testimoni', n3TestigoTotal: 'profunditat segons el testimoni:', diagnosticoRapido: 'Diagnòstic ràpid i orientatiu: la confirmació la dona el mecànic.',
   dondeSeVe: 'es veu a', 
+  buscandoAyuda: "Sol trigar uns 45 s. Pots continuar: els danys arribaran sols a la fitxa de l'informe.", buscandoInforme: "Els danys apareixeran a la fitxa quan s'acabi l'anàlisi del vídeo.",
+  errVideo: 'Repeteix el vídeo o afegeix els danys a mà.', errVideoInforme: "No s'ha pogut analitzar el vídeo de la volta de 360°: la fitxa només té els danys afegits a mà.",
   vtofTitulo: 'Mesura 3D amb el sensor ToF', vtofConfianza: 'confiança', vtofMapa: 'Mapa de profunditat de la banda', vtofPerfil: 'Tall transversal de la banda amb les 3 estries', vtofNoResuelta: 'no resolta', vtofLado: 'Interior a l\'esquerra, exterior a la dreta. Groc → vermell = més enfonsat.', vtofSinMapa: 'No hi ha mapa de profunditat per dibuixar.', vtofNoResueltoTexto: 'El sensor no distingeix les estries en aquest escaneig: fes la foto del testimoni de desgast.', 
   n3ComoFoto: 'Com fas la foto del testimoni', n3DeLado: 'De costat', n3Apoyado: 'Recolzat a la banda', n3Apoyado1: 'Recolza el mòbil sobre la banda pel cantell més proper a la càmera, mirant al llarg del solc cap al testimoni.', n3Apoyado2: 'Testimoni a 3-6 cm, al centre de la pantalla; sense flaix, amb llum de costat si pots.', n3Apoyado3: 'Fes la foto sense moure el mòbil (si no enfoca, toca el testimoni a la pantalla).', 
   n3TofEscaneando: 'Escanejant', n3TofQuieto: 'quiet, capturant…', n3TofDistancia: 'acosta o allunya el mòbil (8-30 cm)', n3TofComo: 'Vertical, solcs de dalt a baix, flanc exterior a la dreta.', n3TofYa: 'Ja està', n3TofNoDisponible: 'Aquest mòbil o navegador no dóna profunditat (cal Chrome Android amb sensor ToF/ARCore).', 
@@ -157,3 +161,27 @@ document.documentElement.lang = actual
 export const t = (k: Clave) => DICC[actual][k]
 export const nombrePos = (p: Posicion) => DICC[actual][p]
 export const textoEstado = (e: Estado) => DICC[actual][e]
+
+// Level 5 part names (T-116): the canonical list of nivel5/api.py PIEZAS, after nivel5/postproceso.canonical.
+const PIEZA: Record<string, [string, string]> = {   // [es, ca]
+  parachoques_delantero: ['Parachoques delantero', 'Para-xocs davanter'], parachoques_trasero: ['Parachoques trasero', 'Para-xocs posterior'],
+  capo: ['Capó', 'Capó'], parabrisas: ['Parabrisas', 'Parabrisa'], rejilla: ['Rejilla', 'Graella'], techo: ['Techo', 'Sostre'],
+  faro_delantero: ['Faro delantero', 'Far davanter'], piloto_trasero: ['Piloto trasero', 'Pilot posterior'],
+  luna_trasera: ['Luna trasera', 'Lluna posterior'], maletero: ['Maletero', 'Maleter'],
+  aleta_delantera: ['Aleta delantera', 'Aleta davantera'], aleta_trasera: ['Aleta trasera', 'Aleta posterior'],
+  puerta_delantera: ['Puerta delantera', 'Porta davantera'], puerta_trasera: ['Puerta trasera', 'Porta posterior'],
+  llanta_delantera: ['Llanta delantera', 'Llanta davantera'], llanta_trasera: ['Llanta trasera', 'Llanta posterior'],
+  cristal_delantero: ['Cristal delantero', 'Vidre davanter'], cristal_trasero: ['Cristal trasero', 'Vidre posterior'],
+  retrovisor: ['Retrovisor', 'Retrovisor'], estribo: ['Estribo', 'Estrep'], otro: ['Otro', 'Altre'], otra: ['Otro', 'Altre'],
+}
+const LADO_PIEZA: Record<string, [string, string]> = { izquierd: ['izq.', 'esq.'], derech: ['der.', 'dta.'] }
+/** "puerta_trasera_derecha" → "Porta posterior dta." (ca); an unknown part is shown as readable text, never dropped. */
+export function nombrePieza(pieza?: string): string {
+  const p = (pieza ?? '').trim().toLowerCase().replace(/\s+/g, '_')
+  if (!p) return ''
+  const k = actual === 'ca' ? 1 : 0
+  const m = p.match(/^(.*)_(izquierd|derech)[ao]$/)
+  const base = m ? m[1] : p
+  const nombre = PIEZA[base]?.[k] ?? (base.charAt(0).toUpperCase() + base.slice(1)).replace(/_/g, ' ')
+  return m ? `${nombre} ${LADO_PIEZA[m[2]][k]}` : nombre
+}

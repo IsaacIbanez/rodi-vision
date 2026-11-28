@@ -7,13 +7,14 @@ import type { DatosNeumatico, Informe, Posicion, Profundidad, Vehiculo, Zona } f
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
-import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
+import { Coche, ListaDanos, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
 import { Salida } from './salida'
 import { CapturaN3 } from './capturaN3'
 import { MedidaN3 } from './medidaN3'
 import { borrarSesion, cargar, guardar } from './sesion'
+import { lanzarN5, olvidarN5, useFusionN5, useSegundos, type TrabajoN5 } from './fondoN5'
 import { Aviso, Barra, Cabecera, Estado, Icono, Pasos, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
 import './styles.css'
 
@@ -87,6 +88,7 @@ function Asistente() {
   const [matricula, setMatricula] = useState(s0.matricula ?? '')
   const [neums, setNeums] = useState<Neums>(() => s0.neums ? restaurarNeums(s0.neums) : neumsVacios())
   const [danos, setDanos] = useState<DanoFicha[]>(s0.danos ?? [])
+  const n5 = useFusionN5('video', f => setDanos(prev => f(prev) ?? []))
   const [, setLang] = useState(idioma())
   const [modoSalida, setModoSalida] = useState(s0.modoSalida ?? false)
   const [modoN3, setModoN3] = useState(false)
@@ -148,6 +150,7 @@ function Asistente() {
     neumaticos: Object.fromEntries(POSICIONES.map(p => [p, { datos: neums[p].datos, profundidad: neums[p].prof }])),
   }
   const nueva = () => {
+    olvidarN5('video')
     setMatricula(''); setNeums(neumsVacios()); setDanos([]); POSICIONES.forEach(p => delete fotosBanda[p])
     setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false); setAjustes(false)
     borrarSesion()
@@ -195,7 +198,7 @@ function Asistente() {
         onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={(f, t, e, x, a) => lanzarBanda(paso.pos, f, t, e, x, a)} onSiguiente={avanzar} />}
       {recepcion && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
       {recepcion && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
-      {recepcion && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} onIdioma={cambiarIdioma} />}
+      {recepcion && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} n5={n5} onNueva={nueva} onIdioma={cambiarIdioma} />}
     </div>
   )
 }
@@ -487,27 +490,25 @@ const LADOS = ['delante', 'izquierda', 'derecha', 'detras'] as const
 export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d: DanoFicha[]) => void; titulo?: string; textoOk?: string; clave?: string }) {
   const [danos, setDanos] = useState<DanoFicha[] | undefined>(() => cargar<DanoFicha[] | undefined>(clave, undefined))
   useEffect(() => { guardar(clave, danos) }, [danos])
-  const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string>()
   const [nuevo, setNuevo] = useState('')
   const [lado, setLado] = useState<typeof LADOS[number]>('delante')
   const [avisos, setAvisos] = useState<string[]>([])
   const [grabadora, setGrabadora] = useState(false)
-  const video = async (f: File) => {
+  // The analysis runs in fondoN5 (T-116): it survives "continue without waiting" and lands in the report
+  const tr = useFusionN5(clave, setDanos)
+  const cargando = !!tr && !tr.listo
+  const seg = useSegundos(cargando ? tr!.inicio : undefined)
+  useEffect(() => {
+    if (!tr?.listo) return
+    if (tr.error) setError(`${textoError(tr.error)} ${t('errVideo')}`)
+    else setAvisos(tr.avisos ?? [])
+  }, [tr?.listo, tr?.inicio])
+  const video = (f: File) => {
     setError(undefined); setAvisos([])
     const mb = f.size / 1e6
     if (mb > api.MAX_VIDEO_MB) { setError(t('videoGrande').replace('{mb}', mb.toFixed(0)) + (puedeGrabar() ? ' ' + t('pruebaApp') : '')); return }
-    setCargando(true)
-    try {
-      const res = await api.detectarDanos(f)
-      const r = res.danos.map((d, i) => ({ ...d, id: i + 1 })) as DanoFicha[]
-      setDanos(r); setAvisos(res.avisos ?? [])
-      // Fotos de cada daño, sacadas del propio vídeo en el móvil
-      for (const d of r) if (d.timestamp_s != null) {
-        const m = await fotograma(f, d.timestamp_s)
-        if (m) setDanos(prev => prev?.map(x => x.id === d.id ? { ...x, miniatura: m } : x))
-      }
-    } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
+    lanzarN5(clave, f)
   }
   const lista = danos ?? []
   const anadir = () => {
@@ -526,7 +527,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
           {puedeGrabar() && <button className="rv-boton secundario" onClick={() => setGrabadora(true)}>{t('grabarApp')}</button>}
           {api.MOCK && <button className="rv-boton" onClick={() => video(new File([], 'ejemplo.mp4', { type: 'video/mp4' }))}>{t('datosEjemplo')}</button>}
         </>}
-      {cargando && <Procesando>{t('buscando')}</Procesando>}
+      {cargando && <Aviso tipo="info"><Procesando>{t('buscando')} {seg} s</Procesando><p className="rv-ayuda">{t('buscandoAyuda')}</p></Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
       {danos && <>
@@ -557,7 +558,8 @@ export function textoError(e: unknown): string {
 }
 
 // ---------------------------------------------------------------- informe
-function PasoInforme({ veh, danos, seg, onNueva, onIdioma }: { veh: Vehiculo; danos: DanoFicha[]; seg: number; onNueva: () => void; onIdioma: (i: Idioma) => void }) {
+function PasoInforme({ veh, danos, seg, n5, onNueva, onIdioma }: { veh: Vehiculo; danos: DanoFicha[]; seg: number; n5?: TrabajoN5; onNueva: () => void; onIdioma: (i: Idioma) => void }) {
+  const segN5 = useSegundos(n5 && !n5.listo ? n5.inicio : undefined)
   const [inf, setInf] = useState<Informe>()
   const [error, setError] = useState<string>()
   const [qr, setQr] = useState<{ url: string; img: string }>()
@@ -593,6 +595,8 @@ function PasoInforme({ veh, danos, seg, onNueva, onIdioma }: { veh: Vehiculo; da
   if (!inf) return <section className="rv-seccion"><Procesando>{t('preparando')}</Procesando></section>
   return <>
     <VistaInforme x={datos(inf)} bajoFecha={<div className="no-print"><SelectorIdioma onIdioma={onIdioma} etiqueta={t('idiomaInforme')} /></div>} />
+    {n5 && !n5.listo && <section className="rv-seccion no-print"><Aviso tipo="info"><Procesando>{t('buscando')} {segN5} s</Procesando><p className="rv-ayuda">{t('buscandoInforme')}</p></Aviso></section>}
+    {n5?.listo && n5.error && <section className="rv-seccion no-print"><Aviso tipo="error">{t('errVideoInforme')}</Aviso></section>}
     <section className="rv-seccion rv-fija no-print">
       {qr && <div className="rv-qr rv-qr-grande">
         <img src={qr.img} alt="QR" />

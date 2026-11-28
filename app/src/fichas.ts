@@ -37,8 +37,15 @@ const GRAV: Record<string, number> = { leve: 1, media: 2, grave: 3 }
 const lateral = (p: string) => /izquierd/.test(p) ? 'i' : /derech/.test(p) ? 'd' : ''
 const raiz = (p: string) => p.replace(/_(izquierd|derech)[ao]$/, '').split('_')[0]
 
+// Same synonyms as nivel5/postproceso.canonical (T-108): an entry sheet saved before the renaming still pairs.
+const SINONIMOS: [string, string][] = [['paragolpes', 'parachoques'], ['guardabarros', 'aleta'], ['espejo', 'retrovisor'],
+  ['luna_delantera', 'parabrisas'], ['porton', 'maletero'], ['ventanilla', 'cristal'], ['rueda', 'llanta'],
+  ['talonera', 'estribo'], ['tapa_maletero', 'maletero']]
+export const piezaCanonica = (p?: string) =>
+  SINONIMOS.reduce((x, [a, b]) => x.split(a).join(b), (p ?? 'otro').trim().toLowerCase().replace(/\s+/g, '_'))
+
 function mismoDano(a: DanoFicha, b: DanoFicha): boolean {
-  const pa = a.pieza ?? 'otro', pb = b.pieza ?? 'otro'
+  const pa = piezaCanonica(a.pieza), pb = piezaCanonica(b.pieza)
   if (pa === 'otro' || pb === 'otro' || pa === 'otra' || pb === 'otra')
     // Damages added by hand: same side and similar description
     return a.lado === b.lado && a.descripcion.trim().toLowerCase() === b.descripcion.trim().toLowerCase()
