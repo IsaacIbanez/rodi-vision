@@ -20,7 +20,7 @@ DC = "[0-9OQDILJ|!ZSBG]"              # same for the load index (without T/A/U, 
 SPEEDS = set("JKLMNPQRSTUHVWY")
 
 _SIZE = re.compile(
-    rf"(?P<a>{D}{{3}})\s*(?P<sep>[/71I|\\]?)\s*(?P<p>{D}{{2}})\s*[-–]?\s*(?P<c>Z?R)\s*(?P<ll>{D}{{2}})"
+    rf"(?P<a>{D}{{3}})\s*(?P<sep>[/71I|\\]?)\s*(?P<p>{D}{{2}})\s*[-–]?\s*(?P<c>Z?R|8(?=[12][0-9]))\s*(?P<ll>{D}{{2}})"
     rf"(?:\s*(?P<ic>{DC}{{2,3}}(?:/{DC}{{2,3}})?)\s*(?P<v>[A-Z])(?![0-9A-Z]))?")
 _DOT = re.compile(r"\bDOT\s*((?:[0-9A-Z|!]{2,5}\s*){1,4})")
 
@@ -55,7 +55,7 @@ def _size(t: str) -> str:
         a, p, ll = _dig(m["a"]), _dig(m["p"]), _dig(m["ll"])
         if not _size_ok(a, p, ll):
             continue
-        nuevo = f"{a}/{p} {m['c']}{ll}"
+        nuevo = f"{a}/{p} {'R' if m['c'] == '8' else m['c']}{ll}"  # T-132: R read as 8
         if m["ic"]:
             ic = _dig(m["ic"])
             if _load_ok(ic) and m["v"] in SPEEDS:

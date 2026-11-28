@@ -100,3 +100,11 @@ def test_t132_dot_cleanup_keeps_a_following_size():
     from nivel2.postproceso import corregir
     p = interpretar(corregir("DOT XX@X 2826 205/55 R16 91V"))
     assert p["ancho_mm"] == 205 and p["dot"]["anyo"] == 2026
+
+
+def test_t132_r_read_as_8_glued_size():
+    from nivel1.api import interpretar
+    from nivel2.postproceso import corregir
+    p = interpretar(corregir("RADIAL 22575081798Y UHP"))
+    assert (p["ancho_mm"], p["perfil_pct"], p["llanta_pulgadas"], p["indice_carga"], p["codigo_velocidad"]) == \
+        (225, 50, 17, 98, "Y")
