@@ -66,3 +66,4 @@ button:disabled { opacity: .35; }
 .qr { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--gris); border-radius: 16px; padding: 14px; }
 .qr img { width: 280px; height: 280px; image-rendering: pixelated; }
 .lectura.valido { background: #e3f4e8; } .lectura.dudoso { background: #fff3e0; }
+.error { background: #ffe5e2; color: #8f1d14; border-radius: 12px; padding: 10px 12px; margin: 0; font-weight: 600; }

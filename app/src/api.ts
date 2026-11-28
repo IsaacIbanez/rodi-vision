@@ -11,16 +11,23 @@ export const MOCK = import.meta.env.VITE_MOCK === '1'
 
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-async function postJson<T>(ruta: string, body: unknown): Promise<T> {
-  const r = await fetch(BASE + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  if (!r.ok) throw new Error(`${ruta}: ${r.status}`)
+// Tiempo máximo por petición: si el backend no contesta, la app sigue (entrada manual).
+const TIEMPO = { json: 30_000, foto: 90_000, video: 240_000 }
+
+async function enviar<T>(ruta: string, init: RequestInit, ms: number): Promise<T> {
+  let r: Response
+  try { r = await fetch(BASE + ruta, { ...init, method: 'POST', signal: AbortSignal.timeout(ms) }) }
+  catch (e) { throw new Error((e as Error).name === 'TimeoutError' ? 'timeout' : 'red') }
+  if (r.status === 413) throw new Error('grande')
+  if (!r.ok) throw new Error(`http ${r.status}`)
   return r.json()
 }
-async function postForm<T>(ruta: string, fd: FormData): Promise<T> {
-  const r = await fetch(BASE + ruta, { method: 'POST', body: fd })
-  if (!r.ok) throw new Error(`${ruta}: ${r.status}`)
-  return r.json()
-}
+const postJson = <T>(ruta: string, body: unknown) =>
+  enviar<T>(ruta, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, TIEMPO.json)
+const postForm = <T>(ruta: string, fd: FormData, ms = TIEMPO.foto) => enviar<T>(ruta, { body: fd }, ms)
+
+/** El túnel gratuito de Cloudflare corta las peticiones de más de 100 MB. */
+export const MAX_VIDEO_MB = 90
 
 // ---------- mock ----------
 const DATOS_EJEMPLO: DatosNeumatico = {
@@ -106,5 +113,5 @@ export async function detectarDanos(video: File): Promise<{ danos: Dano[] }> {
     ] }
   }
   const fd = new FormData(); fd.append('video', video)
-  return postForm('/api/n5', fd)
+  return postForm('/api/n5', fd, TIEMPO.video)
 }

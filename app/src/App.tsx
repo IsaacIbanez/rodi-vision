@@ -135,11 +135,12 @@ function PasoFlanco({ pos, valor, anterior, onOk }: { pos: Posicion; valor?: Dat
   const [cargando, setCargando] = useState(false)
   const [medida, setMedida] = useState(valor ? medidaTexto(valor) : '')
   const [dot, setDot] = useState(valor ? dotTexto(valor) : '')
+  const [error, setError] = useState<string>()
 
   const foto = async (f: File) => {
-    setImg(URL.createObjectURL(f)); setCargando(true)
+    setImg(URL.createObjectURL(f)); setCargando(true); setError(undefined)
     try { const r = await api.leerFlanco(f); setD(r); setMedida(medidaTexto(r)); setDot(dotTexto(r)) }
-    catch (e) { setD(undefined); alertaError(e) } finally { setCargando(false) }
+    catch (e) { setD(undefined); setError(textoError(e)) } finally { setCargando(false) }
   }
   // Entrada manual: se valida con el N1 mientras se escribe (con 400 ms de espera).
   const auto = !!d && medida === medidaTexto(d) && dot === dotTexto(d)
@@ -164,6 +165,7 @@ function PasoFlanco({ pos, valor, anterior, onOk }: { pos: Posicion; valor?: Dat
       <Foto texto={img ? t('repetirFoto') : t('fotoFlanco')} onFoto={foto} />
       {img && <img className="previa" src={img} />}
       {cargando && <p className="cargando">{t('leyendo')}</p>}
+      {error && <p className="error">⚠ {error}</p>}
       {d && <div className="lectura">{t('leido')} <code>{d.texto_leido ?? '—'}</code> <Confianza c={d.confianza} origen={d.origen} /><Avisos a={d.avisos} /></div>}
       <label>{t('medida')}<input value={medida} placeholder="205/55 R16 91V" onChange={e => setMedida(e.target.value)} /></label>
       <label>{t('dotLabel')}<input value={dot} placeholder="3423" inputMode="numeric" maxLength={4} onChange={e => setDot(e.target.value)} /></label>
@@ -194,13 +196,14 @@ function PasoBanda({ pos, onOk }: { pos: Posicion; onOk: (p: Profundidad) => voi
   const [p, setP] = useState<Profundidad>()
   const [mm, setMm] = useState<Record<string, string>>({ interior: '', centro: '', exterior: '' })
   const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState<string>()
 
   const medir = async (fs: File[]) => {
-    setCargando(true)
+    setCargando(true); setError(undefined)
     try {
       const r = await api.medir(fs, pos); setP(r)
       setMm(Object.fromEntries(ZONAS.map(z => [z, r.profundidad_mm[z]?.toFixed(1) ?? ''])))
-    } catch (e) { alertaError(e) } finally { setCargando(false) }
+    } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
   }
   const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
   const manual = !p || ZONAS.some(z => num(mm[z]) !== p.profundidad_mm[z])
@@ -218,6 +221,7 @@ function PasoBanda({ pos, onOk }: { pos: Posicion; onOk: (p: Profundidad) => voi
       <Foto texto={`${t('fotoBanda')}${fotos.length ? ` (${fotos.length})` : ''}`} onFoto={f => { const n = [...fotos, f]; setFotos(n); medir(n) }} />
       <div className="miniaturas">{fotos.map((f, i) => <img key={i} src={URL.createObjectURL(f)} />)}</div>
       {cargando && <p className="cargando">{t('midiendo')}</p>}
+      {error && <p className="error">⚠ {error}</p>}
       {p && <div className="lectura">{t('medido')} <Confianza c={p.confianza} origen={p.origen} /><Avisos a={p.avisos} /></div>}
       <div className="zonas">{ZONAS.map(z => (
         <label key={z}>{t(z)}<input inputMode="decimal" value={mm[z]} placeholder="mm"
@@ -231,10 +235,14 @@ function PasoBanda({ pos, onOk }: { pos: Posicion; onOk: (p: Profundidad) => voi
 function PasoVideo({ onOk }: { onOk: (d: Dano[]) => void }) {
   const [danos, setDanos] = useState<Dano[]>()
   const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState<string>()
   const [nuevo, setNuevo] = useState('')
   const video = async (f: File) => {
+    setError(undefined)
+    const mb = f.size / 1e6
+    if (mb > api.MAX_VIDEO_MB) { setError(t('videoGrande').replace('{mb}', mb.toFixed(0))); return }
     setCargando(true)
-    try { setDanos((await api.detectarDanos(f)).danos) } catch (e) { alertaError(e) } finally { setCargando(false) }
+    try { setDanos((await api.detectarDanos(f)).danos) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
   }
   const lista = danos ?? []
   return (
@@ -244,6 +252,7 @@ function PasoVideo({ onOk }: { onOk: (d: Dano[]) => void }) {
       <p className="ayuda">{t('ayudaVideo')}</p>
       <Foto video texto={t('grabar')} onFoto={video} />
       {cargando && <p className="cargando">{t('buscando')}</p>}
+      {error && <p className="error">⚠ {error}</p>}
       <ul className="danos">{lista.map(d => (
         <li key={d.id}><span className="num">{d.id}</span><span>{d.descripcion} <small className="ayuda">· {d.pieza.replace(/_/g, ' ')} · {d.gravedad}</small></span>
           <button className="x" onClick={() => setDanos(lista.filter(x => x.id !== d.id))}>✕</button></li>))}</ul>
@@ -253,9 +262,15 @@ function PasoVideo({ onOk }: { onOk: (d: Dano[]) => void }) {
           setDanos([...lista, { id: Math.max(0, ...lista.map(x => x.id)) + 1, pieza: 'otra', lado: 'delante', tipo: 'otro', gravedad: 'leve', descripcion: nuevo, confianza: 1 }]); setNuevo('')
         }}>+</button>
       </div>
-      <button className="principal" disabled={cargando} onClick={() => onOk(lista)}>{danos ? t('verInforme') : t('saltar')}</button>
+      <button className="principal" onClick={() => onOk(lista)}>{cargando ? t('sinEsperar') : danos ? t('verInforme') : t('saltar')}</button>
     </section>
   )
+}
+
+function textoError(e: unknown): string {
+  const m = (e as Error)?.message
+  console.error(e)
+  return m === 'timeout' ? t('errTimeout') : m === 'grande' ? t('errGrande') : t('errorRed')
 }
 
 function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[]; seg: number; onNueva: () => void }) {
@@ -263,8 +278,8 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: Dano[
   const [error, setError] = useState<string>()
   const [qr, setQr] = useState<{ url: string; img: string }>()
   const lang = idioma()
-  useEffect(() => { setQr(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(String(e))) }, [veh, lang])
-  if (error) return <section><p className="avisos">Error: {error}</p></section>
+  useEffect(() => { setQr(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }, [veh, lang])
+  if (error) return <section><p className="error">⚠ {error}</p><button className="principal" onClick={() => { setError(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }}>{t('reintentar')}</button></section>
   if (!inf) return <section><p className="cargando">{t('preparando')}</p></section>
   const datos: InformeCompartido = {
     matricula: veh.matricula, fecha: new Date().toISOString(), seg,

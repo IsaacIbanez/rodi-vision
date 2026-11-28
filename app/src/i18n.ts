@@ -14,7 +14,7 @@ const ES = {
   ayudaBanda: 'Foto de la banda de rodadura (de frente al dibujo). Puedes hacer varias.',
   fotoBanda: '📷 Foto de la banda', midiendo: 'Midiendo…', medido: 'Medido',
   interior: 'interior', centro: 'centro', exterior: 'exterior',
-  carroceria: 'Carrocería', vuelta: 'Vuelta 360°', ayudaVideo: 'Graba un vídeo dando una vuelta completa al coche, despacio.',
+  carroceria: 'Carrocería', vuelta: 'Vuelta 360°', ayudaVideo: 'Graba un vídeo corto (unos 20 s) dando una vuelta completa al coche.',
   grabar: '🎥 Grabar vídeo', buscando: 'Buscando daños…', anadirDano: 'Añadir daño a mano (ej. rayón puerta izq.)',
   verInforme: 'Ver informe', saltar: 'Saltar y ver informe',
   preparando: 'Preparando informe…', informeCliente: 'Informe para el cliente', sinMatricula: 'Sin matrícula',
@@ -26,6 +26,9 @@ const ES = {
   oscura: 'La foto está muy oscura: busca más luz o usa el flash.', quemada: 'La foto tiene demasiada luz o reflejos.',
   borrosa: 'La foto ha salido movida o desenfocada.', repetir: '📷 Repetir', usarIgual: 'Usar igualmente', analizando: 'Comprobando la foto…',
   qr: '📱 QR para el cliente', qrAyuda: 'El cliente lo escanea con su móvil y se lleva el informe.', abrirEnlace: 'Abrir el enlace', fabricado: 'fabricado en',
+  videoGrande: 'El vídeo pesa {mb} MB y no se puede enviar: graba uno más corto (unos 20 s) o sigue sin vídeo.',
+  sinEsperar: 'Seguir sin esperar', errTimeout: 'El servidor tarda demasiado. Puedes seguir a mano.',
+  errGrande: 'El archivo es demasiado grande.', reintentar: 'Reintentar',
 }
 type Clave = keyof typeof ES
 
@@ -40,7 +43,7 @@ const CA: Record<Clave, string> = {
   ayudaBanda: 'Foto de la banda de rodolament (de cara al dibuix). En pots fer diverses.',
   fotoBanda: '📷 Foto de la banda', midiendo: 'Mesurant…', medido: 'Mesurat',
   interior: 'interior', centro: 'centre', exterior: 'exterior',
-  carroceria: 'Carrosseria', vuelta: 'Volta de 360°', ayudaVideo: 'Grava un vídeo fent una volta completa al cotxe, a poc a poc.',
+  carroceria: 'Carrosseria', vuelta: 'Volta de 360°', ayudaVideo: 'Grava un vídeo curt (uns 20 s) fent una volta completa al cotxe.',
   grabar: '🎥 Gravar vídeo', buscando: 'Buscant danys…', anadirDano: 'Afegir un dany a mà (ex. ratllada porta esq.)',
   verInforme: "Veure l'informe", saltar: "Saltar i veure l'informe",
   preparando: "Preparant l'informe…", informeCliente: 'Informe per al client', sinMatricula: 'Sense matrícula',
@@ -52,6 +55,9 @@ const CA: Record<Clave, string> = {
   oscura: 'La foto és massa fosca: busca més llum o fes servir el flaix.', quemada: 'La foto té massa llum o reflexos.',
   borrosa: 'La foto ha sortit moguda o desenfocada.', repetir: '📷 Repetir', usarIgual: 'Fer-la servir igualment', analizando: 'Comprovant la foto…',
   qr: '📱 QR per al client', qrAyuda: "El client l'escaneja amb el seu mòbil i s'emporta l'informe.", abrirEnlace: "Obrir l'enllaç", fabricado: 'fabricat el',
+  videoGrande: "El vídeo pesa {mb} MB i no es pot enviar: grava'n un de més curt (uns 20 s) o continua sense vídeo.",
+  sinEsperar: 'Continuar sense esperar', errTimeout: 'El servidor triga massa. Pots continuar a mà.',
+  errGrande: "L'arxiu és massa gran.", reintentar: 'Tornar-ho a provar',
 }
 
 const DICC: Record<Idioma, Record<Clave, string>> = { es: ES, ca: CA }
