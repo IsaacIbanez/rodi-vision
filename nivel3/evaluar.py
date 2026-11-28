@@ -71,11 +71,39 @@ def _tabla(titulo, grupos):
               f"{sum(a <= 0.5 for a in ab) / len(ab):>7.0%}{sum(a <= 1.0 for a in ab) / len(ab):>7.0%}")
 
 
+def ajustar(pares) -> dict:
+    """pares = [(pred, real)] → {"a", "b"} con mm' = a·pred + b.
+
+    < 6 pares: solo sesgo (a = 1). Si no, mínimos cuadrados con a acotada a [0.5, 1.5].
+    """
+    if not pares:
+        return {"a": 1.0, "b": 0.0}
+    xs, ys = [p for p, _ in pares], [r for _, r in pares]
+    mx, my = mean(xs), mean(ys)
+    a = 1.0
+    if len(pares) >= 6:
+        vx = sum((x - mx) ** 2 for x in xs)
+        if vx > 1e-6:
+            a = min(1.5, max(0.5, sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / vx))
+    return {"a": round(a, 4), "b": round(my - a * mx, 4)}
+
+
+def loo_por_neumatico(trios):
+    """trios = [(nid, pred, real)] → errores calibrando sin el neumático que se evalúa."""
+    errs = []
+    for nid in {t[0] for t in trios}:
+        c = ajustar([(p, r) for n, p, r in trios if n != nid])
+        errs += [c["a"] * p + c["b"] - r for n, p, r in trios if n == nid]
+    return errs
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--metodo", default="base", choices=sorted(METODOS))
     ap.add_argument("--csv")
     ap.add_argument("--todos", action="store_true", help="evalúa todos los métodos")
+    ap.add_argument("--calibrar", action="store_true",
+                    help="mide en bruto, saca el MAE calibrado (LOO por neumático) y guarda calibracion.json")
     a = ap.parse_args(argv)
 
     rutas = [Path(a.csv)] if a.csv else [Path(p) for p in CANDIDATOS_CSV if p]
@@ -92,11 +120,13 @@ def main(argv=None):
     if dif:
         print(f"Profundímetro: dispersión media entre lecturas {mean(dif):.2f} mm (máx {max(dif):.2f})")
 
+    nuevas = {}
     for metodo in (sorted(METODOS) if a.todos else [a.metodo]):
         glob, zona, var = [], defaultdict(list), defaultdict(list)
+        trios = []
         nulos = 0
         for ruta, (nid, variante, zs) in sorted(fotos.items()):
-            r = medir([ruta], metodo=metodo)
+            r = medir([ruta], metodo=metodo, calibrar=not a.calibrar)
             for z in ZONAS:
                 if (nid, z) not in verdad or (zs and z not in zs):
                     continue
@@ -106,13 +136,28 @@ def main(argv=None):
                     continue
                 e = p - verdad[(nid, z)]
                 glob.append(e); zona[z].append(e); var[variante].append(e)
-        print(f"\n=== método: {metodo} ===  (predicciones nulas: {nulos})")
+                trios.append((nid, p, verdad[(nid, z)]))
+        modo = "en bruto" if a.calibrar else "con calibracion.json"
+        print(f"\n=== método: {metodo} ({modo}) ===  (predicciones nulas: {nulos})")
         if not glob:
             print("  sin predicciones comparables")
             continue
         _tabla("Global", {"global": glob})
         _tabla("Por zona", zona)
         _tabla("Por variante", var)
+        if a.calibrar and metodo != "base":
+            if len({t[0] for t in trios}) >= 2:
+                _tabla("Calibrado (LOO por neumático, error honesto)", {"global": loo_por_neumatico(trios)})
+            nuevas[metodo] = ajustar([(p, r) for _, p, r in trios])
+            print(f"  calibración: mm' = {nuevas[metodo]['a']}·mm {nuevas[metodo]['b']:+}")
+    if a.calibrar and nuevas:
+        import json
+        from nivel3.api import CALIBRACION_JSON, _calibracion
+        cal = _calibracion()
+        cal.update(nuevas)
+        with open(CALIBRACION_JSON, "w", encoding="utf-8") as f:
+            json.dump(cal, f, indent=2)
+        print(f"\nGuardado {CALIBRACION_JSON}")
     return 0
 
 
