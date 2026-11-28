@@ -60,3 +60,21 @@ def test_medir_tres_zonas_y_sin_plantilla():
     cv2.imwrite(vacio, np.full((600, 800, 3), 40, np.uint8))
     r = pm.medir([vacio])
     assert all(v is None for v in r["profundidad_mm"].values()) and any("ArUco" in a for a in r["avisos"])
+
+
+def test_api_auto_usa_la_plantilla_y_cae_a_la_moneda(tmp_path, monkeypatch):
+    import cv2
+    from nivel3 import anotar, api, sintetico
+    monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
+    monkeypatch.setattr(api, "CALIBRACION_JSON", str(tmp_path / "cal.json"))
+    monkeypatch.setattr(anotar, "DIR", tmp_path / "anotadas")
+    con = tmp_path / "plantilla.jpg"
+    img, verdad = pm.sintetica(3.3, semilla=21)
+    cv2.imwrite(str(con), img, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    r = api.medir([str(con)], "DI")
+    assert r["metodo_usado"] == "plantilla" and abs(r["profundidad_mm"]["centro"] - verdad) <= 0.3
+    assert "ArUco" in r["explicacion"] and (tmp_path / "anotadas" / r["anotada"].split("/", 1)[1]).is_file()
+    sin = tmp_path / "moneda.jpg"
+    cv2.imwrite(str(sin), sintetico.generar(5.0, "limpia", semilla=1))
+    r = api.medir([str(sin)], "TD")
+    assert r["metodo_usado"] == "moneda" and abs(r["profundidad_mm"]["centro"] - 5.0) <= 0.3

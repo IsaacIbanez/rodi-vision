@@ -113,10 +113,44 @@ def _explicar(prof: dict, n_fotos: int, n_ok: int) -> str:
     return base
 
 
+def _plantilla(rutas):
+    """T-026: plantilla con 2 ArUco + moneda de pie en la ranura. Si en ninguna foto se ven los ArUco,
+    devuelve None (el que llama cae a la moneda sola)."""
+    from nivel3 import anotar, plantilla_medir
+    r = plantilla_medir.medir(rutas)
+    fotos = r.pop("_fotos", [])
+    if not any(f is not None for f in fotos):
+        return None
+    prof = _aplica_cal("plantilla", dict(r.get("profundidad_mm") or {}))
+    zonas = list(ZONAS) if len(fotos) == 3 else ["banda"]
+    vals = list(prof.values()) if len(fotos) == 3 else [prof.get("centro")]
+    vinetas = [{"img": (f or {}).get("img"), "plantilla": f, "mm": v, "ruta": rr}
+               for f, v, rr in zip(fotos, vals, rutas)]
+    n_ok = sum(v is not None for v in vals)
+    exp = (f"Plantilla con 2 marcas ArUco detectada en {sum(f is not None for f in fotos)} de {len(fotos)} "
+           "foto(s): las marcas dan el plano de la banda y la escala; la profundidad es lo que la moneda "
+           "(23,25 mm) NO sobresale de la tarjeta.")
+    vs = {z: v for z, v in prof.items() if v is not None}
+    if len(set(round(v, 1) for v in vs.values())) > 1:
+        z, v = min(vs.items(), key=lambda kv: kv[1])
+        exp += " Zona más gastada: " + z + " (" + f"{v:.1f}".replace(".", ",") + " mm)."
+    r.update({"profundidad_mm": prof, "_calibrado": True, "explicacion": exp if n_ok else
+              "Se ve la plantilla pero no se ha podido medir la moneda.",
+              "anotada": anotar.componer(vinetas[:len(zonas)], zonas), "metodo_usado": "plantilla"})
+    return r
+
+
 def _auto(rutas):
-    """Método de la demo (D-013/D-016): moneda; si no hay moneda en ninguna foto y hay LLM,
-    estimación por IA marcada como tal (nunca un valor fijo que se cuele en el informe)."""
+    """Método de la demo (D-013/D-016): plantilla ArUco si se ve (T-026); si no, moneda sola; si no hay
+    moneda en ninguna foto y hay LLM, estimación por IA marcada como tal (nunca un valor fijo)."""
     from nivel3 import anotar, moneda
+    if os.environ.get("RODI_N3_PLANTILLA", "1") != "0":
+        try:
+            rp = _plantilla(rutas)
+        except Exception:  # noqa: BLE001 — si la plantilla falla, la moneda sola sigue
+            rp = None
+        if rp is not None and any(v is not None for v in rp["profundidad_mm"].values()):
+            return rp
     r = moneda.medir(rutas)
     fotos = r.pop("_fotos", [])
     prof = _aplica_cal("moneda", dict(r.get("profundidad_mm") or {}))
@@ -127,7 +161,7 @@ def _auto(rutas):
             f["mm"] = prof.get(z)
     elif fotos:
         fotos[0]["mm"] = prof.get("centro")
-    r.update({"profundidad_mm": prof, "_calibrado": True,
+    r.update({"profundidad_mm": prof, "_calibrado": True, "metodo_usado": "moneda",
               "explicacion": _explicar(prof, len(fotos), n_ok),
               "anotada": anotar.componer(fotos[:len(zonas)], zonas)})
     if n_ok == 0:
@@ -148,7 +182,8 @@ def _auto(rutas):
 
 
 METODOS = {"base": _base, "moneda": _moneda, "llm": _llm, "rasante": _rasante, "combo": _combo,
-           "auto": _auto}
+           "auto": _auto, "plantilla": lambda rutas: _plantilla(rutas) or {"profundidad_mm": {}, "confianza": 0.0,
+           "avisos": ["No veo la plantilla (los 2 cuadros ArUco): que salgan enteros."]}}
 METODO_POR_DEFECTO = os.environ.get("RODI_N3_METODO", "auto")
 
 
@@ -218,7 +253,7 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
         "origen": "auto",
         "avisos": avisos,
     }
-    for extra in ("explicacion", "anotada"):  # D-013: explicación visual (campos opcionales)
+    for extra in ("explicacion", "anotada", "metodo_usado"):  # D-013: explicación visual (opcionales)
         if r.get(extra):
             out[extra] = r[extra]
     return out

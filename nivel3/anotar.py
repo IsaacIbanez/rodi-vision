@@ -38,6 +38,32 @@ def _texto(img, txt, org, escala=0.8, color=BLANCO, grosor=2):
     cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, escala, color, grosor, cv2.LINE_AA)
 
 
+def _dibuja_plantilla(v, pl: dict, mm, e: float, t: int) -> None:
+    """Modo plantilla (T-026): ArUco (verde), plano de la banda, silueta ajustada de la moneda (verde),
+    su borde de arriba (magenta) y la altura sobre la tarjeta con la profundidad (naranja)."""
+    from nivel3 import plantilla_medir as pm
+    K, rvec, tvec = pl["K"], pl["rvec"], pl["tvec"]
+    for esq in pl.get("arucos", {}).values():
+        cv2.polylines(v, [np.round(esq).astype(np.int32)], True, VERDE, t, cv2.LINE_AA)
+    if pl.get("h_mm") is None:
+        _texto(v, (pl.get("aviso") or "Sin medida")[:40], (int(20 * e), int(v.shape[0] / 2)), 0.9 * e, ROJO, t)
+        return
+    sil = pm.silueta_3d(pl["h_mm"], 0.0)
+    if len(sil) >= 3:
+        casco = cv2.convexHull(np.round(pm._proy(K, rvec, tvec, sil)).astype(np.int32))
+        cv2.polylines(v, [casco], True, VERDE, t, cv2.LINE_AA)
+    base = pm._proy(K, rvec, tvec, [[0, 0, 0]])[0]
+    tope = np.array(pl["tope"])
+    plano = pm._proy(K, rvec, tvec, [[-20, 0, 0], [20, 0, 0]])
+    cv2.line(v, tuple(np.round(plano[0]).astype(int)), tuple(np.round(plano[1]).astype(int)), CIAN, t, cv2.LINE_AA)
+    cv2.line(v, tuple(np.round(base).astype(int)), tuple(np.round(tope).astype(int)), NARANJA, t + 1, cv2.LINE_AA)
+    cv2.circle(v, tuple(np.round(tope).astype(int)), int(5 * e), (200, 60, 230), -1, cv2.LINE_AA)
+    txt = f"{pl['h_mm']:.1f}".replace(".", ",") + " mm sobre la banda"
+    if mm is not None:
+        txt += "  ->  " + _mm(mm)
+    _texto(v, txt, tuple((tope + [15 * e, -10 * e]).astype(int)), 0.8 * e, NARANJA, t)
+
+
 def _vineta(foto: dict, zona: str | None) -> np.ndarray:
     img, g, mm = foto.get("img"), foto.get("geo"), foto.get("mm")
     if img is None:
@@ -47,7 +73,10 @@ def _vineta(foto: dict, zona: str | None) -> np.ndarray:
     v = img.copy()
     e = max(v.shape[:2]) / 900  # grosor de línea proporcional
     t = max(2, int(round(2 * e)))
-    if g is not None:
+    pl = foto.get("plantilla")
+    if pl is not None:
+        _dibuja_plantilla(v, pl, mm, e, t)
+    elif g is not None:
         (x0, y0), (x1, y1) = g["linea"]
         if "elipse" in g:  # moneda vista en perspectiva: se dibuja la elipse ajustada
             (ex, ey), (ea, eb), ang = g["elipse"]
