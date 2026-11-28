@@ -49,6 +49,13 @@
     5,8 s); n3 mide 96 % con el local en el suyo. Diferencia en investigación (¿imágenes generadas distintas?).
   - **16:45: resuelto — era la versión de RapidOCR.** Con `rapidocr` 3.10 (Python 3.14) el motor `local` da
     **71/72 (99 %) a 2,1 s/foto** en el sintético (antes, `rapidocr_onnxruntime` 1.2.3: 47 %). Fijar `rapidocr>=3`.
+  - **(n3) T-017 `nivel2/postproceso.corregir(texto)`** (16:55): corrige confusiones O↔0, S↔5, B↔8, I↔1, Z↔2,
+    '/' perdida o leída 7/1, "-R16", "RI6", "9IV" y la fecha DOT (SSAA solo dígitos), solo si el resultado es
+    plausible (ancho 125-355 ×5, perfil 25-85 ×5, llanta 10-24, carga 50-130, semana 1-53, año ≤ actual).
+    Medido: 23 lecturas erróneas (reales y típicas) → el N1 solo entiende < 50 %; con `corregir`, **23/23**.
+    OCR local en el sintético: 71/72 con y sin postproceso (ya en el techo: `ocr_local.normalizar` arregla
+    lo pegado); con las lecturas viejas de rapidocr 1.2.3, 31/66 → 31/66 (ahí falta texto, no hay confusiones).
+    Donde debería ganar: fotos reales y lecturas del modelo barato. Pendiente: medirlo con las reales.
 
 ## Nivel 3 — Quant dibuix queda?  (el protocolo de fotos lo definimos nosotros)
 - Referencia de escala en la foto: moneda de 1 € (borde dorado ~3,5 mm), regla, plantilla
