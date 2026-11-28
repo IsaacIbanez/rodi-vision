@@ -184,6 +184,24 @@
   (getUserMedia) se ve peor que la cámara nativa → ahora la cámara nativa es la opción principal y la de la app queda
   como alternativa ligera (720p) si el vídeo pasa de 90 MB; (3) esperar a la IA: ya no se espera (segundo plano).
   Pendiente repetir con Gemini activo y con la vuelta 360° real.
+- (app, T-012) **Prueba de punta a punta con datos reales (2026-11-28 ~17:00, backend del portátil de Didac, main
+  al día):** las mismas llamadas que la app (4 flancos de Didac + 4 juegos de moneda de Nil en paralelo, N4 en CA,
+  N5 con `elisenda.mp4`, comparar). Todo responde 200; **procesado total 44 s** (N2+N3 en paralelo 16 s, N4 4 s,
+  N5 22 s), en segundo plano mientras se captura. Fallos, cada uno avisado a quien toca:
+  1. **N2** (n12): medida 4/4 bien; DOT 3/4 (`didac_05`: 0924 leído 0920 → edad 6 en vez de 2). Avisos del LLM
+     **en inglés** ("Lectura dudosa: DOT code is partially obscured…") y uno contradictorio ("No se ve la medida
+     completa" cuando la medida salió bien) → se enseñan tal cual al recepcionista.
+  2. **N3** (n3): con las fotos de Nil salen **9,2-11,8 mm** (imposible: un neumático nuevo tiene ~8 mm) con
+     confianza 0,6-0,9, y una estimación por IA sin moneda (4,5 mm, conf 0,4). Falta un tope de plausibilidad
+     (> ~9 mm → "no creíble, repite la foto") en vez de devolverlo como medida.
+  3. **N4** (n3data, dueño de T-039): usa esos mm no creíbles y de confianza baja como buenos → "correcte" en las 4
+     ruedas; el resumen dice "Estan en bon estat" a la vez que hay 2 recomendaciones de prioridad alta; la edad sale
+     distinta que en el N2 ("Té 7 anys" con 6,8 años vs. "Neumático de 6 años").
+  4. **N5** (en pausa, D-015; dato para n12): `elisenda.mp4` → 1 daño (llanta delantera *izquierda*) frente a 6 de la
+     ficha oficial (golpe en la esquina trasera derecha).
+  5. **Comparar entrada/salida**: OK (el daño simulado sale como nuevo).
+  **Falta** la parte que solo puede hacer una persona: la misma recepción en el móvil con la cámara (la app con el
+  diseño nuevo y la captura de 3 estrías no se ha probado en un móvil real).
 
 ## Ideas nuevas
 <!-- añadid aquí -->
