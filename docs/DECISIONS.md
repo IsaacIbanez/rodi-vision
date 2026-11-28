@@ -349,3 +349,12 @@
   - **Phase 2 (only with orq's go):** public API + JSON contract in English as one coordinated change ("contract v3").
   - Each translation task: tests must pass before and after; no behaviour changes in the same commit.
 - **Affects:** everyone.
+
+## D-029 · The demo phone is Android with a depth sensor → WebXR depth is the main 3D path
+- **Date:** 2026-11-28 18:30
+- **Who:** Isaac
+- **Decision:** the demo phone is an **Android phone with a depth sensor (LiDAR/ToF)** — exact model to confirm.
+  Chrome's WebXR Depth Sensing (ARCore) uses the hardware depth sensor when present, so **T-049 (live depth in our
+  web app) is the main path**; photogrammetry (T-041) stays as backup/validation. Next: real test on the phone with
+  `escaneo.html`, measure precision, then turn the depth map into the 3-groove measurement in the backend.
+- **Affects:** `app` (T-049), `n3`/`n12` (depth map → grooves), humans (run the test).
