@@ -91,7 +91,7 @@ en cada arranque): generarlo con el túnel de la demo.
 | 2:30 | Didac | **Revisió**: 4 neumáticos con semáforo, confianza y avisos. **Tocar el icono** junto a la medida leída → "🖥 local · 0 € · ~2 s" | Isaac: "El flanco lo ha leído un OCR **en el portátil, sin internet y gratis**. Si duda (reflejo, letra gastada), pregunta a un modelo barato por menos de una milésima de euro y votan. Lo que escribe la IA lo valida un parser de reglas." |
 | 3:00 | Nil | **N3 en 60 s** (rueda gastada): "Mesurar un pneumàtic" → foto del testigo de desgaste (apoyado en la banda) → mm + semáforo + imagen anotada | "El testigo de desgaste mide 1,6 mm: con la proporción entre el surco y el testigo sacamos la profundidad, en el portátil, sin internet y sin accesorios." Si el equipo de Isaac tiene Face ID listo: "y con el sensor 3D del iPhone, el mapa de la banda". (`ENSAYO_DEMO.md` §B) |
 | 4:00 | Didac | **Volta de 360°**: grabar (20-40 s, empezando por cualquier lado) → "Buscant danys…" (**~45 s en frío**) | Isaac rellena la espera: "Mientras el portátil mira el vídeo fotograma a fotograma (Gemini Flash-Lite con el vocabulario de las fichas de Rodi), el informe de las ruedas ya está hecho." |
-| 4:45 | Didac | **Ficha de entrada**: coche visto desde arriba con los daños numerados, foto de cada uno, zona y segundo del vídeo; añadir/quitar a mano | Isaac: "En los daños que se ven de verdad en los vídeos de Rodi los encontramos **todos (9 de 9)**; 3 de cada 4 cosas que marcamos son reales; el lado acierta en 9 de 10. El recepcionista confirma." |
+| 4:45 | Didac | **Ficha de entrada**: coche visto desde arriba con los daños numerados, foto de cada uno, zona y segundo del vídeo; añadir/quitar a mano | Isaac: "En los daños que se ven de verdad en los vídeos de Rodi encontramos **8-9 de 9**; 3 de cada 4 cosas que marcamos son reales; el lado acierta en más de 8 de 10. El recepcionista confirma." |
 | 5:15 | Didac | **Informe** (ya calculado, 1-2 s): ⏱ < 3 min · semáforo por rueda · recomendación · ficha · **ES/CA** | "Las reglas deciden (semáforo de Rodi, DOT > 10 años, ejes, desgaste irregular); la IA solo redacta, y si tarda, sale una plantilla." |
 | 5:45 | Didac | **QR per al client** → escanearlo con otro móvil | "El cliente se lo lleva en el móvil o impreso." |
 | 6:05 | Didac | (opcional) **Lliurament (sortida)** → 2.ª vuelta → **"⚠ 1 dany nou"** | "El extra de Rodi: comparar entrada y salida. Ahora sí sabemos si *ja hi era*." |
@@ -120,8 +120,11 @@ en cada arranque): generarlo con el túnel de la demo.
   privacidad, sin internet, 0 €; barato = robustez con reflejos. `auto` combina y vota; un parser de reglas (N1)
   descarta lecturas imposibles (semana 60, fecha futura, medida no plausible).
 - **¿Qué error tenéis en el N3?** → testigo de desgaste: proporción con un patrón conocido (1,6 mm), local; la cifra
-  con ruedas reales sale del ensayo en el stand (`ENSAYO_DEMO.md` §A). **[HUECO Face ID]**: solo si `tof` publica
-  el veredicto (lectura con 1 rueda: 5,8/5,3/5,4 mm frente a 5,5 del pie de rey, marcada *orientativa*).
+  con ruedas reales sale del ensayo en el stand (`ENSAYO_DEMO.md` §A). **[HUECO Face ID]** (preliminar, `tof` 23:32):
+  2 ruedas, 15 estrías contra pie de rey → error medio **~0,3 mm** (13/15 dentro de 0,5 mm, peor +1,0 mm); falta una
+  rueda gastada, por eso la app la marca *orientativa*.
+  Cómo se enseña: en la app RodiDepth del iPhone escanear la banda → Compartir → Archivos; en nuestra app, N3 →
+  "Escaneig 3D (Face ID)" → elegir el `.json.zz` → sale *orientativa* con la lectura bruta y la corregida.
 - **¿Y el 3D / LiDAR?** → probamos el sensor ToF de un Android vía web: ARCore entrega la profundidad suavizada
   (~2 mm de error frente al pie de rey, 5,5 mm reales), así que lo descartamos con datos (D-035). Ahora: Face ID del
   iPhone (luz estructurada). Mientras, foto del testigo de desgaste (1,6 mm): proporción, local, sin accesorios; si
@@ -133,8 +136,8 @@ en cada arranque): generarlo con el túnel de la demo.
 - **¿Cuánto tarda?** → el recepcionista ≈ 1 min para las 4 ruedas (medido con Didac); el procesado va en paralelo
   (D-017): N1-N4 en 2-15 s, el vídeo 360° ~45 s en frío.
 - **¿Y los daños de carrocería?** → con los 5 vídeos de Rodi y una verdad auditada (`data/rodi/nivel5/auditoria/`):
-  **9/9 de los daños claramente visibles**, 19/27 contando los ambiguos, 21/28 de lo que marcamos es real o
-  plausible, lado 17/19. Ojo: solo 9 de los 29 daños de las fichas se ven a simple vista en esos vídeos. Límites:
+  **9/9 de los daños claramente visibles** (otra pasada dio 8/9: decir "8-9 de 9"), 20/27 contando los ambiguos,
+  21/28 de lo que marcamos es real o plausible, lado 17/20. Ojo: solo 9 de los 29 daños de las fichas se ven a simple vista en esos vídeos. Límites:
   coche mojado u oscuro. Por eso la ficha es editable y el recepcionista confirma.
 - **¿Dónde se guardan las fichas?** → prototipo: en el navegador del móvil del taller; en producción, en su sistema de gestión.
 
