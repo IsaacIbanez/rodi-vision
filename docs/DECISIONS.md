@@ -317,3 +317,19 @@
   ya no debe repetir el mismo valor en las 3.
 - **Afecta a:** `n3` (medir 3 estrías desde 1 foto), `n3data` (protocolo), `app` (captura de 1 foto por rueda),
   `diseno` (pantallas). Sustituye "una foto por estría" de D-023.
+
+## D-027 · Escaneo 3D / "LiDAR" de la rueda: PRIORIDAD MÁXIMA (sustituye la pausa de D-025)
+- **Fecha:** 2026-11-28 18:20
+- **Quién:** Isaac ("si sale bien, ganamos")
+- **Contexto:** el móvil de la demo es un **Samsung Galaxy S25 Ultra**, que **no tiene LiDAR ni sensor ToF**
+  (Samsung los quitó tras el S20/Note10+). Sí tiene ARCore (profundidad por software) y cámaras de muy alta
+  resolución, incluida una de macro.
+- **Decisión:** dos vías en paralelo, con tiempo acotado y medida de error real:
+  1. **WebXR Depth Sensing en Chrome Android** (ARCore): mapa de profundidad en directo desde nuestra web. Rápido de
+     enseñar ("escaneo en vivo"), pero probablemente de cm: medirlo honestamente.
+  2. **Escaneo 3D por fotogrametría**: un vídeo corto (5-10 s) barriendo la banda de lado → reconstrucción 3D
+     (structure-from-motion + multivista) con la **moneda como escala** → perfil de las 3 estrías en mm sobre la
+     malla. Funciona con cualquier móvil y puede dar sub-mm. Encaja con la idea del modelo 3D del coche.
+  Lo que salga mejor se integra en la app como modo "Escaneo 3D" y en la demo; la foto con 3 monedas (D-026)
+  queda de respaldo y de validación. Hay que preguntar a Rodi qué entienden por "LiDAR" (¿sensor o resultado 3D?).
+- **Afecta a:** `n3`, `n12` (vías 1-2), `app`/`diseno` (modo de captura), humanos (S25 Ultra, pregunta a Rodi).
