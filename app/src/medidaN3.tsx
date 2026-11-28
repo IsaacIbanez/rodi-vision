@@ -33,8 +33,6 @@ export function MedidaN3({ onSalir }: { onSalir: () => void }) {
         {mm != null && <Semaforo mm={mm} />}
         {mm != null && <div className="rv-tarjeta"><Escala mm={mm} /></div>}
         <Zonas mm={res.profundidad_mm} />
-        {/* D-020: centro e interior no se miden con el coche en el suelo → los confirma el mecánico */}
-        {(res.profundidad_mm.centro == null || res.profundidad_mm.interior == null) && <p className="rv-ayuda">{t('n3NoVisible')}</p>}
         <p className="rv-ayuda">{t('diagnosticoRapido')}</p>
         {/* Los avisos vienen de nivel3: se enseña el primero, en grande (PROTOCOLO §1b) */}
         {res.avisos[0] && <Aviso grande>{res.avisos[0]}</Aviso>}

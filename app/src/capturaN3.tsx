@@ -1,9 +1,11 @@
 // Captura guiada del dibujo (N3) para el mecánico, según nivel3/protocolo/PROTOCOLO.md:
-// moneda de 1 € de pie en la estría EXTERIOR, móvil a ras de la goma, 1 foto (D-020: centro e interior, revisión del mecánico).
-// Marcado según el diseño (docs/DISENO.md): guía de la moneda y una sola captura.
+// moneda de 1 € de pie en el surco, móvil a ras de la goma, 3 fotos (interior, centro, exterior) · D-023.
+// Marcado según el diseño (docs/DISENO.md): guía de la moneda y una foto por estría.
 import { useState } from 'react'
 import { t } from './i18n'
 import { Icono } from './ui'
+import type { Zona } from './types'
+import { ZONAS } from './types'
 
 /** Ilustración: la moneda de pie en el surco vista de cara (la goma tapa lo que mide el dibujo) y el
  *  móvil a ras de la goma, a un palmo. */
@@ -29,17 +31,22 @@ export function EjemploMoneda() {
   )
 }
 
-/** D-020: solo la estría EXTERIOR (centro e interior no se ven con el coche en el suelo).
- *  1 foto basta y mide al momento; si sale dudosa, se repite desde el resultado.
- *  `destacar` = false deja el botón sin el amarillo (cuando en la pantalla hay otra acción antes). */
+/** Hasta 3 fotos guiadas (interior, centro, exterior); con ≥ 1 ya se puede medir.
+ *  `destacar` = false deja la zona que toca sin el amarillo (cuando en la pantalla hay otra acción antes). */
 export function CapturaN3({ onFotos, Foto, destacar = true }: {
   onFotos: (fs: File[]) => void
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
   destacar?: boolean
 }) {
-  const [hecha, setHecha] = useState(false)
+  const [fotos, setFotos] = useState<Partial<Record<Zona, File>>>({})
   // La guía se abre sola la primera vez; luego queda a un toque.
   const [verGuia, setVerGuia] = useState(() => !localStorage.getItem('rodi-guiaN3'))
+  const siguiente = ZONAS.find(z => !fotos[z])
+  const hechas = Object.keys(fotos).length
+  const hacer = (z: Zona, f: File) => {
+    const n = { ...fotos, [z]: f }; setFotos(n)
+    if (ZONAS.every(x => n[x])) onFotos(ZONAS.map(x => n[x]!))
+  }
   return (
     <div className="rv-pila">
       {verGuia
@@ -54,18 +61,27 @@ export function CapturaN3({ onFotos, Foto, destacar = true }: {
             <button className="rv-boton" onClick={() => { localStorage.setItem('rodi-guiaN3', '1'); setVerGuia(false) }}>{t('n3Entendido')}</button>
           </div>
         : <button className="rv-boton enlace" onClick={() => setVerGuia(true)}><Icono n="info" t="s" />{t('n3VerGuia')}</button>}
-      <div className="rv-capturas">
-        <Foto className={'rv-captura vertical' + (hecha ? ' ok' : destacar ? ' toca' : ' espera')}
-          onFoto={f => { setHecha(true); onFotos([f]) }}
-          texto={<>
-            <span className="rv-captura-num">{hecha ? <Icono n="check" /> : <Icono n="camara" />}</span>
-            {t('n3EstriaExterior')}
-            <small>{t('ladoCalle')}</small>
-          </>} />
-      </div>
+      <div className="rv-capturas">{ZONAS.map((z, i) => {
+        const ok = !!fotos[z]
+        const toca = !ok && z === siguiente
+        return (
+          <Foto key={z} className={'rv-captura vertical' + (ok ? ' ok' : toca && destacar ? ' toca' : toca ? ' espera' : '')}
+            onFoto={f => hacer(z, f)}
+            texto={<>
+              <span className="rv-captura-num">{ok ? <Icono n="check" /> : toca ? <Icono n="camara" /> : i + 1}</span>
+              {t(z)}
+              <small>{toca ? t('ahora') : !ok && z === 'exterior' ? t('ladoCalle') : ' '}</small>
+            </>} />
+        )
+      })}</div>
       {/* Lección de las primeras fotos reales: de lejos y con dedos encima fallan. Siempre visible. */}
-      {!hecha && <p className="ayuda"><b>{t('n3Cerca')}</b></p>}
-      <p className="rv-ayuda">{t('n3NoVisible')}</p>
+      {siguiente && <p className="ayuda"><b>{t('n3Cerca')}</b></p>}
+      {/* Coche aparcado: a veces solo se llega a 1 zona. Se puede medir con las fotos que haya. */}
+      {siguiente && hechas > 0 &&
+        <button className="rv-boton secundario" onClick={() => onFotos(ZONAS.filter(x => fotos[x]).map(x => fotos[x]!))}>
+          {t('n3MedirYa')} ({hechas} {hechas === 1 ? t('n3Foto1') : t('n3FotoN')})
+        </button>}
+      {siguiente && !hechas && <p className="rv-ayuda">{t('n3UnaBasta')}</p>}
     </div>
   )
 }
