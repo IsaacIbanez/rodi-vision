@@ -292,3 +292,8 @@
      generados (fuentes en relieve sobre goma) + los recortes reales aumentados. **Solo si** el local sale
      < 70 % en fotos reales tras la fase 1, y con caja de tiempo de 2 h (CPU, sin GPU). Riesgo: sobreajustar
      a 10 ruedas → validar siempre con fotos que no se hayan usado para entrenar.
+
+- **(n3data, T-103) N5 ground-truth audit** — `data/rodi/nivel5/auditoria/verdad.csv`: of Rodi's 29 sheet
+  damages only **9 are clearly visible** in the videos (elisenda 3, jordi 4, sergi 2); 18 ambiguous, 2 not visible.
+  angel/bea have none clearly visible (wet car; dark car under red light) → "0/2 on angel" is not a real miss.
+  Score N5 on the 9 strict ones + the 27 lenient ones, and review extra detections by eye before counting them as FP.
