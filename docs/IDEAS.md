@@ -31,6 +31,21 @@
 |---|---|---|---|
 | Gemini | — | — | pendiente de fotos |
 
+- **D-014 · Motores del N2 (n12, 16:15)** — banco SINTÉTICO (`python -m nivel2.sintetico`, 12 flancos con
+  texto curvado en relieve y 8 degradaciones), `python -m nivel2.evaluar --dir data/sintetico/nivel2
+  --motor …`, sin caché del LLM. 6 campos por foto (ancho, perfil, llanta, IC, velocidad, DOT):
+
+  | Motor | % campos OK | Tiempo medio | Coste estimado | Notas |
+  |---|---|---|---|---|
+  | `local` (OCR de n3, CPU, sin internet) | 34/72 (47 %) | 3,2 s | 0 € | bien con desenfoque/perspectiva; 0 % con reflejo |
+  | `barato` (Gemini Flash-Lite, voto A/B/+C) | **72/72 (100 %)** | 6,9 s | 0,0004 €/foto | conf ≥ 0,85 → 12/12 perfectas |
+  | `auto` (local → barato si no valida) | **72/72 (100 %)** | 5,5 s | 0,0003 €/foto | el local bastó en 3/12; calibración 10/10 |
+
+  - Arreglado por el banco: la perspectiva fallaba en TODOS los motores porque el recorte por círculo (Hough)
+    cortaba la medida; ahora se recorta por la mancha de goma (`preproceso.caja_goma`).
+  - Ojo: es sintético (fuente limpia). **Falta la misma tabla con ≥ 10 fotos reales** (Isaac, fila 3).
+  - Para la demo: `auto` enseña "local, 0 €" cuando basta y solo paga ~0,0004 € cuando el OCR duda.
+
 ## Nivel 3 — Quant dibuix queda?  (el protocolo de fotos lo definimos nosotros)
 - Referencia de escala en la foto: moneda de 1 € (borde dorado ~3,5 mm), regla, plantilla
   impresa con marcador ArUco.
