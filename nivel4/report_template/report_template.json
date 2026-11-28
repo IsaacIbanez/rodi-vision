@@ -1,0 +1,83 @@
+{
+  "formato": "rodi-vision/informe-vehiculo",
+  "version": 1,
+  "generado": "2026-11-28T18:30:00+01:00",
+  "idioma": "ca",
+
+  "vehiculo": {
+    "matricula": "1234ABC",
+    "descripcion": "Toyota Corolla Touring Sports (blanc)"
+  },
+
+  "recepcion": {
+    "tipo": "entrada",
+    "inicio": "2026-11-28T18:28:58+01:00",
+    "duracion_s": 62,
+    "motor_n2": "auto",
+    "metodo_n3": "3_monedas"
+  },
+
+  "neumaticos": {
+    "DI": {
+      "datos": {
+        "ancho_mm": 205, "perfil_pct": 55, "construccion": "R", "llanta_pulgadas": 16,
+        "indice_carga": 91, "carga_kg": 615, "codigo_velocidad": "V", "velocidad_kmh": 240,
+        "dot": {"semana": 34, "anyo": 2023, "edad_anyos": 3},
+        "texto_leido": "205/55 R16 91V · DOT 3423",
+        "confianza": 0.95, "origen": "auto", "avisos": [],
+        "motor_usado": "local+barato", "coste_estimado_eur": 0.0006
+      },
+      "profundidad": {
+        "posicion": "DI",
+        "profundidad_mm": {"interior": 4.6, "centro": 4.9, "exterior": 4.7},
+        "confianza": 0.8, "origen": "auto", "avisos": [],
+        "metodo_usado": "3_monedas",
+        "anotada": "n3/DI_ejemplo.jpg",
+        "explicacion": "Estría interior: 4,6 mm (la más gastada). Diagnóstico rápido en recepción: orientativo, lo confirma el mecánico."
+      },
+      "resultado": {"min_mm": 4.6, "estado": "correcto", "edad_anyos": 3, "avisos": []}
+    },
+    "DD": {
+      "datos": {"ancho_mm": 205, "perfil_pct": 55, "construccion": "R", "llanta_pulgadas": 16, "indice_carga": 91, "codigo_velocidad": "V",
+                "dot": {"semana": 34, "anyo": 2023, "edad_anyos": 3}, "confianza": 0.9, "origen": "auto", "avisos": []},
+      "profundidad": {"posicion": "DD", "profundidad_mm": {"interior": 4.4, "centro": 4.8, "exterior": 4.5}, "confianza": 0.8, "origen": "auto", "avisos": []},
+      "resultado": {"min_mm": 4.4, "estado": "correcto", "edad_anyos": 3, "avisos": []}
+    },
+    "TI": {
+      "datos": {"ancho_mm": 205, "perfil_pct": 55, "construccion": "R", "llanta_pulgadas": 16, "indice_carga": 91, "codigo_velocidad": "V",
+                "dot": {"semana": 9, "anyo": 2016, "edad_anyos": 10}, "confianza": 0.9, "origen": "auto", "avisos": []},
+      "profundidad": {"posicion": "TI", "profundidad_mm": {"interior": 2.1, "centro": 3.4, "exterior": 3.2}, "confianza": 0.8, "origen": "manual", "avisos": []},
+      "resultado": {"min_mm": 2.1, "estado": "cambiar", "edad_anyos": 10, "avisos": ["Desgast irregular: desgast al costat interior"]}
+    },
+    "TD": {
+      "datos": {"ancho_mm": 205, "perfil_pct": 55, "construccion": "R", "llanta_pulgadas": 16, "indice_carga": 91, "codigo_velocidad": "V",
+                "dot": null, "confianza": 0.7, "origen": "auto", "avisos": ["No se encuentra el DOT (fecha de fabricación)"]},
+      "profundidad": {"posicion": "TD", "profundidad_mm": {"interior": 2.6, "centro": 3.5, "exterior": null}, "confianza": 0.6, "origen": "auto",
+                      "avisos": ["Estría exterior sin medida: repite su foto."]},
+      "resultado": {"min_mm": 2.6, "estado": "cambiar", "edad_anyos": null, "avisos": ["Exterior: sense mesura, repetir la foto o comprovar-ho al taller"]}
+    }
+  },
+
+  "carroceria": {
+    "danos": [
+      {"id": 1, "pieza": "paragolpes_trasero", "lado": "detras", "tipo": "golpe", "gravedad": "grave",
+       "descripcion": "Golpe en la esquina trasera derecha", "zona": "Paragolpes trasero, esquina derecha",
+       "seguridad": "alta", "donde_se_ve": "0:22-0:26", "timestamp_s": 23.5, "frame": "frames/ab12cd/01_0235.jpg", "confianza": 0.8},
+      {"id": 2, "pieza": "llanta_delantera_derecha", "lado": "derecha", "tipo": "llanta_rascada", "gravedad": "leve",
+       "descripcion": "Llanta delantera derecha rascada", "timestamp_s": 45.0, "frame": "frames/ab12cd/02_0450.jpg", "confianza": 0.6}
+    ],
+    "avisos": [],
+    "comparacion": null
+  },
+
+  "recomendaciones": [
+    {"prioridad": "alta", "codigo": "cambiar_eje_trasero", "texto": "Canviar els pneumàtics de l'eix posterior"},
+    {"prioridad": "alta", "codigo": "cambiar_edad_TI", "texto": "Canviar el pneumàtic posterior esquerre per antiguitat (10 anys)"},
+    {"prioridad": "media", "codigo": "revisar_alineacion", "texto": "Revisar l'alineació (desgast en un sol costat)"},
+    {"prioridad": "baja", "codigo": "revisar_taller_zonas", "texto": "Comprovar al taller el dibuix de les estries que no s'han pogut mesurar"}
+  ],
+
+  "resumen_cliente": "Hem revisat els seus 4 pneumàtics. Hi ha punts que cal atendre amb prioritat: els pneumàtics de l'eix posterior tenen poc dibuix i el posterior esquerre té 10 anys. És un diagnòstic ràpid a la recepció: orientatiu, el mecànic ho confirma al taller.",
+
+  "aviso_legal": "Diagnòstic ràpid a la recepció: orientatiu. El mecànic ho confirma al taller."
+}

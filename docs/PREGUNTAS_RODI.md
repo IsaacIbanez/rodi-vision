@@ -4,7 +4,7 @@
 > Si una respuesta cambia el plan, `/decision` y `/mensaje todos`.
 
 ## Pendientes
-1. **Formato exacto del script de corrección**: ¿cómo lo invocan (CLI, argumentos) y qué
+1. ✅ (answered, see below) **Formato exacto del script de corrección**: ¿cómo lo invocan (CLI, argumentos) y qué
    esquema JSON esperan por nivel?
 2. **Nivel 3**: ¿quién hace las fotos del juego de prueba privado? Si siguen nuestro
    protocolo, ¿podemos incluir un accesorio (plantilla, soporte, láser) o solo referencias
@@ -22,6 +22,9 @@
 
 ## Respondidas
 <!-- mover aquí con la respuesta -->
+- **#1 (output format)** → Rodi, via Didac, 2026-11-28 ~18:30: **the final JSON can be in any format.**
+  → We fix ours: one JSON document per vehicle reception, `nivel4/report_template/` (T-065); the client
+  report, workshop sheet and QR are renders of it. Keys = current contract (D-028: no renames until contract v3).
 - **#2 / #3 (Nivel 3, fotos de prueba)** → la preguntó otro equipo; respuesta de Rodi (literal, cat.),
   vista por Nil, 2026-11-28 ~15:40:
   > "No patiu, no utilitzarem imatges pel test final, la solució que proposeu funcional amb els
