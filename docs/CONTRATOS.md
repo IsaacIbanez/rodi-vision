@@ -23,7 +23,7 @@
 
 ## Backend (borrador, dueño `orq`) — la app habla solo con esto
 `POST /api/n1` `{texto}` · `POST /api/n2` (multipart `imagen`, `motor` = `local|barato|auto|completo`, D-014) · `POST /api/n3` (multipart
-`imagenes[]`, `posicion`) · `POST /api/n4` (JSON vehículo) · `POST /api/n5` (multipart `video`) · `POST /api/n5/comparar` (JSON `{antes, despues}` → `{nuevos, agravados, ya_estaban, avisos}`) · `GET /frames/<id_video>/<archivo>.jpg`.
+`imagenes[]`, `posicion`, `testigo` opcional = 1 foto de lado del testigo de desgaste, D-024) · `POST /api/n4` (JSON vehículo) · `POST /api/n5` (multipart `video`) · `POST /api/n5/comparar` (JSON `{antes, despues}` → `{nuevos, agravados, ya_estaban, avisos}`) · `GET /frames/<id_video>/<archivo>.jpg`.
 Cada uno responde el JSON del nivel correspondiente.
 
 ## Nivel 1 y 2 — datos del neumático
@@ -48,6 +48,7 @@ Cada uno responde el JSON del nivel correspondiente.
 }
 ```
 `explicacion` y `anotada` son opcionales (D-013).
+**D-024 (testigo):** si llega la foto `testigo`, la respuesta añade `testigo_mm` (profundidad por proporción con el TWI de 1,6 mm) y `dibujo_util_mm` (lo que queda sobre el testigo); si discrepa > 1 mm de la estría correspondiente, aviso de comprobación cruzada. Sin foto de testigo, todo igual.
 **D-023** (sustituye a D-020): se miden las **3 estrías**; una zona que no se pueda medir va a `null` con aviso "repite la foto". `anotada` se sirve en `GET /n3/<archivo>.jpg`.
 
 ## Nivel 4 — informe
