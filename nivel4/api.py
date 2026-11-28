@@ -1,11 +1,11 @@
-"""Nivel 4 — informe para el cliente (contrato: docs/CONTRATOS.md → "Nivel 4").
+"""Level 4 — customer report (contract: docs/CONTRATOS.md → "Nivel 4").
 
     informe(vehiculo: dict) -> dict
 
-Las REGLAS deciden todo (estado, avisos, recomendaciones). El LLM (Gemini, core/llm.py) solo
-reescribe `resumen_cliente` en lenguaje llano a partir de lo que ya han decidido las reglas;
-si no hay key o falla, se usa la plantilla. Nunca lanza por datos incompletos.
-Idioma de los textos: `vehiculo["idioma"]` = "es" (por defecto) | "ca".
+The RULES decide everything (status, warnings, recommendations). The LLM (Gemini, core/llm.py) only
+rewrites `resumen_cliente` in plain language from what the rules already decided; without a key or
+if it fails, the template is used. Never raises on incomplete data.
+Text language: `vehiculo["idioma"]` = "es" (default) | "ca". User-facing texts (TXT) stay ca/es (D-028).
 """
 from __future__ import annotations
 
@@ -18,18 +18,18 @@ POSICIONES = ("DI", "DD", "TI", "TD")
 ZONAS = ("interior", "centro", "exterior")
 EJES = {"delantero": ("DI", "DD"), "trasero": ("TI", "TD")}
 
-# Umbrales (presentación de Rodi, slide 8, y brief de app)
+# Thresholds (Rodi's presentation, slide 8, and the app brief)
 LEGAL_MM = 1.6
 CAMBIAR_MM = 3.0
 PLANIFICAR_MM = 4.0
 EDAD_AVISO = 5
 EDAD_CAMBIAR = 10
-DIF_EJE_MM = 1.5        # diferencia de dibujo entre ruedas del mismo eje
-DIF_ZONA_MM = 1.0
-MM_MAX_CREIBLE = 9.5    # más que un neumático nuevo: la medida no es creíble (foto mala)
-CONF_MIN = 0.5          # por debajo, la medida del N3 es poco fiable (p. ej. IA sin moneda)       # diferencia entre zonas del mismo neumático → desgaste irregular
+DIF_EJE_MM = 1.5        # tread difference between the two tyres of an axle
+DIF_ZONA_MM = 1.0       # difference between grooves of one tyre → irregular wear
+MM_MAX_CREIBLE = 9.5    # more than a new tyre: not a credible measurement (bad photo)
+CONF_MIN = 0.5          # below this, the N3 measurement is unreliable (e.g. AI without a coin)
 
-_PRIORIDAD = {"alta": 0, "media": 1, "baja": 2}
+_PRIORITY = {"alta": 0, "media": 1, "baja": 2}
 
 TXT: dict[str, dict[str, str]] = {
     "es": {
@@ -103,9 +103,9 @@ TXT: dict[str, dict[str, str]] = {
 }
 
 
-# ------------------------------------------------------------------ reglas básicas
+# ------------------------------------------------------------------ basic rules
 def estado_por_mm(mm: Optional[float]) -> Optional[str]:
-    """Semáforo de Rodi: < 1,6 ilegal · 1,6–3 cambiar · 3–4 planificar · > 4 correcto."""
+    """Rodi's traffic light: < 1.6 illegal · 1.6–3 change · 3–4 plan · > 4 correct."""
     if mm is None:
         return None
     if mm < LEGAL_MM:
@@ -117,179 +117,179 @@ def estado_por_mm(mm: Optional[float]) -> Optional[str]:
     return "correcto"
 
 
-def _num(x: Any) -> Optional[float]:
+def _to_float(x: Any) -> Optional[float]:
     try:
         return None if x is None else float(x)
     except (TypeError, ValueError):
         return None
 
 
-def _zonas(neum: dict) -> dict[str, float]:
-    prof = (neum or {}).get("profundidad") or {}
-    mm = prof.get("profundidad_mm") or {}
-    return {z: v for z in ZONAS if (v := _num(mm.get(z))) is not None}
+def _zones_of(neum: dict) -> dict[str, float]:
+    depth = (neum or {}).get("profundidad") or {}
+    mm = depth.get("profundidad_mm") or {}
+    return {z: v for z in ZONAS if (v := _to_float(mm.get(z))) is not None}
 
 
 def edad_anyos(datos: dict, hoy: Optional[_dt.date] = None) -> Optional[float]:
-    """Edad desde el DOT (semana + año). Usa `edad_anyos` si ya viene calculada."""
+    """Age from the DOT code (week + year). Uses `edad_anyos` if it is already given."""
     dot = (datos or {}).get("dot") or {}
     anyo, semana = dot.get("anyo"), dot.get("semana")
     if anyo:
         hoy = hoy or _dt.date.today()
         try:
-            fab = _dt.date.fromisocalendar(int(anyo), min(max(int(semana or 26), 1), 52), 1)
-            return round((hoy - fab).days / 365.25, 1)
+            made_on = _dt.date.fromisocalendar(int(anyo), min(max(int(semana or 26), 1), 52), 1)
+            return round((hoy - made_on).days / 365.25, 1)
         except ValueError:
             pass
-    return _num(dot.get("edad_anyos"))
+    return _to_float(dot.get("edad_anyos"))
 
 
-def _medida(datos: dict) -> Optional[tuple]:
+def _tyre_size(datos: dict) -> Optional[tuple]:
     m = tuple((datos or {}).get(k) for k in ("ancho_mm", "perfil_pct", "llanta_pulgadas"))
     return m if all(v is not None for v in m) else None
 
 
-def _medida_txt(m: tuple) -> str:
+def _size_text(m: tuple) -> str:
     return f"{m[0]}/{m[1]} R{m[2]:g}" if isinstance(m[2], (int, float)) else f"{m[0]}/{m[1]} R{m[2]}"
 
 
 def desgaste_irregular(zonas: dict[str, float]) -> Optional[str]:
-    """'centro' (exceso de presión), 'bordes' (falta de presión), 'interior'/'exterior'
-    (alineación) o None. Necesita las 3 zonas."""
+    """'centro' (over-inflation), 'bordes' (under-inflation), 'interior'/'exterior'
+    (alignment) or None. Needs the 3 grooves."""
     if len(zonas) < 3:
         return None
     i, c, e = zonas["interior"], zonas["centro"], zonas["exterior"]
     if abs(i - e) > DIF_ZONA_MM:
         return "interior" if i < e else "exterior"
-    bordes = (i + e) / 2
-    if bordes - c > DIF_ZONA_MM:
+    edges = (i + e) / 2
+    if edges - c > DIF_ZONA_MM:
         return "centro"
-    if c - bordes > DIF_ZONA_MM:
+    if c - edges > DIF_ZONA_MM:
         return "bordes"
     return None
 
 
-_IRREGULAR = {  # tipo → (código de recomendación, clave de texto)
+_IRREGULAR_RECS = {  # wear type → (recommendation code, text key)
     "centro": ("presion", "rec_presion_centro"), "bordes": ("presion", "rec_presion_bordes"),
     "interior": ("alineacion", "rec_alineacion"), "exterior": ("alineacion", "rec_alineacion"),
 }
 
 
-# ------------------------------------------------------------------ informe
+# ------------------------------------------------------------------ report
 def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.date] = None) -> dict:
-    """Informe del vehículo. `redactar`: usar el LLM para el resumen (por defecto, si hay
-    GEMINI_API_KEY y RODI_N4_LLM != "0")."""
+    """Vehicle report. `redactar`: use the LLM for the summary (default: if GEMINI_API_KEY is set
+    and RODI_N4_LLM != "0")."""
     vehiculo = vehiculo or {}
     T = TXT.get(vehiculo.get("idioma") or "es", TXT["es"])
-    neums_in: dict = vehiculo.get("neumaticos") or {}
-    salida: dict[str, dict] = {}
+    tyres_in: dict = vehiculo.get("neumaticos") or {}
+    out: dict[str, dict] = {}
     recs: dict[str, dict] = {}
-    parciales: list[str] = []  # neumáticos con alguna zona sin medir (D-020)
+    partial_tyres: list[str] = []  # tyres with some groove not measured (D-020/D-023)
 
-    def rec(prioridad: str, codigo: str, texto: str) -> None:
-        if codigo not in recs or _PRIORIDAD[prioridad] < _PRIORIDAD[recs[codigo]["prioridad"]]:
-            recs[codigo] = {"prioridad": prioridad, "codigo": codigo, "texto": texto}
+    def add_rec(prioridad: str, codigo: str, text: str) -> None:
+        if codigo not in recs or _PRIORITY[prioridad] < _PRIORITY[recs[codigo]["prioridad"]]:
+            recs[codigo] = {"prioridad": prioridad, "codigo": codigo, "texto": text}
 
-    # --- por neumático
+    # --- per tyre
     for p in POSICIONES:
-        n = neums_in.get(p) or {}
+        n = tyres_in.get(p) or {}
         datos = n.get("datos") or {}
-        zonas = _zonas(n)
+        zonas = _zones_of(n)
         mm = round(min(zonas.values()), 1) if zonas else None
-        edad = edad_anyos(datos, hoy)
-        avisos: list[str] = []
+        age = edad_anyos(datos, hoy)
+        warnings: list[str] = []
         if mm is None:
-            avisos.append(T["sin_medida"])
-        elif len(zonas) < len(ZONAS):  # D-023: alguna estría sin medir (foto fallida); no se inventa
-            faltan = " ".join([T["zonas_txt"][z] for z in ZONAS if z not in zonas]).replace(" ", f" {T['y']} ")
-            avisos.append(T["zonas_no_vistas"].format(zonas=faltan).capitalize())
-            parciales.append(p)
-        conf = _num((n.get("profundidad") or {}).get("confianza"))
-        fiable = mm is None or (mm <= MM_MAX_CREIBLE and (conf is None or conf >= CONF_MIN))
-        if not fiable:  # no se da semáforo (y menos verde) con una medida que no es creíble
-            avisos.append(T["poco_fiable"].format(mm=mm))
-            rec("media", f"repetir_medida_{p}", T["rec_repetir"].format(pos=T[p]))
-        e_txt = int(edad) if edad is not None else None  # años cumplidos, igual que el N2
-        if edad is not None and edad > EDAD_CAMBIAR:
-            avisos.append(T["edad_cambiar"].format(e=e_txt, n=EDAD_CAMBIAR))
-            rec("alta", f"cambiar_edad_{p}", T["rec_edad"].format(pos=T[p], e=e_txt))
-        elif edad is not None and edad > EDAD_AVISO:
-            avisos.append(T["edad_aviso"].format(e=e_txt))
-        irr = desgaste_irregular(zonas)
-        if irr:
-            cod, clave = _IRREGULAR[irr]
-            avisos.append(T["irregular"].format(txt=T[irr]))
-            rec("media", f"revisar_{cod}", T[clave])
-        salida[p] = {"min_mm": mm, "estado": estado_por_mm(mm) if fiable else None, "edad_anyos": edad, "avisos": avisos}
+            warnings.append(T["sin_medida"])
+        elif len(zonas) < len(ZONAS):  # D-023: a groove was not measured (failed photo); never invent it
+            missing = " ".join([T["zonas_txt"][z] for z in ZONAS if z not in zonas]).replace(" ", f" {T['y']} ")
+            warnings.append(T["zonas_no_vistas"].format(zonas=missing).capitalize())
+            partial_tyres.append(p)
+        conf = _to_float((n.get("profundidad") or {}).get("confianza"))
+        reliable = mm is None or (mm <= MM_MAX_CREIBLE and (conf is None or conf >= CONF_MIN))
+        if not reliable:  # no traffic light (let alone green) for a measurement that is not credible
+            warnings.append(T["poco_fiable"].format(mm=mm))
+            add_rec("media", f"repetir_medida_{p}", T["rec_repetir"].format(pos=T[p]))
+        age_int = int(age) if age is not None else None  # completed years, same as N2
+        if age is not None and age > EDAD_CAMBIAR:
+            warnings.append(T["edad_cambiar"].format(e=age_int, n=EDAD_CAMBIAR))
+            add_rec("alta", f"cambiar_edad_{p}", T["rec_edad"].format(pos=T[p], e=age_int))
+        elif age is not None and age > EDAD_AVISO:
+            warnings.append(T["edad_aviso"].format(e=age_int))
+        wear = desgaste_irregular(zonas)
+        if wear:
+            code, key = _IRREGULAR_RECS[wear]
+            warnings.append(T["irregular"].format(txt=T[wear]))
+            add_rec("media", f"revisar_{code}", T[key])
+        out[p] = {"min_mm": mm, "estado": estado_por_mm(mm) if reliable else None, "edad_anyos": age, "avisos": warnings}
 
-    # --- por eje
+    # --- per axle
     for eje, (a, b) in EJES.items():
-        ej = T[eje]
-        estados = {salida[a]["estado"], salida[b]["estado"]}
-        if "ilegal" in estados:
-            rec("alta", f"cambiar_eje_{eje}", T["rec_ilegal"].format(eje=ej))
-        elif "cambiar" in estados:
-            rec("alta", f"cambiar_eje_{eje}", T["rec_cambiar"].format(eje=ej))
-        elif "planificar" in estados:
-            rec("media", f"planificar_eje_{eje}", T["rec_planificar"].format(eje=ej))
-        ma, mb = salida[a]["min_mm"], salida[b]["min_mm"]
-        fiables = salida[a]["estado"] is not None and salida[b]["estado"] is not None
-        if fiables and ma is not None and mb is not None and abs(ma - mb) > DIF_EJE_MM:
-            msg = T["dif_eje"].format(d=abs(ma - mb), eje=ej)
-            salida[a]["avisos"].append(msg)
-            salida[b]["avisos"].append(msg)
-            rec("media", f"diferencia_eje_{eje}", T["rec_dif_eje"].format(eje=ej))
-        da = _medida((neums_in.get(a) or {}).get("datos"))
-        db = _medida((neums_in.get(b) or {}).get("datos"))
-        if da and db and da != db:
-            rec("alta", f"medidas_distintas_eje_{eje}",
-                T["rec_medidas_eje"].format(eje=ej, a=_medida_txt(da), b=_medida_txt(db)))
+        axle_name = T[eje]
+        states = {out[a]["estado"], out[b]["estado"]}
+        if "ilegal" in states:
+            add_rec("alta", f"cambiar_eje_{eje}", T["rec_ilegal"].format(eje=axle_name))
+        elif "cambiar" in states:
+            add_rec("alta", f"cambiar_eje_{eje}", T["rec_cambiar"].format(eje=axle_name))
+        elif "planificar" in states:
+            add_rec("media", f"planificar_eje_{eje}", T["rec_planificar"].format(eje=axle_name))
+        min_a, min_b = out[a]["min_mm"], out[b]["min_mm"]
+        fiables = out[a]["estado"] is not None and out[b]["estado"] is not None
+        if fiables and min_a is not None and min_b is not None and abs(min_a - min_b) > DIF_EJE_MM:
+            msg = T["dif_eje"].format(d=abs(min_a - min_b), eje=axle_name)
+            out[a]["avisos"].append(msg)
+            out[b]["avisos"].append(msg)
+            add_rec("media", f"diferencia_eje_{eje}", T["rec_dif_eje"].format(eje=axle_name))
+        size_a = _tyre_size((tyres_in.get(a) or {}).get("datos"))
+        size_b = _tyre_size((tyres_in.get(b) or {}).get("datos"))
+        if size_a and size_b and size_a != size_b:
+            add_rec("alta", f"medidas_distintas_eje_{eje}",
+                T["rec_medidas_eje"].format(eje=axle_name, a=_size_text(size_a), b=_size_text(size_b)))
 
-    # --- entre ejes
-    md = _medida((neums_in.get("DI") or {}).get("datos")) or _medida((neums_in.get("DD") or {}).get("datos"))
-    mt = _medida((neums_in.get("TI") or {}).get("datos")) or _medida((neums_in.get("TD") or {}).get("datos"))
-    if md and mt and md != mt:
-        rec("baja", "medidas_distintas_ejes", T["rec_medidas_ejes"].format(a=_medida_txt(md), b=_medida_txt(mt)))
+    # --- between axles
+    size_front = _tyre_size((tyres_in.get("DI") or {}).get("datos")) or _tyre_size((tyres_in.get("DD") or {}).get("datos"))
+    size_rear = _tyre_size((tyres_in.get("TI") or {}).get("datos")) or _tyre_size((tyres_in.get("TD") or {}).get("datos"))
+    if size_front and size_rear and size_front != size_rear:
+        add_rec("baja", "medidas_distintas_ejes", T["rec_medidas_ejes"].format(a=_size_text(size_front), b=_size_text(size_rear)))
 
-    if parciales:
-        rec("baja", "revisar_taller_zonas", T["rec_taller_zonas"])
-    if all(s["estado"] == "correcto" for s in salida.values()) and not (set(recs) - {"revisar_taller_zonas"}):
-        rec("baja", "correcto", T["rec_ok"])
+    if partial_tyres:
+        add_rec("baja", "revisar_taller_zonas", T["rec_taller_zonas"])
+    if all(s["estado"] == "correcto" for s in out.values()) and not (set(recs) - {"revisar_taller_zonas"}):
+        add_rec("baja", "correcto", T["rec_ok"])
 
-    recomendaciones = sorted(recs.values(), key=lambda r: _PRIORIDAD[r["prioridad"]])
-    resumen = _resumen_plantilla(salida, recomendaciones, T)
+    recommendations = sorted(recs.values(), key=lambda r: _PRIORITY[r["prioridad"]])
+    summary = _template_summary(out, recommendations, T)
     if redactar is None:
         redactar = bool(os.environ.get("GEMINI_API_KEY")) and os.environ.get("RODI_N4_LLM", "1") != "0"
     if redactar:
-        resumen = _redactar_llm(salida, recomendaciones, resumen, T) or resumen
-    return {"neumaticos": salida, "recomendaciones": recomendaciones, "resumen_cliente": resumen}
+        summary = _llm_rewrite(out, recommendations, summary, T) or summary
+    return {"neumaticos": out, "recomendaciones": recommendations, "resumen_cliente": summary}
 
 
-# ------------------------------------------------------------------ redacción
-def _resumen_plantilla(salida: dict, recs: list[dict], T: dict) -> str:
-    malos = [p for p, s in salida.items() if s["estado"] in ("ilegal", "cambiar")]
-    ilegales = [p for p, s in salida.items() if s["estado"] == "ilegal"]
-    plan = [p for p, s in salida.items() if s["estado"] == "planificar"]
-    medidos = [p for p, s in salida.items() if s["min_mm"] is not None]
-    partes = [T["res_revisados"].format(n=len(medidos))]
-    if ilegales:
-        partes.append(T["res_ilegal"])
-    if malos:
-        partes.append(T["res_uno"].format(pos=T[malos[0]]) if len(malos) == 1 else T["res_varios"].format(n=len(malos)))
-    elif plan:
-        partes.append(T["res_plan"])
-    elif any(r["prioridad"] == "alta" for r in recs) or any(s["estado"] is None and s["min_mm"] is not None for s in salida.values()):
-        partes.append(T["res_atender"])  # nunca "buen estado" con algo urgente o una medida dudosa
-    elif medidos:
-        partes.append(T["res_ok"])
-    otras = [r for r in recs if not r["codigo"].startswith(("cambiar_eje", "planificar_eje", "correcto", "revisar_taller_zonas"))]
-    if otras:
-        partes.append(T["res_ademas"] + "; ".join(r["texto"][0].lower() + r["texto"][1:] for r in otras) + ".")
-    partes.append(T["res_diagnostico"])
-    return " ".join(partes)
+# ------------------------------------------------------------------ wording
+def _template_summary(out: dict, recs: list[dict], T: dict) -> str:
+    bad = [p for p, s in out.items() if s["estado"] in ("ilegal", "cambiar")]
+    illegal = [p for p, s in out.items() if s["estado"] == "ilegal"]
+    to_plan = [p for p, s in out.items() if s["estado"] == "planificar"]
+    measured = [p for p, s in out.items() if s["min_mm"] is not None]
+    parts = [T["res_revisados"].format(n=len(measured))]
+    if illegal:
+        parts.append(T["res_ilegal"])
+    if bad:
+        parts.append(T["res_uno"].format(pos=T[bad[0]]) if len(bad) == 1 else T["res_varios"].format(n=len(bad)))
+    elif to_plan:
+        parts.append(T["res_plan"])
+    elif any(r["prioridad"] == "alta" for r in recs) or any(s["estado"] is None and s["min_mm"] is not None for s in out.values()):
+        parts.append(T["res_atender"])  # never "good condition" with something urgent or a doubtful measurement
+    elif measured:
+        parts.append(T["res_ok"])
+    others = [r for r in recs if not r["codigo"].startswith(("cambiar_eje", "planificar_eje", "correcto", "revisar_taller_zonas"))]
+    if others:
+        parts.append(T["res_ademas"] + "; ".join(r["texto"][0].lower() + r["texto"][1:] for r in others) + ".")
+    parts.append(T["res_diagnostico"])
+    return " ".join(parts)
 
 
-def _redactar_llm(salida: dict, recs: list[dict], plantilla: str, T: dict) -> Optional[str]:
+def _llm_rewrite(out: dict, recs: list[dict], plantilla: str, T: dict) -> Optional[str]:
     try:
         from core import llm
         prompt = (
@@ -297,21 +297,21 @@ def _redactar_llm(salida: dict, recs: list[dict], plantilla: str, T: dict) -> Op
             "claro, amable y honesto, en 2-4 frases, sin tecnicismos. NO añadas datos, cifras ni "
             "recomendaciones que no estén aquí; no cambies ninguna decisión. Deja claro que es un diagnóstico rápido en recepción y que el mecánico lo confirma en el taller.\n\n"
             f"Resumen base: {plantilla}\n"
-            f"Estado por rueda: { {p: (s['min_mm'], s['estado']) for p, s in salida.items()} }\n"
+            f"Estado por rueda: { {p: (s['min_mm'], s['estado']) for p, s in out.items()} }\n"
             f"Recomendaciones: {[r['texto'] for r in recs]}\n\nDevuelve solo el texto."
         )
-        # Modelo barato y tope de tiempo: si el LLM tarda (reintentos por 429…), se usa la plantilla.
-        hilo = _POOL.submit(llm.pedir_texto, prompt, modelo=MODELO_REDACCION)
-        texto = (hilo.result(timeout=TIEMPO_MAX_LLM_S) or "").strip()
-        return texto if 20 < len(texto) < 800 else None
-    except Exception:  # noqa: BLE001 — la redacción es opcional (incluye TimeoutError)
+        # Cheap model and a time cap: if the LLM is slow (429 retries…), the template is used.
+        future = _POOL.submit(llm.pedir_texto, prompt, modelo=MODELO_REDACCION)
+        text = (future.result(timeout=TIEMPO_MAX_LLM_S) or "").strip()
+        return text if 20 < len(text) < 800 else None
+    except Exception:  # noqa: BLE001 — wording is optional (includes TimeoutError)
         return None
 
 
-# Redacción del resumen: el hilo sigue en segundo plano si se pasa del tope (y deja la respuesta
-# en la caché del LLM para la próxima vez), pero el informe no lo espera.
-# 2 s: el informe nunca hace esperar más (T-011). Si Gemini tarda (429, reintentos), sale la
-# plantilla y la redacción queda en la caché para la siguiente vez que se pida el mismo informe.
+# Summary wording: the worker keeps running in the background if it exceeds the cap (and leaves the
+# answer in the LLM cache for next time), but the report does not wait for it.
+# 2 s: the report never makes anyone wait longer (T-011). If Gemini is slow (429, retries), the
+# template is used and the wording stays cached for the next time the same report is requested.
 TIEMPO_MAX_LLM_S = float(os.environ.get("RODI_N4_LLM_TIMEOUT", "2"))
 MODELO_REDACCION = os.environ.get("RODI_N4_MODELO", "gemini-3.5-flash-lite")
 _POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2)
