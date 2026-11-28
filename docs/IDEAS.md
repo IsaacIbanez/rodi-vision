@@ -31,6 +31,11 @@
 - LiDAR del móvil: Rodi lo sugiere, pero probablemente su ruido es de cm. Probar y medir.
 - Clave: **crear nuestro propio dataset** con los neumáticos y el profundímetro de la sala
   y medir nuestro error medio real desde el principio.
+- (n3data) Borrador de dataset: por neumático, profundímetro en 3 surcos (int/centro/ext) ×
+  3 puntos de la vuelta → media = verdad; por foto, se guardan móvil, distancia, ángulo, luz y
+  si lleva referencia. Métrica: error medio (MAE, mm) y % bien clasificado en el semáforo de
+  Rodi. Empezar con 1 neumático × muchas variantes de foto para fijar el protocolo; luego más
+  neumáticos. Los datos van en `data/` (no se suben).
 
 ## Nivel 4 — Informe
 - Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
