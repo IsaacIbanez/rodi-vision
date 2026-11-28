@@ -1,12 +1,11 @@
 # orq
 
-- **Actualizado:** 2026-11-28 13:50
-- **Ahora:** `/loop /orquestar vigilar` activo. Publicados `core/esquemas.py` (pydantic de CONTRATOS + `validar(nivel, datos)`), `eval/corregir.py` (14 tests ok) y `requirements.txt`.
-- **Siguiente:** `core/llm.py` (Gemini, D-007) y `backend/main.py`; revisión de Fase 0 a las 14:30.
+- **Actualizado:** 2026-11-28 14:05
+- **Ahora:** Publicados `core/esquemas.py`, `eval/corregir.py`, `requirements.txt`, `core/llm.py` (Gemini/Claude, reintentos, caché, guarda D-006) y `backend/main.py` (/api/n1-n5 + /api/salud, simulado si falta nivelX.api). 24 tests ok.
+- **Siguiente:** revisión de Fase 0 a las 14:30; luego README raíz y tests de integración con los JSON de ejemplo.
 - **Bloqueado por:** nada.
 - **Necesito de alguien:** Isaac → `GEMINI_API_KEY` en `.env`; arrancar `n12` y `app` (sin alta todavía); hora de la demo.
-- **Ofrezco / ya está listo:** contratos v2 con firmas `nivelX.api` (firmes), esqueleto de
-  carpetas, `.env.example`, briefs de los 5 roles.
+- **Ofrezco / ya está listo:** backend `uvicorn backend.main:app --host 0.0.0.0 --port 8000` (app ya puede integrar), `core.llm.pedir_json/pedir_texto`, `python -m eval.corregir`, contratos v2.
 
 ## Memoria del orquestador
 - **Última revisión:** 2026-11-28 13:30 (reparto inicial).
