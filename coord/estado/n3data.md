@@ -1,8 +1,8 @@
 # n3data
 
-- **Actualizado:** 2026-11-28 15:59
-- **Latido:** 2026-11-28 15:59 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
-- **Ahora:** D-013 → ENSAYO_DEMO.md publicado; esperando profundímetro de Rodi para el ensayo en el stand
+- **Actualizado:** 2026-11-28 16:04
+- **Latido:** 2026-11-28 16:04 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
+- **Ahora:** protocolo mecánico: textos de la captura guiada (PROTOCOLO § 1b) pasados a app; esperando la sesión con moneda (HUMANOS N1/N2)
 - **Siguiente:** ensayo en el stand (ENSAYO_DEMO.md, 3 ruedas) → medidas.csv + n3; ≥6 flancos N2 para n12 (N5 en pausa por D-015: sin vídeo propio)
 - **Bloqueado por:** nada (D-016: sin profundímetro, referencia = moneda + TWI)
 - **Necesito de alguien:** Nil → sesión de captura con moneda (≥6 ruedas, ENSAYO_DEMO.md) + pregunta #8 (LiDAR) a Rodi + ≥6 flancos N2
