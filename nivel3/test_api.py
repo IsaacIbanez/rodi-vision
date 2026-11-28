@@ -89,3 +89,36 @@ def test_evaluar_csv_extremo_a_extremo(foto, sin_cal, monkeypatch, tmp_path, cap
                    f"N01,{foto},moneda,centro,4.6,1,\nN01,{foto},moneda,centro,4.4,2,\n", encoding="utf-8")
     assert evaluar.main(["--csv", str(csv), "--metodo", "base"]) == 0
     assert "0.50" in capsys.readouterr().out  # base 5.0 vs verdad 4.5
+
+
+def test_ingesta_exif_y_acentos(tmp_path, monkeypatch):
+    from PIL import Image
+    from nivel3 import imagen
+    monkeypatch.setattr(imagen, "CACHE", tmp_path / "cache")
+    d = tmp_path / "neumático 1"
+    d.mkdir()
+    ruta = d / "foto.jpg"
+    im = Image.new("RGB", (400, 200), "white")
+    exif = im.getexif()
+    exif[0x0112] = 6  # móvil en vertical: hay que girar 90°
+    im.save(ruta, exif=exif)
+    util, aviso = imagen.normalizar(ruta)
+    assert aviso is None and util.isascii()
+    assert Image.open(util).size == (200, 400)
+    heic = tmp_path / "x.heic"
+    heic.write_bytes(b"no")
+    util, aviso = imagen.normalizar(heic)
+    assert util is None and (aviso is None or "HEIC" in aviso)
+
+
+def test_csv_excel_espanol(foto, sin_cal, tmp_path, capsys):
+    import shutil
+    (tmp_path / "n01").mkdir()
+    shutil.copy(foto, tmp_path / "n01" / "IMG_001.JPG")
+    csv = tmp_path / "medidas.csv"
+    csv.write_text("Neumatico_ID;Foto;Variante;Zona;mm_real;punto_medida;notas\n"
+                   "N01;img_001;moneda;int;4,5;1;\nN01;img_001;moneda;C;4,5;1;\n", encoding="utf-8-sig")
+    lecturas, fotos = evaluar.cargar(csv)
+    assert set(lecturas) == {("N01", "interior"), ("N01", "centro")}
+    (ruta, (nid, var, zs)), = fotos.items()
+    assert ruta.endswith("IMG_001.JPG") and zs == {"interior", "centro"}

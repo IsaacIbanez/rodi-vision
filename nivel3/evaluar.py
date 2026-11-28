@@ -35,19 +35,48 @@ def _num(s):
         return None
 
 
+ZONA_ALIAS = {"i": "interior", "int": "interior", "interna": "interior", "in": "interior",
+              "c": "centro", "cen": "centro", "central": "centro", "medio": "centro", "mid": "centro",
+              "e": "exterior", "ext": "exterior", "externa": "exterior", "out": "exterior"}
+
+
+def _zona(s) -> str:
+    z = (s or "").strip().lower()
+    return ZONA_ALIAS.get(z, z)
+
+
 def _ruta_foto(base: Path, nid: str, foto: str) -> str:
+    foto = foto.replace("\\", "/")
     for p in (Path(foto), base / foto, base / nid / foto):
         if p.is_file():
             return str(p)
+    # nombres "raros": mayúsculas distintas (N01 vs n01, IMG.JPG vs img.jpg) o sin extensión
+    nombre = Path(foto).name.lower()
+    for d in (base / nid, base, *[c for c in base.iterdir() if c.is_dir() and c.name.lower() == nid.lower()]):
+        if not d.is_dir():
+            continue
+        for c in d.iterdir():
+            if c.is_file() and (c.name.lower() == nombre or c.stem.lower() == nombre):
+                return str(c)
     return str(base / nid / foto)
 
 
+def _abrir_csv(csv_path: Path) -> list[dict]:
+    texto = open(csv_path, encoding="utf-8-sig", newline="").read()
+    try:  # Excel en español guarda con ';'
+        dialecto = csv.Sniffer().sniff(texto.splitlines()[0] if texto else ",", delimiters=",;\t")
+    except csv.Error:
+        dialecto = csv.excel
+    filas = csv.DictReader(texto.splitlines(), dialect=dialecto)
+    return [{(k or "").strip().lower(): (v or "") for k, v in f.items()} for f in filas]
+
+
 def cargar(csv_path: Path):
-    filas = list(csv.DictReader(open(csv_path, encoding="utf-8-sig", newline="")))
+    filas = _abrir_csv(csv_path)
     lecturas = defaultdict(list)  # (nid, zona) -> [mm]
     fotos = {}  # ruta -> (nid, variante, {zonas en las que aparece la foto})
     for f in filas:
-        nid, zona = (f.get("neumatico_id") or "").strip(), (f.get("zona") or "").strip().lower()
+        nid, zona = (f.get("neumatico_id") or "").strip(), _zona(f.get("zona"))
         mm = _num(f.get("mm_real"))
         if nid and zona in ZONAS and mm is not None:
             lecturas[(nid, zona)].append(mm)

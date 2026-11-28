@@ -120,10 +120,19 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
     posicion = posicion if posicion in POSICIONES else None
     if isinstance(rutas_imagenes, str):
         rutas_imagenes = [rutas_imagenes]
-    rutas = [r for r in (rutas_imagenes or []) if r and os.path.isfile(r)]
+    from nivel3.imagen import normalizar
+    rutas, avisos_ingesta = [], []
+    for r in rutas_imagenes or []:
+        util, aviso = normalizar(r) if r else (None, None)
+        if util:
+            rutas.append(util)
+        if aviso and aviso not in avisos_ingesta:
+            avisos_ingesta.append(aviso)
     if not rutas:
-        return _vacio(posicion, AVISO_REPETIR)
-    avisos_calidad = []
+        v = _vacio(posicion, AVISO_REPETIR)
+        v["avisos"] = avisos_ingesta + v["avisos"]
+        return v
+    avisos_calidad = list(avisos_ingesta)
     try:
         import cv2
         from nivel3 import calidad
