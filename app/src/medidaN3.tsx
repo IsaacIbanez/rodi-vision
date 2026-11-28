@@ -14,6 +14,19 @@ import { Aviso, Barra, Escala, Procesando, Semaforo, Zonas } from './ui'
 const METODO: Record<string, Clave> = { tof: 'n3MetodoFaceId', truedepth: 'n3MetodoFaceId', testigo: 'n3MetodoTestigo', plantilla: 'n3MetodoPlantilla' }
 const fmt = (v: number | null | undefined) => (v == null ? '–' : v.toFixed(1).replace('.', ','))
 
+/** Face ID scan: raw sensor reading vs corrected value. Every field is optional and checked, so a change in tof's
+ *  calibration model never breaks the result view (T-134: `ganancia` → `factor`). */
+function Calibracion({ c }: { c: NonNullable<api.ProfundidadTestigo['calibracion']> }) {
+  const k = typeof c.factor === 'number' ? c.factor : typeof c.ganancia === 'number' ? c.ganancia : undefined
+  const lectura = c.lectura_mm && ZONAS.some(z => c.lectura_mm?.[z] != null)
+    ? ZONAS.map(z => fmt(c.lectura_mm?.[z])).join(' / ') : undefined
+  return <p className="rv-ayuda">
+    <b>{t('n3Orientativa')}</b>
+    {lectura && <>{' '}{t('n3Lectura')}: {lectura} mm → {t('n3Corregida')}{k != null && ` ×${k.toFixed(2).replace('.', ',')}`}</>}
+    {typeof c.neumaticos === 'number' && <>{' '}({t('n3CalibradoCon')} {c.neumaticos} {t(c.neumaticos === 1 ? 'n3Neumatico' : 'n3Neumaticos')})</>}
+  </p>
+}
+
 export function MedidaN3({ onSalir }: { onSalir: () => void }) {
   const [res, setRes] = useState<api.ProfundidadTestigo>()
   const [cargando, setCargando] = useState(false)
@@ -43,12 +56,7 @@ export function MedidaN3({ onSalir }: { onSalir: () => void }) {
         {res.metodo_usado && <p className="rv-ayuda">{t('n3Metodo')}: <b>{t(METODO[res.metodo_usado] ?? 'n3MetodoOtro')}</b></p>}
         {/* T-122: Face ID scan → corrected with a calibration fitted on few tyres: say so and show the raw reading
             (the backend's own warning, shown big below, explains it in words) */}
-        {res.calibracion && <p className="rv-ayuda">
-          <b>{t('n3Orientativa')}</b>{' '}
-          {t('n3Lectura')}: {ZONAS.map(z => fmt(res.calibracion!.lectura_mm[z])).join(' / ')} mm →{' '}
-          {t('n3Corregida')} ×{res.calibracion.ganancia.toFixed(2).replace('.', ',')}{' '}
-          ({t('n3CalibradoCon')} {res.calibracion.neumaticos} {t(res.calibracion.neumaticos === 1 ? 'n3Neumatico' : 'n3Neumaticos')})
-        </p>}
+        {res.calibracion && <Calibracion c={res.calibracion} />}
         {escaneo && <VisorTof escaneo={escaneo as any} resultado={res} />}
         {/* Cross-check with the wear indicator (D-025), only if that photo was taken */}
         {res.dibujo_util_mm != null && <p className="rv-ayuda"><b>{t('n3TestigoUtil')}: {res.dibujo_util_mm.toFixed(1).replace('.', ',')} mm</b>{res.testigo_mm != null && ` (${t('n3TestigoTotal')} ${res.testigo_mm.toFixed(1).replace('.', ',')} mm)`}</p>}

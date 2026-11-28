@@ -40,7 +40,9 @@ export interface Profundidad {
   explicacion?: string
   metodo_usado?: string         // N3: testigo | tof | … (how it was measured)
   /** N3 Face ID scan (T-122): correction applied to the raw sensor reading; present → result is "orientativa". */
-  calibracion?: { sensor: string; ganancia: number; neumaticos: number; lectura_mm: Record<Zona, number | null> }
+  // Fields are optional: tof's model changes (T-134: `ganancia` became `factor` + `w0_mm` width-aware correction).
+  calibracion?: { sensor?: string; factor?: number; ganancia?: number; w0_mm?: number; ancho_mm?: number; neumaticos?: number;
+                  lectura_mm?: Partial<Record<Zona, number | null>> }
   confianza: number
   origen: Origen
   avisos: string[]
