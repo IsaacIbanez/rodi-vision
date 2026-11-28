@@ -100,3 +100,15 @@
   Sigue valiendo D-006: datos de Rodi fuera de APIs externas hasta la respuesta #6 (la capa
   gratuita de Gemini puede usar los datos para mejorar sus modelos: hay que decírselo a Rodi).
 - **Afecta a:** `n12`, `n3`, `app` (N4), `orq`. Modifica el punto "LLM" de D-005.
+
+## D-008 · Latido del piloto y pase de lista
+- **Fecha:** 2026-11-28 14:00
+- **Quién:** orq (a petición de Isaac)
+- **Contexto:** hay que poder comprobar, sin preguntar a nadie, que cada uno de los 5 Claudes tiene su
+  rol, corre su bucle y está en un clon propio.
+- **Decisión:** cada piloto mantiene en su estado una línea `Latido` (fecha · rol · clon · equipo),
+  renovada cada ≤ 15 min (`.claude/commands/piloto.md`, paso 7b). `orq` corre
+  `bash scripts/pasar-lista.sh` en cada ciclo de vigilancia: latido > 30 min = bucle parado; dos
+  roles en el mismo clon = error de setup. Lo que un Claude necesite de su humano lo pide él,
+  justo a tiempo; `orq` nunca hace de intermediario con los humanos.
+- **Afecta a:** todos (se aplica solo al hacer pull: el comando /piloto se lee del repo)

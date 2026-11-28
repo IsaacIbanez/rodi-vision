@@ -29,9 +29,16 @@ Este comando se repite en bucle con `/loop /piloto`; cada ejecución es **un cic
 7. **Publica** tu trabajo con commits pequeños (prefijo de tu nivel, solo tus rutas:
    `bash scripts/publicar.sh "<prefijo>: …" <rutas>`) y, al cumplir un criterio o al
    bloquearte, actualiza `coord/estado/$RODI_YO.md` (formato de la plantilla) y publícalo.
+7b. **Latido (D-008)**: si la línea `- **Latido:**` de tu estado no existe o tiene > 15 min,
+   ponla (debajo de "Actualizado") así y publícala:
+   `- **Latido:** AAAA-MM-DD HH:MM · piloto activo · rol $RODI_YO · clon <nombre de la carpeta> · equipo <hostname>`
+   (`date '+%Y-%m-%d %H:%M'`, `basename "$PWD"`, `hostname`). Así `orq` sabe que tu bucle
+   sigue vivo y en el clon correcto. Si `orq` te pide "pase de lista", hazlo en ese mismo ciclo.
 8. **Bloqueos**: si dependes de otro rol, `bash scripts/mensaje.sh <rol>` con la petición
    concreta y sigue con otra parte. Si dependes del humano, pídeselo en la terminal en 1-3
    líneas muy concretas (qué, cómo, para qué) y ponlo en "Necesito de alguien" de tu estado.
+   Pide **justo a tiempo**: solo lo que vas a necesitar en la próxima hora, no todo de golpe.
+   Si `orq` te reenvía algo para tu humano, díselo en tu siguiente respuesta, el primero.
 9. **Cierra el ciclo** con 1-3 líneas para el humano: qué has hecho, qué viene, qué necesitas.
 
 ## Ritmo (al programar el siguiente ciclo)

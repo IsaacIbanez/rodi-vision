@@ -69,6 +69,8 @@ Salida:
   "resumen_cliente": "Texto claro para el cliente"
 }
 ```
+Campo opcional de entrada: `"idioma": "es" | "ca"` (por defecto `es`), idioma del `resumen_cliente`.
+
 `estado`: `ilegal` (< 1,6) · `cambiar` (1,6–3) · `planificar` (3–4) · `correcto` (> 4).
 
 ## Nivel 5 — daño
