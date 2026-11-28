@@ -52,3 +52,21 @@ def test_explanation_and_annotated_picture(tmp_path, monkeypatch):
     assert r["anotada"].startswith("n3/tof_")
     cache = Path(mod.__file__).resolve().parent.parent / "data" / "cache" / "nivel3"
     assert (cache / r["anotada"].split("/", 1)[1]).is_file()
+
+
+def test_smooth_curved_tread_without_grooves_is_honest():
+    """Like the first real ARCore file: a curved tread, smoothed, no resolvable grooves → all null, conf 0."""
+    caps = [x.synthetic_capture((0.0, 0.0, 0.0), seed=i, noise_rel=0.01, blur_px=3.0) for i in range(6)]
+    r = x.medir_xr(caps)
+    assert all(v is None for v in r["profundidad_mm"].values()) and r["confianza"] == 0.0
+    assert "testigo" in r["avisos"][0]
+
+
+def test_real_r01_file_is_honest_if_present():
+    from pathlib import Path
+    f = Path(__file__).resolve().parent.parent / "data" / "propio" / "nivel3" / "tof" / "R01_DI.json"
+    if not f.is_file():
+        pytest.skip("real ToF file not available")
+    r = x.medir_xr(x.load_captures(f))
+    # 160x90 fused ARCore depth at ~30 cm: the grooves are not resolvable → no invented numbers
+    assert all(v is None or 1.0 <= v <= 9.0 for v in r["profundidad_mm"].values())

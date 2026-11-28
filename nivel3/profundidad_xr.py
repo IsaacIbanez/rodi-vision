@@ -56,9 +56,28 @@ def _mat(col_major) -> np.ndarray:
     return np.asarray(col_major, float).reshape(4, 4).T  # WebXR matrices are column-major
 
 
-def points_mm(cap: dict) -> np.ndarray:
-    """(N, 3) points in mm in the camera frame (OpenGL axes: x right, y up, z towards the viewer)."""
+def tread_mask(d: np.ndarray, band_mm: float = 60.0) -> np.ndarray:
+    """Real captures see the whole scene (tyre ~30 cm, background up to 1-3 m). Keep the largest connected
+    region of pixels within `band_mm` behind the nearest part of the scene: that is the tread."""
+    import cv2
+    ok = np.isfinite(d)
+    if ok.sum() < 50:
+        return ok
+    near = np.nanpercentile(d[ok], 2)
+    m = (ok & (d < near + band_mm / 1000.0)).astype(np.uint8)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=4)
+    if n <= 1:
+        return m > 0
+    big = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    return lab == big
+
+
+def points_mm(cap: dict, crop: bool = True) -> np.ndarray:
+    """(N, 3) points in mm in the camera frame (OpenGL axes: x right, y up, z towards the viewer).
+    With `crop`, only the tread region (see `tread_mask`)."""
     d = depth_metres(cap)
+    if crop:
+        d = np.where(tread_mask(d), d, np.nan)
     h, w = d.shape
     jj, ii = np.meshgrid(np.arange(w), np.arange(h))
     ok = np.isfinite(d)
@@ -114,6 +133,21 @@ def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, 
     e1 = np.cross(n, [0, 1.0, 0])
     e1 /= np.linalg.norm(e1)
     e2 = np.cross(n, e1)
+    # A tyre tread is CURVED (radius ~300 mm): over a 10-20 cm window a plane leaves several mm of sag at the
+    # edges that look like grooves. Remove a robust quadratic surface (fitted on surface points only).
+    a, b = rel @ e1, rel @ e2
+    A = np.c_[np.ones_like(a), a, b, a * a, a * b, b * b]
+    sel = np.abs(depth) < 3 * (1.4826 * np.median(np.abs(depth - np.median(depth))) + 1e-6)
+    for _ in range(4):
+        if sel.sum() < 30:
+            break
+        coef, *_ = np.linalg.lstsq(A[sel], depth[sel], rcond=None)
+        res = depth - A @ coef
+        sig = 1.4826 * float(np.median(np.abs(res[sel]))) + 1e-6
+        sel = np.abs(res) < 2.0 * sig
+    else:
+        res = depth
+    depth = res
     best_var, across = -1.0, e1
     for ang in np.radians(np.arange(0, 180, 3)):
         dvec = np.cos(ang) * e1 + np.sin(ang) * e2
@@ -160,6 +194,10 @@ def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, 
             i = j
         else:
             i += 1
+    # resolvable? a groove must stand out from the profile noise (MAD of bin-to-bin differences on the surface)
+    surf = sm[np.isfinite(sm) & (np.nan_to_num(sm) < min_depth)]
+    noise = 1.4826 * float(np.median(np.abs(np.diff(surf)))) if len(surf) > 5 else 0.0
+    segs = [sg for sg in segs if max(min_depth, 4.0 * noise) < sg[1] <= 12.0]  # > 12 mm: not a groove
     segs = sorted(segs, key=lambda s: -s[2])[:3]
     segs.sort(key=lambda s: s[0])  # left → right in the depth image
     if not exterior_right:
@@ -185,6 +223,8 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
             if len(p) < 500:
                 continue
             g, prof_info = grooves(p, exterior_right=exterior_right)
+            if all(v is None for v in g.values()):
+                continue  # this capture does not resolve any groove
             per.append(g)
             if first is None:
                 first = (c, prof_info)
@@ -192,13 +232,21 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
             warnings.append(f"Captura descartada ({type(e).__name__}).")
     if not per:
         return {"profundidad_mm": {z: None for z in ZONES}, "confianza": 0.0, "origen": "auto",
-                "avisos": ["No se han podido medir las estrías con el sensor de profundidad: usa la foto del "
-                           "testigo de desgaste."], "metodo_usado": "tof"}
+                "avisos": ["El sensor de profundidad no distingue las estrías en estas capturas: acerca el móvil a "
+                           "un palmo (~15 cm) con la banda llenando la pantalla, o usa la foto del testigo de "
+                           "desgaste."], "metodo_usado": "tof"}
     prof, spread = {}, {}
+    need = max(3, int(np.ceil(0.5 * len(caps)))) if len(caps) >= 3 else len(caps)
     for z in ZONES:
         vals = [g[z] for g in per if g[z] is not None]
         prof[z] = float(np.median(vals)) if vals else None
         spread[z] = float(np.ptp(vals)) if len(vals) >= 2 else None
+        if vals:  # consensus: enough captures must see this groove, and agree (honest when ToF cannot resolve)
+            mad = 1.4826 * float(np.median(np.abs(np.asarray(vals) - prof[z])))
+            if len(vals) < need or mad > 0.7:
+                warnings.append(f"Estría {z}: las capturas no coinciden ({len(vals)} de {len(caps)}), el sensor no la "
+                                "distingue bien.")
+                prof[z] = None
         if prof[z] is not None and prof[z] > MAX_PLAUSIBLE_MM:
             warnings.append(f"Estría {z}: {prof[z]:.1f} mm no es creíble: repite el escaneo.".replace(".", ",", 1))
             prof[z] = None
@@ -210,7 +258,12 @@ def medir_xr(capturas, exterior_right: bool = True) -> dict:
         conf -= 0.3
         warnings.append("Las capturas no coinciden (más de 1 mm): escanea más quieto, a un palmo de la banda.")
     final = {z: (round(v, 1) if v is not None else None) for z, v in prof.items()}
-    out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2), "origen": "auto", "avisos": warnings,
+    if all(v is None for v in final.values()):
+        conf = 0.0
+        warnings.insert(0, "El sensor de profundidad no distingue las estrías en estas capturas: acerca el móvil a "
+                           "un palmo (~15 cm) con la banda llenando la pantalla, o usa la foto del testigo de desgaste.")
+    out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2) if conf > 0 else 0.0, "origen": "auto",
+           "avisos": warnings,
            "metodo_usado": "tof", "capturas_validas": len(per), "explicacion": explain(final, len(per))}
     try:
         out["anotada"] = annotate(first[0], first[1], final) if first else None
