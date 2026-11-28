@@ -203,3 +203,14 @@
   Rodi hay profundímetro, sus medidas; si no, comparamos con la lectura visual de la moneda y los testigos de
   desgaste (1,6 mm). El LiDAR queda como pregunta #8 a Rodi (no se programa nada hasta la respuesta).
 - **Afecta a:** `n3`, `n3data`, `app`
+
+## D-017 · Procesado mientras se escanea (el móvil captura, el portátil calcula)
+- **Fecha:** 2026-11-28 16:10
+- **Quién:** Isaac
+- **Contexto:** en la demo, al acabar de escanear el coche los resultados tienen que estar ya listos.
+- **Decisión:** el móvil solo captura y **sube cada foto o vídeo en cuanto se hace**; el backend corre en un
+  portátil (no en el móvil ni en una Raspberry: más lento y sin ventaja) y procesa en paralelo mientras el
+  recepcionista sigue con el siguiente paso. Al terminar la vuelta, la app solo muestra lo que ya está
+  calculado. Vídeo 360°: se sube al terminar de grabar (o por trozos con `MediaRecorder` si da tiempo) y se
+  procesa mientras se hace el resto. La app enseña el progreso por paso (⏳ / ✅) sin bloquear.
+- **Afecta a:** `app` (subida inmediata, cola, progreso), `orq` (backend con trabajos en paralelo).
