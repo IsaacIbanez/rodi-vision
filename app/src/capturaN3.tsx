@@ -10,6 +10,8 @@ import { EscaneoToF, type EscaneoXR } from './escaneo/EscaneoToF'
 
 /** Illustration: the groove seen from the side with the wear indicator in the centre and the phone
  *  flush with the rubber, one hand span away. Depth ≈ 1.6 mm × (groove height / indicator height). */
+const TOF_ACTIVO = false   // D-035
+
 export function EjemploTestigo() {
   return (
     <svg viewBox="0 0 328 130" role="img" aria-label={t('n3EjemploAlt')}>
@@ -24,7 +26,7 @@ export function EjemploTestigo() {
   )
 }
 
-/** Per tyre: ToF scan (opens the depth scanner) or, as a fallback, one side photo of the wear indicator.
+/** Per tyre: one side photo of the wear indicator (D-030/D-035; the ToF scan is kept behind TOF_ACTIVO).
  *  The photo is sent both as the main image and as `testigo`, so /api/n3 returns `testigo_mm`.
  *  `destacar` = false leaves the button without the highlight (when another action comes first). */
 export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
@@ -43,9 +45,11 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
   const [verGuia, setVerGuia] = useState(() => !localStorage.getItem('rodi-guiaN3'))
   return (
     <div className="rv-pila">
-      {!hecha && !sinTof && <EscaneoToF rueda={rueda} onNoDisponible={setSinTof}
+      {/* D-035: ToF dropped (≈ 2 mm error). The scan stays in the code (EscaneoToF) but is not offered:
+          set TOF_ACTIVO = true to bring it back. N3 capture = wear-indicator photo. */}
+      {TOF_ACTIVO && !hecha && !sinTof && <EscaneoToF rueda={rueda} onNoDisponible={setSinTof}
         onEscaneo={e => { setHecha(true); onFotos([], undefined, undefined, e) }} />}
-      {sinTof && <p className="rv-ayuda">{t('n3TofNoDisponible')}</p>}
+      {TOF_ACTIVO && sinTof && <p className="rv-ayuda">{t('n3TofNoDisponible')}</p>}
       <p className="rv-ayuda">{t('n3SinTof')}</p>
       {verGuia
         ? <div className="rv-guia">
