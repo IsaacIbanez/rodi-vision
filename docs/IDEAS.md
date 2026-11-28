@@ -84,6 +84,19 @@
   JSON del contrato + fotograma recortado con OpenCV; acepta webm/mp4 de la app). Probado de
   punta a punta con un vídeo sintético (~21 s, 0 daños, correcto). **Daños reales vs.
   detectados: PENDIENTE, aún no hay vídeo 360° real.**
+- **⏸️ N5 EN PAUSA (D-015) — notas de n12 para retomarlo (16:05):**
+  1. *Funciona:* Gemini (Flash, vídeo entero) lee **matrícula 3/3 y vehículo 3/3** (angel, bea, elisenda) y
+     segmenta bien el recorrido; `detectar` devuelve ya el formato de ficha de Rodi (D-012: zona, seguridad,
+     t_ini/t_fin, donde_se_ve, recorrido) + fusión de duplicados, fotograma nítido, `comparar()`; 9 tests.
+  2. *Números (3 de 5 vídeos):* **1 daño detectado de 11 en las fichas**; el único (llanta de elisenda) en el
+     segundo correcto (0:43-0:51 vs 0:44-0:52) pero con el lado cambiado; se le escapa el golpe trasero
+     "alta" de elisenda. Demasiado conservador. (Prueba de app con una versión vieja: angel → 2 llantas falsas.)
+  3. *Confunde:* **izquierda/derecha del coche** (en bea y elisenda llama "lateral derecho" al izquierdo:
+     espejo constante → corregible con una regla sobre el recorrido), reflejos/agua/luz roja (lo avisa Rodi).
+  4. *Siguiente idea:* muestrear fotogramas (2-4 fps) y preguntar por fotograma/tramo "¿hay algún desperfecto,
+     aunque sea leve?" + fusión temporal; few-shot con las fichas de Rodi; probar Flash-Lite vs Flash.
+  5. *Herramientas:* `python -m nivel5.evaluar --dir data/rodi/nivel5 [--modelo …]` empareja con las fichas
+     .txt (pieza exacta / zona / tiempo, seguridad alta, matrícula); respuestas en caché en data/cache/llm.
 
 ## Producto / demo
 - Asistente guiado (DI, DD, TI, TD, vuelta 360°) con cronómetro visible: < 3 min.
