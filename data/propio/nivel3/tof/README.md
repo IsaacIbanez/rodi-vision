@@ -66,10 +66,12 @@ python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves 
   0.27 mm, 13 of 15 within 0.5 mm, worst +1.0 mm; leave-one-tyre-out MAE 0.35 / 0.24 mm.** Still only two tyres and
   no worn one (< 3 mm): flagged "orientativa" until a third tyre confirms it.
 - **2026-11-29 00:10 — the 0.27 mm figure above does not survive two more captures.** `R03_C_td_r1` (4.6 mm by
-  caliper, wide grooves) reads 4.3 / 4.6 / 4.4 raw → **6.4 / 6.9 / 6.6 corrected (+2.0 mm)**; `R04_D_td_r1` (5.5 mm, same
-  tread pattern as R01) reads 4.2 / 3.9 / 4.3 raw → 6.3 / 5.9 / 6.4 (+0.7). The 5.5 mm tyre and the 4.6 mm tyre R03
+  caliper, wide grooves) reads 4.3 / 4.6 / 4.4 raw → **6.4 / 6.9 / 6.6 corrected (+2.0 mm)**; `R01_DI_td_r5` (5.5 mm, tyre R01
+  again, confirmed) reads 4.2 / 3.9 / 4.3 raw → 6.3 / 5.9 / 6.4 (+0.7). The 5.5 mm tyre and the 4.6 mm tyre R03
   have the same groove width (~9.5-11 mm at half depth), the same profile shape (width at 75 % / 25 % of the peak =
   0.51-0.59 in both) and readings in the WRONG order, so no correction built on the profile can give both. All 4 sets,
   code unchanged: errors from -0.6 to +2.3 mm; refit on everything MAE 0.64 mm, leave-one-tyre-out 0.2-1.7 mm.
   Open: is the R03 label from the scanned spot? does the sensor saturate around 4-4.5 mm in a 10 mm groove? → slot
   targets (two card piles, 10 mm gap, 4 / 6 / 8 cards) answer it without depending on tyre labels.
+- 00:15: `R04_D_td_r1` renamed `R01_DI_td_r5` (Isaac: it is the first tyre). So 3 tyres: R01 (5.5 mm, 5 captures, reads
+  3.5-4.4), R02 (4.6, narrow, reads 2.5-2.7), R03 (4.6, reads 4.3-4.6). R03 is the only one off (+2 mm).

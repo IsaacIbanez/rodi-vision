@@ -23,6 +23,6 @@ R02_NEW_td_r1.json.zz,exterior,4.6,caliper,second tyre (new - 4 grooves all 4.6 
 R03_C_td_r1.json.zz,interior,4.6,caliper,third tyre (3 wide grooves ~36 mm apart) iPhone 14 TrueDepth 24 frames 21 cm; a nearer object at the left edge of the frame; was test5.zz - Isaac 2026-11-28 23:38
 R03_C_td_r1.json.zz,centro,4.6,caliper,third tyre (3 wide grooves ~36 mm apart) iPhone 14 TrueDepth 24 frames 21 cm; a nearer object at the left edge of the frame; was test5.zz - Isaac 2026-11-28 23:38
 R03_C_td_r1.json.zz,exterior,4.6,caliper,third tyre (3 wide grooves ~36 mm apart) iPhone 14 TrueDepth 24 frames 21 cm; a nearer object at the left edge of the frame; was test5.zz - Isaac 2026-11-28 23:38
-R04_D_td_r1.json.zz,interior,5.5,caliper,iPhone 14 TrueDepth 24 frames 19 cm frontal; same tread pattern as R01 (tyre identity not confirmed - may be R01 again); was test6.zz - Isaac 2026-11-28 23:58
-R04_D_td_r1.json.zz,centro,5.5,caliper,iPhone 14 TrueDepth 24 frames 19 cm frontal; same tread pattern as R01 (tyre identity not confirmed - may be R01 again); was test6.zz - Isaac 2026-11-28 23:58
-R04_D_td_r1.json.zz,exterior,5.5,caliper,iPhone 14 TrueDepth 24 frames 19 cm frontal; same tread pattern as R01 (tyre identity not confirmed - may be R01 again); was test6.zz - Isaac 2026-11-28 23:58
+R01_DI_td_r5.json.zz,interior,5.5,caliper,iPhone 14 TrueDepth 24 frames 19 cm frontal; tyre R01 again (confirmed by Isaac 2026-11-29 00:15); was test6.zz - Isaac 2026-11-28 23:58
+R01_DI_td_r5.json.zz,centro,5.5,caliper,iPhone 14 TrueDepth 24 frames 19 cm frontal; tyre R01 again (confirmed by Isaac 2026-11-29 00:15); was test6.zz - Isaac 2026-11-28 23:58
+R01_DI_td_r5.json.zz,exterior,5.5,caliper,iPhone 14 TrueDepth 24 frames 19 cm frontal; tyre R01 again (confirmed by Isaac 2026-11-29 00:15); was test6.zz - Isaac 2026-11-28 23:58
