@@ -1,8 +1,8 @@
 # n3data
 
-- **Updated:** 2026-11-28 20:37
-- **Latido:** 2026-11-28 20:37 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
-- **Now:** libre (told orq). Nil's backend+tunnel up
+- **Updated:** 2026-11-28 20:49
+- **Latido:** 2026-11-28 20:49 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
+- **Now:** T-089 done (nivel3/protocolo/validar_tof.py, pre-check of the ToF dataset). Free; Nil's backend+tunnel up
 - **Next:** take the next free task (prio 1 first); N3 protocol updates when n3/n12 settle the 3D scan (D-027/D-029)
 - **Blocked by:** nothing
 - **Need from someone:** a human with the ToF phone → open escaneo.html on Nil's tunnel, 1 capture, read 'profunditat: raw/smooth' (for tof)
