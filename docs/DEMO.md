@@ -119,7 +119,7 @@ recepcionista medido con Didac fue **≈ 1 min** (IDEAS → Producto).
 **Fallos encontrados y responsable:**
 1. Servidor del portátil de Nil (`edward-processor…trycloudflare.com`) **no responde** (000) → `n3data`.
 2. Aviso del N3 "usa el escáner ToF…" sigue apareciendo aunque el ToF está descartado → `n3` (textos de `nivel3`).
-3. La app sigue ofreciendo "Escanejar amb el sensor ToF" en la captura N3 → `app` (ocultarlo por D-035).
+3. ~~La app seguía ofreciendo "Escanejar amb el sensor ToF"~~ → ✅ oculto (T-100, `app`).
 4. N5 detecta 1 de 6 daños en `elisenda.mp4` y 0 de 2 en `angel.mp4` → T-092 (`n3`/`n3data`).
 5. N2 DOT con el último dígito mal en fotos de lejos (didac_05) → `n12`; en la demo, foto de cerca del óvalo DOT.
 6. No hay foto real del testigo de desgaste ni pareja real de vídeos entrada/salida → humanos (HUMANOS T2/T3).
