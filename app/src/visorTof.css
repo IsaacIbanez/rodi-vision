@@ -1,0 +1,16 @@
+/* ToF result view (T-087). Uses the design tokens of app/src/ui (styles.css :root). */
+.vtof { display: flex; flex-direction: column; gap: var(--space-2, 8px); padding: var(--space-3, 12px); border-radius: var(--radio-lg, 16px); background: var(--superficie, #fff); border: 1px solid var(--borde, #e2e2e2); }
+.vtof-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.vtof-conf { font-size: 13px; color: var(--tinta-suave, #6b6b6b); }
+.vtof-fila { display: flex; gap: var(--space-2, 8px); align-items: stretch; }
+.vtof-mapa { display: block; margin: 0 auto; height: 240px; width: auto; max-width: calc(100% - 40px); image-rendering: pixelated; border-radius: var(--radio-sm, 8px); }
+.vtof-fila { justify-content: center; }
+.vtof-leyenda { display: flex; flex-direction: column; align-items: center; justify-content: space-between; font-size: 11px; color: var(--tinta-suave, #6b6b6b); }
+.vtof-leyenda i { flex: 1; width: 10px; margin: 4px 0; border-radius: 5px; background: linear-gradient(#3a3b40, #f6d100, #f26a1b, #c8281e); }
+.vtof-perfil { width: 100%; height: auto; }
+.vtof-superficie { stroke: var(--tinta-suave, #8a8a8a); stroke-width: 1; stroke-dasharray: 4 3; }
+.vtof-linea { fill: none; stroke: var(--tinta, #1f2023); stroke-width: 2; stroke-linejoin: round; }
+.vtof-zona { font-size: 11px; font-weight: 700; fill: var(--tinta-suave, #6b6b6b); text-transform: capitalize; }
+.vtof-mm { font-size: 13px; font-weight: 800; fill: var(--tinta, #1f2023); }
+.vtof-nota { margin: 0; font-size: 13px; color: var(--tinta-suave, #6b6b6b); }
+.vtof-aviso { margin: 0; padding: 10px 12px; border-radius: var(--radio-sm, 8px); background: var(--superficie-hundida, #f2f2f2); font-weight: 700; }
