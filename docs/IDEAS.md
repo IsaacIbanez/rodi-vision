@@ -45,6 +45,8 @@
     cortaba la medida; ahora se recorta por la mancha de goma (`preproceso.caja_goma`).
   - Ojo: es sintético (fuente limpia). **Falta la misma tabla con ≥ 10 fotos reales** (Isaac, fila 3).
   - Para la demo: `auto` enseña "local, 0 €" cuando basta y solo paga ~0,0004 € cuando el OCR duda.
+  - 16:27: repetido con ocr_local 0c11921 → en el portátil de n12 sigue 47 % (local) / 100 % (auto, 0,00033 €/foto,
+    5,8 s); n3 mide 96 % con el local en el suyo. Diferencia en investigación (¿imágenes generadas distintas?).
 
 ## Nivel 3 — Quant dibuix queda?  (el protocolo de fotos lo definimos nosotros)
 - Referencia de escala en la foto: moneda de 1 € (borde dorado ~3,5 mm), regla, plantilla
