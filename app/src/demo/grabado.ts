@@ -1,9 +1,9 @@
-// Respuestas REALES del backend grabadas el 2026-11-28 17:05 para el modo demo sin red (T-019).
-// Flancos: data/propio/nivel2/didac_01.jpg, didac_03.jpg, didac_05.jpg, didac_10.jpg · N5: data/rodi/nivel5/elisenda.mp4 · N3: valores de ejemplo (aún sin fotos reales válidas).
-// Regenerar: ver app/src/demo/README.md.
+// REAL backend answers for the offline demo mode (T-019), regenerated 2026-11-29 for T-142 with no LLM call:
+// N2 = recorded 2026-11-28 17:05 (Didac's sidewalls) · N3 = DI Face ID scan + 3 wear-indicator photos (local) ·
+// N4 = local templates ca/es · N5 = elisenda.mp4 from the cache bundle (analisis, motivo…). See README.md.
 /* eslint-disable */
 export const GRABADO = {
- "grabado": "2026-11-28 17:05",
+ "grabado": "2026-11-29 (T-142)",
  "flancos": [
   {
    "ancho_mm": 205,
@@ -142,24 +142,157 @@ export const GRABADO = {
   "danos": [
    {
     "id": 1,
+    "pieza": "parachoques_delantero",
+    "lado": "delante",
+    "tipo": "golpe",
+    "gravedad": "media",
+    "descripcion": "Hundimiento y deformación en la esquina inferior izquierda del parachoques",
+    "timestamp_s": 0.0,
+    "frame": "frames/9b3f47b43bfe/01_0000.jpg",
+    "confianza": 0.9,
+    "zona": "esquina inferior izquierda",
+    "t_ini": 0.0,
+    "t_fin": 0.0,
+    "seguridad": "alta",
+    "vistas": 1,
+    "donde_se_ve": "0:00-0:00",
+    "verificacion": "Se aprecia claramente un hundimiento y deformación en la esquina inferior izquierda del parachoques."
+   },
+   {
+    "id": 2,
     "pieza": "llanta_delantera_izquierda",
     "lado": "izquierda",
     "tipo": "llanta_rascada",
     "gravedad": "leve",
-    "descripcion": "Rasguños en el borde de la llanta",
-    "zona": "Llanta delantera izquierda, aro exterior",
-    "timestamp_s": 47.0,
-    "t_ini": 42.0,
-    "t_fin": 51.0,
+    "descripcion": "Raspadura superficial en el borde de la llanta",
+    "timestamp_s": 4.0,
+    "frame": "frames/9b3f47b43bfe/02_0040.jpg",
+    "confianza": 0.8,
+    "zona": "borde exterior de la llanta",
+    "t_ini": 4.0,
+    "t_fin": 4.0,
+    "seguridad": "media-alta",
+    "vistas": 1,
+    "donde_se_ve": "0:04-0:04"
+   },
+   {
+    "id": 3,
+    "pieza": "llanta_trasera_izquierda",
+    "lado": "izquierda",
+    "tipo": "llanta_rascada",
+    "gravedad": "leve",
+    "descripcion": "Raspadura y arañazos en los radios y borde de la llanta",
+    "timestamp_s": 14.8,
+    "frame": "frames/9b3f47b43bfe/04_0148.jpg",
     "confianza": 0.9,
+    "zona": "borde exterior de la llanta",
+    "t_ini": 14.8,
+    "t_fin": 14.8,
     "seguridad": "alta",
     "vistas": 1,
-    "donde_se_ve": "0:42-0:51"
+    "donde_se_ve": "0:14-0:14"
+   },
+   {
+    "id": 4,
+    "pieza": "aleta_trasera_izquierda",
+    "lado": "izquierda",
+    "tipo": "abolladura",
+    "gravedad": "media",
+    "descripcion": "Abolladura hundida con deformación en la chapa",
+    "timestamp_s": 18.6,
+    "frame": "frames/9b3f47b43bfe/05_0186.jpg",
+    "confianza": 0.9,
+    "zona": "esquina inferior trasera",
+    "t_ini": 18.6,
+    "t_fin": 18.6,
+    "seguridad": "alta",
+    "vistas": 1,
+    "donde_se_ve": "0:18-0:18",
+    "verificacion": "Se aprecia claramente una abolladura hundida con pérdida de alineación y deformación de la chapa en la aleta trasera izquierda."
+   },
+   {
+    "id": 5,
+    "pieza": "parachoques_trasero",
+    "lado": "detras",
+    "tipo": "abolladura",
+    "gravedad": "media",
+    "descripcion": "Hundimiento y deformación leve en la parte baja del paragolpes trasero",
+    "timestamp_s": 21.9,
+    "frame": "frames/9b3f47b43bfe/06_0219.jpg",
+    "confianza": 0.9,
+    "zona": "zona inferior central",
+    "t_ini": 21.9,
+    "t_fin": 21.9,
+    "seguridad": "alta",
+    "vistas": 1,
+    "donde_se_ve": "0:21-0:21",
+    "verificacion": "Se observa claramente una deformación y hundimiento en la parte inferior derecha del parachoques trasero."
+   },
+   {
+    "id": 6,
+    "pieza": "aleta_trasera_derecha",
+    "lado": "derecha",
+    "tipo": "abolladura",
+    "gravedad": "media",
+    "descripcion": "Abolladura en la esquina inferior derecha del paso de rueda",
+    "timestamp_s": 24.4,
+    "frame": "frames/9b3f47b43bfe/07_0244.jpg",
+    "confianza": 0.9,
+    "zona": "esquina inferior derecha",
+    "t_ini": 24.4,
+    "t_fin": 24.4,
+    "seguridad": "alta",
+    "vistas": 1,
+    "donde_se_ve": "0:24-0:24",
+    "verificacion": "Se aprecia claramente un hundimiento y deformación de la chapa en la esquina inferior derecha de la aleta trasera."
+   },
+   {
+    "id": 7,
+    "pieza": "llanta_trasera_derecha",
+    "lado": "derecha",
+    "tipo": "llanta_rascada",
+    "gravedad": "leve",
+    "descripcion": "Rasguño superficial en el borde de la llanta",
+    "timestamp_s": 29.4,
+    "frame": "frames/9b3f47b43bfe/08_0294.jpg",
+    "confianza": 0.8,
+    "zona": "labio exterior",
+    "t_ini": 29.4,
+    "t_fin": 29.4,
+    "seguridad": "media-alta",
+    "vistas": 1,
+    "donde_se_ve": "0:29-0:29"
+   },
+   {
+    "id": 8,
+    "pieza": "llanta_delantera_derecha",
+    "lado": "derecha",
+    "tipo": "llanta_rascada",
+    "gravedad": "leve",
+    "descripcion": "Raspones y arañazos leves en el borde de la llanta de aleación",
+    "timestamp_s": 48.7,
+    "frame": "frames/9b3f47b43bfe/09_0487.jpg",
+    "confianza": 0.9,
+    "zona": "borde exterior de la llanta",
+    "t_ini": 36.5,
+    "t_fin": 51.6,
+    "seguridad": "alta",
+    "vistas": 4,
+    "donde_se_ve": "0:36-0:51"
    }
   ],
-  "avisos": [],
+  "avisos": [
+   "Daño en llanta_delantera_izquierda visto durante el lateral derecho: comprobar el lado",
+   "Daño en puerta_delantera_izquierda visto durante el lateral derecho: comprobar el lado",
+   "Daño en puerta_delantera_izquierda visto durante el lateral derecho: comprobar el lado",
+   "Daño en llanta_trasera_izquierda visto durante el lateral derecho: comprobar el lado",
+   "Daño en llanta_trasera_derecha visto durante el lateral izquierdo: comprobar el lado",
+   "Daño en llanta_delantera_derecha visto durante el lateral izquierdo: comprobar el lado"
+  ],
+  "analisis": "completo",
+  "motor_usado": "gemini",
   "matricula": "6494 MGP",
-  "vehiculo": "Toyota Corolla (blanco)",
+  "vehiculo": "Toyota Corolla Touring Sports (blanco)",
   "recorrido": [
    {
     "vista": "frontal",
@@ -167,7 +300,7 @@ export const GRABADO = {
     "t_fin": 2.0
    },
    {
-    "vista": "lateral_izquierdo",
+    "vista": "lateral_derecho",
     "t_ini": 2.0,
     "t_fin": 16.0
    },
@@ -177,18 +310,18 @@ export const GRABADO = {
     "t_fin": 26.0
    },
    {
-    "vista": "lateral_derecho",
+    "vista": "lateral_izquierdo",
     "t_ini": 26.0,
     "t_fin": 39.0
    },
    {
     "vista": "frontal",
     "t_ini": 39.0,
-    "t_fin": 42.0
+    "t_fin": 41.0
    },
    {
     "vista": "detalle",
-    "t_ini": 42.0,
+    "t_ini": 41.0,
     "t_fin": 52.0
    },
    {
@@ -196,36 +329,43 @@ export const GRABADO = {
     "t_ini": 52.0,
     "t_fin": 59.0
    }
-  ]
+  ],
+  "tiempo_s": 3.5,
+  "_segundos": 3.465
  },
  "informe": {
   "ca": {
    "neumaticos": {
     "DI": {
-     "min_mm": 4.6,
+     "min_mm": 4.9,
      "estado": "correcto",
      "edad_anyos": 0.4,
      "avisos": []
     },
     "DD": {
-     "min_mm": 4.4,
-     "estado": "correcto",
-     "edad_anyos": null,
-     "avisos": []
-    },
-    "TI": {
-     "min_mm": 2.1,
-     "estado": "cambiar",
+     "min_mm": 3.5,
+     "estado": "planificar",
      "edad_anyos": null,
      "avisos": [
-      "Desgast irregular: desgast al costat interior"
+      "Interior i exterior: sense mesura, repetir la foto o comprovar-ho al taller"
+     ]
+    },
+    "TI": {
+     "min_mm": 2.9,
+     "estado": "cambiar",
+     "edad_anyos": 6.8,
+     "avisos": [
+      "Interior i exterior: sense mesura, repetir la foto o comprovar-ho al taller",
+      "Té 6 anys: revisar esquerdes i enduriment de la goma"
      ]
     },
     "TD": {
-     "min_mm": 2.6,
+     "min_mm": 1.8,
      "estado": "cambiar",
      "edad_anyos": 3.1,
-     "avisos": []
+     "avisos": [
+      "Interior i exterior: sense mesura, repetir la foto o comprovar-ho al taller"
+     ]
     }
    },
    "recomendaciones": [
@@ -240,45 +380,62 @@ export const GRABADO = {
      "texto": "Canviar els pneumàtics de l'eix posterior"
     },
     {
+     "prioridad": "alta",
+     "codigo": "medidas_distintas_eje_trasero",
+     "texto": "Les dues rodes de l'eix posterior tenen mides diferents (185/55 R15 i 225/45 R17): han de ser iguals"
+    },
+    {
      "prioridad": "media",
-     "codigo": "revisar_alineacion",
-     "texto": "Revisar l'alineació (desgast en un sol costat)"
+     "codigo": "planificar_eje_delantero",
+     "texto": "Planificar el canvi de l'eix davanter en els propers mesos"
     },
     {
      "prioridad": "baja",
      "codigo": "medidas_distintas_ejes",
-     "texto": "Mides diferents davant (205/55 R16) i darrere (225/45 R17): comprovar que és la configuració del fabricant"
+     "texto": "Mides diferents davant (205/55 R16) i darrere (185/55 R15): comprovar que és la configuració del fabricant"
+    },
+    {
+     "prioridad": "baja",
+     "codigo": "revisar_taller_zonas",
+     "texto": "Comprovar al taller el dibuix de les estries que no s'han pogut mesurar"
     }
    ],
-   "resumen_cliente": "Hem revisat els quatre pneumàtics i cal canviar els dos del darrere perquè tenen poc dibuix. A més, li recomanem revisar l'alineació perquè hi ha desgast en un sol costat. Finalment, cal comprovar si la configuració de mides diferents entre davant i darrere és la del fabricant, i assegurar-se que les dues rodes davanteres siguin iguals entre elles."
+   "resumen_cliente": "Hem revisat 4 dels seus 4 pneumàtics. 2 tenen poc dibuix i convé canviar-los ja. A més: les dues rodes de l'eix davanter tenen mides diferents (205/55 R16 i 225/50 R17): han de ser iguals; les dues rodes de l'eix posterior tenen mides diferents (185/55 R15 i 225/45 R17): han de ser iguals; mides diferents davant (205/55 R16) i darrere (185/55 R15): comprovar que és la configuració del fabricant. És un diagnòstic ràpid a la recepció: orientatiu, el mecànic ho confirma al taller.",
+   "redaccion": "plantilla",
+   "_segundos": 0.003
   },
   "es": {
    "neumaticos": {
     "DI": {
-     "min_mm": 4.6,
+     "min_mm": 4.9,
      "estado": "correcto",
      "edad_anyos": 0.4,
      "avisos": []
     },
     "DD": {
-     "min_mm": 4.4,
-     "estado": "correcto",
-     "edad_anyos": null,
-     "avisos": []
-    },
-    "TI": {
-     "min_mm": 2.1,
-     "estado": "cambiar",
+     "min_mm": 3.5,
+     "estado": "planificar",
      "edad_anyos": null,
      "avisos": [
-      "Desgaste irregular: desgaste en el lado interior"
+      "Interior y exterior: sin medida, repetir la foto o comprobar en el taller"
+     ]
+    },
+    "TI": {
+     "min_mm": 2.9,
+     "estado": "cambiar",
+     "edad_anyos": 6.8,
+     "avisos": [
+      "Interior y exterior: sin medida, repetir la foto o comprobar en el taller",
+      "Tiene 6 años: revisar grietas y endurecimiento de la goma"
      ]
     },
     "TD": {
-     "min_mm": 2.6,
+     "min_mm": 1.8,
      "estado": "cambiar",
      "edad_anyos": 3.1,
-     "avisos": []
+     "avisos": [
+      "Interior y exterior: sin medida, repetir la foto o comprobar en el taller"
+     ]
     }
    },
    "recomendaciones": [
@@ -293,72 +450,140 @@ export const GRABADO = {
      "texto": "Cambiar los neumáticos del eje trasero"
     },
     {
+     "prioridad": "alta",
+     "codigo": "medidas_distintas_eje_trasero",
+     "texto": "Las dos ruedas del eje trasero tienen medidas distintas (185/55 R15 y 225/45 R17): deben ser iguales"
+    },
+    {
      "prioridad": "media",
-     "codigo": "revisar_alineacion",
-     "texto": "Revisar la alineación (desgaste en un solo lado)"
+     "codigo": "planificar_eje_delantero",
+     "texto": "Planificar el cambio del eje delantero en los próximos meses"
     },
     {
      "prioridad": "baja",
      "codigo": "medidas_distintas_ejes",
-     "texto": "Medidas distintas delante (205/55 R16) y detrás (225/45 R17): comprobar que es la configuración del fabricante"
+     "texto": "Medidas distintas delante (205/55 R16) y detrás (185/55 R15): comprobar que es la configuración del fabricante"
+    },
+    {
+     "prioridad": "baja",
+     "codigo": "revisar_taller_zonas",
+     "texto": "Comprobar en el taller el dibujo de las estrías que no se han podido medir"
     }
    ],
-   "resumen_cliente": "Hemos revisado 4 de sus 4 neumáticos. 2 tienen poco dibujo y conviene cambiarlos ya. Además: las dos ruedas del eje delantero tienen medidas distintas (205/55 R16 y 225/50 R17): deben ser iguales; revisar la alineación (desgaste en un solo lado); medidas distintas delante (205/55 R16) y detrás (225/45 R17): comprobar que es la configuración del fabricante."
+   "resumen_cliente": "Hemos revisado 4 de sus 4 neumáticos. 2 tienen poco dibujo y conviene cambiarlos ya. Además: las dos ruedas del eje delantero tienen medidas distintas (205/55 R16 y 225/50 R17): deben ser iguales; las dos ruedas del eje trasero tienen medidas distintas (185/55 R15 y 225/45 R17): deben ser iguales; medidas distintas delante (205/55 R16) y detrás (185/55 R15): comprobar que es la configuración del fabricante. Es un diagnóstico rápido en recepción: orientativo, el mecánico lo confirma en el taller.",
+   "redaccion": "plantilla",
+   "_segundos": 0.0
   }
  },
  "profundidad": {
   "DI": {
+   "confianza": 0.5,
+   "origen": "auto",
+   "avisos": [
+    "Profundidad corregida con la calibración del sensor del iPhone (ajustada con 2 neumáticos): orientativa."
+   ],
    "posicion": "DI",
    "profundidad_mm": {
-    "interior": 4.6,
+    "interior": 5.9,
     "centro": 4.9,
-    "exterior": 4.7
+    "exterior": 5.2
    },
-   "confianza": 0.8,
-   "origen": "auto",
-   "avisos": []
+   "metodo_usado": "tof",
+   "capturas_validas": 8,
+   "frames": 60,
+   "explicacion": "Medido con el sensor de profundidad Face ID del iPhone (8 captura(s), mediana): la superficie de la banda es un plano y cada estría es lo que se hunde por debajo. Estría más gastada: centro (4,9 mm). Diagnóstico rápido en recepción: orientativo, lo confirma el mecánico.",
+   "estrias": [
+    {
+     "profundidad_mm": 5.9,
+     "lectura_mm": 4.2,
+     "ancho_mm": 11.8
+    },
+    {
+     "profundidad_mm": 4.9,
+     "lectura_mm": 3.5,
+     "ancho_mm": 12.2
+    },
+    {
+     "profundidad_mm": 5.2,
+     "lectura_mm": 3.7,
+     "ancho_mm": 7.8
+    }
+   ],
+   "calibracion": {
+    "sensor": "truedepth",
+    "w0_mm": 4.7,
+    "neumaticos": 2,
+    "ancho_mm": 11.8,
+    "factor": 1.4,
+    "lectura_mm": {
+     "interior": 4.2,
+     "centro": 3.5,
+     "exterior": 3.7
+    }
+   },
+   "anotada": "n3/tof_71da449d21ed.jpg",
+   "_segundos": 4.42
   },
   "DD": {
+   "confianza": 0.78,
+   "origen": "auto",
+   "avisos": [
+    "Estrías interior y exterior sin medida: haz la foto del testigo de esas estrías."
+   ],
    "posicion": "DD",
    "profundidad_mm": {
-    "interior": 4.4,
-    "centro": 4.8,
-    "exterior": 4.5
+    "interior": null,
+    "centro": 3.5,
+    "exterior": null
    },
-   "confianza": 0.8,
-   "origen": "auto",
-   "avisos": []
+   "metodo_usado": "testigo",
+   "testigo_mm": 3.5,
+   "dibujo_util_mm": 1.9,
+   "explicacion": "Testigo de desgaste: 3,5 mm de profundidad (1,9 mm por encima del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.",
+   "_segundos": 0.187
   },
   "TI": {
+   "confianza": 0.83,
+   "origen": "auto",
+   "avisos": [
+    "Estrías interior y exterior sin medida: haz la foto del testigo de esas estrías."
+   ],
    "posicion": "TI",
    "profundidad_mm": {
-    "interior": 2.1,
-    "centro": 3.4,
-    "exterior": 3.2
+    "interior": null,
+    "centro": 2.9,
+    "exterior": null
    },
-   "confianza": 0.8,
-   "origen": "auto",
-   "avisos": []
+   "metodo_usado": "testigo",
+   "testigo_mm": 2.9,
+   "dibujo_util_mm": 1.3,
+   "explicacion": "Testigo de desgaste: 2,9 mm de profundidad (1,3 mm por encima del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.",
+   "_segundos": 0.142
   },
   "TD": {
+   "confianza": 0.74,
+   "origen": "auto",
+   "avisos": [
+    "La goma está casi a ras del testigo: 1,6 mm o menos (ilegal). Centra el testigo en la foto y repite si puedes.",
+    "Estrías interior y exterior sin medida: haz la foto del testigo de esas estrías."
+   ],
    "posicion": "TD",
    "profundidad_mm": {
-    "interior": 2.6,
-    "centro": 3.5,
-    "exterior": 3.3
+    "interior": null,
+    "centro": 1.8,
+    "exterior": null
    },
-   "confianza": 0.8,
-   "origen": "auto",
-   "avisos": []
+   "metodo_usado": "testigo",
+   "testigo_mm": 1.8,
+   "dibujo_util_mm": 0.2,
+   "explicacion": "Testigo de desgaste: 1,8 mm de profundidad (0,2 mm por encima del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.",
+   "_segundos": 0.137
   }
  },
  "fuentes": {
-  "flancos": [
-   "didac_01.jpg",
-   "didac_03.jpg",
-   "didac_05.jpg",
-   "didac_10.jpg"
-  ],
-  "n5": "elisenda.mp4"
+  "n2": "data/propio/nivel2/didac_01/03/05/10.jpg (motor auto, 2026-11-28 17:05)",
+  "n3": "DI: Face ID scan data/propio/nivel3/tof/R01_DI_td_r1.json.zz · DD/TI/TD: data/propio/nivel3/nil/F01/F02/F05.jpg (wear-indicator path, local)",
+  "n4": "nivel4 local templates, ca + es",
+  "n5": "data/rodi/nivel5/elisenda.mp4 from the committed cache bundle (nivel5.cache_demo, D-037 fields)"
  }
-} as const
+}
