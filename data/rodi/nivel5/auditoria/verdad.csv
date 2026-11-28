@@ -1,30 +1,30 @@
-video,n,pieza,lado,tipo,seguridad,t_ini,t_fin,veredicto,como,nota
-angel.mp4,1,paragolpes delantero,izquierda,rayon,media,0:10,0:13,ambiguous,seen,"front-left bumper: no scratch discernible at video resolution, wet car"
-angel.mp4,2,porton/paragolpes trasero,derecha,rayon,baja,0:25,0:27,ambiguous,seen,rear right dots: sheet itself says 'may be dirt'; water drops everywhere
-bea.mp4,1,puerta delantera,derecha,picotazo,media,0:25,0:27,ambiguous,seen,"small light dots near the wing joint: not discernible, dark car + red light"
-bea.mp4,2,paragolpes delantero,izquierda,rayon,media-baja,0:07,0:08,ambiguous,seen,"'possible' vertical scratch, front-left: hidden by a pillar half the time"
-bea.mp4,3,puerta trasera,derecha,abolladura,baja,0:22,0:24,not_visible,seen,sheet: 'may be just the door design'; reflection only
-elisenda.mp4,1,paragolpes trasero,derecha,golpe,alta,0:22,0:26,visible,seen,"rear-right bumper pushed in under the tail light, next to HYBRID"
-elisenda.mp4,2,paragolpes trasero,derecha,rotura,alta,0:23,0:25,visible,seen,crack / gap at the lower edge of the rear-right bumper
-elisenda.mp4,3,paragolpes trasero,detras,abolladura,media-alta,0:21,0:23,ambiguous,seen,"fold under the plate: same impact, hard to see as a separate damage"
-elisenda.mp4,4,aleta trasera,derecha,abolladura,media,0:25,0:27,visible,seen,deformation continues on the rear-right wing
-elisenda.mp4,5,porton trasero,izquierda,rayon,media-baja,0:21,0:22,ambiguous,seen,mark left of the logo: not discernible at video resolution
-elisenda.mp4,6,llanta delantera,derecha,llanta_rascada,media-baja,0:44,0:52,ambiguous,seen,rim edge scratches: close-up exists but marks are faint
-jordi.mp4,1,techo,,pintura_quemada,alta,0:00,1:14,visible,seen,roof clearly beige (sun-burnt paint) over the whole video
-jordi.mp4,2,rueda delantera,izquierda,falta_pieza,alta,0:37,0:45,visible,seen,front-left: steel wheel without hubcap
-jordi.mp4,3,aleta delantera,izquierda,rayon,alta,0:35,0:37,ambiguous,seen,front-left wing scuffs above the headlight: small
-jordi.mp4,4,puerta trasera,derecha,rayon,media-alta,0:00,0:02,ambiguous,seen,rear-right door low scratches: first 2 s only
-jordi.mp4,5,faros delanteros,delante,faro_opaco,alta,0:20,0:35,visible,seen,both headlights yellowed / opaque
-jordi.mp4,6,retrovisores,ambos,pintura_quemada,media-alta,0:10,0:48,visible,seen,"both mirror housings grey, faded"
-jordi.mp4,7,borde del techo,izquierda,pintura_desconchada,media,0:50,0:52,ambiguous,seen,roof edge chipping: small
-jordi.mp4,8,capo,delante,abolladura,media,0:22,0:25,ambiguous,sheet,"bonnet dent: sheet says 'reflection deforms', confirm by eye"
-jordi.mp4,9,capo,delante,picotazo,media,0:15,0:25,ambiguous,sheet,stone chips on the bonnet: small
-jordi.mp4,10,aleta trasera,derecha,falta_pieza,media-baja,0:00,1:14,ambiguous,sheet,missing fuel cap cover: sheet confidence media-baja
-sergi.mp4,1,puerta delantera,derecha,rayon,media-alta,0:07,0:10,visible,sheet,vertical scratch under the front-right handle (media-alta)
-sergi.mp4,2,puerta trasera,derecha,rayon,media,0:05,0:08,ambiguous,sheet,small marks low on the rear-right door (media)
-sergi.mp4,3,paragolpes delantero,derecha,picotazo,media-alta,0:13,0:17,visible,sheet,paint chips by the front-right wheel arch (media-alta)
-sergi.mp4,4,paragolpes delantero,delante,picotazo,media,0:15,0:20,ambiguous,sheet,small impacts around the front plate (media)
-sergi.mp4,5,estribo,izquierda,abolladura,media,0:25,0:27,ambiguous,sheet,"'possible' dent on the left sill (media), confirm by eye"
-sergi.mp4,6,aleta delantera,izquierda,rayon,baja,0:23,0:25,not_visible,sheet,'possible' fine scratch near the M badge (baja)
-sergi.mp4,7,paragolpes trasero,izquierda,picotazo,media,0:29,0:31,ambiguous,sheet,small chips rear-left (media)
-sergi.mp4,8,paragolpes trasero,derecha,picotazo,media-baja,0:04,0:05,ambiguous,sheet,small chips rear-right (media-baja)
+video,n,pieza,lado,lado_visto,tipo,seguridad,t_ini,t_fin,veredicto,como,nota
+angel.mp4,1,paragolpes delantero,izquierda,izquierda,rayon,media,0:10,0:13,ambiguous,seen,"front-left bumper: no scratch discernible at video resolution, wet car"
+angel.mp4,2,porton/paragolpes trasero,derecha,derecha,rayon,baja,0:25,0:27,ambiguous,seen,rear right dots: sheet itself says 'may be dirt'; water drops everywhere
+bea.mp4,1,puerta delantera,derecha,izquierda,picotazo,media,0:25,0:27,ambiguous,seen,"small light dots near the wing joint: not discernible, dark car + red light"
+bea.mp4,2,paragolpes delantero,izquierda,derecha,rayon,media-baja,0:07,0:08,ambiguous,seen,"'possible' vertical scratch, front-left: hidden by a pillar half the time"
+bea.mp4,3,puerta trasera,derecha,izquierda,abolladura,baja,0:22,0:24,not_visible,seen,sheet: 'may be just the door design'; reflection only
+elisenda.mp4,1,paragolpes trasero,derecha,derecha,golpe,alta,0:22,0:26,visible,seen,"rear-right bumper pushed in under the tail light, next to HYBRID"
+elisenda.mp4,2,paragolpes trasero,derecha,derecha,rotura,alta,0:23,0:25,visible,seen,crack / gap at the lower edge of the rear-right bumper
+elisenda.mp4,3,paragolpes trasero,detras,detras,abolladura,media-alta,0:21,0:23,ambiguous,seen,"fold under the plate: same impact, hard to see as a separate damage"
+elisenda.mp4,4,aleta trasera,derecha,derecha,abolladura,media,0:25,0:27,visible,seen,deformation continues on the rear-right wing
+elisenda.mp4,5,porton trasero,izquierda,izquierda,rayon,media-baja,0:21,0:22,ambiguous,seen,mark left of the logo: not discernible at video resolution
+elisenda.mp4,6,llanta delantera,derecha,derecha,llanta_rascada,media-baja,0:44,0:52,ambiguous,seen,rim edge scratches: close-up exists but marks are faint
+jordi.mp4,1,techo,,,pintura_quemada,alta,0:00,1:14,visible,seen,roof clearly beige (sun-burnt paint) over the whole video
+jordi.mp4,2,rueda delantera,izquierda,izquierda,falta_pieza,alta,0:37,0:45,visible,seen,front-left: steel wheel without hubcap
+jordi.mp4,3,aleta delantera,izquierda,izquierda,rayon,alta,0:35,0:37,ambiguous,seen,front-left wing scuffs above the headlight: small
+jordi.mp4,4,puerta trasera,derecha,derecha,rayon,media-alta,0:00,0:02,ambiguous,seen,rear-right door low scratches: first 2 s only
+jordi.mp4,5,faros delanteros,delante,delante,faro_opaco,alta,0:20,0:35,visible,seen,both headlights yellowed / opaque
+jordi.mp4,6,retrovisores,ambos,ambos,pintura_quemada,media-alta,0:10,0:48,visible,seen,"both mirror housings grey, faded"
+jordi.mp4,7,borde del techo,izquierda,izquierda,pintura_desconchada,media,0:50,0:52,ambiguous,seen,roof edge chipping: small
+jordi.mp4,8,capo,delante,delante,abolladura,media,0:22,0:25,ambiguous,sheet,"bonnet dent: sheet says 'reflection deforms', confirm by eye"
+jordi.mp4,9,capo,delante,delante,picotazo,media,0:15,0:25,ambiguous,sheet,stone chips on the bonnet: small
+jordi.mp4,10,aleta trasera,derecha,derecha,falta_pieza,media-baja,0:00,1:14,ambiguous,sheet,missing fuel cap cover: sheet confidence media-baja
+sergi.mp4,1,puerta delantera,derecha,izquierda,rayon,media-alta,0:07,0:10,visible,sheet,vertical scratch under the front-right handle (media-alta)
+sergi.mp4,2,puerta trasera,derecha,izquierda,rayon,media,0:05,0:08,ambiguous,sheet,small marks low on the rear-right door (media)
+sergi.mp4,3,paragolpes delantero,derecha,izquierda,picotazo,media-alta,0:13,0:17,visible,sheet,paint chips by the front-right wheel arch (media-alta)
+sergi.mp4,4,paragolpes delantero,delante,delante,picotazo,media,0:15,0:20,ambiguous,sheet,small impacts around the front plate (media)
+sergi.mp4,5,estribo,izquierda,derecha,abolladura,media,0:25,0:27,ambiguous,sheet,"'possible' dent on the left sill (media), confirm by eye"
+sergi.mp4,6,aleta delantera,izquierda,derecha,rayon,baja,0:23,0:25,not_visible,sheet,'possible' fine scratch near the M badge (baja)
+sergi.mp4,7,paragolpes trasero,izquierda,derecha,picotazo,media,0:29,0:31,ambiguous,sheet,small chips rear-left (media)
+sergi.mp4,8,paragolpes trasero,derecha,izquierda,picotazo,media-baja,0:04,0:05,ambiguous,sheet,small chips rear-right (media-baja)

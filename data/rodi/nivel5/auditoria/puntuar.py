@@ -102,7 +102,7 @@ def score(dets_by_video, fuzzy=False):
         dets = dets_by_video.get(video, [])
         found_v = found_l = n_v = n_l = 0
         for r in [x for x in truth if x["video"] == video]:
-            part, side = truth_part(r["pieza"], r["lado"])
+            part, side = truth_part(r["pieza"], r.get("lado_visto") or r["lado"])  # T-133: side as seen
             t0, t1 = _secs(r["t_ini"]), _secs(r["t_fin"])
             hit = [d for d in dets if _base(d.get("pieza")) == _base(part) and t0 - MARGIN <= _t(d) <= t1 + MARGIN]
             if r["veredicto"] == "visible":

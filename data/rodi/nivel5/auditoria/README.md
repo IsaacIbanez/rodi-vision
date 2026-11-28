@@ -90,3 +90,13 @@ fresh run (the enhancement one) gave 8/9.
 ## Current numbers (2026-11-28 23:40, after T-125: `nivel5.evaluar.pieza_real` reads every sheet zone)
 **strict 9/9 (100 %) · lenient 20/27 (74 %) · real-or-plausible 21/28 (75 %) · side right 17/20 (85 %)** —
 jordi's roof-edge chip is now matched too. Still missed: 7 damages, all graded `ambiguous` (not discernible by eye).
+
+## T-133 — Rodi's sheets for sergi and bea are mirrored (left ↔ right)
+Checked by eye on the frames (plate readable, so the videos are not mirrored): sergi 4.5 s = rear-LEFT corner
+(sheet: rear bumper right), 9 s = LEFT front door with the handle scratch and the steering wheel behind the window
+(sheet: front door right), 14.9 s = front-LEFT corner (sheet: front-right arch), 25.5 s = RIGHT side (sheet: left
+sill), 30 s = rear-RIGHT corner (sheet: rear bumper left); bea 7.5 s = front-RIGHT corner (sheet: front bumper
+left), 23.8 s = LEFT side (sheet: right doors) — found by n3, confirmed here. `verdad.csv` keeps Rodi's `lado` and
+adds `lado_visto` (swapped for every lateral row of sergi and bea, 10 rows); `puntuar.py` scores the side on it.
+**Current: strict 9/9 · lenient 20/27 · real-or-plausible 21/28 · side right 19/20 (95 %)** (was 17/20: our two
+"wrong sides" on sergi were right).
