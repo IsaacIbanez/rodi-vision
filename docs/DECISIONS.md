@@ -392,3 +392,16 @@
   app, docs and demo (no "LiDAR" claims), and present it as the 3D measurement of the tread. Plan of D-029/D-030
   unchanged.
 - **Affects:** everyone (wording in app, DEMO.md, README).
+
+## D-032 · Local first: local models by default, external APIs only as fallback
+- **Date:** 2026-11-28 18:50
+- **Who:** Isaac (feedback from Rodi: "they really like local models; APIs are OK if needed")
+- **Decision:** every level runs **locally by default** and only calls an external API (Gemini) when the local
+  result is missing or low-confidence, and says so (`motor_usado` / `metodo_usado`):
+  - N1 parser: local (already). N2: `auto` = local OCR first (already) → Gemini Flash-Lite only if needed.
+  - N3: ToF + wear indicator, all local; the Gemini estimate stays only as a last, clearly-labelled fallback.
+  - N4: decision rules are local; the customer text uses **local templates by default**, LLM wording optional.
+  - N5 (paused): when resumed, look at local detection first.
+  In the demo and README we highlight it: "runs on the laptop, works without internet; APIs only as backup".
+  A small local LLM (e.g. via Ollama on CPU) may be considered for N4 wording if time allows — not required.
+- **Affects:** `n12` (N2/N5), `n3` (N3), `n3data`/`app` (N4), everyone (wording).
