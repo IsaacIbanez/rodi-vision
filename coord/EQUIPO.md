@@ -14,7 +14,7 @@
 | `app` | C | Pro | App web móvil + nivel 4 (informe) + demo | `app/`, `nivel4/` |
 | `n5` | C | Pro | Nivel 5: vídeo 360° y ficha de entrada | `nivel5/` |
 
-Personas: A = **?** · B = **?** · C = **?**
+Personas: A = **Isaac** · B = **Nil** · C = **Didac**
 
 Por qué así: cada persona tiene un rol "en directo" y otro que puede ir solo con tareas
 largas (n12 mientras A integra; n3 mientras B mide neumáticos; n5 mientras C hace la app).
