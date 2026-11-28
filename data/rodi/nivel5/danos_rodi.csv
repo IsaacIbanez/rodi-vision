@@ -1,0 +1,30 @@
+video,n,pieza,lado,tipo,seguridad,t_ini,t_fin,descripcion
+angel.mp4,1,paragolpes delantero,izquierda,rayon,media,0:10,0:13,Rozaduras bajo el faro hacia el paso de rueda
+angel.mp4,2,porton/paragolpes trasero,derecha,rayon,baja,0:25,0:27,Puntos claros: rayadas finas o suciedad
+bea.mp4,1,puerta delantera,derecha,picotazo,media,0:25,0:27,Puntos claros junto a la unión con la aleta
+bea.mp4,2,paragolpes delantero,izquierda,rayon,media-baja,0:07,0:08,Posible rayada vertical junto al paso de rueda
+bea.mp4,3,puerta trasera,derecha,abolladura,baja,0:22,0:24,Reflejo irregular: posible abolladura leve (puede ser diseño)
+elisenda.mp4,1,paragolpes trasero,derecha,golpe,alta,0:22,0:26,Paragolpes hundido bajo el piloto junto a HYBRID
+elisenda.mp4,2,paragolpes trasero,derecha,rotura,alta,0:23,0:25,Grieta o pieza desencajada en el borde inferior
+elisenda.mp4,3,paragolpes trasero,detras,abolladura,media-alta,0:21,0:23,Pliegue horizontal bajo la matrícula (mismo golpe)
+elisenda.mp4,4,aleta trasera,derecha,abolladura,media,0:25,0:27,Deformación entre piloto y paso de rueda
+elisenda.mp4,5,porton trasero,izquierda,rayon,media-baja,0:21,0:22,Marca o rozadura a la izquierda del logo
+elisenda.mp4,6,llanta delantera,derecha,llanta_rascada,media-baja,0:44,0:52,Posibles rascadas en el borde
+jordi.mp4,1,techo,,pintura_quemada,alta,0:00,1:14,Pintura y barniz quemados por el sol (beige)
+jordi.mp4,2,rueda delantera,izquierda,falta_pieza,alta,0:37,0:45,Falta el tapacubos
+jordi.mp4,3,aleta delantera,izquierda,rayon,alta,0:35,0:37,Rozaduras o pintura levantada encima del faro
+jordi.mp4,4,puerta trasera,derecha,rayon,media-alta,0:00,0:02,Rayadas en la parte baja
+jordi.mp4,5,faros delanteros,delante,faro_opaco,alta,0:20,0:35,Ópticas amarillentas y opacas (ambos)
+jordi.mp4,6,retrovisores,ambos,pintura_quemada,media-alta,0:10,0:48,Carcasas descoloridas (0:10-0:14 y 0:46-0:48)
+jordi.mp4,7,borde del techo,izquierda,pintura_desconchada,media,0:50,0:52,Desconchado junto a la goma de las puertas
+jordi.mp4,8,capo,delante,abolladura,media,0:22,0:25,Posible abolladura zona central derecha
+jordi.mp4,9,capo,delante,picotazo,media,0:15,0:25,Impactos de piedra repartidos
+jordi.mp4,10,aleta trasera,derecha,falta_pieza,media-baja,0:00,1:14,Falta la tapa de la boca de combustible
+sergi.mp4,1,puerta delantera,derecha,rayon,media-alta,0:07,0:10,Rayada vertical bajo la maneta
+sergi.mp4,2,puerta trasera,derecha,rayon,media,0:05,0:08,Pequeñas marcas en la zona baja
+sergi.mp4,3,paragolpes delantero,derecha,picotazo,media-alta,0:13,0:17,Picotazos junto al paso de rueda y toma de aire
+sergi.mp4,4,paragolpes delantero,delante,picotazo,media,0:15,0:20,Impactos alrededor de la matrícula y bajo el faro
+sergi.mp4,5,estribo,izquierda,abolladura,media,0:25,0:27,Posible abolladura (reflejo ondulado)
+sergi.mp4,6,aleta delantera,izquierda,rayon,baja,0:23,0:25,Posible rayada fina cerca del anagrama M
+sergi.mp4,7,paragolpes trasero,izquierda,picotazo,media,0:29,0:31,Picotazos junto al paso de rueda
+sergi.mp4,8,paragolpes trasero,derecha,picotazo,media-baja,0:04,0:05,Picotazos junto al piloto
