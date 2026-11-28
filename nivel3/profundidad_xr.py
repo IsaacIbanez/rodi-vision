@@ -78,20 +78,28 @@ def points_mm(cap: dict, crop: bool = True) -> np.ndarray:
     d = depth_metres(cap)
     if crop:
         d = np.where(tread_mask(d), d, np.nan)
+    g = points_grid(cap, d)
+    return g[np.isfinite(g[..., 2])]
+
+
+def points_grid(cap: dict, d: np.ndarray | None = None) -> np.ndarray:
+    """Organised (alto, ancho, 3) points in mm in the camera frame (NaN where there is no depth). `d` = depth map
+    in metres to unproject (default: the capture's own; pass a filtered/averaged one to reuse the intrinsics)."""
+    if d is None:
+        d = depth_metres(cap)
     h, w = d.shape
     jj, ii = np.meshgrid(np.arange(w), np.arange(h))
-    ok = np.isfinite(d)
-    ud, vd = (jj[ok] + 0.5) / w, (ii[ok] + 0.5) / h  # normalised depth-buffer coordinates
+    ud, vd = ((jj + 0.5) / w).ravel(), ((ii + 0.5) / h).ravel()  # normalised depth-buffer coordinates
     # normalised view coordinates: inverse of normDepthBufferFromNormView (acts on (u, v, 0, 1))
     M = np.linalg.inv(_mat(cap.get("norm_depth_from_norm_view", np.eye(4).ravel())))
     q = M @ np.vstack([ud, vd, np.zeros_like(ud), np.ones_like(ud)])
     uv, vv = q[0] / q[3], q[1] / q[3]
     P = _mat(cap["proyeccion"])
     ndc_x, ndc_y = 2 * uv - 1, 1 - 2 * vv  # view coords: origin top-left, y down
-    z = d[ok] * 1000.0
+    z = d.ravel() * 1000.0
     X = (ndc_x + P[0, 2]) * z / P[0, 0]
     Y = (ndc_y + P[1, 2]) * z / P[1, 1]
-    return np.c_[X, Y, -z]
+    return np.c_[X, Y, -z].reshape(h, w, 3)
 
 
 # ---------------------------------------------------------------- geometry
