@@ -1,4 +1,4 @@
-"""Tests de core/llm.py sin red: parseo de JSON, caché y bloqueo D-006."""
+"""Tests of core/llm.py without network: JSON parsing, cache and the D-006 hook."""
 import pytest
 
 from core import llm
@@ -26,13 +26,13 @@ def test_cache_evita_segunda_llamada(tmp_path, monkeypatch):
     assert llm.pedir_json("hola", imagenes=[img]) == {"ok": True}
     assert llm.pedir_json("hola", imagenes=[img]) == {"ok": True}
     assert len(llamadas) == 1
-    img.write_bytes(b"y")  # otra imagen → otra huella
+    img.write_bytes(b"y")  # another image → another fingerprint
     llm.pedir_json("hola", imagenes=[img])
     assert len(llamadas) == 2
 
 
 def test_d011_datos_rodi_bloqueables_solo_si_se_pide(tmp_path, monkeypatch):
-    # D-011: por defecto los datos de Rodi SÍ van a la API; solo se bloquean con la variable.
+    # D-011: by default Rodi data DOES go to the API; it is only blocked with the variable.
     monkeypatch.setattr(llm, "RAIZ", tmp_path)
     monkeypatch.setenv("RODI_BLOQUEAR_DATOS_RODI", "1")
     f = tmp_path / "data" / "rodi" / "a.jpg"
@@ -41,7 +41,7 @@ def test_d011_datos_rodi_bloqueables_solo_si_se_pide(tmp_path, monkeypatch):
     with pytest.raises(llm.LLMError, match="RODI_BLOQUEAR_DATOS_RODI"):
         llm.pedir_texto("x", imagenes=[f], cache=False)
     monkeypatch.delenv("RODI_BLOQUEAR_DATOS_RODI")
-    llm._comprobar_d006([f])  # no lanza
+    llm._comprobar_d006([f])  # does not raise
 
 
 def test_sin_key(monkeypatch):

@@ -1,12 +1,12 @@
-"""Esquemas pydantic de docs/CONTRATOS.md (BORRADOR v2, D-005).
+"""Pydantic schemas of docs/CONTRATOS.md (DRAFT v2, D-005).
 
-Uso típico (backend y eval/corregir.py):
+Typical use (backend and eval/corregir.py):
     from core.esquemas import validar
     datos, errores = validar(1, nivel1.api.interpretar("205/55 R16 91V"))
 
-Los modelos aceptan campos extra (extra="allow") para no romper a nadie mientras el
-contrato sea borrador; `validar` nunca lanza: devuelve la lista de errores.
-Cambiar un contrato = /decision + /mensaje todos (y actualizar este archivo: dueño orq).
+Models accept extra fields (extra="allow") so nobody breaks while the contract is a draft; `validar`
+never raises: it returns the list of errors. Field names stay in Spanish until "contract v3" (D-028).
+Changing a contract = /decision + /mensaje todos (and update this file: affinity orq).
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class _ConConfianza(_Base):
     avisos: list[str] = Field(default_factory=list)
 
 
-# ---------- Niveles 1 y 2: datos del neumático ----------
+# ---------- Levels 1 and 2: tyre data ----------
 class Dot(_Base):
     semana: Optional[int] = Field(default=None, ge=1, le=53)
     anyo: Optional[int] = None
@@ -52,7 +52,7 @@ class DatosNeumatico(_ConConfianza):
     texto_leido: Optional[str] = None
 
 
-# ---------- Nivel 3: profundidad ----------
+# ---------- Level 3: tread depth ----------
 class ProfundidadZonas(_Base):
     interior: Optional[float] = None
     centro: Optional[float] = None
@@ -64,7 +64,7 @@ class Profundidad(_ConConfianza):
     profundidad_mm: ProfundidadZonas = Field(default_factory=ProfundidadZonas)
 
 
-# ---------- Nivel 4: informe ----------
+# ---------- Level 4: report ----------
 Estado = Literal["ilegal", "cambiar", "planificar", "correcto"]
 
 
@@ -87,7 +87,7 @@ class Informe(_Base):
     resumen_cliente: str = ""
 
 
-# ---------- Nivel 5: daños ----------
+# ---------- Level 5: damages ----------
 class Dano(_Base):
     id: int
     pieza: str
@@ -115,10 +115,10 @@ ESQUEMA_POR_NIVEL: dict[int, type[_Base]] = {
 
 
 def validar(nivel: int, datos: object) -> tuple[dict, list[str]]:
-    """Valida `datos` contra el contrato del nivel. Nunca lanza.
+    """Validates `datos` against the level contract. Never raises.
 
-    Devuelve (datos_normalizados, errores). Si no valida, devuelve los datos tal cual
-    (si son un dict) y la lista de errores legibles.
+    Returns (normalised_data, errors). If it does not validate, returns the data as is (if it is a dict)
+    and the list of readable errors.
     """
     modelo = ESQUEMA_POR_NIVEL.get(nivel)
     if modelo is None:
@@ -132,9 +132,9 @@ def validar(nivel: int, datos: object) -> tuple[dict, list[str]]:
         return datos, errores
 
 
-# ---------- Tablas compartidas ----------
+# ---------- Shared tables ----------
 def estado_profundidad(mm: Optional[float]) -> Optional[str]:
-    """Semáforo de Rodi: < 1,6 ilegal · 1,6–3 cambiar · 3–4 planificar · > 4 correcto."""
+    """Rodi's traffic light: < 1.6 illegal · 1.6–3 change · 3–4 plan · > 4 correct."""
     if mm is None:
         return None
     if mm < 1.6:

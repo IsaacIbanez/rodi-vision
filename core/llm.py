@@ -1,19 +1,20 @@
-"""Único punto de acceso a modelos de IA (D-005, D-007).
+"""Single access point to AI models (D-005, D-007). Local-first (D-032): levels call this only as a
+fallback when their local result is missing or low-confidence.
 
-Proveedor principal: Gemini (capa gratuita, `GEMINI_API_KEY`). Claude por API es opcional
-(`ANTHROPIC_API_KEY`), solo como segunda lectura de imágenes/texto.
+Main provider: Gemini (free tier, `GEMINI_API_KEY`; Flash-Lite by default, D-021). Claude through the API
+is optional (`ANTHROPIC_API_KEY`), only as a second reading of images/text.
 
     from core import llm
     datos = llm.pedir_json("Lee el flanco y devuelve {...}", imagenes=["foto.jpg"])
     texto = llm.pedir_texto("Redacta el informe a partir de: ...")
     danos = llm.pedir_json("Lista los daños ...", video="recorrido.mp4")
 
-- Las keys se leen del entorno (`.env` vía python-dotenv). Nunca se escriben en el código.
-- Reintentos con espera exponencial ante 429/5xx (límites de la capa gratuita).
-- Caché en disco (`data/cache/llm/`, ignorada por git) por (proveedor, modelo, prompt, archivos):
-  repetir una prueba no gasta peticiones. Desactívala con `cache=False` o `RODI_LLM_CACHE=0`.
-- D-006: no mandes datos de Rodi (`data/rodi/`) hasta que respondan la pregunta #6. Se bloquea
-  aquí salvo `RODI_PERMITIR_DATOS_RODI=1`.
+- Keys are read from the environment (`.env` via python-dotenv). Never written in code.
+- Retries with exponential backoff on 429/5xx (free-tier limits).
+- Disk cache (`data/cache/llm/`, ignored by git) keyed by (provider, model, prompt, files): repeating a
+  test spends no requests. Disable it with `cache=False` or `RODI_LLM_CACHE=0`.
+- D-011 replaced D-006: Rodi's data MAY go to external APIs; `RODI_BLOQUEAR_DATOS_RODI=1` blocks it again.
+Public names stay in Spanish until "contract v3" (D-028 phase 2).
 """
 from __future__ import annotations
 
@@ -37,9 +38,9 @@ except ImportError:  # pragma: no cover
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_CACHE = RAIZ / "data" / "cache" / "llm"
 
-# Por defecto el modelo barato: en la capa gratuita los Flash agotan cuota con 429 (medido por n12, 17:42).
+# Cheap model by default: on the free tier the Flash models run out of quota with 429 (measured by n12, 17:42).
 MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-# Si el modelo por defecto está saturado (503/429), se prueban estos en orden.
+# If the default model is overloaded (503/429), these are tried in order.
 RESERVA_GEMINI = [m for m in os.getenv("GEMINI_RESERVA", "gemini-3.1-flash-lite,gemini-3.6-flash").split(",") if m]
 MODELO_CLAUDE = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 
@@ -47,17 +48,17 @@ REINTENTOS = int(os.getenv("RODI_LLM_REINTENTOS", "4"))
 
 
 class LLMError(RuntimeError):
-    """Fallo al llamar al modelo (tras los reintentos) o respuesta inválida."""
+    """Model call failed (after retries) or the answer is invalid."""
 
 
 class LLMNoDisponible(LLMError):
-    """Falta la API key o la librería del proveedor."""
+    """The API key or the provider library is missing."""
 
 
-# ---------------------------------------------------------------- utilidades
+# ---------------------------------------------------------------- helpers
 
 def disponible(proveedor: str = "gemini") -> bool:
-    """True si hay key para ese proveedor (útil para respuestas simuladas en el backend)."""
+    """True if there is a key for that provider (useful for simulated answers in the backend)."""
     return bool(os.getenv(_var_key(proveedor)))
 
 
@@ -75,8 +76,8 @@ def _key(proveedor: str) -> str:
 
 
 def _comprobar_d006(rutas: Sequence[Path]) -> None:
-    """D-011 sustituye a D-006: los datos de Rodi SÍ pueden ir a APIs externas. Se deja el gancho
-    por si hiciera falta volver a bloquearlo (RODI_BLOQUEAR_DATOS_RODI=1)."""
+    """D-011 replaces D-006: Rodi's data MAY go to external APIs. The hook stays in case it has to be
+    blocked again (RODI_BLOQUEAR_DATOS_RODI=1)."""
     if os.getenv("RODI_BLOQUEAR_DATOS_RODI") != "1":
         return
     dir_rodi = (RAIZ / "data" / "rodi").resolve()
@@ -137,7 +138,7 @@ def _con_reintentos(fn):
             return fn()
         except LLMError:
             raise
-        except Exception as e:  # noqa: BLE001 — errores de SDKs distintos
+        except Exception as e:  # noqa: BLE001 — errors from different SDKs
             if intento >= REINTENTOS or not _reintentable(e):
                 raise LLMError(f"{type(e).__name__}: {e}") from e
             time.sleep(espera)
@@ -145,7 +146,7 @@ def _con_reintentos(fn):
 
 
 def extraer_json(texto: str) -> Any:
-    """Saca el JSON de la respuesta del modelo (tolera ```json ... ``` y texto alrededor)."""
+    """Extracts the JSON from the model answer (tolerates ```json ... ``` and surrounding text)."""
     t = texto.strip()
     m = re.search(r"```(?:json)?\s*(.*?)```", t, re.S)
     if m:
@@ -164,7 +165,7 @@ def extraer_json(texto: str) -> Any:
     raise LLMError(f"La respuesta no es JSON: {texto[:200]!r}")
 
 
-# ---------------------------------------------------------------- proveedores
+# ---------------------------------------------------------------- providers
 
 def _gemini(prompt: str, imagenes: list[Path], video: Optional[Path], modelo: str,
             como_json: bool, temperatura: float) -> str:
@@ -233,12 +234,12 @@ def _claude(prompt: str, imagenes: list[Path], video: Optional[Path], modelo: st
 _PROVEEDORES = {"gemini": (_gemini, lambda: MODELO_GEMINI), "claude": (_claude, lambda: MODELO_CLAUDE)}
 
 
-# ---------------------------------------------------------------- API pública
+# ---------------------------------------------------------------- public API
 
 def pedir_texto(prompt: str, imagenes: Sequence[str | Path] = (), video: str | Path | None = None,
                 proveedor: str = "gemini", modelo: str | None = None, temperatura: float = 0.0,
                 cache: bool = True, _json: bool = False) -> str:
-    """Devuelve el texto de la respuesta del modelo."""
+    """Returns the text of the model answer."""
     if proveedor not in _PROVEEDORES:
         raise ValueError(f"Proveedor desconocido: {proveedor}")
     fn, modelo_def = _PROVEEDORES[proveedor]
@@ -275,6 +276,6 @@ def pedir_texto(prompt: str, imagenes: Sequence[str | Path] = (), video: str | P
 def pedir_json(prompt: str, imagenes: Sequence[str | Path] = (), video: str | Path | None = None,
                proveedor: str = "gemini", modelo: str | None = None, temperatura: float = 0.0,
                cache: bool = True) -> Any:
-    """Como pedir_texto, pero pide JSON y lo devuelve ya parseado (dict/list)."""
+    """Like pedir_texto, but asks for JSON and returns it parsed (dict/list)."""
     texto = pedir_texto(prompt, imagenes, video, proveedor, modelo, temperatura, cache, _json=True)
     return extraer_json(texto)

@@ -1,6 +1,6 @@
-"""Los JSON de ejemplo de docs/CONTRATOS.md deben validar contra core/esquemas.py.
+"""The example JSON blocks of docs/CONTRATOS.md must validate against core/esquemas.py.
 
-Si alguien cambia el contrato y no los esquemas (o al revés), este test falla.
+If someone changes the contract but not the schemas (or the other way round), this test fails.
 """
 import json
 import re
@@ -22,7 +22,7 @@ def _ejemplos():
             nivel = [int(n) for n in re.findall(r"\d", cabeza)] if cabeza.startswith("## Nivel") else []
             continue
         datos = json.loads(bloque)
-        if not nivel or "matricula" in datos:  # entrada del N4, no es salida de nivel
+        if not nivel or "matricula" in datos:  # N4 input, not a level output
             continue
         for n in nivel:
             salida.append((n, datos))
