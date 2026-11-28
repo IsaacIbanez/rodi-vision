@@ -1,0 +1,83 @@
+// Escaneo 3D, vía 1 (D-027, T-049): profundidad en directo con WebXR Depth Sensing (ARCore) en
+// Chrome Android. Solo mide y resume; no decide nada del N3 hasta saber la precisión real.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+export interface Muestra {
+  t: number                 // ms
+  ancho: number; alto: number   // resolución del mapa de profundidad
+  centro_m: number | null   // mediana 5x5 en el centro
+  perfil_m: (number | null)[]   // 64 puntos en la línea horizontal central
+  mm_por_px: number | null  // lado de un píxel del mapa de profundidad a esa distancia
+}
+
+export const soportado = async (): Promise<string | null> => {
+  const xr = (navigator as any).xr
+  if (!window.isSecureContext) return 'Cal HTTPS (obre-la pel túnel). · Hace falta HTTPS (ábrela por el túnel).'
+  if (!xr) return 'Aquest navegador no té WebXR (cal Chrome Android). · Este navegador no tiene WebXR (hace falta Chrome Android).'
+  if (!(await xr.isSessionSupported('immersive-ar').catch(() => false))) return 'Aquest mòbil no admet realitat augmentada (ARCore). · Este móvil no admite AR (ARCore).'
+  return null
+}
+
+const mediana = (xs: number[]) => {
+  if (!xs.length) return null
+  const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]
+}
+
+/** Lee un mapa de profundidad (XRCPUDepthInformation) y lo resume. */
+export function resumir(d: any, view: any): Muestra {
+  const val = (x: number, y: number) => {
+    try { const m = d.getDepthInMeters(x, y); return m > 0 && Number.isFinite(m) ? m : null } catch { return null }
+  }
+  const centro: number[] = []
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+    const v = val(0.5 + i / d.width, 0.5 + j / d.height); if (v != null) centro.push(v)
+  }
+  const perfil = Array.from({ length: 64 }, (_, k) => val(0.1 + 0.8 * k / 63, 0.5))
+  const c = mediana(centro)
+  // FOV horizontal a partir de la matriz de proyección: tan(fov/2) = 1 / P[0]
+  const p = view?.projectionMatrix
+  const mmPx = c && p ? (2 * c * (1 / p[0]) / d.width) * 1000 : null
+  return { t: performance.now(), ancho: d.width, alto: d.height, centro_m: c, perfil_m: perfil, mm_por_px: mmPx }
+}
+
+/** Ruido temporal: desviación típica del centro en la ventana (mm). */
+export function ruidoMm(muestras: Muestra[]): number | null {
+  const v = muestras.map(m => m.centro_m).filter((x): x is number => x != null)
+  if (v.length < 5) return null
+  const media = v.reduce((a, b) => a + b, 0) / v.length
+  return Math.sqrt(v.reduce((a, b) => a + (b - media) ** 2, 0) / v.length) * 1000
+}
+
+export interface Sesion { parar: () => void }
+
+/** Abre la sesión AR con profundidad y llama a `onMuestra` en cada frame con datos. */
+export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => void, onFin: (motivo?: string) => void): Promise<Sesion> {
+  const xr = (navigator as any).xr
+  const session = await xr.requestSession('immersive-ar', {
+    requiredFeatures: ['depth-sensing'],
+    optionalFeatures: ['dom-overlay'],
+    domOverlay: { root: overlay },
+    depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] },
+  })
+  const canvas = document.createElement('canvas')
+  const gl = canvas.getContext('webgl', { xrCompatible: true }) as WebGLRenderingContext
+  session.updateRenderState({ baseLayer: new (window as any).XRWebGLLayer(session, gl) })
+  const ref = await session.requestReferenceSpace('local')
+  let vivo = true
+  const frame = (_t: number, f: any) => {
+    if (!vivo) return
+    const layer = session.renderState.baseLayer
+    gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer)
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    const pose = f.getViewerPose(ref)
+    const view = pose?.views?.[0]
+    if (view) {
+      const d = f.getDepthInformation(view)
+      if (d) onMuestra(resumir(d, view))
+    }
+    session.requestAnimationFrame(frame)
+  }
+  session.addEventListener('end', () => { vivo = false; onFin() })
+  session.requestAnimationFrame(frame)
+  return { parar: () => { vivo = false; session.end().catch(() => {}) } }
+}
