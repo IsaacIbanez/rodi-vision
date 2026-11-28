@@ -147,10 +147,11 @@ function Asistente() {
   return (
     <div className="app">
       <header>
-        <span className="marca"><b>RODI</b> VISION</span>
+        <button className="marca" style={{ background: 'none', color: 'inherit', padding: 0, fontSize: 18, fontWeight: 900 }} title={t('irInicio')} onClick={() => { setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false) }}><b>RODI</b> VISION</button>
         {api.MOCK && <span className="mock">MOCK</span>}
         <button className="idioma" onClick={() => { const n = idioma() === 'ca' ? 'es' : 'ca'; setIdioma(n); setLang(n) }}>{idioma() === 'ca' ? 'ES' : 'CA'}</button>
         <span className={'crono ' + (seg > 180 ? 'tarde' : '')}>⏱ {Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</span>
+        <button className="reiniciar" style={{ background: 'none', color: '#fff', padding: '0 4px', fontSize: 22 }} title={t('reiniciar')} aria-label={t('reiniciar')} onClick={() => { if (confirm(t('confirmReiniciar'))) nueva() }}>↺</button>
       </header>
       {!modoSalida && !modoN3 && <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '✓', '360°', t('informe')].map((n, i) => {
         const pos = POSICIONES[i - 1]; const est = pos ? estadoNeum(neums[pos]) : undefined
@@ -171,11 +172,12 @@ function Asistente() {
           <div className="separador">{t('o')}</div>
           <button className="secundario" onClick={() => setModoSalida(true)}>🚗 {t('irSalida')}</button>
           <button className="secundario" onClick={() => setModoN3(true)}>📏 {t('irN3')}</button>
-          <div className="motor">
+          <details className="ajustes">
+            <summary>⚙ {t('ajustes')}</summary>
             <span className="ayuda">{t('motorN2')}</span>
             <div className="lados">{(['local', 'barato', 'auto'] as const).map(m =>
               <button key={m} className={m === motor ? 'activo' : ''} onClick={() => { api.setMotorN2(m); setMotor(m) }}>{t(`motor_${m}`)}</button>)}</div>
-          </div>
+          </details>
         </section>
       )}
       {!modoSalida && !modoN3 && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
@@ -361,10 +363,13 @@ function Editor({ pos, n, onGuardar, onCancelar }: { pos: Posicion; n: Neum; onG
 }
 
 export function MotorInsignia({ d }: { d: DatosNeumatico }) {
+  // D-019: el motor no se ve por defecto; un icono discreto y el detalle al tocarlo.
   const local = d.motor_usado === 'local'
-  return <span className={'insignia ' + (local ? 'local' : 'nube')}>
-    {local ? '🖥 ' + t('motorLocal') : '☁ ' + t('motorNube') + ` (${d.motor_usado})`} · {(d.coste_estimado_eur ?? 0).toFixed(4).replace('.', ',')} €
-    {(d.tiempo_s ?? d.segundos) != null && ` · ${(d.tiempo_s ?? d.segundos)!.toFixed(1)} s`}</span>
+  const tiempo = d.tiempo_s ?? d.segundos
+  return <details className={'insignia ' + (local ? 'local' : 'nube')} onClick={e => e.stopPropagation()}>
+    <summary aria-label={t('verMotor')}>{local ? '🖥' : '☁'}</summary>
+    {local ? t('motorLocal') : t('motorNube') + ` (${d.motor_usado})`} · {(d.coste_estimado_eur ?? 0).toFixed(4).replace('.', ',')} €
+    {tiempo != null && ` · ${tiempo.toFixed(1)} s`}</details>
 }
 
 /** Imagen anotada del N3 (cómo se ha medido) y su explicación, si el N3 la devuelve. */
