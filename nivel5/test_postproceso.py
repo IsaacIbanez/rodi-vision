@@ -62,3 +62,15 @@ def test_otro_is_never_merged_and_order_is_kept():
                       d("llanta_trasera_izquierda", 2, "llanta_rascada")], verificar=False)
     assert [x["pieza"] for x in out] == ["parachoques_delantero", "otro", "otro", "llanta_trasera_izquierda"]
     assert [x["id"] for x in out] == [1, 2, 3, 4]
+
+
+def test_check_uses_a_cached_answer_without_key(monkeypatch, tmp_path):
+    """Demo bundle (T-128): no key, but the answer is in the cache → the reflection is still dropped."""
+    from core import llm
+    (tmp_path / "v").mkdir()
+    (tmp_path / "v" / "a.jpg").write_bytes(b"x")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setattr(llm, "pedir_json", lambda *a, **k: {"real": False, "motivo": "reflejo"})
+    out = pp.limpiar([d("puerta_delantera_izquierda", 7, "abolladura", frame="frames/v/a.jpg")], frames_dir=tmp_path)
+    assert out == []

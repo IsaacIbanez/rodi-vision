@@ -117,9 +117,9 @@ def _looks_real(d: dict, frames_dir: Path) -> Optional[bool]:
     if frame is None:
         return None
     try:
+        # No key check here: a cached answer (demo bundle, T-128) works without a key; without key and
+        # without cache, pedir_json raises at once → None (the detection is kept).
         from core import llm
-        if not llm.disponible():
-            return None
         r = llm.pedir_json(PROMPT_CHECK.format(pieza=d["pieza"].replace("_", " "), tipo=d.get("tipo"),
                                                descripcion=d.get("descripcion") or "sin descripción"),
                            imagenes=[str(frame)])
