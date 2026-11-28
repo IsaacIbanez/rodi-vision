@@ -47,6 +47,8 @@
   - Para la demo: `auto` enseña "local, 0 €" cuando basta y solo paga ~0,0004 € cuando el OCR duda.
   - 16:27: repetido con ocr_local 0c11921 → en el portátil de n12 sigue 47 % (local) / 100 % (auto, 0,00033 €/foto,
     5,8 s); n3 mide 96 % con el local en el suyo. Diferencia en investigación (¿imágenes generadas distintas?).
+  - **16:45: resuelto — era la versión de RapidOCR.** Con `rapidocr` 3.10 (Python 3.14) el motor `local` da
+    **71/72 (99 %) a 2,1 s/foto** en el sintético (antes, `rapidocr_onnxruntime` 1.2.3: 47 %). Fijar `rapidocr>=3`.
 
 ## Nivel 3 — Quant dibuix queda?  (el protocolo de fotos lo definimos nosotros)
 - Referencia de escala en la foto: moneda de 1 € (borde dorado ~3,5 mm), regla, plantilla
