@@ -81,6 +81,14 @@ def lineas(img, franja: float = 0.15, centro: float = 0.5,
     if len(picos) < 3:
         return None, 0.0
     banda = g[:, x0:x1].mean(axis=1)
+    # lateral reference: columns beside the strip (left and right). In the real scene the groove interior is
+    # boxed in by lighter tread blocks; full-width dark stripes (e.g. a rotated tread photo) have no such contrast.
+    bw = max(x1 - x0, 4)
+    lados = []
+    for a, b in ((x0 - int(1.5 * bw), x0 - int(0.5 * bw)), (x1 + int(0.5 * bw), x1 + int(1.5 * bw))):
+        a, b = max(0, a), min(w, b)
+        if b - a >= 3:
+            lados.append(g[:, a:b].mean(axis=1))
     fuerza_max = max(f for _, f in picos)
     mejor, mejor_p = None, 0.0
     for i in range(len(picos)):
@@ -98,6 +106,21 @@ def lineas(img, franja: float = 0.15, centro: float = 0.5,
                 cara = banda[int(yt) + 1:int(yf)].mean() if int(yf) > int(yt) + 1 else 0
                 if cara - hueco < max(8.0, 0.15 * cara):  # contraste claro, no ruido
                     continue
+                # the indicator sits INSIDE a groove: at the rows of the groove's interior, at least one side
+                # (the tread block next to the groove) is clearly lighter than the interior
+                a_, b_ = int(ys) + 1, int(yt)
+                if b_ - a_ >= 2:
+                    filas = banda[a_:b_]
+                    # the groove interior is a uniform shadow: most of its rows are darker than the indicator face
+                    # (alternating stripes are not)
+                    if float(np.mean(filas < cara - max(6.0, 0.1 * cara))) < 0.7:
+                        continue
+                    # and it is boxed in by lighter tread blocks: per row, the lighter side minus the interior
+                    # (median over rows, so a bright object on one side for a few rows does not count)
+                    if lados:  # BOTH sides when available (a bright object on one side is not a tread block)
+                        lado = np.min(np.vstack([l[a_:b_] for l in lados]), axis=0)
+                        if float(np.median(lado - filas)) < max(10.0, 0.25 * hueco):
+                            continue
                 p = fs + ft + ff
                 if fila_superficie is not None:  # resting mode: the surface edge must be near the expected rows
                     lo, hi = fila_superficie
