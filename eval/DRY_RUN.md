@@ -1,0 +1,62 @@
+# Grader dry run (T-120)
+
+What Rodi will do: clone `main`, follow the README, run `python -m eval.corregir --nivel N …` (commands of
+`eval/README.md`). We do it on everything we have, **online** (with `GEMINI_API_KEY`, LLM disk cache off:
+`RODI_LLM_CACHE=0`, so every call is real) and **offline** (fresh clone, fresh venv, no key → D-032: every level
+must still return a valid JSON). "Contract-valid" = no `error` and no `avisos_contrato` after `core.esquemas.validar`.
+
+**Run 1:** 2026-11-28 23:10-23:45, commit `8e8fcd9`, Isaac's laptop (Windows 11, Python 3.14.3).
+Online = n12's clone; offline = a fresh clone in a short temp folder with a fresh `.venv` (`pip install -r
+requirements.txt` after T-121). **Run 2:** ~09:00 on 2026-11-29 on the final `main` (column to add).
+
+## Inputs and commands
+| Level | Input | Command |
+|---|---|---|
+| 1 | `codigos.txt`: the 3 lines of `eval/README.md` + the 14 real codes of `data/propio/nivel2/etiquetas.csv` | `--nivel 1 --entrada codigos.txt --salida out/n1/` |
+| 2 | `data/propio/nivel2/` (14 real sidewall photos, Didac) | `--nivel 2 --entrada data/propio/nivel2 --salida out/n2/` |
+| 3 | `data/propio/nivel3/nil/` (11 wear-indicator photos, no caliper truth yet) and `data/propio/nivel3/tof/` (2 depth-capture JSON) | `--nivel 3 --entrada data/propio/nivel3/nil --salida out/n3nil/` (same for `tof`) |
+| 4 | `car1.json` of `eval/README.md` | `--nivel 4 --entrada n4 --salida out/n4/` |
+| 5 | `data/rodi/nivel5/` (Rodi's 5 videos) | `--nivel 5 --entrada data/rodi/nivel5 --salida out/n5/` |
+
+## Run 1 results
+| Level | Elements | Contract-valid | Errors | Time (mean / element) | Engine | Accuracy (where we have truth) |
+|---|---|---|---|---|---|---|
+| 1 online / offline | 17 / 17 | 17 / 17 | 0 / 0 | < 0.01 s | rules (no AI) | 14/14 real codes parsed; the junk line "this is not a tyre" → warning, no crash |
+| 2 **offline** | 14 | 14 | 0 | 10.5 s | local OCR (12 also tried the cloud: no key → local kept) | **42/80 fields (52 %), 3/14 photos perfect** (truth `etiquetas.csv`) |
+| 2 online | 14 | 14 | 0 | 27.1 s | `local+barato`: the cloud answer took > 20 s on 12/14 photos (rate limit, `RODI_N2_TOPE_LLM_S`) → local reading kept | 42/80 (52 %) — same as offline, see "Findings" 1 |
+| 3 `nil/` online / offline | 11 / 11 | 11 / 11 | 0 / 0 | 0.2 s | wear indicator (`testigo`) | no truth yet (`medidas.csv` has no `mm_real`); 1 photo (F04) gives 9.9 mm, see "Findings" 2 |
+| 3 `tof/` online / offline | 2 / 2 | 2 / 2 | 0 / 0 | 1.2 s | `tof` (old ARCore captures) | all null + honest warning (grooves not resolvable, D-035) |
+| 4 online / offline | 1 / 1 | 1 / 1 | 0 / 0 | < 0.01 s | rules + local template | DI cambiar · DD correcto · TI ilegal · TD planificar (as in `eval/README.md`) |
+| 5 **offline** | 5 | 5 | 0 | 0.1 s | none (no key) | `{"danos": [], "avisos": ["No se pudo analizar el vídeo (LLMNoDisponible)…"]}` — valid JSON, no crash |
+| 5 online | — | — | — | — | Gemini | **stopped** at 23:30 (orq: free-tier daily quota exhausted, no cold-cache bulk runs). Reference with cache, T-106: angel + bea valid, ~34 s/video cold; audited score in `data/rodi/nivel5/auditoria/README.md` |
+
+Offline, every level answered with a valid JSON and a clear warning where it could not work (D-032 ✅).
+
+## Findings
+1. **Gemini rate limit makes `auto` = local.** In the online run, 12/14 sidewall photos waited 20 s for the cloud
+   and fell back to the local reading ("La IA en la nube tarda más de 20 s (límite de peticiones)…"), so N2 scored
+   52 % instead of the 86 % (`auto`) measured earlier on the same photos (`docs/DEMO.md`). The key is shared by
+   several Claudes tonight and the N5 run was using it at the same time. For the demo: **dedicated key, nobody
+   else using it** (already in `docs/DEMO.md` "Material"). N2 online re-run alone: not done (quota rule of 23:21); with T-124 (orq) an exhausted daily quota now fails over
+   to the reserve model at once instead of burning ~30 s of retries.
+2. **N3 `nil/F04.jpg` → 9.9 mm** with `RODI_N3_MAX_MM=9.0` ("depths above this are not credible"): the cap does
+   not apply on the wear-indicator path. Reported to the N3 owner (`tof`, D-036).
+3. Fresh install had N2 local OCR broken on Python ≥ 3.13 (missing `onnxruntime`) — fixed in T-121 before this run
+   (`docs/ENTREGA.md`).
+
+## How to repeat (run 2)
+**Quota rule (orq, 23:21):** no cold-cache bulk runs on the free tier. Run 2 is **offline** (fresh clone, no key)
+unless a billed demo key exists (HUMANOS T15); online only with the LLM cache ON.
+From a fresh clone of the final `main` with a fresh venv:
+```bash
+unset GEMINI_API_KEY GOOGLE_API_KEY          # offline run (default for run 2)
+python -m eval.corregir --nivel 1 --entrada codigos.txt --salida out/n1/
+python -m eval.corregir --nivel 2 --entrada data/propio/nivel2 --salida out/n2/
+python -m eval.corregir --nivel 3 --entrada data/propio/nivel3/nil --salida out/n3nil/
+python -m eval.corregir --nivel 3 --entrada data/propio/nivel3/tof --salida out/n3tof/
+python -m eval.corregir --nivel 4 --entrada n4 --salida out/n4/
+python -m eval.corregir --nivel 5 --entrada data/rodi/nivel5 --salida out/n5/
+```
+N2 accuracy = fields of `nivel1.interpretar(codigo)` vs the output (same fields as `nivel2/evaluar.py`);
+N5 score = copy `out/n5/<video>.json` to `data/rodi/nivel5/auditoria/<video>_dry.json` in a scratch clone and run
+`python data/rodi/nivel5/auditoria/puntuar.py dry`.
