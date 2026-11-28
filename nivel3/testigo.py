@@ -163,9 +163,12 @@ def lineas_buscando(img, franja: float = 0.12, fila_superficie: tuple[float, flo
 # and the lens sits a few mm above the tread, so the tread-surface edge at the indicator appears just below the
 # image centre: rows 45-80 % of the height (looser than "exact row" because it depends on the distance).
 FILA_SUPERFICIE_APOYADO = (0.45, 0.80)
+# The depth itself does NOT depend on where the phone has its camera (it is a ratio scaled by the 1.6 mm
+# indicator). What depends on it is how high the lens sits above the tread: rest the phone on the edge CLOSEST
+# to the camera (usually the top edge) so the lens is 1-2 cm above the rubber and sees the indicator's face.
 INSTRUCCIONES_APOYADO = (
-    "1. Apoya el móvil de canto sobre la banda (el lado largo tocando la goma), con la cámara mirando a lo "
-    "largo del surco hacia el testigo de desgaste.",
+    "1. Apoya el móvil sobre la banda por el canto MÁS CERCANO a la cámara (normalmente el de arriba), con la "
+    "cámara mirando a lo largo del surco hacia el testigo de desgaste.",
     "2. Deja el testigo a 3-6 cm de la cámara, en el centro de la pantalla; sin flash, con luz de lado si puedes.",
     "3. Haz la foto sin mover el móvil (si no enfoca, toca el testigo en la pantalla).",
 )
