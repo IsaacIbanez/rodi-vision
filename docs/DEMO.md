@@ -117,8 +117,8 @@ Como todo va en segundo plano mientras se fotografía (D-017), al acabar la vuel
 recepcionista medido con Didac fue **≈ 1 min** (IDEAS → Producto).
 
 **Fallos encontrados y responsable:**
-1. Servidor del portátil de Nil (`edward-processor…trycloudflare.com`) **no responde** (000) → `n3data`.
-2. Aviso del N3 "usa el escáner ToF…" sigue apareciendo aunque el ToF está descartado → `n3` (textos de `nivel3`).
+1. ~~Servidor del portátil de Nil caído~~ → ✅ reiniciado por `n3data`: **https://month-featuring-clause-dual.trycloudflare.com** (el de `edward-…` ya no existe).
+2. ~~Aviso del N3 "usa el escáner ToF…"~~ → ✅ ahora "haz la foto del testigo de esas estrías" (T-101, `n3`).
 3. ~~La app seguía ofreciendo "Escanejar amb el sensor ToF"~~ → ✅ oculto (T-100, `app`).
 4. N5 detecta 1 de 6 daños en `elisenda.mp4` y 0 de 2 en `angel.mp4` → T-092 (`n3`/`n3data`).
 5. N2 DOT con el último dígito mal en fotos de lejos (didac_05) → `n12`; en la demo, foto de cerca del óvalo DOT.
