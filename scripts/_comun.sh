@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Funciones compartidas por los scripts de coordinación. Compatible con bash 3.2 (macOS).
+# Helpers shared by the coordination scripts. Compatible with bash 3.2 (macOS).
 
 RAIZ="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$RAIZ" || exit 0
@@ -7,7 +7,7 @@ GITDIR="$(git rev-parse --absolute-git-dir)"
 YO="${RODI_YO:-}"
 export GIT_TERMINAL_PROMPT=0
 
-# Ejecuta un comando con límite de tiempo si existe `timeout` (Linux) o `gtimeout` (macOS + coreutils).
+# Runs a command with a time limit when `timeout` (Linux) or `gtimeout` (macOS + coreutils) exists.
 con_limite() {
   local seg="$1"; shift
   if command -v timeout >/dev/null 2>&1; then timeout "$seg" "$@"
@@ -15,7 +15,7 @@ con_limite() {
   else "$@"; fi
 }
 
-# Referencia desde la que leer lo que han subido los demás.
+# Ref to read what the others have pushed.
 ref_remota() {
   if git rev-parse --verify --quiet origin/main >/dev/null; then echo origin/main; else echo HEAD; fi
 }
@@ -25,7 +25,7 @@ fetch_silencioso() {
   con_limite 10 git fetch --quiet --no-write-fetch-head origin main:refs/remotes/origin/main >/dev/null 2>&1 || true
 }
 
-# Lista los mensajes (en REF) dirigidos a mí o a todos, que no he enviado yo.
+# Lists the messages (in REF) addressed to me or to everyone that I did not send.
 mensajes_para_mi() {
   local ref="$1"
   git ls-tree -r --name-only "$ref" -- "coord/buzon/$YO" "coord/buzon/todos" 2>/dev/null \
@@ -36,7 +36,7 @@ VISTOS="$GITDIR/rodi-mensajes-vistos"
 DEC_VISTAS="$GITDIR/rodi-decisiones-vistas"
 touch "$VISTOS" 2>/dev/null || true
 
-# Imprime mensajes nuevos (no vistos) y los marca como vistos. Devuelve 0 si había alguno.
+# Prints new (unseen) messages and marks them as seen. Returns 0 if there was any.
 imprimir_mensajes_nuevos() {
   local ref="$1" hubo=1 f
   while IFS= read -r f; do
@@ -54,10 +54,10 @@ EOF
 
 TAREA_VISTA="$GITDIR/rodi-tarea-vista"
 
-# Imprime mi tarea (coord/tareas/$YO.md).
-#   modo "siempre": la imprime si existe (y la marca como vista).
-#   modo "si-cambia": solo si es nueva o ha cambiado desde la última vez.
-# Devuelve 0 si ha impreso algo.
+# Prints my task (coord/tareas/$YO.md).
+#   mode "siempre": prints it if it exists (and marks it as seen).
+#   mode "si-cambia": only if it is new or changed since last time.
+# Returns 0 if it printed something.
 imprimir_tarea() {
   local ref="$1" modo="$2" hash antes
   hash="$(git rev-parse --quiet --verify "$ref:coord/tareas/$YO.md" 2>/dev/null)" || {
@@ -75,7 +75,7 @@ imprimir_tarea() {
   return 0
 }
 
-# Imprime las líneas añadidas a DECISIONS.md desde la última vez. Devuelve 0 si había.
+# Prints the lines added to DECISIONS.md since last time. Returns 0 if there were any.
 imprimir_decisiones_nuevas() {
   local ref="$1" total antes
   total="$(git show "$ref:docs/DECISIONS.md" 2>/dev/null | wc -l | tr -d ' ')"
@@ -90,8 +90,8 @@ imprimir_decisiones_nuevas() {
 
 TAREA_PILOTO="$GITDIR/rodi-tarea-piloto"
 
-# Para /piloto: imprime la tarea indicando si es NUEVA/CAMBIADA respecto al último ciclo
-# del piloto (marca propia, independiente de la del hook). Devuelve 0 si es nueva/cambiada.
+# For /piloto: prints the task saying whether it is NEW/CHANGED since the pilot's last cycle
+# (own marker, independent from the hook's). Returns 0 if new/changed.
 imprimir_tarea_piloto() {
   local ref="$1" hash antes
   hash="$(git rev-parse --quiet --verify "$ref:coord/tareas/$YO.md" 2>/dev/null)" || {
@@ -107,13 +107,13 @@ imprimir_tarea_piloto() {
   return 0
 }
 
-# ¿Tengo archivo de estado publicado?
+# Do I have a published status file?
 tengo_estado() {
   git cat-file -e "$1:coord/estado/$YO.md" 2>/dev/null
 }
 
-# Trae main y rebasa sin depender de FETCH_HEAD (dos fetch a la vez lo duplican y `git pull --rebase`
-# falla con "Cannot rebase onto multiple branches").
+# Fetches main and rebases without relying on FETCH_HEAD (two concurrent fetches duplicate it and `git pull --rebase`
+# fails with "Cannot rebase onto multiple branches").
 traer_main() {
   git fetch --quiet --no-write-fetch-head origin main:refs/remotes/origin/main 2>/dev/null || return 1
   git rebase --quiet --autostash refs/remotes/origin/main >/dev/null 2>&1 || { git rebase --abort >/dev/null 2>&1; return 1; }

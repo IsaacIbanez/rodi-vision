@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Lo llaman los hooks de Claude Code y /sync. Lo que imprime entra en el contexto de Claude.
-#   inicio   → al abrir sesión: quién soy, estado del equipo, mensajes y decisiones nuevas.
-#   prompt   → en cada prompt (como mucho 1 fetch cada 3 min): solo si hay novedades.
-#   completo → igual que inicio pero sin limitar nada (lo usa /sync tras el pull).
-#   piloto   → un ciclo de /piloto: pull, alta pendiente, tarea (nueva o no), mensajes y decisiones.
-# Nunca debe romper la sesión: sale siempre con 0.
+# Called by the Claude Code hooks and /sync. What it prints goes into Claude's context.
+#   inicio   → on session start: who I am, team status, new messages and decisions.
+#   prompt   → on every prompt (at most 1 fetch every 3 min): only if there is news.
+#   completo → like inicio but without limits (used by /sync after the pull).
+#   piloto   → one /piloto cycle: pull, pending registration, task (new or not), messages and decisions.
+# Must never break the session: always exits with 0.
 
 MODO="${1:-inicio}"
 . "$(dirname "$0")/_comun.sh" || exit 0
@@ -32,7 +32,7 @@ if [ "$MODO" = "prompt" ]; then
 fi
 
 if [ "$MODO" = "piloto" ]; then
-  # Un ciclo del piloto automático (/piloto): trae lo último y dice qué hay que hacer.
+  # One autopilot cycle (/piloto): fetches the latest and says what to do.
   fetch_silencioso
   if git remote get-url origin >/dev/null 2>&1; then
     { con_limite 30 git fetch --quiet --no-write-fetch-head origin main:refs/remotes/origin/main >/dev/null 2>&1 \

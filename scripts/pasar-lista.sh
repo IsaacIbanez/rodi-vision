@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pase de lista (orq): ¿cada rol tiene su piloto vivo y en un clon propio? (D-008)
-# Uso: bash scripts/pasar-lista.sh
+# Roll call (orq): does every role have a live pilot in its own clone? (D-008)
+# Usage: bash scripts/pasar-lista.sh
 set -u
 . "$(dirname "$0")/_comun.sh" || exit 1
 traer_main

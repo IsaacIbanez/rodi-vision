@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Tablero común de tareas (D-018). Cualquier Claude puede coger cualquier tarea libre; el "candado" es el
-# campo **Toca** (rutas): no puede haber dos tareas cogidas que toquen las mismas rutas.
+# Shared task board (D-018). Any Claude can take any free task; the "lock" is the
+# **Toca** field (paths): two taken tasks can never touch the same paths.
 #
-#   bash scripts/tarea.sh lista                 # todas las tareas no hechas
-#   bash scripts/tarea.sh mias                  # las que tengo cogidas
-#   bash scripts/tarea.sh siguiente             # coge la mejor tarea libre para mí (prioridad + afinidad)
-#   bash scripts/tarea.sh coger T-003           # coge una concreta
-#   bash scripts/tarea.sh soltar T-003 ["motivo"]   # la devuelve al tablero (p. ej. bloqueada)
-#   bash scripts/tarea.sh hecha T-003           # la marca hecha
-#   bash scripts/tarea.sh nueva "Título" <prio 1-3> "<afinidad>" "<rutas que toca>" ["T-001 T-002"]
-#       (afinidad "solo diseno" = reservada; "n3, n12" = preferente, cualquiera puede)
-#       → crea Y PUBLICA coord/tablero/T-NNN.md (número reservado); luego edita "Qué" y "Hecho cuando" y publícalo.
+#   bash scripts/tarea.sh lista                 # all tasks not done
+#   bash scripts/tarea.sh mias                  # the ones I hold
+#   bash scripts/tarea.sh siguiente             # takes the best free task for me (priority + affinity)
+#   bash scripts/tarea.sh coger T-003           # takes a given one
+#   bash scripts/tarea.sh soltar T-003 ["reason"]   # gives it back to the board (e.g. blocked)
+#   bash scripts/tarea.sh hecha T-003           # marks it done
+#   bash scripts/tarea.sh nueva "Title" <prio 1-3> "<affinity>" "<paths it touches>" ["T-001 T-002"]
+#       (affinity "solo diseno" = reserved; "n3, n12" = preferred, anyone can)
+#       → creates AND PUBLISHES coord/tablero/T-NNN.md (number reserved); then edit "Qué" and "Hecho cuando" and publish it.
 set -u
 . "$(dirname "$0")/_comun.sh" || exit 1
 DIR=coord/tablero
@@ -61,7 +61,7 @@ publicar_tarea() { # archivo mensaje → push atómico; si otro llegó antes, de
   local f="$1" msg="$2"
   git add -- "$f" && git commit --quiet -m "$msg" -- "$f" || return 1
   if git push --quiet origin HEAD:main 2>/dev/null; then return 0; fi
-  # Alguien publicó antes: deshacer mi commit (sin tocar nada más) y traer lo suyo.
+  # Someone published first: undo my commit (touching nothing else) and fetch theirs.
   git reset --quiet --soft HEAD~1 && git restore --staged -- "$f" && git checkout -- "$f"
   sincronizar
   return 1
@@ -120,7 +120,7 @@ case "$cmd" in
     bash "$(dirname "$0")/publicar.sh" "coord: $YO $cmd $id" "$f" ;;
   nueva)
     titulo="${1:?Falta el título}"; prio="${2:-2}"; afin="${3:-cualquiera}"; toca="${4:?Falta Toca (rutas)}"; dep="${5:-—}"
-    # Atómico: elige número, publica la tarea vacía al momento; si otro Claude usó ese número, renumera.
+    # Atomic: picks a number and publishes the empty task at once; if another Claude used that number, renumbers.
     for intento in 1 2 3 4; do
       sincronizar
       n=$(ls "$DIR"/T-*.md 2>/dev/null | grep -oE 'T-[0-9]+' | sed 's/T-//' | sort -n | tail -1); n=$(( 10#${n:-0} + 1 ))

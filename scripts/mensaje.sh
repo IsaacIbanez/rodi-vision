@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Envía un mensaje a otra persona (o a "todos") a través del repo.
-# El texto se lee de la entrada estándar:
+# Sends a message to another role (or to "todos") through the repo.
+# The text is read from standard input:
 #   bash scripts/mensaje.sh pau <<'EOF'
 #   ¿Me pasas el JSON de ejemplo del nivel 2?
 #   EOF
@@ -10,7 +10,7 @@ set -u
 
 PARA="${1:?Falta destinatario (nombre o 'todos')}"
 if [ "$PARA" != "todos" ] && [ ! -f "coord/estado/$PARA.md" ]; then
-  # Quizá se dio de alta hace poco y aún no hemos hecho pull: mirar en el remoto
+  # Maybe the role registered recently and we have not pulled yet: look at the remote
   fetch_silencioso
   if ! git cat-file -e "$(ref_remota):coord/estado/$PARA.md" 2>/dev/null; then
     validos="$( { ls coord/estado; git ls-tree --name-only "$(ref_remota)" -- coord/estado/ | xargs -n1 basename; } 2>/dev/null \
@@ -31,7 +31,7 @@ ARCHIVO="coord/buzon/$PARA/$(date +%Y%m%d-%H%M%S)-de-$YO.md"
   echo "$TEXTO"
 } > "$ARCHIVO"
 
-# Que el remitente no reciba su propio mensaje como "nuevo"
+# The sender must not receive its own message as "new"
 echo "$ARCHIVO" >> "$GITDIR/rodi-mensajes-vistos"
 
 bash "$(dirname "$0")/publicar.sh" "coord: mensaje de $YO para $PARA" "$ARCHIVO"

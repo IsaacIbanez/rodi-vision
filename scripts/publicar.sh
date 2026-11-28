@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Hace commit SOLO de las rutas indicadas, rebase sobre main y push (reintenta una vez).
-# Uso: bash scripts/publicar.sh "coord: mensaje del commit" ruta1 [ruta2 ...]
+# Commits ONLY the given paths, rebases on main and pushes (retries once).
+# Usage: bash scripts/publicar.sh "coord: commit message" path1 [path2 ...]
 set -u
 . "$(dirname "$0")/_comun.sh" || exit 1
 

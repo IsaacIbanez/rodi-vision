@@ -1,15 +1,15 @@
-# Monta un puesto con 2 Claudes en un portatil Windows (ver docs/SETUP_PUESTO.md).
-# Uso (desde la carpeta del repo ya clonado):
+# Sets up a workstation with 2 Claudes on a Windows laptop (see docs/SETUP_PUESTO.md).
+# Usage (from the already-cloned repo folder):
 #   powershell -ExecutionPolicy Bypass -File scripts\nuevo-puesto.ps1 -Rol1 orq -Rol2 n12
-# Es idempotente: se puede repetir sin romper nada.
+# Idempotent: can be re-run without breaking anything.
 
 param(
   [Parameter(Mandatory = $true)][string]$Rol1,
   [Parameter(Mandatory = $true)][string]$Rol2
 )
 
-# 'Continue': en Windows PowerShell 5.1 el progreso de git (stderr) puede tratarse como error.
-# Los fallos reales se comprueban con $LASTEXITCODE.
+# 'Continue': in Windows PowerShell 5.1 git's progress (stderr) may be treated as an error.
+# Real failures are checked with $LASTEXITCODE.
 $ErrorActionPreference = 'Continue'
 $roles = @('orq', 'n12', 'n3', 'n3data', 'app')
 foreach ($r in @($Rol1, $Rol2)) {
@@ -21,7 +21,7 @@ function Set-RodiYo([string]$repo, [string]$rol) {
   $dir = Join-Path $repo '.claude'
   if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
   $file = Join-Path $dir 'settings.local.json'
-  # WriteAllText escribe UTF-8 sin BOM (un BOM puede romper el JSON)
+  # WriteAllText writes UTF-8 without BOM (a BOM can break the JSON)
   [IO.File]::WriteAllText($file, ('{"env":{"RODI_YO":"' + $rol + '"}}'))
   Write-Host "  [ok] $file -> RODI_YO=$rol"
 }
@@ -60,8 +60,8 @@ if (Select-String -Path $PROFILE -Pattern 'function claude2' -Quiet) {
 Write-Host '4) Politica de ejecucion para tu usuario'
 $pol = Get-ExecutionPolicy -Scope CurrentUser
 if ($pol -eq 'Undefined' -or $pol -eq 'Restricted') {
-  # Al ejecutarse con -ExecutionPolicy Bypass, Windows avisa de que el ambito Process lo
-  # "sobrescribe"; el cambio en CurrentUser se aplica igualmente.
+  # When run with -ExecutionPolicy Bypass, Windows warns that the Process scope
+  # "overrides" it; the CurrentUser change is applied anyway.
   try { Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force -ErrorAction Stop } catch { }
   Write-Host "  [ok] CurrentUser -> $(Get-ExecutionPolicy -Scope CurrentUser)"
 } else {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Vigía de orq: cada 60 s mira origin/main (sin tocar el árbol de trabajo) y emite UNA línea
-# por evento que exige actuar: rol LIBRE, BLOQUEO nuevo, MENSAJE para orq o ESTADO sin latido.
-# Uso (Monitor de Claude): bash scripts/vigia.sh
+# orq's watcher: every 60 s it looks at origin/main (without touching the working tree) and emits ONE line
+# per event that needs action: FREE role, new BLOCK, MESSAGE for orq or STATUS without heartbeat.
+# Usage (Claude Monitor): bash scripts/vigia.sh
 set -u
 cd "$(dirname "$0")/.." || exit 1
 ROLES="n12 n3 n3data app diseno tof"
@@ -30,7 +30,7 @@ while true; do
     done
   fi
   prev_msgs="$msgs"
-  # Tablero (D-018): pocas tareas libres o cogidas sin avance → orq tiene que actuar
+  # Board (D-018): few free tasks or taken ones without progress → orq has to act
   libres=0; estancadas=""
   for t in $(git ls-tree --name-only "$REF" coord/tablero/ 2>/dev/null | grep 'T-[0-9]*\.md$'); do
     c="$(git show "$REF:$t" 2>/dev/null)"
