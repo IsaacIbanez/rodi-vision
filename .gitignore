@@ -27,3 +27,15 @@ dist/
 !data/propio/**/*.mp4
 !data/propio/**/*.mov
 .DS_Store
+Thumbs.db
+
+# T-118 (delivery audit): test/run leftovers and capture-app build output
+.pytest_cache/
+*.log
+.claude/scheduled_tasks.lock
+build/
+*.ipa
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+Payload/
