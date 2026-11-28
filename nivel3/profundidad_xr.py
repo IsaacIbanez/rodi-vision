@@ -238,18 +238,35 @@ def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, 
     e2 = np.cross(n, e1)
     # A tyre tread is CURVED (radius ~300 mm): over a 10-20 cm window a plane leaves several mm of sag at the
     # edges that look like grooves. Remove a robust quadratic surface (fitted on surface points only).
-    a, b = rel @ e1, rel @ e2
-    A = np.c_[np.ones_like(a), a, b, a * a, a * b, b * b]
+    # A dense map that sees a long arc of the tyre (TrueDepth at 25 cm: ±35° of the circumference, 60 mm of sag)
+    # needs a QUARTIC surface: a quadratic leaves several mm there. Sparse/small windows keep the quadratic.
+    a, b = rel @ e1 / 100.0, rel @ e2 / 100.0  # in units of 100 mm: well-conditioned powers
+    span = max(float(np.ptp(a)), float(np.ptp(b))) * 100.0
+    deg = 4 if len(p_mm) >= 5000 and span >= 80.0 else 2
+    terms = [(i, j) for i in range(deg + 1) for j in range(deg + 1 - i)]
+    A = np.stack([a ** i * b ** j for i, j in terms], axis=1)
     sel = np.abs(depth) < 3 * (1.4826 * np.median(np.abs(depth - np.median(depth))) + 1e-6)
-    for _ in range(4):
-        if sel.sum() < 30:
+    coef, res = None, depth
+    for _ in range(6 if deg > 2 else 4):
+        if sel.sum() < max(30, 2 * len(terms)):
             break
         coef, *_ = np.linalg.lstsq(A[sel], depth[sel], rcond=None)
         res = depth - A @ coef
         sig = 1.4826 * float(np.median(np.abs(res[sel]))) + 1e-6
         sel = np.abs(res) < 2.0 * sig
-    else:
-        res = depth
+    if coef is not None:
+        # `res` is measured along the plane normal; where the surface is tilted by φ against the plane (the tyre
+        # curving away) the perpendicular depth is res·cos φ. Points seen too obliquely (> ~37° between the view
+        # ray and the local normal) are dropped: the groove floor is hidden there and the sensor rounds it.
+        sa = sum(c * i * a ** (i - 1) * b ** j for c, (i, j) in zip(coef, terms) if i) / 100.0
+        sb = sum(c * j * a ** i * b ** (j - 1) for c, (i, j) in zip(coef, terms) if j) / 100.0
+        cosphi = 1.0 / np.sqrt(1.0 + sa * sa + sb * sb)
+        res = res * cosphi
+        local_n = (n[None, :] + sa[:, None] * e1[None, :] + sb[:, None] * e2[None, :]) * cosphi[:, None]
+        view = -p_mm / np.linalg.norm(p_mm, axis=1, keepdims=True)
+        frontal = np.einsum("ij,ij->i", view, local_n) > 0.8
+        if frontal.sum() >= max(500, 0.25 * len(p_mm)) and not frontal.all():
+            p_mm, rel, res = p_mm[frontal], rel[frontal], res[frontal]
     depth = res
     best_var, across = -1.0, e1
     for ang in np.radians(np.arange(0, 180, 3)):
@@ -293,6 +310,12 @@ def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, 
                 # 75th percentile of the floor bins counters the depth-map smoothing that rounds the floor
                 core = core if np.isfinite(core).any() else prof[i:j]
                 floor = float(np.nanpercentile(core, 75))
+                # like a depth gauge: relative to the ribs on both sides of the groove (2-14 mm from its edges),
+                # not to the global fitted surface, which the grooves themselves pull down a little
+                ribs = [sm[k] for k in list(range(max(0, i - 14), max(0, i - 2))) + list(range(min(len(sm), j + 2), min(len(sm), j + 14)))
+                        if np.isfinite(sm[k]) and not sunk[k]]
+                if len(ribs) >= 6:
+                    floor -= float(np.median(ribs))
                 segs.append(((edges[i] + edges[j - 1]) / 2, floor, width))
             i = j
         else:
