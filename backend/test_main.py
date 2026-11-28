@@ -167,3 +167,25 @@ def test_n3_tof_json_roto_y_sin_nada():
     bad = ("escaneo.json", b"{no es json", "application/json")
     assert c.post("/api/n3", files=[("capturas_xr", bad)]).status_code == 400
     assert c.post("/api/n3", data={"posicion": "DI"}).status_code in (400, 422)
+
+
+
+# ---------------------------------------------------------------- T-084: phone resting on the tread
+def test_n3_wear_indicator_resting_flag(monkeypatch):
+    """`apoyado=1` reaches nivel3.testigo.medir_foto(..., apoyado=True); without it, False. Both measure."""
+    monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
+    import nivel3.testigo as tw
+    vistos = []
+    original = tw.medir_foto
+
+    def espia(ruta, metodo="auto", apoyado=False):
+        vistos.append(apoyado)
+        return original(ruta, metodo=metodo, apoyado=apoyado)
+
+    monkeypatch.setattr(tw, "medir_foto", espia)
+    img, verdad = tw.sintetica(4.6, semilla=31, apoyado=True)
+    foto = ("twi.jpg", _jpg(img), "image/jpeg")
+    for flag, esperado in (({"apoyado": "1"}, True), ({}, False)):
+        d = _ok(c.post("/api/n3", files=[("imagenes[]", foto)], data={"posicion": "DI", "testigo_estria": "centro", **flag}))
+        assert d["metodo_usado"] == "testigo" and abs(d["profundidad_mm"]["centro"] - verdad) < 0.4
+        assert vistos[-1] is esperado

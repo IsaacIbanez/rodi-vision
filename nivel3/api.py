@@ -264,33 +264,35 @@ def _vacio(posicion, aviso):
 
 def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | None = None,
           calibrar: bool = True, testigo: str | None = None, testigo_estria: str | None = None,
-          capturas_xr=None) -> dict:
+          capturas_xr=None, apoyado: bool = False) -> dict:
     """`testigo` (D-024/D-025, opcional): foto de lado del surco con el testigo de desgaste → añade
     `testigo_mm` y `dibujo_util_mm`, y aviso si discrepa > 1 mm de `testigo_estria` (o, si no se dice
     cuál es, de todas las estrías medidas).
     `capturas_xr` (T-064, D-029/D-030): ToF depth captures saved by escaneo.html (path, dict or list). They are the
-    main method; if ToF resolves no groove and a wear-indicator photo was sent, that photo is the fallback."""
+    main method; if ToF resolves no groove and a wear-indicator photo was sent, that photo is the fallback.
+    `apoyado` (T-084, Nil's idea A): the wear-indicator photo was taken with the phone resting on the tread on
+    the edge closest to the camera → nivel3.testigo.medir_foto(..., apoyado=True)."""
     if capturas_xr is not None:
-        return _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria)
+        return _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria, apoyado)
     # D-030: no coins. Without an explicit `metodo`, a photo is the wear-indicator photo; the coin /
     # template candidates only run when a caller asks for them by name (kept for history and tests).
     if metodo is None and not testigo and rutas_imagenes:
         primera = rutas_imagenes if isinstance(rutas_imagenes, str) else next((r for r in rutas_imagenes if r), None)
-        return _wear_indicator_only(primera, posicion, testigo_estria)
+        return _wear_indicator_only(primera, posicion, testigo_estria, apoyado)
     if metodo == "testigo" or (testigo and _same_photo(rutas_imagenes, testigo)):
         # D-030: no coins. The app sends the wear-indicator photo as the only image (and as `testigo`):
         # that photo IS the measurement (proportional TWI method), never the coin pipeline.
-        return _wear_indicator_only(testigo or (rutas_imagenes or [None])[0], posicion, testigo_estria)
+        return _wear_indicator_only(testigo or (rutas_imagenes or [None])[0], posicion, testigo_estria, apoyado)
     out = _medir(rutas_imagenes, posicion, metodo, calibrar)
     if testigo:
         try:
-            _con_testigo(out, testigo, testigo_estria)
+            _con_testigo(out, testigo, testigo_estria, apoyado)
         except Exception as e:  # noqa: BLE001 — el testigo es un extra: nunca tumba la medida principal
             out["avisos"].append(f"No se pudo leer la foto del testigo ({type(e).__name__}).")
     return out
 
 
-def _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria) -> dict:
+def _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria, apoyado: bool = False) -> dict:
     """ToF first (T-064); wear-indicator photo as fallback when ToF resolves nothing. Never raises."""
     try:
         from nivel3.profundidad_xr import medir_xr
@@ -305,7 +307,7 @@ def _medir_tof(capturas_xr, rutas_imagenes, posicion, testigo, testigo_estria) -
     sin_medida = all(v is None for v in (out.get("profundidad_mm") or {}).values())
     foto = testigo or next((r for r in (rutas_imagenes or []) if r), None)
     if sin_medida and foto:
-        alt = _wear_indicator_only(foto, posicion, testigo_estria)
+        alt = _wear_indicator_only(foto, posicion, testigo_estria, apoyado)
         alt["avisos"] = out["avisos"][:1] + alt.get("avisos", [])
         alt["metodo_respaldo"] = "testigo"
         return alt
@@ -326,7 +328,8 @@ def _same_photo(rutas: list[str] | str | None, testigo: str) -> bool:
         return False
 
 
-def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | None) -> dict:
+def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | None,
+                         apoyado: bool = False) -> dict:
     """Depth from one side photo of the wear indicator (TWI = 1.6 mm, D-024/D-025/D-030).
     One photo measures ONE groove: `estria` (default "centro"); the other two stay null and say how to
     get them (ToF scan or their own indicator photo). Never copied to the other grooves."""
@@ -338,7 +341,7 @@ def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | N
         out["metodo_usado"] = "testigo"
         return out
     util, aviso_ingesta = normalizar(ruta)
-    r = tw.medir_foto(util) if util else {"mm": None, "util_mm": None, "confianza": 0.0,
+    r = tw.medir_foto(util, apoyado=apoyado) if util else {"mm": None, "util_mm": None, "confianza": 0.0,
                                            "aviso": aviso_ingesta or "No se puede leer la foto del testigo."}
     mm = r.get("mm")
     out = _vacio(posicion, r["aviso"]) if r.get("aviso") else _vacio(posicion, "")
@@ -361,11 +364,11 @@ def _wear_indicator_only(ruta: str | None, posicion: str | None, estria: str | N
     return out
 
 
-def _con_testigo(out: dict, ruta: str, estria: str | None) -> None:
+def _con_testigo(out: dict, ruta: str, estria: str | None, apoyado: bool = False) -> None:
     from nivel3 import testigo as tw
     from nivel3.imagen import normalizar
     util, aviso_ingesta = normalizar(ruta)
-    r = tw.medir_foto(util) if util else {"mm": None, "aviso": aviso_ingesta or "No se puede leer la foto del testigo."}
+    r = tw.medir_foto(util, apoyado=apoyado) if util else {"mm": None, "aviso": aviso_ingesta or "No se puede leer la foto del testigo."}
     mm = r.get("mm")
     out["testigo_mm"] = round(float(mm), 1) if mm is not None else None
     out["dibujo_util_mm"] = round(float(r["util_mm"]), 1) if mm is not None else None

@@ -251,11 +251,12 @@ def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
        imagenes: Optional[list[UploadFile]] = File(None),
        posicion: Optional[str] = Form(None), asincrono: bool = Form(False),
        testigo: Optional[UploadFile] = File(None), testigo_estria: Optional[str] = Form(None),
-       capturas_xr: Optional[UploadFile] = File(None)) -> JSONResponse:
+       capturas_xr: Optional[UploadFile] = File(None), apoyado: bool = Form(False)) -> JSONResponse:
     """testigo (opcional, D-024/D-025): foto de lado del surco con el testigo de desgaste → la respuesta
     añade testigo_mm y dibujo_util_mm (comprobación cruzada). testigo_estria: interior|centro|exterior.
     capturas_xr (optional, T-064/D-029): the ToF depth JSON saved by escaneo.html. It is the main method; with it,
-    photos are optional (the wear-indicator photo, if sent, is the fallback)."""
+    photos are optional (the wear-indicator photo, if sent, is the fallback).
+    apoyado (optional, T-084): the wear-indicator photo was taken with the phone resting on the tread."""
     fotos = (imagenes_c or []) + (imagenes or [])  # acepta "imagenes[]" (contrato) o "imagenes"
     xr = None
     if capturas_xr is not None and (capturas_xr.filename or "").strip():
@@ -289,6 +290,13 @@ def n3(imagenes_c: Optional[list[UploadFile]] = File(None, alias="imagenes[]"),
                     kw["capturas_xr"] = xr
                     if testigo is not None and (testigo.filename or "").strip() and "testigo" not in kw:
                         kw.update(testigo=s.guardar(testigo, 9), testigo_estria=testigo_estria)
+            except (TypeError, ValueError):
+                pass
+        if apoyado:
+            fn = _funcion(3)
+            try:
+                if fn is not None and "apoyado" in inspect.signature(fn).parameters:
+                    kw["apoyado"] = True
             except (TypeError, ValueError):
                 pass
         if asincrono:
