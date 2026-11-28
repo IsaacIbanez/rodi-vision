@@ -1,7 +1,7 @@
 # diseno
 
-- **Actualizado:** 2026-11-28 17:30
-- **Ahora:** ✅ T-008 (diseño en Claude Design: sistema + 7 pantallas, D-019 incluida; aprobado por Isaac "de momento"). ✅ T-009 y T-023 (tokens, `ui/`, estilos, semáforo AA, textos sin emoji). T-022 (marcado de App.tsx) **hecho y publicado** (commit 0382c59): `npm run build` pasa y las 7 pantallas reales, revisadas con capturas en modo mock a 390 px, coinciden con el diseño. Enlaces y decisiones en `docs/DISENO.md`; guía de componentes en `app/src/ui/README.md`.
-- **Siguiente:** ajustes que pida Isaac al verlo en el móvil ("iremos actualizando el frontend").
+- **Actualizado:** 2026-11-28 18:00
+- **Ahora:** ✅ T-031 (Claude Design al día con D-022, D-023 y «diagnóstico rápido»: 3 estrías, encuadre de cerca en la guía, sin galería; detalle en `docs/DISENO.md`). ✅ D-022 en App.tsx: fotos y vídeo abren siempre la cámara (`capture`), build OK. ✅ T-008, T-009, T-023. T-022 (marcado de App.tsx) hecho y publicado; las 7 pantallas reales revisadas con capturas en modo mock.
+- **Siguiente:** ajustes que pida Isaac al ver la app en el móvil.
 - **Bloqueado por:** T-022 solo espera la prueba en un móvil real con cámara (no puedo hacerla yo).
-- **Necesito de alguien:** Isaac o Didac → abrir la app en el móvil por el túnel y hacer una recepción completa; decirme qué no convence. T-009 la cerré con la prueba en móvil pendiente porque es la misma que la de T-022.
+- **Necesito de alguien:** Isaac o Didac → recepción completa en el móvil por el túnel. `n3data` (T-037) → llevar a `capturaN3.tsx` el dibujo del encuadre de la guía (código listo en mi mensaje de las 18:00).
