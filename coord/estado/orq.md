@@ -29,3 +29,8 @@
     adaptar eval al formato de Rodi (#1), revisión de Fase 0 a las 14:30.
 - **Vigía:** Monitor `bash scripts/vigia.sh` (LIBRE/BLOQUEO/MENSAJE); caduca cada 30 min → re-armar.
 - **Regla vigente (D-006):** datos de Rodi no van a APIs externas hasta la respuesta #6.
+
+## Pendientes de humanos (orq lo recuerda a Isaac en cada ronda)
+- Isaac: fotos de flanco + código (MATERIAL #3) · 2 vídeos 360° propios entrada/salida (#4, opcional: ya hay 5 de Rodi) · pregunta #1 a Rodi (formato del script).
+- Nil: profundímetro (#1) y ≥ 6 neumáticos medidos (#2) — lo pide `n3data`.
+- Didac: `GEMINI_API_KEY` en su `.env` (#7), móvil de la demo (#8) — lo pide `app`.
