@@ -490,8 +490,8 @@ def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
     """Same groove across frames. u is relative to each frame's own plane, so frames are shifted against each
     other by a few mm (more if the phone moved): find the shift to the reference frame, then nearest groove."""
     counts = [len(f) for f in per]
-    mode = max(set(counts) - {0}, key=lambda c: (counts.count(c), c))
-    ref = np.array([g["u_mm"] for g in per[counts.index(mode)]])
+    most = max(counts)
+    ref = np.array([g["u_mm"] for g in per[counts.index(most)]])  # the frame that sees the most candidates
     groups: list[list[dict]] = [[] for _ in ref]
     for f in per:
         if not f:
@@ -507,7 +507,9 @@ def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
             k = int(np.argmin(np.abs(g["u_mm"] + best[2] - ref)))
             if abs(g["u_mm"] + best[2] - ref[k]) < 3.0:
                 groups[k].append(g)
-    return [g for g in groups if len(g) >= max(2, int(np.ceil(0.5 * sum(1 for f in per if f))))]
+    # a real groove is there in (almost) every frame; the shoulder blocks give a shallow dip in some frames only
+    # (test5: 0.9 mm at the shoulder in 4 of 8 frames → reported as a 1.4 mm "groove" before this rule)
+    return [g for g in groups if len(g) >= max(2, int(np.ceil(0.75 * sum(1 for f in per if f))))]
 
 
 def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: bool = True) -> dict:
@@ -517,7 +519,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     centro = the shallowest of the ones in between; all of them in `estrias`."""
     frames = len(caps)
     pick = sorted({int(round(i)) for i in np.linspace(0, frames - 1, min(frames, TRUEDEPTH_MAX_FRAMES))})
-    per, first, warnings = [], None, []
+    per, shown, warnings = [], {}, []
     for i in pick:
         try:
             p = points_mm(caps[i])
@@ -526,9 +528,10 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
             if len(p) > 60000:  # plenty for a profile; 4x faster (the noise is spatially correlated anyway)
                 p = p[np.random.default_rng(0).choice(len(p), 60000, replace=False)]
             found, prof_info = truedepth_grooves(*tread_profile_points(p))
+            for g in found:
+                g["frame"] = i
             per.append(found)
-            if first is None and found:
-                first = (caps[i], prof_info, found)
+            shown[i] = prof_info
         except Exception as e:  # noqa: BLE001 — one bad frame must not break the rest
             warnings.append(f"Captura descartada ({type(e).__name__}).")
     groups = _match_frames(per) if any(per) else []
@@ -539,7 +542,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
         vals = factor * np.array([q["peak_mm"] for q in g])
         gs.append({"depth": float(np.median(vals)), "peak": float(np.median([q["peak_mm"] for q in g])),
                    "fwhm": float(np.median([q["fwhm_mm"] for q in g])), "spread": float(np.ptp(vals)), "n": len(g),
-                   "u": float(np.median([q["u_mm"] for q in g]))})
+                   "members": {q["frame"]: q for q in g}})
     if not exterior_right:
         gs = gs[::-1]
     final = {z: None for z in ZONES}
@@ -569,7 +572,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
         warnings.append(f"El neumático tiene {len(gs)} estrías: «centro» es la más gastada de las centrales.")
     out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2), "origen": "auto", "avisos": warnings,
            "metodo_usado": "tof", "capturas_validas": len([f for f in per if f]), "frames": frames,
-           "explicacion": explain(final, frames),
+           "explicacion": explain(final, len([f for f in per if f]), sensor="Face ID del iPhone"),
            "estrias": [{"profundidad_mm": round(q["depth"], 1), "lectura_mm": round(q["peak"], 1),
                         "ancho_mm": round(q["fwhm"], 1)} for q in gs]}
     if corregir:
@@ -580,25 +583,22 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
             out["avisos"].append("Profundidad corregida con la calibración del sensor del iPhone (ajustada con "
                                  f"{TRUEDEPTH_TYRES} neumáticos): orientativa.")
     try:
-        ref = sorted(first[2], key=lambda g: g["u_mm"])
-        if not exterior_right:
-            ref = ref[::-1]
         zones = [z for z in ZONES if final[z] is not None]
-        picks = [ref[0], ref[len(ref) // 2], ref[-1]] if len(zones) == 3 and len(ref) >= 3 else ref[:len(zones)]
-        info = {**first[1], "grooves": [{"zone": z, "u_mm": g["u_mm"], "depth_mm": final[z], "width_mm": g["fwhm_mm"]}
-                                        for z, g in zip(zones, picks)]}
-        out["anotada"] = annotate(first[0], info, final)
+        fr = next(i for i in pick if all(i in chosen[z]["members"] for z in zones))  # a frame with all of them
+        info = {**shown[fr], "grooves": [{"zone": z, "u_mm": chosen[z]["members"][fr]["u_mm"], "depth_mm": final[z],
+                                          "width_mm": chosen[z]["members"][fr]["fwhm_mm"]} for z in zones]}
+        out["anotada"] = annotate(caps[fr], info, final, title="Perfil a lo ancho de la banda (Face ID)")
     except Exception:  # noqa: BLE001 — the picture is a bonus; never break the measurement
         out["anotada"] = None
     return out
 
 
-def explain(prof: dict, n_caps: int) -> str:
+def explain(prof: dict, n_caps: int, sensor: str = "ToF del móvil") -> str:
     """Short user-facing text (Spanish, like the rest of the N3 answers)."""
     vals = {z: v for z, v in prof.items() if v is not None}
     if not vals:
-        return "No se han podido medir las estrías con el sensor de profundidad ToF."
-    txt = (f"Medido con el sensor de profundidad ToF del móvil ({n_caps} captura(s), mediana): la superficie de la "
+        return f"No se han podido medir las estrías con el sensor de profundidad {sensor}."
+    txt = (f"Medido con el sensor de profundidad {sensor} ({n_caps} captura(s), mediana): la superficie de la "
            "banda es un plano y cada estría es lo que se hunde por debajo.")
     if len(set(vals.values())) > 1:
         z, v = min(vals.items(), key=lambda kv: kv[1])
@@ -639,7 +639,7 @@ def _profile_plot(prof_info: dict, final: dict, H: int = 480, title: str = "Perf
     return plot
 
 
-def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
+def annotate(cap: dict, prof_info: dict, final: dict, title: str = "Perfil a lo ancho de la banda (ToF)") -> str | None:
     """Explanatory picture for the app/demo: coloured depth map (left) + profile across the tread with the 3
     grooves and their mm (right). Saved in data/cache/nivel3/, returned as "n3/<file>.jpg"."""
     import cv2
@@ -664,7 +664,7 @@ def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
     heat[~ok] = 30
     H = 480
     heat = cv2.resize(heat, (int(heat.shape[1] * H / heat.shape[0]), H), interpolation=cv2.INTER_NEAREST)
-    plot = _profile_plot(prof_info, final, H)
+    plot = _profile_plot(prof_info, final, H, title=title)
     img = np.hstack([heat, np.full((H, 8, 3), 20, np.uint8), plot])
     cache.mkdir(parents=True, exist_ok=True)
     name = "tof_" + hashlib.sha1(cap["datos_b64"][:4000].encode()).hexdigest()[:12] + ".jpg"
