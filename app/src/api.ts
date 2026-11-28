@@ -126,9 +126,10 @@ export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
 /** N3 response plus the optional wear-indicator check (D-024/D-025). */
 export type ProfundidadTestigo = Profundidad & { testigo_mm?: number | null; dibujo_util_mm?: number | null }
 
-/** `escaneo` = ToF depth scan (JSON of escaneo.html / EscaneoToF), sent as `capturas_xr` (T-064/T-083):
- *  the main N3 method; photos become optional and the wear-indicator photo is the fallback. */
-export async function medir(imagenes: File[], posicion: Posicion, testigo?: File, testigoEstria?: Zona, escaneo?: object, apoyado?: boolean): Promise<ProfundidadTestigo> {
+/** `escaneo` = depth scan. A File (T-122: the RodiDepth iPhone app's Face ID scan `.json.zz`, or `.ply/.obj/.xyz`)
+ *  is sent as the `escaneo` form field (backend T-099); an object (JSON of escaneo.html / EscaneoToF, T-064/T-083)
+ *  is sent as `capturas_xr`. Photos are optional with a scan; the wear-indicator photo is the fallback. */
+export async function medir(imagenes: File[], posicion: Posicion, testigo?: File, testigoEstria?: Zona, escaneo?: object | File, apoyado?: boolean): Promise<ProfundidadTestigo> {
   if (demo.ACTIVO) return demo.medir(imagenes, posicion)
   if (MOCK) {
     await espera(1200)
@@ -139,7 +140,8 @@ export async function medir(imagenes: File[], posicion: Posicion, testigo?: File
   if (testigo) fd.append('testigo', testigo)  // optional side photo of the wear indicator (TWI)
   if (testigo && testigoEstria) fd.append('testigo_estria', testigoEstria)  // which groove that photo shows
   if (testigo && apoyado) fd.append('apoyado', '1')  // TWI photo taken with the phone resting on the tread (T-084)
-  if (escaneo) fd.append('capturas_xr', new Blob([JSON.stringify(escaneo)], { type: 'application/json' }), 'escaneo.json')
+  if (escaneo instanceof File) fd.append('escaneo', escaneo, escaneo.name)
+  else if (escaneo) fd.append('capturas_xr', new Blob([JSON.stringify(escaneo)], { type: 'application/json' }), 'escaneo.json')
   return postForm('/api/n3', fd)
 }
 

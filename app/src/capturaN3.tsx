@@ -30,7 +30,7 @@ export function EjemploTestigo() {
  *  The photo is sent both as the main image and as `testigo`, so /api/n3 returns `testigo_mm`.
  *  `destacar` = false leaves the button without the highlight (when another action comes first). */
 export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
-  onFotos: (fs: File[], testigo?: File, estria?: Zona, escaneo?: EscaneoXR, apoyado?: boolean) => void
+  onFotos: (fs: File[], testigo?: File, estria?: Zona, escaneo?: EscaneoXR | File, apoyado?: boolean) => void
   rueda?: string
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
   destacar?: boolean
@@ -50,6 +50,17 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
       {TOF_ACTIVO && !hecha && !sinTof && <EscaneoToF rueda={rueda} onNoDisponible={setSinTof}
         onEscaneo={e => { setHecha(true); onFotos([], undefined, undefined, e) }} />}
       {TOF_ACTIVO && sinTof && <p className="rv-ayuda">{t('n3TofNoDisponible')}</p>}
+      {/* T-122: Face ID depth scan made with the RodiDepth iPhone app (D-035), picked from Files / Share and sent
+          as `escaneo`. Plain file input, no `capture` and no `accept`: iOS greys out `.zz` files when `accept`
+          lists extensions it has no type for (the backend checks the format and answers with a warning). */}
+      {!hecha && <label className={'rv-captura' + (destacar ? '' : ' espera')}>
+        <span className="rv-captura-num"><Icono n="sensor" /></span>
+        <span>{t('n3Escaneo')}<small>{t('n3EscaneoSub')}</small></span>
+        <input type="file" hidden onChange={e => {
+          const f = e.target.files?.[0]; e.target.value = ''
+          if (f) { setHecha(true); onFotos([], undefined, undefined, f) }
+        }} />
+      </label>}
       <p className="rv-ayuda">{t('n3SinTof')}</p>
       {verGuia
         ? <div className="rv-guia">

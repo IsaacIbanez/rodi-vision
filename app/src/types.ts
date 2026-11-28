@@ -38,6 +38,9 @@ export interface Profundidad {
   anotada?: string              // N3 (D-013): image with the measurement drawn on it (data URL or path)
   anotadas?: string[]
   explicacion?: string
+  metodo_usado?: string         // N3: testigo | tof | … (how it was measured)
+  /** N3 Face ID scan (T-122): correction applied to the raw sensor reading; present → result is "orientativa". */
+  calibracion?: { sensor: string; ganancia: number; neumaticos: number; lectura_mm: Record<Zona, number | null> }
   confianza: number
   origen: Origen
   avisos: string[]

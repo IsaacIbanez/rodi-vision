@@ -42,7 +42,7 @@ const ES = {
   vtofTitulo: 'Medición 3D con el sensor ToF', vtofConfianza: 'confianza', vtofMapa: 'Mapa de profundidad de la banda', vtofPerfil: 'Corte transversal de la banda con las 3 estrías', vtofNoResuelta: 'no resuelta', vtofLado: 'Interior a la izquierda, exterior a la derecha. Amarillo → rojo = más hundido.', vtofSinMapa: 'No hay mapa de profundidad para dibujar.', vtofNoResueltoTexto: 'El sensor no distingue las estrías en este escaneo: usa la foto del testigo de desgaste.', 
   n3ComoFoto: 'Cómo haces la foto del testigo', n3DeLado: 'De lado', n3Apoyado: 'Apoyado en la banda', n3Apoyado1: 'Apoya el móvil sobre la banda por el canto más cercano a la cámara, mirando a lo largo del surco hacia el testigo.', n3Apoyado2: 'Testigo a 3-6 cm, en el centro de la pantalla; sin flash, con luz de lado si puedes.', n3Apoyado3: 'Haz la foto sin mover el móvil (si no enfoca, toca el testigo en la pantalla).', 
   n3TofEscaneando: 'Escaneando', n3TofQuieto: 'quieto, capturando…', n3TofDistancia: 'acerca o aleja el móvil (8-30 cm)', n3TofComo: 'Vertical, surcos de arriba abajo, flanco exterior a la derecha.', n3TofYa: 'Ya está', n3TofNoDisponible: 'Este móvil o navegador no da profundidad (hace falta Chrome Android con sensor ToF/ARCore).', 
-  n3Tof: 'Escanear con el sensor ToF', n3QueEstria: '¿De qué estría es el testigo?', n3TofSub: 'medición 3D del dibujo · móvil con sensor de profundidad', n3SinTof: 'Una foto de lado del testigo de desgaste (1,6 mm): la app calcula la profundidad.', n3EjemploTxt: 'profundidad ≈ 1,6 mm × surco / testigo', n3Preparar: 'Usa el móvil con sensor ToF o localiza el testigo de desgaste de cada rueda.', dibujoTitulo: 'Dibujo (escaneo ToF o testigo de desgaste)', n3Titulo: 'Medir el dibujo', n3Ayuda: 'Escaneo 3D con el sensor ToF del móvil; si no lo tiene, una foto del testigo de desgaste.', n3Midiendo: 'Midiendo el dibujo…',
+  n3Tof: 'Escanear con el sensor ToF', n3QueEstria: '¿De qué estría es el testigo?', n3TofSub: 'medición 3D del dibujo · móvil con sensor de profundidad', n3SinTof: 'O, sin escaneo: una foto de lado del testigo de desgaste (1,6 mm); la app calcula la profundidad.', n3EjemploTxt: 'profundidad ≈ 1,6 mm × surco / testigo', n3Preparar: 'Ten a mano el escaneo Face ID de cada rueda o localiza su testigo de desgaste.', dibujoTitulo: 'Dibujo (escaneo Face ID o testigo de desgaste)', n3Titulo: 'Medir el dibujo', n3Ayuda: 'Escaneo 3D con el sensor de profundidad Face ID del iPhone (app RodiDepth) o una foto del testigo de desgaste.', n3Midiendo: 'Midiendo el dibujo…',
   n3Resultado: 'Resultado', n3Otro: 'Medir otro neumático', n3Repetir: 'Repetir las fotos', n3Como: 'Cómo se ha medido',
   datosEjemplo: 'Datos de ejemplo (sin vídeo)',
   o: 'o', irSalida: 'Entrega del coche (salida)', salida: 'Salida', salidaTitulo: 'Comparar entrada y salida',
@@ -69,8 +69,12 @@ const ES = {
   ajustesInfo: 'En la revisión, toca el icono de información de un neumático para ver cómo se ha leído.',
   pasos: 'Pasos de la recepción', quitarDano: 'Quitar el daño', anadir: 'Añadir', informeMovil: 'Informe en el móvil', ahora: 'Ahora',
   ladoCalle: 'lado de la calle', profundidad: 'profundidad', unPalmo: 'un palmo · 15 cm',
+  // T-122: Face ID depth scan file (RodiDepth iPhone app) and how the result was measured
+  n3Escaneo: 'Escaneo 3D (Face ID)', n3EscaneoSub: 'archivo de la app RodiDepth (iPhone) · desde Archivos o Compartir',
+  n3Metodo: 'Medido con', n3MetodoFaceId: 'sensor de profundidad Face ID', n3MetodoTestigo: 'testigo de desgaste (1,6 mm)', n3MetodoPlantilla: 'plantilla impresa', n3MetodoOtro: 'otro método',
+  n3Orientativa: 'Medida orientativa.', n3Lectura: 'lectura del sensor', n3Corregida: 'corregida', n3CalibradoCon: 'calibrado con', n3Neumatico: 'neumático', n3Neumaticos: 'neumáticos',
 }
-type Clave = keyof typeof ES
+export type Clave = keyof typeof ES
 
 const CA: Record<Clave, string> = {
   inicio: 'Inici', informe: 'Informe',
@@ -111,7 +115,7 @@ const CA: Record<Clave, string> = {
   vtofTitulo: 'Mesura 3D amb el sensor ToF', vtofConfianza: 'confiança', vtofMapa: 'Mapa de profunditat de la banda', vtofPerfil: 'Tall transversal de la banda amb les 3 estries', vtofNoResuelta: 'no resolta', vtofLado: 'Interior a l\'esquerra, exterior a la dreta. Groc → vermell = més enfonsat.', vtofSinMapa: 'No hi ha mapa de profunditat per dibuixar.', vtofNoResueltoTexto: 'El sensor no distingeix les estries en aquest escaneig: fes la foto del testimoni de desgast.', 
   n3ComoFoto: 'Com fas la foto del testimoni', n3DeLado: 'De costat', n3Apoyado: 'Recolzat a la banda', n3Apoyado1: 'Recolza el mòbil sobre la banda pel cantell més proper a la càmera, mirant al llarg del solc cap al testimoni.', n3Apoyado2: 'Testimoni a 3-6 cm, al centre de la pantalla; sense flaix, amb llum de costat si pots.', n3Apoyado3: 'Fes la foto sense moure el mòbil (si no enfoca, toca el testimoni a la pantalla).', 
   n3TofEscaneando: 'Escanejant', n3TofQuieto: 'quiet, capturant…', n3TofDistancia: 'acosta o allunya el mòbil (8-30 cm)', n3TofComo: 'Vertical, solcs de dalt a baix, flanc exterior a la dreta.', n3TofYa: 'Ja està', n3TofNoDisponible: 'Aquest mòbil o navegador no dóna profunditat (cal Chrome Android amb sensor ToF/ARCore).', 
-  n3Tof: 'Escanejar amb el sensor ToF', n3QueEstria: 'De quina estria és el testimoni?', n3TofSub: 'mesura 3D del dibuix · mòbil amb sensor de profunditat', n3SinTof: "Una foto de costat del testimoni de desgast (1,6 mm): l'app calcula la profunditat.", n3EjemploTxt: 'profunditat ≈ 1,6 mm × solc / testimoni', n3Preparar: 'Fes servir el mòbil amb sensor ToF o localitza el testimoni de desgast de cada roda.', dibujoTitulo: 'Dibuix (escaneig ToF o testimoni de desgast)', n3Titulo: 'Mesurar el dibuix', n3Ayuda: 'Escaneig 3D amb el sensor ToF del mòbil; si no en té, una foto del testimoni de desgast.', n3Midiendo: 'Mesurant el dibuix…',
+  n3Tof: 'Escanejar amb el sensor ToF', n3QueEstria: 'De quina estria és el testimoni?', n3TofSub: 'mesura 3D del dibuix · mòbil amb sensor de profunditat', n3SinTof: "O, sense escaneig: una foto de costat del testimoni de desgast (1,6 mm); l'app calcula la profunditat.", n3EjemploTxt: 'profunditat ≈ 1,6 mm × solc / testimoni', n3Preparar: "Tingues a mà l'escaneig Face ID de cada roda o localitza'n el testimoni de desgast.", dibujoTitulo: 'Dibuix (escaneig Face ID o testimoni de desgast)', n3Titulo: 'Mesurar el dibuix', n3Ayuda: "Escaneig 3D amb el sensor de profunditat Face ID de l'iPhone (app RodiDepth) o una foto del testimoni de desgast.", n3Midiendo: 'Mesurant el dibuix…',
   n3Resultado: 'Resultat', n3Otro: 'Mesurar un altre pneumàtic', n3Repetir: 'Repetir les fotos', n3Como: "Com s'ha mesurat",
   datosEjemplo: "Dades d'exemple (sense vídeo)",
   o: 'o', irSalida: 'Lliurament del cotxe (sortida)', salida: 'Sortida', salidaTitulo: 'Comparar entrada i sortida',
@@ -138,6 +142,9 @@ const CA: Record<Clave, string> = {
   ajustesInfo: "A la revisió, toca la icona d'informació d'un pneumàtic per veure com s'ha llegit.",
   pasos: 'Passos de la recepció', quitarDano: 'Treure el dany', anadir: 'Afegir', informeMovil: 'Informe al mòbil', ahora: 'Ara',
   ladoCalle: 'costat carrer', profundidad: 'profunditat', unPalmo: 'un pam · 15 cm',
+  n3Escaneo: 'Escaneig 3D (Face ID)', n3EscaneoSub: "fitxer de l'app RodiDepth (iPhone) · des de Fitxers o Compartir",
+  n3Metodo: 'Mesurat amb', n3MetodoFaceId: 'sensor de profunditat Face ID', n3MetodoTestigo: 'testimoni de desgast (1,6 mm)', n3MetodoPlantilla: 'plantilla impresa', n3MetodoOtro: 'un altre mètode',
+  n3Orientativa: 'Mesura orientativa.', n3Lectura: 'lectura del sensor', n3Corregida: 'corregida', n3CalibradoCon: 'calibrat amb', n3Neumatico: 'pneumàtic', n3Neumaticos: 'pneumàtics',
 }
 
 const DICC: Record<Idioma, Record<Clave, string>> = { es: ES, ca: CA }
