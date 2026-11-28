@@ -23,7 +23,7 @@
 
 ## Backend (borrador, dueño `orq`) — la app habla solo con esto
 `POST /api/n1` `{texto}` · `POST /api/n2` (multipart `imagen`) · `POST /api/n3` (multipart
-`imagenes[]`, `posicion`) · `POST /api/n4` (JSON vehículo) · `POST /api/n5` (multipart `video`).
+`imagenes[]`, `posicion`) · `POST /api/n4` (JSON vehículo) · `POST /api/n5` (multipart `video`) · `POST /api/n5/comparar` (JSON `{antes, despues}` → `{nuevos, agravados, ya_estaban, avisos}`) · `GET /frames/<id_video>/<archivo>.jpg`.
 Cada uno responde el JSON del nivel correspondiente.
 
 ## Nivel 1 y 2 — datos del neumático

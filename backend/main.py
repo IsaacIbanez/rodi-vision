@@ -199,6 +199,16 @@ def n5(video: UploadFile = File(...)) -> JSONResponse:
         return _ejecutar(5, _sim_n5, s.guardar(video))
 
 
+@app.post("/api/n5/comparar")
+def n5_comparar(cuerpo: dict = Body(...)) -> JSONResponse:
+    """{"antes": <detectar>, "despues": <detectar>} → nivel5.api.comparar (extra de Rodi: entrada/salida)."""
+    try:
+        from nivel5.api import comparar
+        return JSONResponse(comparar(cuerpo.get("antes") or {"danos": []}, cuerpo.get("despues") or {"danos": []}))
+    except Exception as e:  # noqa: BLE001
+        return JSONResponse({"nuevos": [], "avisos": [f"No se pudo comparar: {type(e).__name__}: {e}"]}, status_code=200)
+
+
 # Fotogramas de los daños del N5 (nivel5.api devuelve frame = "frames/<id_video>/<archivo>.jpg").
 _FRAMES = RAIZ / "data" / "cache" / "nivel5"
 _FRAMES.mkdir(parents=True, exist_ok=True)
