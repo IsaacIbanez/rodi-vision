@@ -14,6 +14,7 @@ def video(tmp_path, monkeypatch):
         w.write(np.full((48, 64, 3), i % 250, np.uint8))
     w.release()
     monkeypatch.setattr(api, "DIR_FRAMES", tmp_path / "frames")
+    monkeypatch.setenv("RODI_N5_MODO", "video")  # these tests stub the whole-video answer
     return ruta
 
 
@@ -148,3 +149,23 @@ def test_evaluar_emparejar():
     assert len(e["exactos"]) == 1 and len(e["zona"]) == 1
     assert [d["pieza"] for d in e["falsos_positivos"]] == ["capo"]
     assert [r["pieza"] for r in e["no_detectados"]] == ["retrovisor_derecho"]
+
+
+
+def test_frame_mode_side_by_geometry(video, monkeypatch):
+    """T-092: frame batches; the car side comes from where the FRONT is in the image, not from the model's
+    left/right (it mirrors them on Rodi's videos)."""
+    monkeypatch.setenv("RODI_N5_MODO", "frames")
+
+    def fake(prompt, imagenes=(), video=None, **k):
+        if video is not None:  # whole-video pass: walk-around, plate, vehicle only
+            return {"recorrido": [], "matricula": "1234 ABC", "danos": []}
+        return {"vista": "lateral_derecho", "frontal_en_la_imagen": "derecha", "danos": [
+            {"fotograma": 2, "pieza": "puerta delantera izquierda", "tipo": "rayon", "gravedad": "leve",
+             "confianza": 0.8, "desperfecto": "rayada"}]}
+
+    monkeypatch.setattr(api.llm, "pedir_json", fake)
+    r = api.detectar(str(video), guardar_frames=False)
+    assert r["danos"], r
+    assert r["danos"][0]["pieza"] == "puerta_delantera_derecha" and r["danos"][0]["lado"] == "derecha"
+    assert r["matricula"] == "1234 ABC"

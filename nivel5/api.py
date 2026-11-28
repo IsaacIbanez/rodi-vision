@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import os
 import re
 from pathlib import Path
 from typing import Optional
@@ -72,6 +73,108 @@ Izquierda/derecha son SIEMPRE las del coche (las del conductor sentado mirando h
 3. "vehiculo": marca, modelo y color si se reconocen (ej. "Renault Clio V (azul)"), si no null
 4. "matricula": si se lee entera (ej. "1543 LBN"), si no null
 Devuelve solo JSON: {{"recorrido": [...], "danos": [...], "vehiculo": ..., "matricula": ...}}"""
+
+
+PROMPT_FRAMES = f"""Eres perito de un taller y haces la ficha de entrada de un coche. Te paso {{n}} fotogramas
+consecutivos de un vídeo en el que se da la vuelta al coche (360°): {{etiquetas}}.
+Izquierda/derecha son SIEMPRE las del coche (las del conductor sentado mirando hacia delante).
+Busca con lupa desperfectos REALES, también los leves: rozaduras y rayadas (en paragolpes, esquinas, puertas,
+bajo los faros), golpes y abolladuras (chapa o paragolpes hundidos, pliegues, reflejos deformados), grietas o
+piezas desencajadas, llantas rascadas en el borde, picotazos, pintura o barniz quemado/descolorido/desconchado,
+faros amarillentos u opacos, piezas que faltan (tapacubos, embellecedores).
+NO cuentes gotas de agua, suciedad, reflejos del entorno, sombras, pegatinas ni líneas de diseño.
+Si el mismo desperfecto se ve en varios fotogramas, ponlo UNA vez (en el fotograma donde mejor se ve).
+Además di hacia dónde queda el FRONTAL del coche en estos fotogramas (faros/rejilla delante, pilotos traseros
+detrás): "frontal_en_la_imagen": "izquierda" si la parte delantera del coche queda a la izquierda de la imagen,
+"derecha" si queda a la derecha, o null si estás viendo el coche de frente o por detrás.
+Devuelve solo JSON: {{{{"vista": una de {list(VISTAS)}, "frontal_en_la_imagen": "izquierda"|"derecha"|null,
+"danos": [{{{{"fotograma": número 1-{{n}},
+"pieza": una de {sorted(PIEZAS)}, "zona": "como en una ficha de taller", "tipo": uno de {list(TIPOS)},
+"desperfecto": "frase corta", "gravedad": uno de {list(GRAVEDADES)}, "confianza": 0-1}}}}]}}}}
+Si no ves ningún desperfecto: {{{{"vista": ..., "danos": []}}}}."""
+PROMPT_FRAMES = PROMPT_FRAMES.replace("{{", "{").replace("}}", "}")  # JSON braces (the f-string doubled them)
+
+
+def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[float, Path]]:
+    """Sharpest frame of each `cada_s` window, resized to `lado` px, saved in the frame cache.
+    Returns [(t_seconds, jpg_path)]."""
+    cv2 = _cv2()
+    if cv2 is None:
+        return []
+    carpeta = DIR_FRAMES / _id_video(ruta) / "muestras"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    cap = cv2.VideoCapture(str(ruta))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    out: list[tuple[float, Path]] = []
+    ventana, mejor, mejor_n, i = 0, None, -1.0, 0
+    try:
+        while True:
+            ok, img = cap.read()
+            if not ok:
+                break
+            t = i / fps
+            i += 1
+            w = int(t // cada_s)
+            if w != ventana and mejor is not None:
+                out.append(mejor)
+                mejor, mejor_n = None, -1.0
+            ventana = w
+            if i % 2:  # half the frames are enough to find the sharpest one
+                continue
+            g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            n = cv2.Laplacian(cv2.resize(g, (320, int(320 * g.shape[0] / g.shape[1]))), cv2.CV_64F).var()
+            if n > mejor_n:
+                e = lado / max(img.shape[:2])
+                peq = cv2.resize(img, None, fx=e, fy=e, interpolation=cv2.INTER_AREA) if e < 1 else img
+                destino = carpeta / f"{int(round(t * 100)):06d}.jpg"
+                mejor, mejor_n = (round(t, 2), (destino, peq)), n
+        if mejor is not None:
+            out.append(mejor)
+    finally:
+        cap.release()
+    res = []
+    for t, (destino, peq) in out:
+        if not destino.is_file():
+            cv2.imwrite(str(destino), peq, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        res.append((t, destino))
+    return res
+
+
+def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lote: int = 6) -> tuple[list[dict], list[str]]:
+    """Damages found batch by batch on sampled sharp frames (raw dicts in the whole-video format)."""
+    muestras = _muestrear(ruta)
+    danos, avisos = [], []
+    for k in range(0, len(muestras), lote):
+        grupo = muestras[k:k + lote]
+        etiquetas = ", ".join(f"fotograma {j + 1} (t={t:.1f} s)" for j, (t, _) in enumerate(grupo))
+        prompt = PROMPT_FRAMES.replace("{n}", str(len(grupo))).replace("{etiquetas}", etiquetas)
+        try:
+            r = llm.pedir_json(prompt, imagenes=[str(pth) for _, pth in grupo], proveedor=proveedor, modelo=modelo)
+        except Exception as e:  # noqa: BLE001 — one failed batch must not lose the others
+            avisos.append(f"Un tramo del vídeo no se pudo analizar ({type(e).__name__}).")
+            continue
+        if isinstance(r, list):
+            r = {"danos": r}
+        if not isinstance(r, dict):
+            continue
+        # Car side by geometry, not by the model's left/right (it mirrors them): looking at the car's LEFT side,
+        # its front is on the LEFT of the image; looking at its RIGHT side, the front is on the RIGHT.
+        lado_geo = _enum(r.get("frontal_en_la_imagen"), ("izquierda", "derecha"))
+        for d in r.get("danos") or []:
+            if not isinstance(d, dict):
+                continue
+            j = int(_num(d.get("fotograma")) or 1) - 1
+            j = min(max(j, 0), len(grupo) - 1)
+            t = grupo[j][0]
+            pieza = _pieza(d.get("pieza"))
+            if lado_geo and PIEZAS.get(pieza) in ("izquierda", "derecha") and PIEZAS[pieza] != lado_geo:
+                pieza = _otro_lado(pieza)
+            danos.append({**d, "pieza": pieza, "timestamp_s": t, "t_ini": t, "t_fin": t, "lado_geometria": lado_geo})
+    return danos, avisos
+
+
+def _otro_lado(pieza: str) -> str:
+    return pieza.replace("izquierd", "#").replace("derech", "izquierd").replace("#", "derech")
 
 
 # ------------------------------------------------------------------ normalisation
@@ -288,6 +391,12 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
     duracion = _duracion(ruta)
     recorrido = _recorrido(resp.get("recorrido"))
     avisos: list[str] = []
+    # T-092: damages from sharp sampled frames, batch by batch (the whole-video pass is too conservative: it
+    # found 1 of 11 damages on Rodi's sheets); the whole-video answer keeps the walk-around, plate and vehicle.
+    if os.environ.get("RODI_N5_MODO", "frames") == "frames":
+        danos_f, avisos_f = _danos_por_fotogramas(ruta, proveedor, modelo)
+        resp["danos"] = danos_f
+        avisos += avisos_f
 
     def _t(x):
         t = _num(x)
