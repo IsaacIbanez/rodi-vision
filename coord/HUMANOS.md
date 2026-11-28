@@ -17,6 +17,10 @@
 
 | T11 | 🟡 | **Imprimir y montar la plantilla del N3** cuando esté (`nivel3/plantilla/`): imprimir al 100 % (sin "ajustar a página"), comprobar la cota de control con una regla y pegarla en cartón rígido | `nivel3/plantilla/` (foto de la plantilla montada) | `n3`, `n3data` | `n3` mide en sintético | | ⏳ |
 
+| T12 | 🔴 | **Repetir fotos de flanco DE CERCA** (las de Didac son de la rueda entera a ~1 m: el texto sale de ~30 px). 8-10 fotos: móvil a **30-40 cm, de frente al texto** del código, que el código ocupe ~⅓ del ancho de la foto; sin flash; apuntar código + DOT | `data/propio/nivel2/` (nombres `cerca_01.jpg`…) + `etiquetas.csv` | `n12`, `n3` | `n12` mide con las de Didac (el barato las lee) | | ⏳ |
+
+| T13 | 🔴 | **Repetir fotos con moneda DE CERCA**: a **un palmo**, móvil **a ras de la goma** (no desde arriba), cara de la moneda de frente, **dedos fuera de la moneda** (sujetarla por el canto de arriba), sin mangas de color detrás; la moneda debe ocupar ~¼ de la foto. 3 por rueda, ≥ 4 ruedas | `data/propio/nivel3/<rueda>/` + `medidas.csv` | `n3`, `n3data` | `n3` hace el detector robusto a la mano con las de Nil | | ⏳ |
+
 ## Preguntas a Rodi (respuesta literal en `docs/PREGUNTAS_RODI.md` → "Respondidas")
 | # | Prio | Pregunta | Lo usa | Mientras tanto | Lo coge | Estado |
 |---|---|---|---|---|---|---|
