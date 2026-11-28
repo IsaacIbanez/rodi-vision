@@ -489,6 +489,10 @@ def detectar(ruta_video: str, proveedor: str = "gemini", modelo: str | None = No
             if _guardar_frame(ruta, d["timestamp_s"], DIR_FRAMES / vid, nombre):
                 d["frame"] = f"frames/{vid}/{nombre}"
 
+    # T-108: precision post-processing — canonical names, duplicate merge (also adjacent parts), and a
+    # "deformation or reflection?" second look at each dent/knock on its frame (RODI_N5_SIN_VERIFICAR=1 = off).
+    from nivel5.postproceso import limpiar
+    danos = limpiar(danos, frames_dir=DIR_FRAMES)
     out: dict = {"danos": danos, "avisos": avisos}
     mat = resp.get("matricula")
     if isinstance(mat, str) and len(re.sub(r"\W", "", mat)) >= 4:
