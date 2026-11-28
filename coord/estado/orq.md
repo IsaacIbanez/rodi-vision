@@ -1,7 +1,7 @@
 # orq
 
-- **Actualizado:** 2026-11-28 22:55
-- **Latido:** 2026-11-28 22:55 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Actualizado:** 2026-11-28 23:14
+- **Latido:** 2026-11-28 23:14 · piloto activo · rol orq · clon rodi-vision · equipo MSI
 - **Ahora:** Pilot loop on (every 5 min). Board stocked: L5 → n3 T-114 (latency + sides), T-115 (Flash vs Flash-Lite), n3data T-112 (dark/wet frames); rest → n12 T-105/T-106, free for n12/app: T-116 (app N5 vocabulary + wait UX), T-117 (DEMO v4), T-118 (delivery audit), T-119 (jury deck). HUMANOS.md current (T3 protocol linked, T23 half done, T24 open).
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
