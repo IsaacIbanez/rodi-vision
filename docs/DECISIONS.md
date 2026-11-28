@@ -374,3 +374,13 @@
   4. **07:00**: final live test on the phone and fixes before the 11:00 delivery.
   Photogrammetry (T-041) and coins (D-026) stay as backup. The demo plan must work even if ToF fails.
 - **Affects:** everyone; humans (phone sessions).
+
+## D-030 · No coins: Level 3 = ToF (main) + wear-indicator proportionality (fallback)
+- **Date:** 2026-11-28 18:40
+- **Who:** Isaac
+- **Decision:** Level 3 uses **only two methods**: **ToF depth** (WebXR/ARCore, D-029) as the main one, and the
+  **wear-indicator proportionality** (TWI = 1.6 mm, D-024/D-025) as fallback/cross-check. **No coins anywhere**
+  (capture, protocol, demo, docs). Supersedes the coin parts of D-016, D-026 and the coin/template work
+  (T-025/T-026/T-045/T-046 stop; existing code stays unused, not deleted). The app flow per tyre becomes:
+  ToF scan → if ToF is not available or fails, a side photo of the wear indicator.
+- **Affects:** `n3`, `n3data`, `app`, `diseno`, humans.
