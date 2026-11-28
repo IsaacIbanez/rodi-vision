@@ -144,6 +144,7 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
     """Damages found batch by batch on sampled sharp frames (raw dicts in the whole-video format)."""
     muestras = _muestrear(ruta)
     danos, avisos = [], []
+    lotes: list[dict] = []
     for k in range(0, len(muestras), lote):
         grupo = muestras[k:k + lote]
         etiquetas = ", ".join(f"fotograma {j + 1} (t={t:.1f} s)" for j, (t, _) in enumerate(grupo))
@@ -160,6 +161,8 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
         # Car side by geometry, not by the model's left/right (it mirrors them): looking at the car's LEFT side,
         # its front is on the LEFT of the image; looking at its RIGHT side, the front is on the RIGHT.
         lado_geo = _enum(r.get("frontal_en_la_imagen"), ("izquierda", "derecha"))
+        lotes.append({"t0": grupo[0][0], "t1": grupo[-1][0], "vista": _enum(r.get("vista"), VISTAS),
+                      "lado_geo": lado_geo})
         for d in r.get("danos") or []:
             if not isinstance(d, dict):
                 continue
@@ -170,7 +173,44 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
             if lado_geo and PIEZAS.get(pieza) in ("izquierda", "derecha") and PIEZAS[pieza] != lado_geo:
                 pieza = _otro_lado(pieza)
             danos.append({**d, "pieza": pieza, "timestamp_s": t, "t_ini": t, "t_fin": t, "lado_geometria": lado_geo})
+    _lados_por_tramo(danos, lotes)
     return danos, avisos
+
+
+def _lados_por_tramo(danos: list[dict], lotes: list[dict]) -> None:
+    """A 360° walk-around has two lateral stretches and they are OPPOSITE sides. Consecutive lateral batches form
+    a stretch; its side = majority of the per-batch geometric answers; if both stretches come out equal, the weaker
+    majority is flipped. Then every damage on a lateral (sided) part takes the side of its stretch."""
+    tramos: list[dict] = []
+    for b in lotes:
+        lateral = (b["vista"] or "").startswith("lateral") or b["lado_geo"] is not None
+        if not lateral:
+            continue
+        if tramos and b["t0"] - tramos[-1]["t1"] <= 4.0:
+            tramos[-1]["t1"] = b["t1"]
+            tramos[-1]["votos"].append(b["lado_geo"])
+        else:
+            tramos.append({"t0": b["t0"], "t1": b["t1"], "votos": [b["lado_geo"]]})
+    for tr in tramos:
+        iz, de = tr["votos"].count("izquierda"), tr["votos"].count("derecha")
+        tr["lado"] = "izquierda" if iz > de else "derecha" if de > iz else None
+        tr["margen"] = abs(iz - de) / max(iz + de, 1)
+    largos = sorted(tramos, key=lambda tr: -(tr["t1"] - tr["t0"]))[:2]
+    if len(largos) == 2 and largos[0]["lado"] and largos[0]["lado"] == largos[1]["lado"]:
+        debil = min(largos, key=lambda tr: tr["margen"])
+        debil["lado"] = "derecha" if debil["lado"] == "izquierda" else "izquierda"
+    elif len(largos) == 2 and (largos[0]["lado"] is None) != (largos[1]["lado"] is None):
+        conocido = largos[0] if largos[0]["lado"] else largos[1]
+        otro = largos[1] if largos[0]["lado"] else largos[0]
+        otro["lado"] = "derecha" if conocido["lado"] == "izquierda" else "izquierda"
+    for d in danos:
+        lado_pieza = PIEZAS.get(d["pieza"])
+        if lado_pieza not in ("izquierda", "derecha"):
+            continue
+        t = d["timestamp_s"]
+        tr = next((x for x in tramos if x["t0"] - 0.7 <= t <= x["t1"] + 0.7 and x.get("lado")), None)
+        if tr and tr["lado"] != lado_pieza:
+            d["pieza"] = _otro_lado(d["pieza"])
 
 
 def _otro_lado(pieza: str) -> str:

@@ -169,3 +169,22 @@ def test_frame_mode_side_by_geometry(video, monkeypatch):
     assert r["danos"], r
     assert r["danos"][0]["pieza"] == "puerta_delantera_derecha" and r["danos"][0]["lado"] == "derecha"
     assert r["matricula"] == "1234 ABC"
+
+
+
+def test_two_lateral_stretches_get_opposite_sides():
+    """Both lateral stretches voted 'izquierda': the weaker majority is flipped, and damages follow their stretch."""
+    lotes = [{"t0": 0, "t1": 3, "vista": "lateral_izquierdo", "lado_geo": "izquierda"},
+             {"t0": 3.6, "t1": 6, "vista": "lateral_izquierdo", "lado_geo": "izquierda"},
+             {"t0": 7, "t1": 10, "vista": "frontal", "lado_geo": None},
+             {"t0": 11, "t1": 14, "vista": "frontal", "lado_geo": None},
+             {"t0": 20, "t1": 23, "vista": "lateral_derecho", "lado_geo": "izquierda"},
+             {"t0": 23.6, "t1": 26, "vista": "lateral_derecho", "lado_geo": "derecha"},
+             {"t0": 26.6, "t1": 29, "vista": "lateral_derecho", "lado_geo": "izquierda"}]
+    danos = [{"pieza": "puerta_delantera_izquierda", "timestamp_s": 24.0},
+             {"pieza": "puerta_trasera_derecha", "timestamp_s": 2.0},
+             {"pieza": "capo", "timestamp_s": 8.0}]
+    api._lados_por_tramo(danos, lotes)
+    assert danos[0]["pieza"] == "puerta_delantera_derecha"  # second stretch flipped to 'derecha'
+    assert danos[1]["pieza"] == "puerta_trasera_izquierda"  # first stretch is 'izquierda'
+    assert danos[2]["pieza"] == "capo"
