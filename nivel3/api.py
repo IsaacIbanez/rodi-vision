@@ -19,7 +19,17 @@ def _base(rutas: list[str]) -> dict:
 
 
 # nombre -> función(rutas) -> {"profundidad_mm": {...}, "confianza": float, "avisos": [...]}
-METODOS = {"base": _base}
+def _moneda(rutas):
+    from nivel3 import moneda
+    return moneda.medir(rutas)
+
+
+def _llm(rutas):
+    from nivel3 import llm
+    return llm.medir(rutas)
+
+
+METODOS = {"base": _base, "moneda": _moneda, "llm": _llm}
 METODO_POR_DEFECTO = os.environ.get("RODI_N3_METODO", "base")
 
 

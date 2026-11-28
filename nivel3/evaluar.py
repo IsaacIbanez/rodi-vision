@@ -45,7 +45,7 @@ def _ruta_foto(base: Path, nid: str, foto: str) -> str:
 def cargar(csv_path: Path):
     filas = list(csv.DictReader(open(csv_path, encoding="utf-8-sig", newline="")))
     lecturas = defaultdict(list)  # (nid, zona) -> [mm]
-    fotos = {}  # ruta -> (nid, variante)
+    fotos = {}  # ruta -> (nid, variante, {zonas en las que aparece la foto})
     for f in filas:
         nid, zona = (f.get("neumatico_id") or "").strip(), (f.get("zona") or "").strip().lower()
         mm = _num(f.get("mm_real"))
@@ -53,7 +53,10 @@ def cargar(csv_path: Path):
             lecturas[(nid, zona)].append(mm)
         foto = (f.get("foto") or "").strip()
         if nid and foto:
-            fotos[_ruta_foto(csv_path.parent, nid, foto)] = (nid, (f.get("variante") or "libre").strip())
+            ruta = _ruta_foto(csv_path.parent, nid, foto)
+            _, _, zs = fotos.setdefault(ruta, (nid, (f.get("variante") or "libre").strip(), set()))
+            if zona in ZONAS:
+                zs.add(zona)
     return lecturas, fotos
 
 
@@ -92,10 +95,10 @@ def main(argv=None):
     for metodo in (sorted(METODOS) if a.todos else [a.metodo]):
         glob, zona, var = [], defaultdict(list), defaultdict(list)
         nulos = 0
-        for ruta, (nid, variante) in sorted(fotos.items()):
+        for ruta, (nid, variante, zs) in sorted(fotos.items()):
             r = medir([ruta], metodo=metodo)
             for z in ZONAS:
-                if (nid, z) not in verdad:
+                if (nid, z) not in verdad or (zs and z not in zs):
                     continue
                 p = r["profundidad_mm"][z]
                 if p is None:
