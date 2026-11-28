@@ -16,7 +16,7 @@
 6. ¿Podemos enviar sus imágenes/vídeos a APIs externas (Gemini, Claude) para procesarlas?
 7. ¿Cómo nos pasan los datos (fotos, vídeos) y si hay más durante el fin de semana?
 
-8. **Demo / N3**: ¿podemos usar en la demo un móvil con **LiDAR** (iPhone Pro) para medir? ¿Lo valoráis
+8. ✅ (sí, como opción: D-024) **Demo / N3**: ¿podemos usar en la demo un móvil con **LiDAR** (iPhone Pro) para medir? ¿Lo valoráis
    positivamente? → pregunta Nil (`n3data`). Ojo técnico: desde una web (Safari) no se accede al LiDAR; haría
    falta una app nativa o exportar el escaneo con otra app, así que solo merece la pena si Rodi lo valora mucho.
 

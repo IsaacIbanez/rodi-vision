@@ -285,3 +285,16 @@
   Si una estría concreta no se puede medir en una foto, sale `null` con aviso "repite la foto" (no "revisión del
   mecánico" por defecto). Contrato del N3: el de siempre, 3 zonas.
 - **Afecta a:** `n3` (medir 3 zonas), `n3data` (protocolo y captura), `app`/`diseno` (pantallas: 3 estrías), N4.
+
+## D-024 · LiDAR opcional y método proporcional con el testigo de desgaste
+- **Fecha:** 2026-11-28 18:05
+- **Quién:** Isaac
+- **Decisión:**
+  - **LiDAR**: permitido como **opción** cuando el móvil lo tenga (no siempre; la app debe funcionar sin él).
+    Ojo técnico: desde la web no se accede al LiDAR → explorar exportar un escaneo de otra app (malla/nube de
+    puntos) o una app nativa mínima. Primero un spike con tiempo acotado.
+  - **Proporcionalidad con el testigo de desgaste (TWI)**: el testigo mide **1,6 mm** desde el fondo del surco.
+    En una foto de lado del surco, la relación entre la altura total del surco y la del testigo da la escala:
+    `profundidad ≈ 1,6 × (altura del surco en px / altura del testigo en px)`; "lo que queda" sobre el testigo es
+    el dibujo útil. Se usa como **método propio y como comprobación** cruzada de moneda/plantilla (sin accesorios).
+- **Afecta a:** `n3` (métodos), `n3data` (protocolo: foto del testigo), `app` (captura opcional), humanos (móvil con LiDAR).

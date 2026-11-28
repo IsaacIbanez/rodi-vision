@@ -25,6 +25,9 @@
 
 | T15 | 🟡 | **Clave de Gemini solo para la demo**: con una cuenta de Google que no usen los Claudes, sacar una key en aistudio.google.com/apikey y ponerla en el `.env` del portátil de la demo (backend). No pegarla en ningún clon de los Claudes | `.env` del portátil de la demo | demo (D-021) | — | | ⏳ |
 
+| T16 | 🟢 | **¿Hay un iPhone Pro con LiDAR?** Si lo hay, decid de quién es; para el spike de LiDAR (T-041) hará falta hacer 2-3 escaneos de una rueda con una app de escaneo 3D | estado de quien coja T-041 | `n3`, `n12` | la app funciona sin LiDAR | | ⏳ |
+| T17 | 🟡 | En la sesión de fotos con moneda, **una foto de lado de un testigo de desgaste** (el tope de goma dentro del surco) en cada rueda | `data/propio/nivel3/<rueda>/testigo_*.jpg` | `n3` (método proporcional) | `n3` usa sintéticas | | ⏳ |
+
 ## Preguntas a Rodi (respuesta literal en `docs/PREGUNTAS_RODI.md` → "Respondidas")
 | # | Prio | Pregunta | Lo usa | Mientras tanto | Lo coge | Estado |
 |---|---|---|---|---|---|---|
