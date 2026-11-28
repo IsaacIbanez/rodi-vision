@@ -73,7 +73,9 @@ Actúas como **orquestador** del equipo. Modo: $ARGUMENTS
 
 ## Modo `vigilar` (en bucle: `/loop /orquestar vigilar`)
 Cada ciclo:
-1. `bash scripts/novedades.sh piloto` (pull + mensajes + decisiones para `orq`).
+1. `bash scripts/novedades.sh piloto` (pull + mensajes + decisiones para `orq`) y
+   `bash scripts/pasar-lista.sh` (D-008): rol sin alta, sin latido o con latido > 30 min → mensaje a
+   ese rol; si sigue igual en el ciclo siguiente, díselo a Isaac (qué Claude abrir y dónde).
 2. **Mensajes a `orq`:** responde a dudas sobre briefs y contratos; si una propuesta afecta
    a otros, decide (D-00X + aviso) o escálala a Isaac si es de las que exigen parada.
 3. **Estados** (`coord/estado/*`): detecta "Bloqueado por", "Necesito de alguien", roles
