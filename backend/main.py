@@ -170,9 +170,9 @@ def n1(cuerpo: dict = Body(..., examples=[{"texto": "205/55 R16 91V DOT 1221"}])
 
 @app.post("/api/n2")
 def n2(imagen: UploadFile = File(...), motor: str = Form("auto")) -> JSONResponse:
-    """motor: local (OCR en CPU) | barato (Gemini Flash-Lite) | auto (D-014)."""
-    if motor not in ("local", "barato", "auto"):
-        raise HTTPException(400, "motor debe ser local, barato o auto")
+    """motor: local (OCR en CPU) | barato (Gemini Flash-Lite) | auto | completo (Gemini Flash) — D-014."""
+    if motor not in ("local", "barato", "auto", "completo"):
+        raise HTTPException(400, "motor debe ser local, barato, auto o completo")
     with _Subidas() as s:
         ruta = s.guardar(imagen)
         fn = _funcion(2)

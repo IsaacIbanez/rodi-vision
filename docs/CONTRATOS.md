@@ -22,7 +22,7 @@
 | 5 | `nivel5.api.detectar(ruta_video: str) -> dict` | `{"danos": [...]}` |
 
 ## Backend (borrador, dueño `orq`) — la app habla solo con esto
-`POST /api/n1` `{texto}` · `POST /api/n2` (multipart `imagen`, `motor` = `local|barato|auto`, D-014) · `POST /api/n3` (multipart
+`POST /api/n1` `{texto}` · `POST /api/n2` (multipart `imagen`, `motor` = `local|barato|auto|completo`, D-014) · `POST /api/n3` (multipart
 `imagenes[]`, `posicion`) · `POST /api/n4` (JSON vehículo) · `POST /api/n5` (multipart `video`) · `POST /api/n5/comparar` (JSON `{antes, despues}` → `{nuevos, agravados, ya_estaban, avisos}`) · `GET /frames/<id_video>/<archivo>.jpg`.
 Cada uno responde el JSON del nivel correspondiente.
 
