@@ -142,9 +142,12 @@ def test_n3_con_testigo(monkeypatch):
     assert any("no coinciden" in a for a in d["avisos"])
 
 
-def test_n3_sin_testigo_igual_que_antes():
+def test_n3_foto_suelta_es_testigo():
+    # D-030 / T-079: no coins; a plain photo IS the wear-indicator (TWI) measurement. An unreadable photo
+    # gives null depths and a clear warning, never a 500.
     d = _ok(c.post("/api/n3", files=[("imagenes[]", IMG)]))
-    assert "testigo_mm" not in d
+    assert d.get("metodo_usado") == "testigo"
+    assert all(v is None for v in d["profundidad_mm"].values()) and d["avisos"]
     assert c.post("/api/n3", files=[("imagenes[]", IMG)], data={"testigo_estria": "xx"}).status_code == 400
 
 
