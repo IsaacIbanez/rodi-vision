@@ -128,7 +128,7 @@ def test_proveedor_local(foto, monkeypatch):
 
 
 def test_auto_local_confirmado(foto, monkeypatch):
-    monkeypatch.setattr(api, "CONFIRMAR", True)
+    monkeypatch.setattr(api, "CONFIRM", True)
     # T-027: el local seguro se confirma con 1 llamada barata; si coinciden, no hay más llamadas.
     _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
     ll = _llm_falso(monkeypatch, [BUENA])
@@ -145,7 +145,7 @@ def test_auto_sin_red_manda_el_local(foto, monkeypatch):
 
 
 def test_auto_discrepa_lectura_completa(foto, monkeypatch):
-    monkeypatch.setattr(api, "CONFIRMAR", True)
+    monkeypatch.setattr(api, "CONFIRM", True)
     # didac_04: el local lee 93Y con confianza alta; el barato lee 98Y -> lectura completa y voto.
     _ocr_falso(monkeypatch, "225/50 R17 93Y DOT 3423", conf=0.96)
     b = dict(BUENA, medida="225/50 R17", servicio="98Y")
@@ -164,7 +164,7 @@ def test_auto_recurre_al_barato(foto, monkeypatch):
         return orig(prompt, imagenes, **k)
     monkeypatch.setattr(api.llm, "pedir_json", espia)
     r = api.leer_flanco(str(foto), motor="auto")
-    assert len(ll) == 2 and set(modelos) == {api.MODELO_BARATO}
+    assert len(ll) == 2 and set(modelos) == {api.CHEAP_MODEL}
     assert r["motor_usado"] == "local+barato" and r["coste_estimado_eur"] > 0
     assert r["indice_carga"] == 91 and r["dot"]["anyo"] == 2023
     assert validar(2, r)[1] == []
@@ -177,7 +177,7 @@ def test_motor_barato_usa_lite(foto, monkeypatch):
         return BUENA
     monkeypatch.setattr(api.llm, "pedir_json", pedir_json)
     r = api.leer_flanco(str(foto), motor="barato")
-    assert modelos == [api.MODELO_BARATO] * 2 and r["motor_usado"] == "barato"
+    assert modelos == [api.CHEAP_MODEL] * 2 and r["motor_usado"] == "barato"
     assert "lite" in r["modelo_ia"]
 
 
@@ -209,11 +209,11 @@ def test_postproceso_enganchado(foto, monkeypatch):
 
 
 def test_tope_llm_auto_manda_el_local(foto, monkeypatch):
-    monkeypatch.setattr(api, "CONFIRMAR", True)
+    monkeypatch.setattr(api, "CONFIRM", True)
     # T-033: si Gemini tarda (límite de peticiones), en auto manda el OCR local y se avisa.
     import time as _t
     _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
-    monkeypatch.setattr(api, "TOPE_LLM_S", 0.2)
+    monkeypatch.setattr(api, "LLM_TIMEOUT_S", 0.2)
     monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: (_t.sleep(2), BUENA)[1])
     t0 = _t.perf_counter()
     r = api.leer_flanco(str(foto), motor="auto")
@@ -225,7 +225,7 @@ def test_tope_llm_auto_manda_el_local(foto, monkeypatch):
 def test_tope_llm_barato_no_encadena_esperas(foto, monkeypatch):
     import time as _t
     llamadas = []
-    monkeypatch.setattr(api, "TOPE_LLM_S", 0.2)
+    monkeypatch.setattr(api, "LLM_TIMEOUT_S", 0.2)
     def lento(*a, **k):
         llamadas.append(1)
         _t.sleep(1)
