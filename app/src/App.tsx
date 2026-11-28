@@ -4,6 +4,7 @@ import { COLOR, COLOR_TEXTO, estadoPorMm, minMm } from './reglas'
 import { POSICIONES, ZONAS } from './types'
 import { idioma, nombrePos, setIdioma, t, textoEstado } from './i18n'
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, Vehiculo } from './types'
+import { analizarSeguro, type Calidad } from './calidad'
 import './styles.css'
 
 type Paso =
@@ -84,12 +85,29 @@ function Avisos({ a }: { a: string[] }) {
   return a.length ? <ul className="avisos">{a.map(x => <li key={x}>⚠ {x}</li>)}</ul> : null
 }
 function Foto({ texto, onFoto, video }: { texto: string; onFoto: (f: File) => void; video?: boolean }) {
-  return (
-    <label className="foto">{texto}
+  const [revision, setRevision] = useState<{ f: File; c?: Calidad }>()
+  const elegir = async (f: File) => {
+    if (video) return onFoto(f)
+    setRevision({ f })
+    const c = await analizarSeguro(f)
+    if (c.ok) { setRevision(undefined); onFoto(f) } else setRevision({ f, c })
+  }
+  const entrada = (txt: string, cls: string) => (
+    <label className={cls}>{txt}
       <input type="file" accept={video ? 'video/*' : 'image/*'} capture="environment" hidden
-        onChange={e => { const f = e.target.files?.[0]; if (f) onFoto(f); e.target.value = '' }} />
+        onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
     </label>
   )
+  if (revision && !revision.c) return <p className="cargando">{t('analizando')}</p>
+  if (revision?.c?.problema) return (
+    <div className="calidad">
+      <img className="previa" src={URL.createObjectURL(revision.f)} />
+      <p>⚠ {t(revision.c.problema)} <small className="ayuda">(luz {revision.c.brillo} · nitidez {revision.c.nitidez})</small></p>
+      {entrada(t('repetir'), 'foto')}
+      <button className="secundario" onClick={() => { const f = revision.f; setRevision(undefined); onFoto(f) }}>{t('usarIgual')}</button>
+    </div>
+  )
+  return entrada(texto, 'foto')
 }
 
 const medidaTexto = (d: DatosNeumatico) =>

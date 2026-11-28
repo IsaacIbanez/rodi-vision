@@ -23,6 +23,8 @@ const ES = {
   errorRed: 'No se ha podido conectar. Introduce los datos a mano.',
   DI: 'Delantero izquierdo', DD: 'Delantero derecho', TI: 'Trasero izquierdo', TD: 'Trasero derecho',
   ilegal: 'Ilegal', cambiar: 'Cambiar', planificar: 'Planificar', correcto: 'Correcto',
+  oscura: 'La foto está muy oscura: busca más luz o usa el flash.', quemada: 'La foto tiene demasiada luz o reflejos.',
+  borrosa: 'La foto ha salido movida o desenfocada.', repetir: '📷 Repetir', usarIgual: 'Usar igualmente', analizando: 'Comprobando la foto…',
 }
 type Clave = keyof typeof ES
 
@@ -46,6 +48,8 @@ const CA: Record<Clave, string> = {
   errorRed: "No s'ha pogut connectar. Introdueix les dades a mà.",
   DI: 'Davanter esquerre', DD: 'Davanter dret', TI: 'Posterior esquerre', TD: 'Posterior dret',
   ilegal: "Il·legal", cambiar: 'Canviar', planificar: 'Planificar', correcto: 'Correcte',
+  oscura: 'La foto és massa fosca: busca més llum o fes servir el flaix.', quemada: 'La foto té massa llum o reflexos.',
+  borrosa: 'La foto ha sortit moguda o desenfocada.', repetir: '📷 Repetir', usarIgual: 'Fer-la servir igualment', analizando: 'Comprovant la foto…',
 }
 
 const DICC: Record<Idioma, Record<Clave, string>> = { es: ES, ca: CA }
