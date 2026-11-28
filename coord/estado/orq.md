@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-28 23:58
-- **Latido:** 2026-11-28 23:58 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. D-037 (contract: optional N5 status + N3 Face ID fields) and D-038 (idle L5 Claudes may take T-127 → n3 and T-132 → n3data/n3) published. T-124 (llm per-day 429) done. Board: n12 T-105/T-120, n3 T-127, n3data T-132, app T-137. Waiting on humans: T5 (how Rodi runs the grader), T15 (billed Gemini key), T25 (demo laptop), T23 (worn tyre for Face ID).
+- **Actualizado:** 2026-11-29 00:19
+- **Latido:** 2026-11-29 00:19 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. Face ID figure corrected everywhere to "about ±1 mm, orientative" (tof 00:04; T-139 done). Board restocked 00:18: T-140 (one-command smoke test), T-141 (N4 report edge cases with orientative depths), T-142 (app plan B data refreshed). Running: n3 T-127, n3data T-132, n12 T-120 (run 2 at ~09:00). Waiting on humans: T5, T15, T25, T23, T24.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
