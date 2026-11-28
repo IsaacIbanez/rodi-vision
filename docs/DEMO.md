@@ -30,6 +30,9 @@
   iba justo de memoria la noche anterior, HUMANOS T24). `scripts\demo.ps1` (abajo), `GEMINI_API_KEY` **propia de la
   demo** en su `.env` (la cuota gratuita es de 500 peticiones/día por modelo: si los Claudes la gastan, todo va +30 s)
   y `pip install -r requirements.txt` reciente (incluye `onnxruntime` para el OCR local).
+- **Prueba de humo** (T-140, 1-2 min, 0 llamadas nuevas a la IA): `powershell -ExecutionPolicy Bypass -File scripts\smoke.ps1`
+  (local) o `... smoke.ps1 -Url https://xxxx.trycloudflare.com` desde cualquier portátil → debe decir **VERDICT OK**
+  (WARN si el N5 dice `no_disponible`: falta importar el paquete de caché en ese servidor).
 - **Servidor de reserva**: el portátil de Nil, https://month-featuring-clause-dual.trycloudflare.com (comprobar `/api/salud`).
 - **3 ruedas del stand de Rodi** (nueva / media / gastada, ensayo en `ENSAYO_DEMO.md` §A). N3 = foto del testigo de
   desgaste. **[HUECO Face ID]** iPhone de Isaac con la app RodiDepth (`tof-ios/`) solo si `tof` publica el veredicto de
@@ -110,7 +113,7 @@ en cada arranque): generarlo con el túnel de la demo.
 | Falla | Qué hacer (sin parar la demo) |
 |---|---|
 | **Internet** | El N2 sigue: en **⚙ Ajustes**, motor **Local** (OCR en el portátil). La entrada manual, el semáforo y el informe por plantilla también funcionan sin red. Convertirlo en argumento: "esto es lo que pasa en un taller sin cobertura". |
-| Red, IA o backend caídos del todo | Abrir la app con **`?demo=1`** al final de la URL: recorrido completo con respuestas **reales** grabadas antes (4 flancos de Didac, N5 de `elisenda.mp4`, informe ES/CA; N3 de ejemplo). Se queda guardado en el móvil; `?demo=0` lo apaga. Detalle en `app/src/demo/README.md`. |
+| Red, IA o backend caídos del todo | Abrir la app con **`?demo=1`** al final de la URL: recorrido completo con respuestas **reales** grabadas antes (4 flancos de Didac, N5 de `elisenda.mp4`, informe ES/CA; N3 de ejemplo). Se queda guardado en el móvil; `?demo=0` lo apaga. Datos regenerados el 29/11 (T-142): una rueda medida con **Face ID** (*orientativa*), tres con el testigo, ficha de `elisenda.mp4` con 8 daños; las fotos de cada daño salen del vídeo que se grabe en ese momento. Detalle en `app/src/demo/README.md`. |
 | Túnel | `cd app && npm run dev:mock` y abrir en el navegador del portátil proyectado. Botón **🧪 Dades d'exemple** en la vuelta 360°. |
 | Gemini (cuota) | `auto` se queda en el OCR local; si no lee, escribir la medida en **Revisió** (el N1 la valida en vivo). |
 | N3 | Escribir los mm en Revisió (lectura del testigo de desgaste / profundímetro): el semáforo y el informe salen igual. |
