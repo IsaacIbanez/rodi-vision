@@ -462,3 +462,14 @@
     free-tier keys; `core/llm.py` does not retry a per-day 429 (T-124).
 - **Affects:** `app` (T-116: read `analisis` before showing "no damages"), `n12` (eval / grading script), `n3`,
   `n3data`, `tof`.
+
+## D-038 · Temporary exception to D-036: idle Level 5 Claudes may take listed tasks outside Level 5
+- **Date:** 2026-11-28 23:55
+- **Who:** orq (operational, D-033 "nobody runs dry"; **Isaac can veto** — then the tasks go back to their owners)
+- **Decision:** Level 5 has no LLM-free work left until a billed Gemini key exists (HUMANOS T15) and `n3` /
+  `n3data` are idle, while `n12` is the only active Claude for "everything else" and `tof` is busy live with the
+  Face ID route. Until the key arrives, `n3` and `n3data` may take **only the tasks that orq opens to them by
+  affinity**: T-127 (`n3`: wear-indicator path never returns an unlabelled LLM depth; `n3` wrote that code) and
+  T-132 (`n3data`/`n3`: Level 2 local-only accuracy). They touch only the paths of those tasks, never the Face ID
+  files (`nivel3/profundidad_xr.py`, `tof-ios/`) and never `app/`. D-036 stays in force for everything else.
+- **Affects:** `n3`, `n3data`, `n12`, `tof`.
