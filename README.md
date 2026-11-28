@@ -14,7 +14,7 @@ only a labelled fallback (D-032, `docs/LOCAL.md`).
 | N2 | Read the sidewall from a photo | Local OCR (RapidOCR, CPU) + N1 parser; Gemini Flash-Lite only if the local read is missing/doubtful | ✅ 84 % of fields on real photos (`auto`) |
 | N3 | Tread depth (interior / centre / exterior) | Side photo of the **wear indicator** (TWI = 1.6 mm, proportional method); 3D depth via iPhone TrueDepth in progress (D-035) | ✅ TWI local; depth sensor WIP |
 | N4 | Customer report + recommendations | Rules (Rodi's traffic light, DOT age, axles, wear pattern) + local ca/es templates; LLM wording opt-in | ✅ local, instant |
-| N5 | Damage from a 360° video | Gemini Flash-Lite on sharp frames (every 0.6 s) + one whole-video pass for walk-around, plate and vehicle → damage sheet like Rodi's (part, side, type, severity, time); entry/exit comparison | 🟡 on Rodi's 5 videos vs their sheets: exact part 9/29, same part or zone 16/29, strong damages 8/11 (T-092, improving) |
+| N5 | Damage from a 360° video | Gemini Flash-Lite on sharp frames (every 0.6 s) + one whole-video pass for walk-around, plate and vehicle → damage sheet like Rodi's (part, side, type, severity, time); entry/exit comparison | 🟡 on the damages clearly visible in Rodi's 5 videos (audited truth): **7/9 found (~8 in 10)**; 23/35 of our detections real or plausible; side right 82 % (`data/rodi/nivel5/auditoria/`) |
 
 ## How to run it
 Requirements: **Python 3.11+** and **Node 20+**. On Windows use `py -3` if there is no `python` alias.
@@ -31,6 +31,13 @@ cp .env.example .env                                 # put your GEMINI_API_KEY (
 > `pip install --no-deps rapidocr_onnxruntime` then `pip install onnxruntime pyclipper shapely`.
 
 **2. Start (one process serves the API and the app)**
+
+Windows, one command (demo laptop, low memory): builds `app/dist` if stale, one `uvicorn` serving API + app on
+:8000, a Cloudflare tunnel, prints the **phone URL** and restarts whatever dies:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
+```
+Manually (any OS):
 ```bash
 cd app && npm ci && npm run build && cd ..           # web app → app/dist
 uvicorn backend.main:app --host 0.0.0.0 --port 8000  # http://localhost:8000
@@ -53,8 +60,9 @@ JSON keys and form fields stay in Spanish (contract v2; English "contract v3" is
 
 **3. Tests**
 ```bash
-python -m pytest backend core eval nivel1 nivel2 nivel3 nivel4 nivel5 -q   # fast, no Gemini
-python -m pytest eval -q -m lento                  # integration that calls Gemini (N2, N5)
+pytest                  # fast suite: ~365 tests, ~1 min, no Gemini (peak RAM printed at the end)
+pytest -m lento         # heavy ones only: 3D scan from video, N3 synthetic benches, N5 video, Gemini calls (~1.5 min)
+RODI_LENTOS=1 pytest    # everything (verified: 376 passed, Windows 11, Python 3.14)
 ```
 `eval/test_integracion.py` runs the backend in memory and validates every endpoint against the contract;
 `eval/test_robustez.py` throws 85 failure cases at it (no key, no network, quota, bad photos, odd JSON) —
