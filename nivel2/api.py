@@ -12,6 +12,7 @@ from pathlib import Path
 
 from core import llm
 from nivel1.api import interpretar
+from nivel2.preproceso import realzar
 
 PROMPT = """Eres un experto en neumáticos. En la foto se ve el flanco de un neumático.
 Transcribe EXACTAMENTE los códigos grabados en la goma (no inventes nada que no se lea):
@@ -31,27 +32,76 @@ def _texto(lectura: dict) -> str:
     return " ".join(str(p) for p in partes if p)
 
 
-def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None = None) -> dict:
+CAMPOS = ("ancho_mm", "perfil_pct", "construccion", "llanta_pulgadas", "indice_carga",
+          "carga_kg", "codigo_velocidad", "velocidad_kmh", "dot")
+
+
+def _una_lectura(ruta: Path, proveedor: str, modelo: str | None) -> tuple[dict | None, str | None]:
+    try:
+        lectura = llm.pedir_json(PROMPT, imagenes=[ruta], proveedor=proveedor, modelo=modelo)
+        if not isinstance(lectura, dict):
+            raise llm.LLMError("respuesta no es un objeto JSON")
+        return lectura, None
+    except Exception as e:  # foto mala, sin key, cuota... -> nunca lanza
+        return None, type(e).__name__
+
+
+def _de_lectura(lectura: dict) -> dict:
+    out = interpretar(_texto(lectura))
+    out["avisos"] += [f"Lectura dudosa: {d}" for d in (lectura.get("dudas") or [])]
+    if lectura.get("marca_modelo"):
+        out["marca_modelo"] = lectura["marca_modelo"]
+    if lectura.get("dudas"):
+        out["confianza"] = round(out["confianza"] * 0.85, 2)
+    return out
+
+
+def _combinar(a: dict, b: dict) -> dict:
+    """Rellena los huecos de `a` con `b`; si discrepan, se queda `a` y lo avisa."""
+    out, rellenos, choques = dict(a), 0, []
+    for c in CAMPOS:
+        if out.get(c) is None and b.get(c) is not None:
+            out[c], rellenos = b[c], rellenos + 1
+        elif b.get(c) is not None and out.get(c) != b[c]:
+            choques.append(c)
+    partes = [t for t in (a.get("texto_leido"), b.get("texto_leido")) if t]
+    out["texto_leido"] = " | ".join(dict.fromkeys(partes)) or None
+    avisos = [x for x in out["avisos"] if not x.startswith("No se encuentra")]
+    avisos += [x for x in b["avisos"] if x.startswith("No se encuentra") and x in a["avisos"]]
+    if choques:
+        avisos.append(f"Dos lecturas no coinciden en: {', '.join(choques)}; revisar a mano")
+    out["avisos"] = avisos
+    conf = max(a["confianza"], b["confianza"]) - 0.15 * len(choques)
+    if not choques and a["confianza"] and b["confianza"]:
+        conf += 0.05  # dos lecturas coherentes
+    out["confianza"] = round(max(0.0, min(1.0, conf)), 2)
+    return out
+
+
+def leer_flanco(ruta_imagen: str, proveedor: str = "gemini", modelo: str | None = None,
+                reintento: bool = True) -> dict:
     ruta = Path(ruta_imagen)
     if not ruta.is_file():
         out = interpretar("")
         out["avisos"] = [f"No se encuentra la imagen: {ruta_imagen}"]
         return out
-    try:
-        lectura = llm.pedir_json(PROMPT, imagenes=[ruta], proveedor=proveedor, modelo=modelo)
-        if not isinstance(lectura, dict):
-            raise llm.LLMError("respuesta no es un objeto JSON")
-    except Exception as e:  # foto mala, sin key, cuota... -> nunca lanza
+
+    lectura, error = _una_lectura(ruta, proveedor, modelo)
+    out = _de_lectura(lectura) if lectura else None
+    completa = out is not None and all(out.get(c) is not None for c in CAMPOS)
+    if reintento and not completa:
+        realzada = realzar(ruta)
+        if realzada:
+            lectura2, error2 = _una_lectura(realzada, proveedor, modelo)
+            if lectura2:
+                out2 = _de_lectura(lectura2)
+                out = _combinar(out, out2) if out else out2
+                out["reintento"] = "clahe"
+            error = error or error2
+    if out is None:
         out = interpretar("")
-        out["avisos"] = [f"No se pudo leer el flanco ({type(e).__name__}): repite la foto o "
+        out["avisos"] = [f"No se pudo leer el flanco ({error}): repite la foto o "
                          "introduce el código a mano"]
         return out
-
-    out = interpretar(_texto(lectura))
-    out["avisos"] += [f"Lectura dudosa: {d}" for d in (lectura.get("dudas") or [])]
-    if lectura.get("marca_modelo"):
-        out["marca_modelo"] = lectura["marca_modelo"]
     out["modelo_ia"] = f"{proveedor}:{modelo or 'defecto'}"
-    if lectura.get("dudas"):
-        out["confianza"] = round(out["confianza"] * 0.85, 2)
     return out
