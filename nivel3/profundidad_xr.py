@@ -273,5 +273,52 @@ def bench(n: int = 10, captures: int = 5, **kw):
     return e
 
 
+def evaluate_folder(folder, exterior_right: bool = True) -> list[dict]:
+    """Run medir_xr on every escaneo JSON in `folder`; compare with `medidas.csv` if present
+    (columns: archivo,interior,centro,exterior,notas — mm, empty if unknown)."""
+    import csv
+    folder = Path(folder)
+    truth = {}
+    if (folder / "medidas.csv").is_file():
+        with open(folder / "medidas.csv", encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                name = (row.get("archivo") or "").strip()
+                vals = {}
+                for z in ZONES:
+                    try:
+                        vals[z] = float(str(row.get(z, "")).replace(",", "."))
+                    except ValueError:
+                        vals[z] = None
+                truth[name] = vals
+                truth[Path(name).stem] = vals
+    rows, errs = [], []
+    for f in sorted(folder.glob("*.json")):
+        r = medir_xr(load_captures(f), exterior_right=exterior_right)
+        t = truth.get(f.name) or truth.get(f.stem) or {}
+        line = {"file": f.name, **r["profundidad_mm"], "captures": r.get("capturas_validas", 0),
+                "warnings": r["avisos"]}
+        for z in ZONES:
+            if t.get(z) is not None and r["profundidad_mm"][z] is not None:
+                e = r["profundidad_mm"][z] - t[z]
+                errs.append(e)
+                line[f"err_{z}"] = round(e, 2)
+        rows.append(line)
+        fmt = lambda v: "—" if v is None else f"{v:.1f}"  # noqa: E731
+        print(f"{f.name:<28} int {fmt(r['profundidad_mm']['interior']):>5} cen {fmt(r['profundidad_mm']['centro']):>5} "
+              f"ext {fmt(r['profundidad_mm']['exterior']):>5}  ({line['captures']} caps)  "
+              + " ".join(f"{z[:3]} err {line[f'err_{z}']:+.2f}" for z in ZONES if f"err_{z}" in line))
+    if errs:
+        e = np.array(errs)
+        print()
+        print(f"MAE {np.abs(e).mean():.2f} mm · bias {e.mean():+.2f} · n={len(e)}")
+    elif not rows:
+        print(f"No escaneo JSON files in {folder}")
+    return rows
+
+
 if __name__ == "__main__":
-    bench()
+    import sys
+    if len(sys.argv) > 1:
+        evaluate_folder(sys.argv[1], exterior_right="--exterior-left" not in sys.argv)
+    else:
+        bench()
