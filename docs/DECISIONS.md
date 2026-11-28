@@ -242,3 +242,18 @@
   "⚙ Ajustes". En la demo se enseña tocando el icono ("funciona sin internet y gratis"). También: botón
   **reiniciar** (cronómetro + datos) y el **logo vuelve al inicio**.
 - **Afecta a:** `app` (App.tsx), `diseno` (pantallas en Claude Design)
+
+## D-020 · N3 mide solo la estría exterior; la app es un diagnóstico rápido
+- **Fecha:** 2026-11-28 17:35
+- **Quién:** Isaac
+- **Contexto:** con el coche en el suelo, las estrías de centro e interior no se pueden fotografiar bien (la
+  carrocería y el ángulo lo impiden). La app no pretende sustituir al mecánico.
+- **Decisión:**
+  - El N3 mide **la estría exterior** (1-3 fotos de esa estría). `profundidad_mm` sigue teniendo las 3 claves,
+    pero `centro` e `interior` van a `null` con aviso "Revisión del mecánico: zona no visible sin desmontar".
+  - El N4 decide con lo medido (exterior) y, si hace falta, recomienda **revisar en el taller** el resto
+    (p. ej. desgaste irregular sospechado). Nada de inventar las zonas que faltan.
+  - Producto y textos: **"diagnóstico rápido en recepción"** — orienta y prioriza; la confirmación la da el
+    mecánico. Se cambia en la app, el informe y la demo (y el diseño en Claude Design).
+- **Afecta a:** `n3` (medir), `n3data` (protocolo: solo exterior), `app` (captura N3 de 1 zona, informe),
+  `diseno` (pantallas y textos), N4 (reglas con zonas null). Modifica el contrato del N3.

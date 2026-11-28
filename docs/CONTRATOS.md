@@ -47,7 +47,8 @@ Cada uno responde el JSON del nivel correspondiente.
   "anotada": "n3/<archivo>.jpg"
 }
 ```
-`explicacion` y `anotada` son opcionales (D-013). `anotada` se sirve en `GET /n3/<archivo>.jpg`.
+`explicacion` y `anotada` son opcionales (D-013).
+**D-020:** solo se mide la estría **exterior**; `centro` e `interior` van a `null` con el aviso "Revisión del mecánico: zona no visible sin desmontar" (salvo que se pudieran medir). `anotada` se sirve en `GET /n3/<archivo>.jpg`.
 
 ## Nivel 4 — informe
 Entrada (`vehiculo`):
