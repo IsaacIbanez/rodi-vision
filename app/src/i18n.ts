@@ -25,7 +25,7 @@ const ES = {
   ilegal: 'Ilegal', cambiar: 'Cambiar', planificar: 'Planificar', correcto: 'Correcto',
   oscura: 'La foto está muy oscura: busca más luz o usa el flash.', quemada: 'La foto tiene demasiada luz o reflejos.',
   borrosa: 'La foto ha salido movida o desenfocada.', repetir: '📷 Repetir', usarIgual: 'Usar igualmente', analizando: 'Comprobando la foto…',
-  qr: '📱 QR para el cliente', qrAyuda: 'El cliente lo escanea con su móvil y se lleva el informe.', abrirEnlace: 'Abrir el enlace',
+  qr: '📱 QR para el cliente', qrAyuda: 'El cliente lo escanea con su móvil y se lleva el informe.', abrirEnlace: 'Abrir el enlace', fabricado: 'fabricado en',
 }
 type Clave = keyof typeof ES
 
@@ -51,7 +51,7 @@ const CA: Record<Clave, string> = {
   ilegal: "Il·legal", cambiar: 'Canviar', planificar: 'Planificar', correcto: 'Correcte',
   oscura: 'La foto és massa fosca: busca més llum o fes servir el flaix.', quemada: 'La foto té massa llum o reflexos.',
   borrosa: 'La foto ha sortit moguda o desenfocada.', repetir: '📷 Repetir', usarIgual: 'Fer-la servir igualment', analizando: 'Comprovant la foto…',
-  qr: '📱 QR per al client', qrAyuda: "El client l'escaneja amb el seu mòbil i s'emporta l'informe.", abrirEnlace: "Obrir l'enllaç",
+  qr: '📱 QR per al client', qrAyuda: "El client l'escaneja amb el seu mòbil i s'emporta l'informe.", abrirEnlace: "Obrir l'enllaç", fabricado: 'fabricat el',
 }
 
 const DICC: Record<Idioma, Record<Clave, string>> = { es: ES, ca: CA }

@@ -141,13 +141,20 @@ function PasoFlanco({ pos, valor, anterior, onOk }: { pos: Posicion; valor?: Dat
     try { const r = await api.leerFlanco(f); setD(r); setMedida(medidaTexto(r)); setDot(dotTexto(r)) }
     catch (e) { setD(undefined); alertaError(e) } finally { setCargando(false) }
   }
-  const confirmar = async () => {
-    const auto = d && medida === medidaTexto(d) && dot === dotTexto(d)
-    if (auto) return onOk(d!)
-    setCargando(true)
-    try { onOk({ ...(await api.interpretar(`${medida} DOT ${dot}`)), origen: 'manual' }) }
-    catch (e) { alertaError(e) } finally { setCargando(false) }
-  }
+  // Entrada manual: se valida con el N1 mientras se escribe (con 400 ms de espera).
+  const auto = !!d && medida === medidaTexto(d) && dot === dotTexto(d)
+  const [manual, setManual] = useState<DatosNeumatico>()
+  useEffect(() => {
+    setManual(undefined)
+    if (auto || !medida.trim()) return
+    let vivo = true
+    const tm = setTimeout(() => {
+      api.interpretar(`${medida}${dot.trim() ? ' DOT ' + dot.trim() : ''}`)
+        .then(r => { if (vivo) setManual({ ...r, origen: 'manual' }) }, alertaError)
+    }, 400)
+    return () => { vivo = false; clearTimeout(tm) }
+  }, [medida, dot, auto])
+  const confirmar = () => { if (auto) onOk(d!); else if (manual) onOk(manual) }
 
   return (
     <section>
@@ -161,8 +168,24 @@ function PasoFlanco({ pos, valor, anterior, onOk }: { pos: Posicion; valor?: Dat
       <label>{t('medida')}<input value={medida} placeholder="205/55 R16 91V" onChange={e => setMedida(e.target.value)} /></label>
       <label>{t('dotLabel')}<input value={dot} placeholder="3423" inputMode="numeric" maxLength={4} onChange={e => setDot(e.target.value)} /></label>
       {anterior && !medida && <button className="secundario" onClick={() => { setMedida(medidaTexto(anterior)); setDot(dotTexto(anterior)) }}>{t('igualAnterior')}</button>}
-      <button className="principal" disabled={cargando || !medida} onClick={confirmar}>{t('confirmar')}</button>
+      {!auto && manual && <Entendido d={manual} />}
+      <button className="principal" disabled={cargando || !(auto || manual)} onClick={confirmar}>{t('confirmar')}</button>
     </section>
+  )
+}
+
+function Entendido({ d }: { d: DatosNeumatico }) {
+  const partes = [
+    medidaTexto(d),
+    d.carga_kg && `${d.carga_kg} kg`,
+    d.velocidad_kmh && `${d.velocidad_kmh} km/h`,
+    d.dot?.anyo && `${t('fabricado')} ${d.dot.anyo}`,
+  ].filter(Boolean)
+  return (
+    <div className={'lectura ' + (d.avisos.length ? 'dudoso' : 'valido')}>
+      {partes.length ? '✓ ' + partes.join(' · ') : '—'}
+      <Avisos a={d.avisos} />
+    </div>
   )
 }
 
