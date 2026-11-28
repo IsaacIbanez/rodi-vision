@@ -146,6 +146,19 @@
   then 3.6-6.2 mm (tread curvature). Next real test must be: Chrome, ~15 cm, tread filling the screen, still,
   10 captures of the same spot + a depth-gauge reading. If ARCore still smooths the grooves away at 15 cm, the
   wear indicator (T-040) is the measurement and ToF only shows the 3D view.
+- **(n3) Photo quality warnings (T-006, `nivel3/calidad.py`), 2026-11-28 19:50** — exposure is checked FIRST
+  (a black/burnt photo used to say "movida o desenfocada"). Hit table on 25 real phone photos (11 coin + 14
+  sidewall) and degraded copies:
+  | case | correct warning |
+  |---|---|
+  | original (sharp) | 25/25 no warning |
+  | dark ×0.05 | 25/25 "Foto muy oscura" |
+  | burnt | 25/25 "Foto quemada" |
+  | Gaussian blur σ3 | 18/25 grave "desenfocada" (the other 7 get the soft "algo desenfocada") |
+  | motion blur 15 px | 7/25 named "movida" (conservative on purpose) |
+  A directional sharpness measure separates everything on these photos (sharp ≥ 304, blurred ≤ 142), but it
+  depends on texture: wear-indicator photos are mostly smooth rubber, so it is NOT used as a hard threshold
+  until real TWI photos confirm it does not reject good ones.
 
 - **(n12, 18:10) Fotos de moneda de Nil (F01-F11) NO medibles**: la moneda está apoyada sobre el hombro/banda,
   vista desde arriba o de lado, no metida de pie en un surco → la goma no tapa nada del borde (de ahí 9-12 mm).
