@@ -78,9 +78,13 @@ function mockInforme(v: Vehiculo): Informe {
 }
 
 // ---------- API pública ----------
+// Sin conexión: el N1 y el N4 tienen un respaldo local (simplificado) para no bloquear la recepción.
+const sinRed = (e: unknown) => ['red', 'timeout'].includes((e as Error)?.message)
+
 export async function interpretar(texto: string): Promise<DatosNeumatico> {
   if (MOCK) { await espera(300); return mockInterpretar(texto) }
-  return postJson('/api/n1', { texto })
+  try { return await postJson('/api/n1', { texto }) }
+  catch (e) { if (!sinRed(e)) throw e; const r = mockInterpretar(texto); return { ...r, avisos: [...r.avisos, 'Validado sin conexión'] } }
 }
 
 export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
@@ -101,7 +105,8 @@ export async function medir(imagenes: File[], posicion: Posicion): Promise<Profu
 
 export async function informe(v: Vehiculo): Promise<Informe> {
   if (MOCK) { await espera(800); return mockInforme(v) }
-  return postJson('/api/n4', v)
+  try { return await postJson('/api/n4', v) }
+  catch (e) { if (!sinRed(e)) throw e; return mockInforme(v) }
 }
 
 let videosMock = 0
