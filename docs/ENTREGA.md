@@ -89,12 +89,12 @@ Clone of `origin/main` into an empty temp folder, then exactly the README comman
 | Level 5 (no key) | ✅ no crash: `{"danos": [], "avisos": ["No se pudo analizar el vídeo (LLMNoDisponible)…"]}`. With a key: ~34 s/video (T-106) |
 
 ## Open issues (owner)
-0. **BLOCKER for N2 on a fresh install (Python ≥ 3.13):** add `onnxruntime>=1.18; python_version >= "3.13"` to
-   `requirements.txt` (fix verified above). Task created for it; `n12` does it as soon as it is free.
+0. ✅ FIXED (T-121): N2 on a fresh install (Python ≥ 3.13) — `requirements.txt` now has
+   `onnxruntime>=1.18; python_version >= "3.13"`; fresh clone + `pip install -r` → N2 local read OK and full
+   `pytest` 376 passed in 57 s. New `nivel2/test_ocr_instalado.py` fails if the local OCR cannot run.
 1. **pip on Windows long paths** (README/requirements → `app`/`orq`): `anthropic` (optional) has very deep file
    paths. Fix options: clone into a short folder (e.g. `C:\rodi`), enable Windows long paths, or move `anthropic`
    to an optional requirements file. Add one line to README "Install".
 2. `.env.example` update (Isaac allows `n12` to edit `.env*`, or copies the prepared file).
 3. README: add N3 to the Gemini bullet, add `tof-ios/`, `tof-android/` and GitHub Actions (`app`).
-4. Suggestion: a smoke test that fails if no local OCR engine can actually run, so a broken install is visible
-   in `pytest` (today the fast suite passes with OCR broken: 375 passed in the fresh clone).
+4. ✅ Done in T-121 (`nivel2/test_ocr_instalado.py`).
