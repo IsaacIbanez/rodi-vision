@@ -4,19 +4,18 @@ import { useState } from 'react'
 import * as api from './api'
 import { t } from './i18n'
 import { minMm } from './reglas'
-import type { Profundidad } from './types'
 import { CapturaN3 } from './capturaN3'
 import { Anotada, Foto, textoError } from './App'
 import { Aviso, Barra, Escala, Procesando, Semaforo, Zonas } from './ui'
 
 export function MedidaN3({ onSalir }: { onSalir: () => void }) {
-  const [res, setRes] = useState<Profundidad>()
+  const [res, setRes] = useState<api.ProfundidadTestigo>()
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string>()
   const [intento, setIntento] = useState(0)
-  const medir = async (fs: File[]) => {
+  const medir = async (fs: File[], testigo?: File) => {
     setCargando(true); setError(undefined)
-    try { setRes(await api.medir(fs, 'DI')) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
+    try { setRes(await api.medir(fs, 'DI', testigo)) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
   }
   const mm = minMm(res)
   return <>
@@ -33,6 +32,8 @@ export function MedidaN3({ onSalir }: { onSalir: () => void }) {
         {mm != null && <Semaforo mm={mm} />}
         {mm != null && <div className="rv-tarjeta"><Escala mm={mm} /></div>}
         <Zonas mm={res.profundidad_mm} />
+        {/* Cross-check with the wear indicator (D-025), only if that photo was taken */}
+        {res.dibujo_util_mm != null && <p className="rv-ayuda"><b>{t('n3TestigoUtil')}: {res.dibujo_util_mm.toFixed(1).replace('.', ',')} mm</b>{res.testigo_mm != null && ` (${t('n3TestigoTotal')} ${res.testigo_mm.toFixed(1).replace('.', ',')} mm)`}</p>}
         <p className="rv-ayuda">{t('diagnosticoRapido')}</p>
         {/* Los avisos vienen de nivel3: se enseña el primero, en grande (PROTOCOLO §1b) */}
         {res.avisos[0] && <Aviso grande>{res.avisos[0]}</Aviso>}

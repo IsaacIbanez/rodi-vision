@@ -52,11 +52,13 @@ export function EjemploEncuadre() {
  *  de esa foto el N3 saca interior, centro y exterior. Mide al momento; se repite desde el resultado.
  *  `destacar` = false deja el botón sin el amarillo (cuando en la pantalla hay otra acción antes). */
 export function CapturaN3({ onFotos, Foto, destacar = true }: {
-  onFotos: (fs: File[]) => void
+  /** `testigo`: optional side photo of the wear indicator, taken before the main photo (D-025). */
+  onFotos: (fs: File[], testigo?: File) => void
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
   destacar?: boolean
 }) {
   const [hecha, setHecha] = useState(false)
+  const [testigo, setTestigo] = useState<File>()
   // La guía se abre sola la primera vez; luego queda a un toque.
   const [verGuia, setVerGuia] = useState(() => !localStorage.getItem('rodi-guiaN3'))
   return (
@@ -75,12 +77,18 @@ export function CapturaN3({ onFotos, Foto, destacar = true }: {
           </div>
         : <button className="rv-boton enlace" onClick={() => setVerGuia(true)}><Icono n="info" t="s" />{t('n3VerGuia')}</button>}
       <Foto className={'rv-captura' + (hecha ? ' ok' : destacar ? ' toca' : ' espera')}
-        onFoto={f => { setHecha(true); onFotos([f]) }}
+        onFoto={f => { setHecha(true); onFotos([f], testigo) }}
         texto={<>
           <span className="rv-captura-num">{hecha ? <Icono n="check" /> : <Icono n="camara" />}</span>
           <span>{t('n3FotoRueda')}<small>{t('n3FotoRuedaSub')}</small></span>
         </>} />
-      {/* Lección de las primeras fotos reales: de lejos, monedas apoyadas o con dedos encima fallan. */}
+      {/* Optional wear-indicator photo (D-025): taken first, sent together with the main photo. */}
+      {!hecha && <Foto className={'rv-captura secundaria' + (testigo ? ' ok' : '')} onFoto={setTestigo}
+        texto={<>
+          <span className="rv-captura-num">{testigo ? <Icono n="check" /> : '+'}</span>
+          <span>{t('n3Testigo')}<small>{testigo ? t('n3TestigoHecho') : t('n3TestigoSub')}</small></span>
+        </>} />}
+      {/* Lesson from the first real photos: far away, coins resting on top or fingers on them fail. */}
       {!hecha && <p className="ayuda"><b>{t('n3Cerca')}</b></p>}
     </div>
   )

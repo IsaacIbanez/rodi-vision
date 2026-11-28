@@ -123,7 +123,10 @@ export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
   return postForm('/api/n2', fd)
 }
 
-export async function medir(imagenes: File[], posicion: Posicion): Promise<Profundidad> {
+/** N3 response plus the optional wear-indicator check (D-024/D-025). */
+export type ProfundidadTestigo = Profundidad & { testigo_mm?: number | null; dibujo_util_mm?: number | null }
+
+export async function medir(imagenes: File[], posicion: Posicion, testigo?: File): Promise<ProfundidadTestigo> {
   if (demo.ACTIVO) return demo.medir(imagenes, posicion)
   if (MOCK) {
     await espera(1200)
@@ -131,6 +134,7 @@ export async function medir(imagenes: File[], posicion: Posicion): Promise<Profu
     return { posicion, profundidad_mm: { interior: i, centro: c, exterior: e }, confianza: 0.8, origen: 'auto', avisos: [] }
   }
   const fd = new FormData(); imagenes.slice(-3).forEach(f => fd.append('imagenes[]', f)); fd.append('posicion', posicion)
+  if (testigo) fd.append('testigo', testigo)  // optional side photo of the wear indicator (TWI)
   return postForm('/api/n3', fd)
 }
 
