@@ -48,7 +48,21 @@ export function ruidoMm(muestras: Muestra[]): number | null {
   return Math.sqrt(v.reduce((a, b) => a + (b - media) ** 2, 0) / v.length) * 1000
 }
 
-export interface Sesion { parar: () => void }
+/** Full capture for offline analysis (n3/n12: depth map -> grooves). Taken inside the XR frame,
+ *  because XRCPUDepthInformation is only valid during that frame. */
+export interface Captura {
+  t: number
+  ancho: number; alto: number
+  raw_to_m: number                       // rawValueToMeters
+  formato: string                        // 'luminance-alpha' (uint16) | 'float32'
+  datos_b64: string                      // raw depth buffer, base64
+  norm_depth_from_norm_view: number[]    // 4x4 column-major (XRRigidTransform.matrix)
+  proyeccion: number[]                   // view.projectionMatrix (intrinsics: fx = P[0]*w/2, fy = P[5]*h/2)
+  pose_vista: number[]                   // view.transform.matrix (camera pose in 'local' space)
+  vista_px?: [number, number]            // viewport size of the view (for intrinsics in pixels)
+}
+
+export interface Sesion { parar: () => void; capturar: () => Promise<Captura> }
 
 /** Abre la sesión AR con profundidad y llama a `onMuestra` en cada frame con datos. */
 export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => void, onFin: (motivo?: string) => void): Promise<Sesion> {
@@ -64,6 +78,8 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
   session.updateRenderState({ baseLayer: new (window as any).XRWebGLLayer(session, gl) })
   const ref = await session.requestReferenceSpace('local')
   let vivo = true
+  let pendiente: ((c: Captura) => void) | null = null
+  const formato: string = session.depthDataFormat ?? 'luminance-alpha'
   const frame = (_t: number, f: any) => {
     if (!vivo) return
     const layer = session.renderState.baseLayer
@@ -73,11 +89,30 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
     const view = pose?.views?.[0]
     if (view) {
       const d = f.getDepthInformation(view)
-      if (d) onMuestra(resumir(d, view))
+      if (d) {
+        onMuestra(resumir(d, view))
+        if (pendiente) {
+          const vp = layer.getViewport(view)
+          const bytes = new Uint8Array(d.data)
+          let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+          pendiente({
+            t: Date.now(), ancho: d.width, alto: d.height, raw_to_m: d.rawValueToMeters, formato,
+            datos_b64: btoa(bin),
+            norm_depth_from_norm_view: Array.from(d.normDepthBufferFromNormView.matrix as Float32Array),
+            proyeccion: Array.from(view.projectionMatrix as Float32Array),
+            pose_vista: Array.from(view.transform.matrix as Float32Array),
+            vista_px: vp ? [vp.width, vp.height] : undefined,
+          })
+          pendiente = null
+        }
+      }
     }
     session.requestAnimationFrame(frame)
   }
   session.addEventListener('end', () => { vivo = false; onFin() })
   session.requestAnimationFrame(frame)
-  return { parar: () => { vivo = false; session.end().catch(() => {}) } }
+  return {
+    parar: () => { vivo = false; session.end().catch(() => {}) },
+    capturar: () => new Promise<Captura>(ok => { pendiente = ok }),
+  }
 }

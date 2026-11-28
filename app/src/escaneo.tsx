@@ -3,13 +3,13 @@
 // ruido (mm) y un perfil de profundidad a lo ancho. "Desar" guarda un JSON para analizarlo.
 import { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { empezar, ruidoMm, soportado, type Muestra, type Sesion } from './escaneo/profundidad'
+import { empezar, ruidoMm, soportado, type Captura, type Muestra, type Sesion } from './escaneo/profundidad'
 
 function Escaneo() {
   const overlay = useRef<HTMLDivElement>(null)
   const ses = useRef<Sesion>()
   const ventana = useRef<Muestra[]>([])
-  const capturas = useRef<(Muestra & { ruido_mm: number | null })[]>([])
+  const capturas = useRef<{ resumen: Muestra & { ruido_mm: number | null }; mapa: Captura }[]>([])
   const [m, setM] = useState<Muestra>()
   const [ruido, setRuido] = useState<number | null>(null)
   const [error, setError] = useState<string>()
@@ -29,7 +29,12 @@ function Escaneo() {
       setError(`No s'ha pogut obrir la sessió amb profunditat (${(e as Error).message}). · No se pudo abrir la sesión con profundidad.`)
     }
   }
-  const capturar = () => { if (m) { capturas.current.push({ ...m, ruido_mm: ruido }); setN(capturas.current.length) } }
+  // Full depth map + intrinsics + pose per capture (orq/D-029), plus the live summary
+  const capturar = async () => {
+    if (!m || !ses.current) return
+    const mapa = await ses.current.capturar()
+    capturas.current.push({ resumen: { ...m, ruido_mm: ruido }, mapa }); setN(capturas.current.length)
+  }
   const desar = () => {
     const blob = new Blob([JSON.stringify({ dispositivo: navigator.userAgent, capturas: capturas.current }, null, 1)], { type: 'application/json' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `escaneo-${Date.now()}.json`; a.click()
