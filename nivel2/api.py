@@ -225,7 +225,10 @@ def _componer(lecturas: list, solo_local: bool) -> dict:
             out["avisos"].append(f"{nombres[g].capitalize()} solo se ha leído una vez: comprobar")
     if out["dot"] and out["dot"]["edad_anyos"] >= 6:
         out["avisos"].append(f"Neumático de {out['dot']['edad_anyos']} años")
-    dudas = {d for l, _ in lecturas for d in (l.get("dudas") or [])}
+    # Las dudas del OCR local sobran si además hay lecturas del LLM (ya las ha resuelto).
+    hay_llm = any("conf_ocr" not in l for l, _ in lecturas)
+    dudas = {d for l, _ in lecturas for d in (l.get("dudas") or [])
+             if not (hay_llm and "conf_ocr" in l)}
     out["avisos"] += [f"Lectura dudosa: {d}" for d in sorted(dudas)][:3]
     if solo_local:  # una sola lectura: grupos leídos × confianza del OCR
         pesos = [0.0 if a == "nada" else 1.0 for a in acuerdo.values()]
@@ -266,6 +269,11 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
     ruta = Path(ruta_imagen)
     if not ruta.is_file():
         return _sin_lectura([f"No se encuentra la imagen: {ruta_imagen}"])
+    if preproceso._leer(ruta) is None:  # no es una imagen: no se gasta nada en el LLM
+        out = _sin_lectura(["El archivo no es una imagen legible: repite la foto"])
+        out.update(motor_usado="ninguno", coste_estimado_eur=0.0,
+                   tiempo_s=round(time.perf_counter() - t0, 1))
+        return out
 
     lecturas, errores, llamadas, usado = [], [], 0, []
     modelo_llm = None

@@ -160,3 +160,22 @@ def test_motor_barato_usa_lite(foto, monkeypatch):
     r = api.leer_flanco(str(foto), motor="barato")
     assert modelos == [api.MODELO_BARATO] * 2 and r["motor_usado"] == "barato"
     assert "lite" in r["modelo_ia"]
+
+
+def test_archivo_no_imagen_no_gasta(tmp_path, monkeypatch):
+    ll = _llm_falso(monkeypatch, [])
+    f = tmp_path / "x.jpg"
+    f.write_text("no soy una imagen")
+    r = api.leer_flanco(str(f), motor="barato")
+    assert ll == [] and r["motor_usado"] == "ninguno" and "no es una imagen" in r["avisos"][0]
+
+
+def test_auto_sin_dudas_del_local_si_lee_el_llm(foto, monkeypatch):
+    import nivel2
+    _ocr_falso(monkeypatch, "TUBELESS", conf=0.3)
+    nivel2.ocr_local.leer = lambda ruta: {"texto": "TUBELESS", "confianza": 0.3,
+                                         "avisos": ["El OCR local no reconoce medida ni DOT"]}
+    _llm_falso(monkeypatch, [BUENA, BUENA])
+    r = api.leer_flanco(str(foto), motor="auto")
+    assert r["motor_usado"] == "local+barato"
+    assert not any("OCR local" in a for a in r["avisos"])
