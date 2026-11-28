@@ -29,7 +29,12 @@ def _llm(rutas):
     return llm.medir(rutas)
 
 
-METODOS = {"base": _base, "moneda": _moneda, "llm": _llm}
+def _rasante(rutas):
+    from nivel3 import rasante
+    return rasante.medir(rutas)
+
+
+METODOS = {"base": _base, "moneda": _moneda, "llm": _llm, "rasante": _rasante}
 METODO_POR_DEFECTO = os.environ.get("RODI_N3_METODO", "base")
 
 
@@ -50,11 +55,27 @@ def medir(rutas_imagenes: list[str], posicion: str | None = None, metodo: str | 
     rutas = [r for r in (rutas_imagenes or []) if r and os.path.isfile(r)]
     if not rutas:
         return _vacio(posicion, AVISO_REPETIR)
+    avisos_calidad = []
+    try:
+        import cv2
+        from nivel3 import calidad
+        graves = []
+        for ruta in rutas:
+            g, av = calidad.revisar(cv2.imread(ruta))
+            graves.append(g)
+            avisos_calidad += [a for a in av if a not in avisos_calidad]
+        if all(graves):
+            r = _vacio(posicion, AVISO_REPETIR)
+            r["avisos"] = avisos_calidad + r["avisos"]
+            return r
+    except ImportError:
+        pass
     fn = METODOS.get(metodo or METODO_POR_DEFECTO, _base)
     try:
         r = fn(rutas)
     except Exception as e:  # noqa: BLE001 — el contrato prohíbe propagar
         return _vacio(posicion, f"{AVISO_REPETIR} ({type(e).__name__})")
+    r["avisos"] = avisos_calidad + [a for a in (r.get("avisos") or []) if a not in avisos_calidad]
     prof = {}
     for z in ZONAS:
         v = (r.get("profundidad_mm") or {}).get(z)

@@ -36,6 +36,14 @@
   si lleva referencia. Métrica: error medio (MAE, mm) y % bien clasificado en el semáforo de
   Rodi. Empezar con 1 neumático × muchas variantes de foto para fijar el protocolo; luego más
   neumáticos. Los datos van en `data/` (no se suben).
+- **(n3) Resultados de los candidatos** (`python -m nivel3.evaluar --todos`), 2026-11-28 13:58:
+  | método | qué hace | MAE real | nota |
+  |---|---|---|---|
+  | `base` | 5,0 mm fijo | — | sin dataset aún |
+  | `moneda` (A) | ajusta un círculo al borde visible de la moneda; lo tapado = profundidad | — | sintético: ±0,1 mm. Foto **a ras de banda, viendo la cara** |
+  | `rasante` (B) | escala con la regla (FFT de las marcas de mm) + ancho de sombra × K | — | sintético: +0,1 mm (escala 7,31 frente a 7,30 px/mm). K = tan α, se calibra |
+  | `llm` (D) | Gemini con la referencia en el prompt | — | sin key |
+  - Control de calidad en `medir()`: borrosa / oscura / quemada / baja resolución → avisos o null.
 
 ## Nivel 4 — Informe
 - Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
