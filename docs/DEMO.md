@@ -33,6 +33,32 @@
 - Un trozo de cinta para "crear" un daño nuevo entre la entrada y la salida (solo si se enseña la salida).
 
 ## Arranque (un solo proceso)
+**One command (T-105, low memory):**
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1      # Windows (add -NoTunnel for local only, -Port N)
+bash scripts/demo.sh                                           # Linux/macOS/Git Bash (NO_TUNNEL=1, PORT=N)
+```
+It rebuilds `app/dist` only if it is stale, starts ONE uvicorn process (1 worker, no `--reload`) that serves the
+API **and** the built app on :8000 (no Vite dev server), starts the Cloudflare tunnel, prints `PHONE URL: https://….trycloudflare.com`
+and every 5 s restarts whatever died (if the tunnel restarts, the URL changes and is printed again; regenerate
+the QR). Every minute it prints the backend RAM. Ctrl+C stops everything. Logs: `data/cache/demo/`.
+
+**RAM measured (T-105, Isaac's laptop, Win 11, Python 3.14, 2026-11-28):** all heavy models load lazily, on first
+use (backend + the 5 `nivelX.api` imported = 47 MB).
+
+| Moment | Backend RAM |
+|---|---|
+| Idle after start | 56 MB |
+| + N1 | 56 MB |
+| + N2 `motor=local` (local OCR model loads) | 187 MB steady · **~865 MB peak** during the 1st OCR read (6 s) |
+| + N3 (wear-indicator photo) | 187 MB |
+| + N4 | 187 MB |
+
+So the demo laptop needs ~1 GB free for the backend (the peak is the first local-OCR read: do the warm-up read
+before the jury arrives). Close browsers/IDEs/other Claude sessions on that laptop.
+Tested: tunnel `/api/salud` and `/` → 200; killing the backend → back in 3 s.
+
+Manual equivalent (3 terminals):
 ```bash
 cd app && npm run build && cd ..
 uvicorn backend.main:app --host 0.0.0.0 --port 8000
