@@ -396,31 +396,9 @@ def explain(prof: dict, n_caps: int) -> str:
     return txt + " Diagnóstico rápido en recepción: orientativo, lo confirma el mecánico."
 
 
-def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
-    """Explanatory picture for the app/demo: coloured depth map (left) + profile across the tread with the 3
-    grooves and their mm (right). Saved in data/cache/nivel3/, returned as "n3/<file>.jpg"."""
+def _profile_plot(prof_info: dict, final: dict, H: int = 480, title: str = "Perfil a lo ancho de la banda (ToF)"):
+    """Profile across the tread with the measured grooves (right half of the explanatory picture)."""
     import cv2
-    import hashlib
-    cache = Path(__file__).resolve().parent.parent / "data" / "cache" / "nivel3"
-    d = depth_metres(cap) * 1000.0
-    ok = np.isfinite(d)
-    # colour = how far each pixel sinks below the tread surface (the phone's tilt is removed with a robust
-    # plane fit in image coordinates), so the grooves stand out instead of the distance gradient
-    ii, jj = np.nonzero(ok)
-    A = np.c_[ii, jj, np.ones(len(ii))]
-    sel = np.ones(len(ii), bool)
-    for _ in range(3):
-        coef, *_ = np.linalg.lstsq(A[sel], d[ok][sel], rcond=None)
-        r = d[ok] - A @ coef
-        sel = np.abs(r - np.median(r)) < 2.0 * 1.4826 * np.median(np.abs(r - np.median(r))) + 1e-6
-    sink = np.zeros(d.shape)
-    sink[ok] = np.clip(r, 0, None)
-    sink = cv2.GaussianBlur(sink.astype(np.float32), (0, 0), 1.0)
-    norm = np.clip(255 * sink / 8.0, 0, 255).astype(np.uint8)  # 0 … 8 mm below the surface
-    heat = cv2.applyColorMap(255 - norm, cv2.COLORMAP_TURBO)  # deep = blue/dark, surface = red
-    heat[~ok] = 30
-    H = 480
-    heat = cv2.resize(heat, (int(heat.shape[1] * H / heat.shape[0]), H), interpolation=cv2.INTER_NEAREST)
     # profile plot
     W = 640
     plot = np.full((H, W, 3), 30, np.uint8)
@@ -446,13 +424,341 @@ def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
             (tw, _), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2)
             cv2.putText(plot, label, (max(5, min(W - tw - 5, cx - tw // 2)), y(mm) + 28), cv2.FONT_HERSHEY_SIMPLEX,
                         0.55, col, 2, cv2.LINE_AA)
-    cv2.putText(plot, "Perfil a lo ancho de la banda (ToF)", (20, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+    cv2.putText(plot, title, (20, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
                 (255, 255, 255), 2, cv2.LINE_AA)
+    return plot
+
+
+def annotate(cap: dict, prof_info: dict, final: dict) -> str | None:
+    """Explanatory picture for the app/demo: coloured depth map (left) + profile across the tread with the 3
+    grooves and their mm (right). Saved in data/cache/nivel3/, returned as "n3/<file>.jpg"."""
+    import cv2
+    import hashlib
+    cache = Path(__file__).resolve().parent.parent / "data" / "cache" / "nivel3"
+    d = depth_metres(cap) * 1000.0
+    ok = np.isfinite(d)
+    # colour = how far each pixel sinks below the tread surface (the phone's tilt is removed with a robust
+    # plane fit in image coordinates), so the grooves stand out instead of the distance gradient
+    ii, jj = np.nonzero(ok)
+    A = np.c_[ii, jj, np.ones(len(ii))]
+    sel = np.ones(len(ii), bool)
+    for _ in range(3):
+        coef, *_ = np.linalg.lstsq(A[sel], d[ok][sel], rcond=None)
+        r = d[ok] - A @ coef
+        sel = np.abs(r - np.median(r)) < 2.0 * 1.4826 * np.median(np.abs(r - np.median(r))) + 1e-6
+    sink = np.zeros(d.shape)
+    sink[ok] = np.clip(r, 0, None)
+    sink = cv2.GaussianBlur(sink.astype(np.float32), (0, 0), 1.0)
+    norm = np.clip(255 * sink / 8.0, 0, 255).astype(np.uint8)  # 0 … 8 mm below the surface
+    heat = cv2.applyColorMap(255 - norm, cv2.COLORMAP_TURBO)  # deep = blue/dark, surface = red
+    heat[~ok] = 30
+    H = 480
+    heat = cv2.resize(heat, (int(heat.shape[1] * H / heat.shape[0]), H), interpolation=cv2.INTER_NEAREST)
+    plot = _profile_plot(prof_info, final, H)
     img = np.hstack([heat, np.full((H, 8, 3), 20, np.uint8), plot])
     cache.mkdir(parents=True, exist_ok=True)
     name = "tof_" + hashlib.sha1(cap["datos_b64"][:4000].encode()).hexdigest()[:12] + ".jpg"
     cv2.imwrite(str(cache / name), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
     return f"n3/{name}"
+
+
+# ---------------------------------------------------------------- point clouds (iPhone TrueDepth scans: PLY / OBJ / XYZ)
+CLOUD_EXT = (".ply", ".obj", ".xyz", ".pts", ".txt", ".pcd")
+_PLY_TYPES = {"char": "i1", "int8": "i1", "uchar": "u1", "uint8": "u1", "short": "i2", "int16": "i2", "ushort": "u2",
+              "uint16": "u2", "int": "i4", "int32": "i4", "uint": "u4", "uint32": "u4", "float": "f4", "float32": "f4",
+              "double": "f8", "float64": "f8"}
+
+
+def load_cloud(path) -> np.ndarray:
+    """(N, 3) points in mm from a PLY (ascii / binary), OBJ ('v x y z') or text (x y z per line) file. Scanning
+    apps export metres: a cloud spanning less than 10 units is taken as metres."""
+    data = Path(path).read_bytes()
+    if data[:3] == b"ply":
+        end = data.index(b"end_header")
+        start = data.index(b"\n", end) + 1
+        fmt, elements = "ascii", []
+        for line in data[:end].decode("ascii", "replace").splitlines():
+            t = line.split()
+            if not t:
+                continue
+            if t[0] == "format":
+                fmt = t[1]
+            elif t[0] == "element":
+                elements.append((t[1], int(t[2]), []))
+            elif t[0] == "property" and elements:
+                elements[-1][2].append((t[-1], "list" if t[1] == "list" else _PLY_TYPES[t[1]]))
+        if not elements or elements[0][0] != "vertex":
+            raise ValueError("PLY without a leading vertex element")
+        _, n, props = elements[0]
+        names = [q[0] for q in props]
+        if fmt == "ascii":
+            rows = [r.split() for r in data[start:].split(b"\n")[:n] if r.strip()]
+            arr = np.array([r[:len(props)] for r in rows], dtype=float)
+            xyz = arr[:, [names.index(k) for k in "xyz"]]
+        else:
+            order = "<" if "little" in fmt else ">"
+            v = np.frombuffer(data, dtype=np.dtype([(nm, order + ty) for nm, ty in props]), count=n, offset=start)
+            xyz = np.c_[v["x"], v["y"], v["z"]].astype(float)
+    else:
+        pts = []
+        for line in data.decode("utf-8", "replace").splitlines():
+            t = line.replace(",", " ").replace(";", " ").split()
+            if t and t[0] == "v":
+                t = t[1:]
+            if len(t) < 3:
+                continue
+            try:
+                pts.append((float(t[0]), float(t[1]), float(t[2])))
+            except ValueError:
+                continue
+        xyz = np.array(pts, dtype=float).reshape(-1, 3)
+    xyz = xyz[np.isfinite(xyz).all(axis=1)]
+    if len(xyz) and float(np.ptp(xyz, axis=0).max()) < 10.0:
+        xyz = xyz * 1000.0
+    return xyz
+
+
+def cloud_grooves(p: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, min_depth: float = 1.0,
+                  window_mm: float = 110.0, slices: int = 6):
+    """Grooves of a tread point cloud (mm, any orientation). Measured like a depth gauge: for each groove,
+    floor minus the top of the two ribs beside it, in `slices` cuts along the groove → median and spread.
+    Returns (zones dict, info) or (None, reason)."""
+    rnd = np.random.default_rng(0)
+    if len(p) > 300_000:
+        p = p[rnd.choice(len(p), 300_000, replace=False)]
+    if len(p) < 2000:
+        return None, "too few points"
+    c = np.median(p, axis=0)
+    q = p
+    for _ in range(2):  # tread-sized window around the centre of the scan
+        q = p[np.linalg.norm(p - c, axis=1) < window_mm]
+        if len(q) < 2000:
+            return None, "too few points near the centre of the scan"
+        c = np.median(q, axis=0)
+    rel = q - c
+    e1, e2, n = np.linalg.svd(rel[:: max(1, len(rel) // 50_000)], full_matrices=False)[2]
+    a, b, h = rel @ e1, rel @ e2, rel @ n
+    A = np.c_[np.ones_like(a), a, b, a * a, a * b, b * b]  # the tread is curved: robust quadratic surface
+    sel = np.ones(len(h), bool)
+    r = h
+    for it in range(8):
+        coef, *_ = np.linalg.lstsq(A[sel], h[sel], rcond=None)
+        r = h - A @ coef
+        sig = 1.4826 * float(np.median(np.abs(r[sel] - np.median(r[sel])))) + 1e-6
+        if it == 2:  # which side is "down"? grooves (and shoulders) are the long tail of the residuals
+            lo, hi = np.percentile(r, [3, 97])
+            if hi > -lo:
+                n, h, r = -n, -h, -r
+        # first symmetric; once oriented keep the rib tops only (grooves must not pull the surface down)
+        sel = (np.abs(r) < 2.5 * sig) if it < 2 else ((r > -1.5 * sig) & (r < 2.5 * sig))
+        if sel.sum() < 500:
+            return None, "no dominant surface"
+    sink = -r  # > 0 below the tread surface
+    best = (-1.0, e1)
+    for ang in np.radians(np.arange(0, 180, 3)):  # across the tread = direction with the most profile contrast
+        d = np.cos(ang) * e1 + np.sin(ang) * e2
+        uu = rel @ d
+        bb = np.floor((uu - uu.min()) / 2.0).astype(int)
+        cnt = np.bincount(bb)
+        mean = np.bincount(bb, weights=sink) / np.maximum(cnt, 1)
+        var = float(np.var(mean[cnt >= 15])) if (cnt >= 15).sum() > 5 else 0.0
+        if var > best[0]:
+            best = (var, d)
+    across = best[1]
+    right = np.cross([0.0, 1.0, 0.0], n)  # viewer's right if the scan is gravity-aligned (y up, ARKit)
+    ref = right if abs(float(across @ right)) > 0.3 else np.eye(3)[int(np.argmax(np.abs(across)))]
+    if float(across @ ref) < 0:
+        across = -across
+    along = np.cross(n, across)
+    u, v = rel @ across, rel @ along
+    edges = np.arange(np.percentile(u, 1), np.percentile(u, 99) + bin_mm, bin_mm)
+    idx = np.digitize(u, edges)
+    prof = np.full(len(edges), np.nan)
+    for i in range(1, len(edges)):
+        m = idx == i
+        if m.sum() >= 8:
+            prof[i - 1] = np.median(sink[m])
+    sm = prof.copy()
+    for i in range(len(prof)):
+        win = prof[max(0, i - 1): i + 2]
+        if np.isfinite(win).any():
+            sm[i] = np.nanmean(win)
+    sunk = np.nan_to_num(sm, nan=0) > min_depth
+    valid = np.nonzero(np.isfinite(sm))[0]
+    first, last = (valid[0], valid[-1]) if len(valid) else (0, len(sm) - 1)
+    surf = sm[np.isfinite(sm) & (np.nan_to_num(sm) < min_depth)]
+    noise = 1.4826 * float(np.median(np.abs(np.diff(surf)))) if len(surf) > 5 else 0.0
+    runs, i = [], 0
+    while i < len(sunk):
+        if sunk[i]:
+            j = i
+            while j < len(sunk) and sunk[j]:
+                j += 1
+            if 3.0 <= (j - i) * bin_mm <= 25.0 and i > first + 1 and j - 1 < last - 1 \
+                    and max(min_depth, 4.0 * noise) < np.nanmax(prof[i:j]) <= 14.0:
+                runs.append((float(edges[i]), float(edges[min(j, len(edges) - 1)])))
+            i = j
+        else:
+            i += 1
+    in_groove = np.zeros(len(u), bool)
+    for u0, u1 in runs:
+        in_groove |= (u > u0 - 1.0) & (u < u1 + 1.0)
+
+    def gauge(mask, u0, u1):
+        """Depth-gauge reading on the points of `mask`: groove floor minus the rib tops on both sides."""
+        tops = [float(np.median(sink[m])) for m in (mask & ~in_groove & (u > u0 - 9.0) & (u < u0 - 1.0),
+                                                   mask & ~in_groove & (u > u1 + 1.0) & (u < u1 + 9.0)) if m.sum() >= 12]
+        w = u1 - u0
+        core = mask & (u > u0 + w / 4) & (u < u1 - w / 4)
+        if not tops or core.sum() < 12:
+            return None
+        k = np.floor((u[core] - u0) / bin_mm).astype(int)
+        meds = [float(np.median(sink[core][k == b])) for b in np.unique(k) if (k == b).sum() >= 4]
+        if not meds:
+            return None
+        return float(np.percentile(meds, 75)) - float(np.mean(tops))  # p75 of the floor bins: the floor is rounded
+
+    found = []
+    for u0, u1 in runs:
+        near = (u > u0 - 9.0) & (u < u1 + 9.0)
+        whole = gauge(near, u0, u1)
+        if whole is None:
+            continue
+        cuts = np.quantile(v[near], np.linspace(0, 1, slices + 1))
+        vals = [g for g in (gauge(near & (v >= cuts[k]) & (v <= cuts[k + 1]), u0, u1) for k in range(slices))
+                if g is not None]
+        depth = float(np.median(vals)) if len(vals) >= 3 else whole
+        spread = 1.4826 * float(np.median(np.abs(np.asarray(vals) - depth))) if len(vals) >= 3 else None
+        if depth > min_depth:
+            found.append({"u_mm": (u0 + u1) / 2, "depth_mm": depth, "width_mm": u1 - u0, "spread_mm": spread,
+                          "slices": len(vals)})
+    found.sort(key=lambda g: g["u_mm"])  # left → right
+    if not exterior_right:
+        found = found[::-1]
+    out = {z: None for z in ZONES}
+    if len(found) >= 3:  # 4+ grooves: the centre zone is the most worn of the inner ones
+        inner = min(found[1:-1], key=lambda g: g["depth_mm"])
+        picked = list(zip(ZONES, (found[0], inner, found[-1])))
+    else:
+        picked = list(zip(("interior", "exterior") if len(found) == 2 else ("exterior",), found))
+    for z, g in picked:
+        out[z] = g["depth_mm"]
+        g["zone"] = z
+    info = {"u_mm": edges.tolist(), "depth_mm": np.nan_to_num(prof, nan=0).tolist(), "grooves": found,
+            "points": int(len(q)), "noise_mm": noise,
+            "_raster": (u, v, sink)}
+    return out, info
+
+
+def medir_nube(nube, exterior_right: bool = True, metodo: str = "truedepth") -> dict:
+    """Same contract as `medir_xr`, from a 3D scan of the tread (file path or (N, 3) array; mm or metres)."""
+    warnings: list[str] = []
+    null = {"profundidad_mm": {z: None for z in ZONES}, "confianza": 0.0, "origen": "auto", "metodo_usado": metodo,
+            "avisos": ["El escaneo 3D no distingue las estrías: escanea solo la banda de rodadura, a 25-30 cm, "
+                       "despacio, o usa la foto del testigo de desgaste."]}
+    try:
+        p = load_cloud(nube) if isinstance(nube, (str, Path)) else np.asarray(nube, float)
+        if len(p) and float(np.ptp(p, axis=0).max()) < 10.0:
+            p = p * 1000.0
+        g, info = cloud_grooves(p, exterior_right=exterior_right)
+    except Exception as e:  # noqa: BLE001 — a broken file must never break the request
+        null["avisos"].append(f"Nube de puntos ilegible ({type(e).__name__}).")
+        return null
+    if g is None or all(v is None for v in g.values()):
+        return null
+    conf = 0.8
+    final = {}
+    by_zone = {f.get("zone"): f for f in info["grooves"]}
+    for z in ZONES:
+        v = g[z]
+        if v is not None and v > MAX_PLAUSIBLE_MM + 3:
+            warnings.append(f"Estría {z}: {v:.1f} mm no es creíble: repite el escaneo.".replace(".", ",", 1))
+            v = None
+        if v is None:
+            warnings.append(f"Estría {z} sin medida: repite el escaneo o usa la foto del testigo.")
+            conf -= 0.15
+        else:
+            sp = by_zone.get(z, {}).get("spread_mm")
+            if sp is None or sp > 0.7:
+                conf -= 0.2
+                warnings.append(f"Estría {z}: la medida varía a lo largo de la estría, tómala como orientativa.")
+        final[z] = round(v, 1) if v is not None else None
+    if all(v is None for v in final.values()):
+        return null
+    out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2), "origen": "auto", "avisos": warnings,
+           "metodo_usado": metodo, "puntos": info["points"],
+           "explicacion": explain(final, 1).replace("sensor de profundidad ToF del móvil (1 captura(s), mediana)",
+                                                    "escaneo 3D del sensor de profundidad del móvil")}
+    try:
+        out["anotada"] = annotate_cloud(info, final)
+    except Exception:  # noqa: BLE001
+        out["anotada"] = None
+    return out
+
+
+def annotate_cloud(info: dict, final: dict) -> str | None:
+    """Picture for the app: the scan seen from above coloured by depth below the tread (left) + profile (right)."""
+    import cv2
+    import hashlib
+    u, v, sink = info["_raster"]
+    H = 480
+    scale = 2.0  # px per mm
+    w = int(np.clip(np.ptp(u) * scale, 60, 520))
+    iu = np.clip(((u - u.min()) / max(np.ptp(u), 1e-6) * (w - 1)).astype(int), 0, w - 1)
+    iv = np.clip(((v - v.min()) / max(np.ptp(v), 1e-6) * (H - 1)).astype(int), 0, H - 1)
+    acc, cnt = np.zeros((H, w)), np.zeros((H, w))
+    np.add.at(acc, (iv, iu), np.clip(sink, 0, None))
+    np.add.at(cnt, (iv, iu), 1)
+    mean = cv2.GaussianBlur((acc / np.maximum(cnt, 1)).astype(np.float32), (0, 0), 1.2)
+    cover = cv2.GaussianBlur((cnt > 0).astype(np.float32), (0, 0), 1.2)
+    val = np.where(cover > 0.05, mean / np.maximum(cover, 1e-3), 0)
+    heat = cv2.applyColorMap(255 - np.clip(255 * val / 8.0, 0, 255).astype(np.uint8), cv2.COLORMAP_TURBO)
+    heat[cover <= 0.05] = 30
+    plot = _profile_plot(info, final, H, "Perfil a lo ancho de la banda (escaneo 3D)")
+    img = np.hstack([heat, np.full((H, 8, 3), 20, np.uint8), plot])
+    cache = Path(__file__).resolve().parent.parent / "data" / "cache" / "nivel3"
+    cache.mkdir(parents=True, exist_ok=True)
+    name = "nube_" + hashlib.sha1(np.round(sink[:2000], 3).tobytes()).hexdigest()[:12] + ".jpg"
+    cv2.imwrite(str(cache / name), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
+    return f"n3/{name}"
+
+
+def medir_archivo(path, exterior_right: bool = True) -> dict:
+    """One entry point for every depth-sensor file: point cloud (PLY/OBJ/XYZ) or captures JSON (.json / .json.gz)."""
+    if Path(path).suffix.lower() in CLOUD_EXT:
+        return medir_nube(path, exterior_right=exterior_right)
+    return medir_xr(load_captures(path), exterior_right=exterior_right)
+
+
+def synthetic_cloud(depths=(6.0, 4.5, 3.0), seed=0, noise_mm=0.3, n=150_000, metres=True, sipes=True,
+                    tilt_deg=12.0) -> np.ndarray:
+    """Tread patch of a tyre as a 3D scan would see it: cylinder (radius 310 mm) with a crowned profile, three
+    circumferential grooves 8 mm wide (interior at −x, exterior at +x for a viewer with y up), shallow lateral
+    sipes on the shoulders, isotropic noise, a random small rotation, in metres like the scanning apps."""
+    rnd = np.random.default_rng(seed)
+    x = rnd.uniform(-85, 85, n)
+    th = rnd.uniform(-0.3, 0.3, n)
+    r = 310.0 - x * x / (2 * 600.0)
+    for d, cx in zip(depths, (-45.0, 0.0, 45.0)):
+        r = np.where(np.abs(x - cx) < 4.0, r - d, r)
+    if sipes:
+        arc = 310.0 * th
+        r = np.where((np.abs(x) > 58) & (np.abs((arc % 30.0) - 15.0) < 1.5), r - 2.5, r)
+    pts = np.c_[x, r * np.sin(th), r * np.cos(th)] + rnd.normal(0, noise_mm, (n, 3))
+    ax, ay, az = np.radians(rnd.uniform(-tilt_deg, tilt_deg, 3))
+    Rx = np.array([[1, 0, 0], [0, np.cos(ax), -np.sin(ax)], [0, np.sin(ax), np.cos(ax)]])
+    Ry = np.array([[np.cos(ay), 0, np.sin(ay)], [0, 1, 0], [-np.sin(ay), 0, np.cos(ay)]])
+    Rz = np.array([[np.cos(az), -np.sin(az), 0], [np.sin(az), np.cos(az), 0], [0, 0, 1]])
+    pts = pts @ (Rz @ Ry @ Rx).T + rnd.uniform(-500, 500, 3)
+    return pts / 1000.0 if metres else pts
+
+
+def write_ply(path, pts: np.ndarray) -> None:
+    """Binary little-endian PLY with float x y z (what the scanning apps export)."""
+    pts = np.asarray(pts, "<f4")
+    head = f"ply\nformat binary_little_endian 1.0\nelement vertex {len(pts)}\nproperty float x\nproperty float y\n" \
+           "property float z\nend_header\n"
+    Path(path).write_bytes(head.encode("ascii") + pts.tobytes())
 
 
 # ---------------------------------------------------------------- synthetic ToF-like captures
@@ -534,9 +840,9 @@ def bench(n: int = 10, captures: int = 5, **kw):
 
 
 def _stem(name: str) -> str:
-    """File name without .json / .json.gz."""
+    """File name without .json / .json.gz / cloud extension."""
     name = Path(name).name
-    for ext in (".json.gz", ".json"):
+    for ext in (".json.gz", ".json", *CLOUD_EXT):
         if name.endswith(ext):
             return name[: -len(ext)]
     return Path(name).stem
@@ -571,10 +877,11 @@ def evaluate_folder(folder, exterior_right: bool = True) -> list[dict]:
                 truth[name] = vals
                 truth[_stem(name)] = vals
     rows, errs = [], []
-    for f in sorted([*folder.glob("*.json"), *folder.glob("*.json.gz")]):
-        r = medir_xr(load_captures(f), exterior_right=exterior_right)
+    files = [f for f in folder.iterdir() if f.name.endswith((".json", ".json.gz")) or f.suffix.lower() in CLOUD_EXT]
+    for f in sorted(files):
+        r = medir_archivo(f, exterior_right=exterior_right)
         t = truth.get(f.name) or truth.get(_stem(f.name)) or {}
-        line = {"file": f.name, **r["profundidad_mm"], "captures": r.get("capturas_validas", 0),
+        line = {"file": f.name, **r["profundidad_mm"], "captures": r.get("capturas_validas", r.get("puntos", 0)),
                 "warnings": r["avisos"]}
         for z in ZONES:
             if t.get(z) is not None and r["profundidad_mm"][z] is not None:

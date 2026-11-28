@@ -101,3 +101,28 @@ def test_depth16_confidence_and_gz_file(tmp_path):
     g = x.points_grid(loaded[0])  # pinhole from the Camera2 intrinsics (scaled 640x480 → 320x240)
     assert g.shape == (240, 320, 3) and abs(np.nanmedian(-g[..., 2]) - 200) < 5
     assert abs(np.nanmax(g[..., 0]) - 200 * 160 / 220) < 12
+
+
+@pytest.mark.parametrize("noise", [0.2, 0.6])
+def test_point_cloud_scan_three_grooves(tmp_path, noise):
+    """iPhone TrueDepth route: a PLY in metres, any orientation, curved crowned tread with shoulder sipes."""
+    truth = (5.5, 5.5, 2.7)
+    f = tmp_path / "R07_DI.ply"
+    x.write_ply(f, x.synthetic_cloud(truth, seed=3, noise_mm=noise))
+    p = x.load_cloud(f)
+    assert p.shape[1] == 3 and 100 < np.ptp(p, axis=0).max() < 400  # metres → mm
+    r = x.medir_archivo(f)
+    for z, v in zip(x.ZONES, truth):
+        assert abs(r["profundidad_mm"][z] - v) < 0.4, r
+    assert r["metodo_usado"] == "truedepth" and r["confianza"] >= 0.6 and r["anotada"].startswith("n3/nube_")
+
+
+def test_point_cloud_text_formats_and_flat_scan(tmp_path):
+    pts = x.synthetic_cloud((4.0, 4.0, 4.0), seed=1, n=60_000, metres=False)
+    f = tmp_path / "scan.xyz"
+    np.savetxt(f, pts, fmt="%.3f")
+    r = x.medir_nube(f)
+    assert all(abs(v - 4.0) < 0.4 for v in r["profundidad_mm"].values()), r
+    flat = x.medir_nube(x.synthetic_cloud((0.0, 0.0, 0.0), seed=2, sipes=False))  # nothing to measure → honest nulls
+    assert all(v is None for v in flat["profundidad_mm"].values()) and flat["confianza"] == 0.0
+    assert x.medir_nube(tmp_path / "missing.ply")["confianza"] == 0.0
