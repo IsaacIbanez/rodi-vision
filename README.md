@@ -12,14 +12,15 @@ only a labelled fallback (D-032, `docs/LOCAL.md`).
 |---|---|---|---|
 | N1 | Tyre code from text (`205/55 R16 91V DOT 1221`) | Rules parser, no AI (`nivel1/`) | ✅ local, instant |
 | N2 | Read the sidewall from a photo | Local OCR (RapidOCR, CPU) + N1 parser; Gemini Flash-Lite only if the local read is missing/doubtful | ✅ 84 % of fields on real photos (`auto`) |
-| N3 | Tread depth (interior / centre / exterior) | Side photo of the **wear indicator** (TWI = 1.6 mm, proportional method); 3D depth via iPhone TrueDepth in progress (D-035) | ✅ TWI local; depth sensor WIP |
+| N3 | Tread depth (interior / centre / exterior) | Side photo of the **wear indicator** (TWI = 1.6 mm, proportional method); 3D depth from the **iPhone Face ID (TrueDepth) depth sensor** scan file (`escaneo`, D-035) | ✅ wear indicator, local · 🟡 Face ID: works on a real tyre, *orientativa* until the calibration verdict |
 | N4 | Customer report + recommendations | Rules (Rodi's traffic light, DOT age, axles, wear pattern) + local ca/es templates; LLM wording opt-in | ✅ local, instant |
-| N5 | Damage from a 360° video | Gemini Flash-Lite on sharp frames (every 0.6 s) + one whole-video pass for walk-around, plate and vehicle → damage sheet like Rodi's (part, side, type, severity, time); entry/exit comparison | 🟡 on the damages clearly visible in Rodi's 5 videos (audited truth): **7/9 found (~8 in 10)**; 23/35 of our detections real or plausible; side right 82 % (`data/rodi/nivel5/auditoria/`) |
+| N5 | Damage from a 360° video | Gemini Flash-Lite on sharp frames (every 0.6 s) + one whole-video pass for walk-around, plate and vehicle → damage sheet like Rodi's (part, side, type, severity, time); entry/exit comparison | 🟡 on Rodi's 5 videos vs our audited truth: **9/9 of the damages clearly visible found**; 19/27 including ambiguous ones; 21/28 of our detections real or plausible; side right 17/19 (`data/rodi/nivel5/auditoria/README.md`). Only 9 of the 29 sheet damages are visible by eye in the videos. |
 
 ## How to run it
 Requirements: **Python 3.11+** and **Node 20+**. On Windows use `py -3` if there is no `python` alias.
 
-**1. Install**
+**1. Install** — on Windows **clone into a short folder** (e.g. `C:\rodi`): pip fails on long paths inside the
+optional `anthropic` package.
 ```bash
 python -m venv .venv                                 # Windows without `python`: py -3 -m venv .venv
 .venv\Scripts\Activate.ps1                           # PowerShell · Git Bash: source .venv/Scripts/activate · Linux/Mac: source .venv/bin/activate
@@ -27,6 +28,8 @@ pip install -r requirements.txt                      # ~3 min the first time
 cp .env.example .env                                 # put your GEMINI_API_KEY (optional: everything except N5 works without it)
 ```
 > If PowerShell refuses `Activate.ps1`: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+> Venv created before 2026-11-28 23:00? Run `pip install -r requirements.txt` again: on Python ≥ 3.13 `rapidocr` 3.x
+> needs `onnxruntime`, now listed (without it the N2 local OCR silently fails; `nivel2/test_ocr_instalado.py` checks it).
 > RapidOCR on Windows: if `pip` clashes with `opencv-python-headless`, install it without dependencies:
 > `pip install --no-deps rapidocr_onnxruntime` then `pip install onnxruntime pyclipper shapely`.
 
@@ -77,12 +80,15 @@ Calls `levelX/api.py` directly (no server). Input per level and reproducible exa
 
 ## Services we use
 - **Google Gemini API** (Google AI Studio, free tier, **Flash-Lite** by default, D-021) — only as a fallback:
-  N2 when the local OCR doubts, N4 wording when `RODI_N4_LLM=1`, N5 video analysis. All calls go through
+  N2 when the local OCR doubts, N3 as a last, labelled fallback (wear-indicator line / second opinion; off with
+  `RODI_N3_SIN_LLM=1`), N4 wording when `RODI_N4_LLM=1`, N5 video analysis. All calls go through
   `core/llm.py` (retries, time caps, disk cache). Rodi allows sending their data to external AIs (D-011).
 - **Anthropic Claude API** — optional second reading, off unless `ANTHROPIC_API_KEY` is set.
 - **RapidOCR** (local, CPU, no network; PaddleOCR models on onnxruntime) — N2 local OCR.
 - **OpenCV / NumPy** (local) — N3 wear-indicator measurement, photo quality checks, N5 frames.
 - **Cloudflare Tunnel** (`cloudflared`, no account) — temporary HTTPS URL to open the app on the phone.
+- **GitHub Actions** (macOS runner, `.github/workflows/tof-ios.yml`) — used **only** to build the iPhone depth
+  capture app (`tof-ios/`, RodiDepth), which is sideloaded; nothing else runs in CI.
 - Open libraries: FastAPI, Pydantic, Pillow, React, Vite.
 
 ## Docs
@@ -134,4 +140,6 @@ eval/                   grading script, integration and robustness tests
 docs/                   challenge, decisions, contracts, demo, local-first, robustness
 coord/                  team coordination (board, status, mailbox, humans)
 data/                   rodi/ and propio/ in the private repo (D-011); cache/, sintetico/, subidas/ outside git
+tof-ios/                RodiDepth: iPhone Face ID (TrueDepth) raw depth capture app → scan file for /api/n3 (built by GitHub Actions)
+tof-android/            Android ToF capture app (Camera2 DEPTH16, debug APK); experimental, ToF dropped in D-035
 ```
