@@ -219,13 +219,18 @@
   | method | exact part | exact or same zone | strong (alta/media-alta) found | not in the sheet | plate | s/video |
   |---|---|---|---|---|---|---|
   | whole video (before) | 2/29 (7 %) | 6/29 (21 %) | 5/11 | 1 | 4/5 | 12 |
-  | **frame batches** (`RODI_N5_MODO=frames`, default now) | **9/29 (31 %)** | **16/29 (55 %)** | **8/11** | 17 | 4/5 | 45 |
+  | frame batches (`RODI_N5_MODO=frames`, default now) | 9/29 (31 %) | 16/29 (55 %) | 8/11 | 17 | 4/5 | 45 |
+  | + both lateral stretches forced to opposite sides | **10/29 (34 %)** | **16/29 (55 %)** | **8/11** | 17 | 4/5 | 45 (5 cached) |
   Frame mode = sharpest frame every 0.6 s (960 px), batches of 6 frames to the model with Rodi's damage vocabulary
   and "include the light ones"; the whole-video pass is kept only for walk-around, plate and vehicle. Car side
   by geometry: the model says where the car's FRONT is in the image (left side of the car → front on the left of
   the image), which fixes most of the left/right mirroring. Many "not in the sheet" look like real damages the
   sheet does not list (e.g. jordi: right headlight also yellow, rear bumper scratches) → precision tuning next
   (confidence threshold, second verification pass on the best frame).
+  Tried and dropped: car side from camera motion (phase correlation between sampled frames): the image drifts the
+  same way in clockwise (angel) and counter-clockwise (elisenda) walk-arounds — orbiting while aiming at the car,
+  the rotation dominates — so it cannot tell the side. Remaining side errors come from videos where the model
+  mirrors the whole walk-around consistently.
 
 ## Producto / demo
 - Asistente guiado (DI, DD, TI, TD, vuelta 360°) con cronómetro visible: < 3 min.
