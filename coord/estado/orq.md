@@ -9,8 +9,8 @@
 - **Ofrezco / ya está listo:** backend `uvicorn backend.main:app --host 0.0.0.0 --port 8000` (app ya puede integrar), `core.llm.pedir_json/pedir_texto`, `python -m eval.corregir`, contratos v2.
 
 ## Memoria del orquestador
-- **Última revisión:** 2026-11-28 13:30 (reparto inicial).
-- **Próximo punto de control:** 14:30 → revisión de la Fase 0 (fijar enfoque N2/N3/N5 y
+- **Última revisión:** 2026-11-28 14:30 (cierre Fase 0, D-009).
+- **Próximo punto de control:** 16:00 (¿hay dataset N3? si no, plan B de referencia) · 17:30 revisión.
   publicar briefs de Fase 1). Después 17:30 y cada 3 h.
 - **Entrega:** 2026-11-29 11:00 (Isaac: de momento sin congelado de funcionalidades).
 - **Sin confirmar:** hora de la demo; hardware de la sala; si hay datos de

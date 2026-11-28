@@ -112,3 +112,16 @@
   roles en el mismo clon = error de setup. Lo que un Claude necesite de su humano lo pide él,
   justo a tiempo; `orq` nunca hace de intermediario con los humanos.
 - **Afecta a:** todos (se aplica solo al hacer pull: el comando /piloto se lee del repo)
+
+## D-009 · Cierre de la Fase 0 (14:30)
+- **Fecha:** 2026-11-28 14:30
+- **Quién:** orq
+- **Contexto:** revisión de la Fase 0. N1 cerrado (45 tests), N2 prototipo con Gemini, N5 base de punta a
+  punta, app + N4 + ficha N5 hechos, backend con los 5 endpoints. N3: 3 métodos listos pero **0 datos reales**.
+- **Decisión:** se mantiene el plan de D-006 sin recortes. Enfoques: N2 = Gemini + validación por parser
+  + voto; N5 = Gemini sobre vídeo; N3 = **se decide con el primer dataset** (moneda vs. rasante vs. LLM,
+  gana el de menor error medio en validación). El cuello de botella son los **datos reales** (fotos de
+  flanco/vídeo y medidas de banda): prioridad máxima para los humanos. Si a las 16:00 no hay
+  profundímetro, la referencia será pie de rey con sonda (o palillo + regla, anotando ±0,5 mm).
+  Briefs de Fase 1: `n12` y `app` (rev. 2); `n3` y `n3data` siguen con su brief hasta tener datos.
+- **Afecta a:** todos
