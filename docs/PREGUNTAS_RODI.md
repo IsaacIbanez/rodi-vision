@@ -18,3 +18,16 @@
 
 ## Respondidas
 <!-- mover aquí con la respuesta -->
+- **#2 / #3 (Nivel 3, fotos de prueba)** → la preguntó otro equipo; respuesta de Rodi (literal, cat.),
+  vista por Nil, 2026-11-28 ~15:40:
+  > "No patiu, no utilitzarem imatges pel test final, la solució que proposeu funcional amb els
+  > neumàtics del stand, serà ok! Son conscients de que serà un MVP i és complicat en el mon real,
+  > pel que valorarem la solució amb les rodes que hem aportat i una bona explicació / demo del que
+  > hagueu aconseguit. Valorarem també la bona idea, iniciativa, i originalitat. I que sigui fàcil
+  > imaginant que l'usuari de l'app pot ser el mecànic del taller quan recepciona el vehicle del
+  > client. Que tingui una bona experiència d'usuari quan l'utilitzi!"
+  → **No hay juego de fotos privado para el N3.** Se evalúa en demo con los neumáticos del stand:
+  que funcione + explicación + originalidad + **UX para el mecánico en recepción**. El protocolo
+  es nuestro (la moneda vale). La #3 deja de importar. Aun así probamos también con ruedas de
+  otros coches (robustez).
+- **#6 (APIs externas)** → **Sí** (Rodi, vía Isaac, 15:35). Ver D-011.
