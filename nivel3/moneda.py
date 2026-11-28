@@ -145,26 +145,91 @@ def detectar(img) -> dict | None:
     if len(pts) < 40:
         return None
     cx, cy, R, borde = _circulo_robusto(pts)
-    r = np.hypot(pts[:, 0] - cx, pts[:, 1] - cy)
-    cuerda = pts[r < R * 0.94]
+    elipse = _elipse_robusta(pts)
+    # Elipse (foto desde arriba/lado: la cara de la moneda se ve acortada) si es claramente
+    # mejor que el círculo; si no, círculo (más estable).
+    if elipse is not None and elipse["b"] / elipse["a"] < 0.95 and elipse["n"] > 1.1 * len(borde):
+        (ex, ey), a, b, ang = elipse["c"], elipse["a"], elipse["b"], elipse["ang"]
+    else:
+        (ex, ey), a, b, ang = (cx, cy), R, R, 0.0
+    # T: imagen → plano de la cara de la moneda (círculo de radio a, centro en el origen)
+    co, si = np.cos(np.radians(ang)), np.sin(np.radians(ang))
+    Rot = np.array([[co, si], [-si, co]])          # gira -ang
+    S = np.diag([1.0, a / b])                       # estira el eje corto hasta el largo
+    L = S @ Rot
+    Linv = np.linalg.inv(L)
+    centro = np.array([ex, ey])
+    q = (pts - centro) @ L.T
+    r = np.hypot(q[:, 0], q[:, 1])
+    cuerda = q[r < a * 0.94]
     if len(cuerda) < 10:
         return None  # moneda entera a la vista: no está metida en el surco
-    # La cuerda es la parte más baja del dentro-del-círculo; descarta huecos sueltos del relieve
     p0, d = _recta(cuerda)
     n = np.array([-d[1], d[0]])
-    if n[1] < 0:
-        n = -n  # normal apuntando hacia abajo (hacia la banda)
-    dist_centro = float(np.dot(np.array([cx, cy]) - p0, n))  # < 0 si el centro está por encima
-    tapado_px = R + dist_centro
-    res = float(np.abs(np.hypot(borde[:, 0] - cx, borde[:, 1] - cy) - R).mean() / R)
-    medio = int(round(R * 1.3))
+    abajo = L @ np.array([0.0, 1.0])
+    if np.dot(n, abajo) < 0:
+        n = -n  # normal hacia la banda (hacia abajo en la foto)
+    tapado = float(a + np.dot(-p0, n))  # radio + distancia del centro a la superficie (con signo)
+    en_imagen = lambda v: tuple((np.asarray(v) @ Linv.T + centro).tolist())  # noqa: E731
+    fondo = n * a
+    lado = d * a * 1.15
+    if np.dot(Linv @ d, [1.0, 0.0]) < 0:
+        lado = -lado  # cota a la derecha de la moneda
+    res = float(np.abs(r[np.abs(r - a) < 0.015 * a] - a).mean() / a) if (np.abs(r - a) < 0.015 * a).any() else 1.0
+    di = Linv @ d
     return {
-        "cx": float(cx), "cy": float(cy), "R": float(R),
-        "linea": (tuple((p0 - d * medio).tolist()), tuple((p0 + d * medio).tolist())),
-        "tapado_px": float(tapado_px), "mm": float(tapado_px * DIAMETRO_MM / (2 * R)),
-        "residuo": res, "inclinacion_deg": float(np.degrees(np.arctan2(d[1], d[0]))),
-        "cobertura": float(len(borde) / len(pts)),
+        "cx": float(ex), "cy": float(ey), "R": float(a),
+        "elipse": ((float(ex), float(ey)), (float(2 * a), float(2 * b)), float(ang)),
+        "linea": (en_imagen(p0 - d * a * 1.3), en_imagen(p0 + d * a * 1.3)),
+        "cota": (en_imagen(fondo + lado), en_imagen(fondo - n * tapado + lado)),
+        "tapado_px": tapado, "mm": float(tapado * DIAMETRO_MM / (2 * a)),
+        "residuo": res, "inclinacion_deg": float(np.degrees(np.arctan2(di[1], di[0]))),
+        "cobertura": float((np.abs(r - a) < 0.015 * a).mean()),
+        "acortamiento": float(b / a),
     }
+
+
+def _normaliza_elipse(pts, c, a, b, ang):
+    co, si = np.cos(np.radians(ang)), np.sin(np.radians(ang))
+    u = (pts[:, 0] - c[0]) * co + (pts[:, 1] - c[1]) * si
+    v = -(pts[:, 0] - c[0]) * si + (pts[:, 1] - c[1]) * co
+    return np.hypot(u / a, v / b)
+
+
+def _elipse_robusta(pts, iteraciones=300, semilla=1):
+    """RANSAC de 5 puntos con cv2.fitEllipse; None si no hay una elipse plausible."""
+    rnd = np.random.default_rng(semilla)
+    ancho = np.ptp(pts[:, 0])
+    n = len(pts)
+    p32 = pts.astype(np.float32)
+    mejor, mejor_n = None, 0
+    for _ in range(iteraciones):
+        muestra = p32[rnd.choice(n, 5, replace=False)]
+        try:
+            (ex, ey), (w, h), ang = cv2.fitEllipse(muestra)
+        except cv2.error:
+            continue
+        a, b = max(w, h) / 2, min(w, h) / 2
+        if not (0.35 * ancho < a < 0.8 * ancho) or b < 0.5 * a:
+            continue
+        if h > w:
+            ang += 90.0  # que `a` vaya siempre sobre el eje u
+        k = int((np.abs(_normaliza_elipse(pts, (ex, ey), a, b, ang) - 1) < 0.012).sum())
+        if k > mejor_n:
+            mejor, mejor_n = ((ex, ey), a, b, ang), k
+    if mejor is None:
+        return None
+    for _ in range(2):
+        ok = np.abs(_normaliza_elipse(pts, *mejor) - 1) < 0.015
+        if ok.sum() < 20:
+            break
+        (ex, ey), (w, h), ang = cv2.fitEllipse(p32[ok])
+        a, b = max(w, h) / 2, min(w, h) / 2
+        if h > w:
+            ang += 90.0
+        mejor = ((ex, ey), a, b, ang)
+    k = int((np.abs(_normaliza_elipse(pts, *mejor) - 1) < 0.015).sum())
+    return {"c": mejor[0], "a": mejor[1], "b": mejor[2], "ang": mejor[3], "n": k}
 
 
 def cargar(ruta: str):

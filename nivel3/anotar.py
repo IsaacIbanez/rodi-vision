@@ -48,25 +48,31 @@ def _vineta(foto: dict, zona: str | None) -> np.ndarray:
     e = max(v.shape[:2]) / 900  # grosor de línea proporcional
     t = max(2, int(round(2 * e)))
     if g is not None:
-        cx, cy, R = g["cx"], g["cy"], g["R"]
         (x0, y0), (x1, y1) = g["linea"]
-        cv2.circle(v, (int(cx), int(cy)), int(R), VERDE, t, cv2.LINE_AA)
+        if "elipse" in g:  # moneda vista en perspectiva: se dibuja la elipse ajustada
+            (ex, ey), (ea, eb), ang = g["elipse"]
+            cv2.ellipse(v, ((ex, ey), (ea, eb), ang), VERDE, t, cv2.LINE_AA)
+        else:
+            cv2.circle(v, (int(g["cx"]), int(g["cy"])), int(g["R"]), VERDE, t, cv2.LINE_AA)
         cv2.line(v, (int(x0), int(y0)), (int(x1), int(y1)), CIAN, t, cv2.LINE_AA)
-        # parte tapada: del borde inferior del círculo a la superficie, perpendicular a la banda
         d = np.array([x1 - x0, y1 - y0], float)
         d /= np.linalg.norm(d) + 1e-9
-        n = np.array([-d[1], d[0]])
-        if n[1] < 0:
-            n = -n
-        fondo = np.array([cx, cy]) + n * R
-        sup = fondo - n * g["tapado_px"]
-        lado = d * (R * 1.15)
-        a, b = (fondo + lado).astype(int), (sup + lado).astype(int)
-        cv2.line(v, tuple(a), tuple(b), NARANJA, t + 1, cv2.LINE_AA)
+        if "cota" in g:  # de la parte más baja de la moneda a la superficie (ya en la foto)
+            a, b = (np.array(g["cota"][0]).astype(int), np.array(g["cota"][1]).astype(int))
+        else:
+            n = np.array([-d[1], d[0]])
+            if n[1] < 0:
+                n = -n
+            fondo = np.array([g["cx"], g["cy"]]) + n * g["R"]
+            a = (fondo + d * g["R"] * 1.15).astype(int)
+            b = (fondo - n * g["tapado_px"] + d * g["R"] * 1.15).astype(int)
+        cv2.line(v, tuple(int(x) for x in a), tuple(int(x) for x in b), NARANJA, t + 1, cv2.LINE_AA)
         for p in (a, b):
             cv2.line(v, tuple((p - d * 12 * e).astype(int)), tuple((p + d * 12 * e).astype(int)), NARANJA, t, cv2.LINE_AA)
         if mm is not None:
-            _texto(v, _mm(mm), tuple((b + d * 18 * e + n * 0.5 * g["tapado_px"]).astype(int)), 0.9 * e, NARANJA, t)
+            lado = 1 if (a[0] >= g["cx"]) else -1
+            pos = ((a + b) / 2 + np.array([lado * 18 * e if lado > 0 else -150 * e, 8 * e])).astype(int)
+            _texto(v, _mm(mm), tuple(int(x) for x in pos), 0.9 * e, NARANJA, t)
     else:
         cv2.rectangle(v, (0, 0), (v.shape[1] - 1, v.shape[0] - 1), ROJO, 6 * t)
         _texto(v, "No veo la moneda", (int(20 * e), int(v.shape[0] / 2)), 1.1 * e, ROJO, t)

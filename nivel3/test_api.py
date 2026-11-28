@@ -124,7 +124,8 @@ def test_csv_excel_espanol(foto, sin_cal, tmp_path, capsys):
     assert ruta.endswith("IMG_001.JPG") and zs == {"interior", "centro"}
 
 
-@pytest.mark.parametrize("deg", ["limpia", "desenfoque", "sombra", "torcida", "oscura", "ruido", "reflejo", "lejos"])
+@pytest.mark.parametrize("deg", ["limpia", "desenfoque", "sombra", "torcida", "oscura", "ruido", "reflejo", "lejos",
+                                 "perspectiva", "perspectiva_torcida"])
 def test_moneda_sintetica_robusta(deg):
     """Banco sintético (nivel3/sintetico.py): error ≤ 0,5 mm con cada degradación."""
     import cv2

@@ -17,7 +17,8 @@ import numpy as np
 DIAM_MM = 23.25
 CENTRO_MM = 16.25
 DIR = Path(__file__).resolve().parent.parent / "data" / "sintetico" / "nivel3"
-DEGRADACIONES = ("limpia", "desenfoque", "sombra", "torcida", "oscura", "ruido", "lejos", "reflejo")
+DEGRADACIONES = ("limpia", "desenfoque", "sombra", "torcida", "oscura", "ruido", "lejos", "reflejo",
+                 "perspectiva", "perspectiva_torcida")
 
 
 def generar(mm: float, degradacion: str = "limpia", semilla: int = 0, px_mm: float = 14.0,
@@ -61,6 +62,14 @@ def generar(mm: float, degradacion: str = "limpia", semilla: int = 0, px_mm: flo
         img = img * (0.35 + 0.65 * x)
     elif degradacion == "torcida":
         M = cv2.getRotationMatrix2D((cx, y_t), float(rnd.choice([-8, 8])), 1.0)
+        img = cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REFLECT)
+    elif degradacion.startswith("perspectiva"):
+        # móvil por encima de la banda (~35°): el plano de la moneda se acorta en vertical
+        f = 0.82
+        M = np.float32([[1, 0, 0], [0, f, (1 - f) * y_t]])
+        if degradacion.endswith("torcida"):
+            R2 = cv2.getRotationMatrix2D((cx, y_t), 10.0, 1.0)
+            M = (np.vstack([R2, [0, 0, 1]]) @ np.vstack([M, [0, 0, 1]]))[:2].astype(np.float32)
         img = cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REFLECT)
     elif degradacion == "oscura":
         img = img * 0.35
