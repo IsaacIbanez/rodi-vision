@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 00:19
-- **Latido:** 2026-11-29 00:19 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. Face ID figure corrected everywhere to "about ±1 mm, orientative" (tof 00:04; T-139 done). Board restocked 00:18: T-140 (one-command smoke test), T-141 (N4 report edge cases with orientative depths), T-142 (app plan B data refreshed). Running: n3 T-127, n3data T-132, n12 T-120 (run 2 at ~09:00). Waiting on humans: T5, T15, T25, T23, T24.
+- **Actualizado:** 2026-11-29 00:37
+- **Latido:** 2026-11-29 00:37 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. Everyone has work: n12 T-141 (N4 edge cases) + T-120 (run 2 ~09:00), app T-142 (plan B data), n3data T-132 (N2 local reading), n3 → T-143 (pre-delivery code review, new). Done since midnight: T-127, T-137, T-139, T-140 (scriptssmoke.ps1). Waiting on humans: T5, T15, T25, T23, T24.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
