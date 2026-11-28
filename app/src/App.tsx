@@ -182,7 +182,8 @@ export function Foto({ texto, onFoto, video, className = 'foto' }: { texto: Reac
   }
   const entrada = (txt: React.ReactNode, cls: string) => (
     <label className={cls}>{txt}
-      <input type="file" accept={video ? 'video/*' : 'image/*'} capture="environment" hidden
+      {/* Sin `capture`: el móvil ofrece Cámara o Galería/Archivos (para subir fotos ya hechas). */}
+      <input type="file" accept={video ? 'video/*' : 'image/*'} hidden
         onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
     </label>
   )
