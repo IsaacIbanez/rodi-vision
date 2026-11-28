@@ -199,6 +199,11 @@ def n5(video: UploadFile = File(...)) -> JSONResponse:
         return _ejecutar(5, _sim_n5, s.guardar(video))
 
 
+# Fotogramas de los daños del N5 (nivel5.api devuelve frame = "frames/<id_video>/<archivo>.jpg").
+_FRAMES = RAIZ / "data" / "cache" / "nivel5"
+_FRAMES.mkdir(parents=True, exist_ok=True)
+app.mount("/frames", StaticFiles(directory=_FRAMES, check_dir=False), name="frames")
+
 # App compilada (npm run build en app/). Montada al final para no tapar /api.
 _DIST = RAIZ / "app" / "dist"
 if _DIST.is_dir():
