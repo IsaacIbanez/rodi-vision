@@ -62,7 +62,7 @@ export function Grabadora({ onVideo, onCancelar }: { onVideo: (f: File) => void;
   return (
     <div className="grabadora">
       <video ref={vid} muted playsInline />
-      {grabando && <span className="rec">● {seg}s / {MAX_SEG}s</span>}
+      {grabando ? <span className="rec">● {seg}s / {MAX_SEG}s</span> : <span className="consejo">{t('consejoGrabar')}</span>}
       {!grabando
         ? <button className="principal" onClick={empezar}>⏺ {t('empezarGrabar')}</button>
         : <button className="principal" onClick={parar}>⏹ {t('pararGrabar')}</button>}

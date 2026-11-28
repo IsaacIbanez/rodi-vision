@@ -69,10 +69,11 @@ function mockInforme(v: Vehiculo): Informe {
   const tras = malos.filter(p => p.startsWith('T')).length, del = malos.filter(p => p.startsWith('D')).length
   if (tras) inf.recomendaciones.push({ prioridad: 'alta', codigo: 'cambiar_eje_trasero', texto: 'Cambiar los dos neumáticos traseros' })
   if (del) inf.recomendaciones.push({ prioridad: 'alta', codigo: 'cambiar_eje_delantero', texto: 'Cambiar los dos neumáticos delanteros' })
-  if (!malos.length) inf.recomendaciones.push({ prioridad: 'baja', codigo: 'ok', texto: 'Neumáticos en buen estado. Próxima revisión en 10.000 km' })
-  inf.resumen_cliente = malos.length
-    ? `Hemos revisado sus 4 neumáticos. ${malos.length} tienen poco dibujo y conviene cambiarlos pronto por seguridad.`
-    : 'Hemos revisado sus 4 neumáticos y están en buen estado.'
+  const medidos = Object.values(inf.neumaticos).filter(n => n?.min_mm != null).length
+  if (!malos.length && medidos === 4) inf.recomendaciones.push({ prioridad: 'baja', codigo: 'ok', texto: 'Neumáticos en buen estado. Próxima revisión en 10.000 km' })
+  inf.resumen_cliente = `Hemos revisado ${medidos} de sus 4 neumáticos. ` + (malos.length
+    ? `${malos.length} tienen poco dibujo y conviene cambiarlos pronto por seguridad.`
+    : medidos ? 'Están en buen estado.' : '')
   return inf
 }
 
@@ -103,15 +104,30 @@ export async function informe(v: Vehiculo): Promise<Informe> {
   return postJson('/api/n4', v)
 }
 
+let videosMock = 0
+
 export async function detectarDanos(video: File): Promise<{ danos: Dano[]; avisos?: string[] }> {
   if (MOCK) {
     await espera(1500)
-    return { danos: [
+    const base: Dano[] = [
       { id: 1, pieza: 'parachoques_delantero', lado: 'delante', tipo: 'rayon', gravedad: 'leve', descripcion: 'Rayón en el parachoques delantero', timestamp_s: 3.4, confianza: 0.7 },
       { id: 2, pieza: 'puerta_trasera_derecha', lado: 'derecha', tipo: 'golpe', gravedad: 'media', descripcion: 'Golpe en la puerta trasera derecha', timestamp_s: 9.1, confianza: 0.6 },
-      { id: 3, pieza: 'llanta_trasera', lado: 'detras', tipo: 'llanta_rascada', gravedad: 'leve', descripcion: 'Llanta trasera rascada', timestamp_s: 15.0, confianza: 0.5 },
-    ] }
+      { id: 3, pieza: 'llanta_trasera_derecha', lado: 'derecha', tipo: 'llanta_rascada', gravedad: 'leve', descripcion: 'Llanta trasera derecha rascada', timestamp_s: 15.0, confianza: 0.5 },
+    ]
+    // A partir del 2º vídeo (salida), un daño nuevo y uno agravado para poder enseñar la comparación
+    if (++videosMock > 1) {
+      base[1] = { ...base[1], gravedad: 'grave' }
+      base.push({ id: 4, pieza: 'puerta_delantera_izquierda', lado: 'izquierda', tipo: 'rayon', gravedad: 'media', descripcion: 'Rayón en la puerta delantera izquierda', timestamp_s: 21.0, confianza: 0.8 })
+    }
+    return { danos: base }
   }
   const fd = new FormData(); fd.append('video', video)
   return postForm('/api/n5', fd, TIEMPO.video)
+}
+
+/** Comparación entrada/salida en el backend (nivel5.api.comparar). Lanza 'noexiste' si no hay endpoint. */
+export async function compararDanos<T>(antes: { danos: unknown[] }, despues: { danos: unknown[] }): Promise<T> {
+  if (MOCK) throw new Error('noexiste')
+  try { return await postJson<T>('/api/n5/comparar', { antes, despues }) }
+  catch (e) { if (/http (404|405)/.test((e as Error).message)) throw new Error('noexiste'); throw e }
 }

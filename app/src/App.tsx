@@ -9,6 +9,8 @@ import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
 import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
+import { guardarFicha } from './fichas'
+import { Salida } from './salida'
 import './styles.css'
 
 // Flujo rápido (< 3 min): una pantalla por neumático con las dos fotos; la IA trabaja en
@@ -65,6 +67,7 @@ function Asistente() {
   const [neums, setNeums] = useState<Neums>(neumsVacios)
   const [danos, setDanos] = useState<DanoFicha[]>([])
   const [, setLang] = useState(idioma())
+  const [modoSalida, setModoSalida] = useState(false)
 
   useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 500); return () => clearInterval(i) }, [])
   const seg = inicio ? Math.floor(((fin ?? ahora) - inicio) / 1000) : 0
@@ -93,7 +96,7 @@ function Asistente() {
   }
   const nueva = () => {
     setMatricula(''); setNeums(neumsVacios()); setDanos([]); POSICIONES.forEach(p => delete fotosBanda[p])
-    setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' })
+    setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false)
   }
 
   return (
@@ -104,13 +107,14 @@ function Asistente() {
         <button className="idioma" onClick={() => { const n = idioma() === 'ca' ? 'es' : 'ca'; setIdioma(n); setLang(n) }}>{idioma() === 'ca' ? 'ES' : 'CA'}</button>
         <span className={'crono ' + (seg > 180 ? 'tarde' : '')}>⏱ {Math.floor(seg / 60)}:{String(seg % 60).padStart(2, '0')}</span>
       </header>
-      <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '✓', '360°', t('informe')].map((n, i) => {
+      {!modoSalida && <div className="progreso">{[t('inicio'), 'DI', 'DD', 'TI', 'TD', '✓', '360°', t('informe')].map((n, i) => {
         const pos = POSICIONES[i - 1]; const est = pos ? estadoNeum(neums[pos]) : undefined
         return <span key={n} className={i < numPaso(paso) ? 'hecho' : i === numPaso(paso) ? 'actual' : ''}
           style={est && i < numPaso(paso) ? { boxShadow: `inset 0 -4px 0 ${COLOR[est]}` } : undefined}>{n}</span>
-      })}</div>
+      })}</div>}
 
-      {paso.k === 'inicio' && (
+      {modoSalida && <Salida onSalir={nueva} />}
+      {!modoSalida && paso.k === 'inicio' && (
         <section>
           <span className="etiqueta">{t('recepcion')}</span>
           <h2>{t('nueva')}</h2>
@@ -118,13 +122,15 @@ function Asistente() {
           <label>{t('matricula')}<input value={matricula} placeholder="1234ABC" autoCapitalize="characters"
             onChange={e => setMatricula(e.target.value.toUpperCase().replace(/\s/g, ''))} /></label>
           <button className="principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}</button>
+          <div className="separador">{t('o')}</div>
+          <button className="secundario" onClick={() => setModoSalida(true)}>🚗 {t('irSalida')}</button>
         </section>
       )}
-      {paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
+      {!modoSalida && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
         onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={f => lanzarBanda(paso.pos, f)} onSiguiente={avanzar} />}
-      {paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
-      {paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
-      {paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} />}
+      {!modoSalida && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
+      {!modoSalida && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
+      {!modoSalida && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} onNueva={nueva} />}
     </div>
   )
 }
@@ -354,6 +360,7 @@ export function PasoVideo({ onOk, titulo, textoOk }: { onOk: (d: DanoFicha[]) =>
         : <>
           {puedeGrabar() && <button className="foto" onClick={() => setGrabadora(true)}>{t('grabar')}</button>}
           <Foto video texto={puedeGrabar() ? t('subirVideo') : t('grabar')} onFoto={video} />
+          {api.MOCK && <button className="secundario" onClick={() => video(new File([], 'ejemplo.mp4', { type: 'video/mp4' }))}>🧪 {t('datosEjemplo')}</button>}
         </>}
       {cargando && <p className="cargando">{t('buscando')}</p>}
       {error && <p className="error">⚠ {error}</p>}
@@ -390,6 +397,8 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
   const clave = JSON.stringify(veh)   // se recalcula si llegan resultados pendientes
   const pedir = () => { setError(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }
   useEffect(() => { setQr(undefined); pedir() }, [clave, lang])
+  // Ficha de entrada guardada en el navegador para comparar en la salida
+  useEffect(() => { guardarFicha({ matricula: veh.matricula, fecha: new Date().toISOString(), danos }) }, [danos])
   if (error) return <section><p className="error">⚠ {error}</p><button className="principal" onClick={pedir}>{t('reintentar')}</button></section>
   if (!inf) return <section><p className="cargando">{t('preparando')}</p></section>
   const datos: InformeCompartido = {
@@ -434,8 +443,8 @@ export function VistaInforme({ x }: { x: InformeCompartido }) {
             <span className="mm">{n?.min_mm != null ? n.min_mm.toFixed(1).replace('.', ',') + ' mm' : '—'}</span>
           </div>)
       })}</div>
-      <div className="recomendacion">{recs.map(r =>
-        <p key={r.codigo} className={r.prioridad}>{t('recomendacion')} {r.texto}</p>)}</div>
+      {recs.length > 0 && <div className="recomendacion">{recs.map(r =>
+        <p key={r.codigo} className={r.prioridad}>{t('recomendacion')} {r.texto}</p>)}</div>}
       {x.danos.length > 0 && <>
         <h3>{t('ficha')}</h3>
         <Coche danos={x.danos} />
