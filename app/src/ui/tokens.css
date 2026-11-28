@@ -1,0 +1,47 @@
+/* Rodi Vision · tokens de diseño (fuente: sistema de diseño en Claude Design, docs/DISENO.md). */
+:root, [data-theme="claro"] {
+  --amarillo: #f6d100;
+  --amarillo-oscuro: #d9b800;
+  --amarillo-suave: #fff5b8;
+  --antracita: #35363a;
+  --tinta: #1f2023;
+  --tinta-suave: #5f6167;
+  --sobre-oscuro: #ffffff;
+  --sobre-oscuro-suave: #c9cacd;
+  --fondo: #f4f3ee;
+  --superficie: #ffffff;
+  --superficie-hundida: #eae8e1;
+  --borde: #d5d2c8;
+  --borde-fuerte: #84868c;
+  --ilegal: #c8281e;
+  --ilegal-suave: #fde3e0;
+  --cambiar: #f26a1b;
+  --cambiar-suave: #ffe4d1;
+  --planificar: var(--amarillo);
+  --correcto: #197a3e;
+  --correcto-suave: #dcf1e3;
+  --info: #23408e;
+  --info-suave: #e3ebff;
+  --moneda-oro: #c9a227;
+  --moneda-plata: #b8bcc2;
+  --sombra-barra: 0 -1px 0 #d5d2c8, 0 -8px 24px rgba(31,32,35,0.08);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --tactil: 44px;
+  --boton: 56px;
+  --radio-sm: 8px;
+  --radio-md: 14px;
+  --radio-lg: 20px;
+  --radio-pill: 999px;
+  --font-sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Fira Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+/* Solo para la acción principal pegada abajo (no es un token del sistema para tarjetas). */
+:root { --sombra-flotante: 0 8px 24px rgba(31, 32, 35, 0.28); }
