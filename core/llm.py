@@ -37,7 +37,7 @@ except ImportError:  # pragma: no cover
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_CACHE = RAIZ / "data" / "cache" / "llm"
 
-MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 MODELO_CLAUDE = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 
 REINTENTOS = int(os.getenv("RODI_LLM_REINTENTOS", "4"))
