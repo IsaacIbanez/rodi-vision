@@ -41,7 +41,7 @@ def evaluar(directorio: Path, motor: str = "auto", modelo: str | None = None,
         real = interpretar(f["codigo"])
         leido = leer_flanco(str(directorio / f["archivo"]), motor=motor, modelo=modelo,
                             proveedor=proveedor)
-        segundos.append(leido.get("segundos", 0))
+        segundos.append(leido.get("tiempo_s", 0))
         coste += leido.get("coste_estimado_eur", 0)
         motores[leido.get("motor_usado", "?")] += 1
         fallos = []
@@ -59,7 +59,7 @@ def evaluar(directorio: Path, motor: str = "auto", modelo: str | None = None,
                 fallos.append(f"{c}: {_campo(leido, c)} != {esperado}")
         calibracion.append((leido["confianza"], not fallos))
         print(f"{f['archivo']:<28} conf={leido['confianza']:.2f} lect={leido.get('lecturas', '-')} "
-              f"motor={leido.get('motor_usado')} {leido.get('segundos')} s "
+              f"motor={leido.get('motor_usado')} {leido.get('tiempo_s')} s "
               f"acuerdo={leido.get('acuerdo', {})}\n    {'OK' if not fallos else '; '.join(fallos)}"
               f"  [{f.get('notas', '')}]  leído: {leido.get('texto_leido')}", flush=True)
 

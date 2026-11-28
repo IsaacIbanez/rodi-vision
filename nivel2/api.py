@@ -256,7 +256,7 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
     motor: "local" (OCR en CPU, sin internet, 0 €) · "barato" (Gemini Flash-Lite) ·
     "auto" (local y, si no valida o confianza < 0,7, también barato y voto) ·
     "completo" (Gemini por defecto, el más preciso). `proveedor="local"` = motor local.
-    La respuesta añade `motor_usado`, `coste_estimado_eur` y `segundos`.
+    La respuesta añade `motor_usado`, `coste_estimado_eur` y `tiempo_s`.
     """
     t0 = time.perf_counter()
     if proveedor == "local":
@@ -295,7 +295,7 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         out = _componer(lecturas, solo_local=(usado == ["local"]))
     out["motor_usado"] = "+".join(usado)
     out["coste_estimado_eur"] = _coste(modelo_llm, llamadas) if llamadas else 0.0
-    out["segundos"] = round(time.perf_counter() - t0, 1)
+    out["tiempo_s"] = round(time.perf_counter() - t0, 1)
     if llamadas:
         out["modelo_ia"] = f"{'gemini' if 'barato' in usado else proveedor}:{modelo_llm or 'defecto'}"
     return out
