@@ -37,9 +37,10 @@ except ImportError:  # pragma: no cover
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_CACHE = RAIZ / "data" / "cache" / "llm"
 
-MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+# Por defecto el modelo barato: en la capa gratuita los Flash agotan cuota con 429 (medido por n12, 17:42).
+MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Si el modelo por defecto está saturado (503/429), se prueban estos en orden.
-RESERVA_GEMINI = [m for m in os.getenv("GEMINI_RESERVA", "gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite").split(",") if m]
+RESERVA_GEMINI = [m for m in os.getenv("GEMINI_RESERVA", "gemini-3.1-flash-lite,gemini-3.6-flash").split(",") if m]
 MODELO_CLAUDE = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 
 REINTENTOS = int(os.getenv("RODI_LLM_REINTENTOS", "4"))

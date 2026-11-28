@@ -257,3 +257,14 @@
     mecánico. Se cambia en la app, el informe y la demo (y el diseño en Claude Design).
 - **Afecta a:** `n3` (medir), `n3data` (protocolo: solo exterior), `app` (captura N3 de 1 zona, informe),
   `diseno` (pantallas y textos), N4 (reglas con zonas null). Modifica el contrato del N3.
+
+## D-021 · Gemini Flash-Lite por defecto y clave propia para la demo
+- **Fecha:** 2026-11-28 17:50
+- **Quién:** orq (datos de n12)
+- **Contexto:** en la capa gratuita, Gemini Flash agota la cuota (429 → ~300 s por foto y luego cuota a 0).
+  Fotos reales N2: barato (Flash-Lite) 86 %, auto 86 %, local 54 %.
+- **Decisión:** `core/llm.py` usa **`gemini-3.5-flash-lite`** por defecto (N2 barato, N4 redacción, N5) y de
+  reserva `gemini-3.1-flash-lite` → `gemini-3.6-flash`. Topes de tiempo por llamada (como `RODI_N2_TOPE_LLM_S`)
+  para que la app nunca se cuelgue. Para la demo, **clave de Gemini dedicada** en el portátil de la demo,
+  que los Claudes no usan (si no, gastan su cuota antes de la demo).
+- **Afecta a:** todos los que llaman a `core/llm.py`; humanos (T15).

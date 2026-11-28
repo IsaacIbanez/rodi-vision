@@ -10,7 +10,7 @@
 #   bash scripts/tarea.sh hecha T-003           # la marca hecha
 #   bash scripts/tarea.sh nueva "Título" <prio 1-3> "<afinidad>" "<rutas que toca>" ["T-001 T-002"]
 #       (afinidad "solo diseno" = reservada; "n3, n12" = preferente, cualquiera puede)
-#       → crea coord/tablero/T-NNN.md; luego edita "Qué" y "Hecho cuando" y publícalo.
+#       → crea Y PUBLICA coord/tablero/T-NNN.md (número reservado); luego edita "Qué" y "Hecho cuando" y publícalo.
 set -u
 . "$(dirname "$0")/_comun.sh" || exit 1
 DIR=coord/tablero
@@ -120,10 +120,12 @@ case "$cmd" in
     bash "$(dirname "$0")/publicar.sh" "coord: $YO $cmd $id" "$f" ;;
   nueva)
     titulo="${1:?Falta el título}"; prio="${2:-2}"; afin="${3:-cualquiera}"; toca="${4:?Falta Toca (rutas)}"; dep="${5:-—}"
-    sincronizar
-    n=$(ls "$DIR"/T-*.md 2>/dev/null | grep -oE 'T-[0-9]+' | sed 's/T-//' | sort -n | tail -1); n=$(( 10#${n:-0} + 1 ))
-    id=$(printf 'T-%03d' "$n"); f="$DIR/$id.md"
-    cat > "$f" <<EOF
+    # Atómico: elige número, publica la tarea vacía al momento; si otro Claude usó ese número, renumera.
+    for intento in 1 2 3 4; do
+      sincronizar
+      n=$(ls "$DIR"/T-*.md 2>/dev/null | grep -oE 'T-[0-9]+' | sed 's/T-//' | sort -n | tail -1); n=$(( 10#${n:-0} + 1 ))
+      id=$(printf 'T-%03d' "$n"); f="$DIR/$id.md"
+      cat > "$f" <<EOF2
 # $id · $titulo
 - **Estado:** libre
 - **Quién:** —
@@ -139,7 +141,11 @@ case "$cmd" in
 
 ## Hecho cuando
 - [ ] …
-EOF
-    echo "$f" ;;
+EOF2
+      git add -- "$f" && git commit --quiet -m "coord: $YO crea $id" -- "$f" || exit 1
+      if git push --quiet origin HEAD:main 2>/dev/null; then echo "$f"; exit 0; fi
+      git reset --quiet --soft HEAD~1; git restore --staged -- "$f"; rm -f "$f"
+    done
+    echo "❌ No se pudo crear la tarea (demasiados choques); reintenta." >&2; exit 1 ;;
   *) sed -n '2,13p' "$0"; exit 1 ;;
 esac

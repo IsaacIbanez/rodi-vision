@@ -23,6 +23,8 @@
 
 | T14 | 🟡 | **Probar la app rediseñada en un móvil real con cámara**: recepción completa (4 ruedas + vuelta 360° + informe), cronometrada; apuntar lo que se vea mal o no funcione | estado de `diseno` (o mensaje a `diseno`) | `diseno`, `app` | `diseno` sigue con T-023 | | ⏳ |
 
+| T15 | 🟡 | **Clave de Gemini solo para la demo**: con una cuenta de Google que no usen los Claudes, sacar una key en aistudio.google.com/apikey y ponerla en el `.env` del portátil de la demo (backend). No pegarla en ningún clon de los Claudes | `.env` del portátil de la demo | demo (D-021) | — | | ⏳ |
+
 ## Preguntas a Rodi (respuesta literal en `docs/PREGUNTAS_RODI.md` → "Respondidas")
 | # | Prio | Pregunta | Lo usa | Mientras tanto | Lo coge | Estado |
 |---|---|---|---|---|---|---|
