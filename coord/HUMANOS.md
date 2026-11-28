@@ -32,7 +32,7 @@
 
 | T19 | 🔴 | **S25 Ultra disponible para pruebas**: Chrome actualizado, "Google Play Services for AR" instalado; abrir la app por el túnel HTTPS y probar la página de escaneo (T-049) cuando avise `app`. Grabar 2-3 vídeos de 5-10 s barriendo una banda de lado con una moneda de 1 € en un surco (para T-041) | `data/propio/nivel3/escaneo3d/` | `app`, `n3`, `n12` | — | | ⏳ |
 
-| T20 | 🔴 | **ToF test NOW (before 19:30)**: on the ToF phone, Chrome updated + "Google Play Services for AR"; open the `escaneo.html` link that `app` gives, point at a tread at 15-30 cm, check that depth appears, save, and send the file to `app` | to `app` (it uploads to `data/propio/nivel3/tof/`) | `app`, `n3`, `n12` | — | | ⏳ |
+| T20 | 🔴 | **ToF test NOW (before 19:30)**: on the ToF phone, Chrome updated + "Google Play Services for AR"; open **https://exhibitions-dresses-make-jesse.trycloudflare.com/escaneo.html** (Didac's laptop, kept alive all night by `app`; type tyre id + wheel + note, Començar, Capturar 5+, "Desar R03_DI"), point at a tread at 15-30 cm, check that depth appears, save, and send the file to `app` | to `app` (it uploads to `data/propio/nivel3/tof/`) | `app`, `n3`, `n12` | — | | ⏳ |
 
 | T21 | 🔴 | **ToF dataset before 01:00** (phone leaves at 01:00): ≥ 6 tyres (new/medium/worn), 5+ captures each with `escaneo.html`, labelled with the tyre id; for each tyre also 1 side photo of a wear indicator (TWI) and, if possible, depth-gauge readings → `medidas.csv` | `data/propio/nivel3/tof/` | `n3`, `n12` | overnight work depends on this | | ⏳ |
 
