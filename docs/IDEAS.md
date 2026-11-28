@@ -13,12 +13,23 @@
 ## Nivel 1 — Desxifra el codi
 - Parser con regex + tablas (índice de carga, código de velocidad, DOT → edad). Sin IA.
 - Este parser sirve después para **validar** lo que salga del nivel 2.
+- **Fase 0 (n12, 14:25): HECHO.** `nivel1/api.py`, 45 tests en verde (variantes ZR, XL, C, LT,
+  17.5", carga doble, DOT largo, OCR `2O5`, ruido, entradas inválidas). Valida con core.esquemas.
 
 ## Nivel 2 — Llegeix el flanc
 - LLM de visión (Claude/Gemini) directo sobre la foto, pidiendo JSON.
 - Validación con el parser del nivel 1; si no es válido, reintento con otro recorte o CLAHE.
 - Extra: "desenrollar" el flanco (detectar el círculo → coordenadas polares).
 - Protocolo de captura: luz rasante (linterna de otro móvil) para que el relieve haga sombra.
+- **Fase 0 (n12, 14:25):** `leer_flanco` = Gemini → JSON → parser N1; si falta algún campo,
+  reintento con CLAHE + nitidez y combinación de las dos lecturas (si discrepan → aviso).
+  Medidor listo: `python -m nivel2.evaluar` (etiquetas en `data/propio/nivel2/etiquetas.csv`).
+  **Tabla de aciertos: PENDIENTE, aún no hay fotos de flanco** (las hace Isaac). Solo Gemini
+  (D-007, sin key de Claude).
+
+| Modelo | Fotos | % campos OK | Qué falla |
+|---|---|---|---|
+| Gemini | — | — | pendiente de fotos |
 
 ## Nivel 3 — Quant dibuix queda?  (el protocolo de fotos lo definimos nosotros)
 - Referencia de escala en la foto: moneda de 1 € (borde dorado ~3,5 mm), regla, plantilla
@@ -61,6 +72,10 @@
 - Ficha: silueta del coche desde arriba con daños numerados, miniaturas, matrícula por OCR,
   firma del cliente.
 - Extra de Rodi: comparar entrada y salida.
+- **Fase 0 (n12, 14:25):** `nivel5.api.detectar` base hecha (Gemini sobre el vídeo entero →
+  JSON del contrato + fotograma recortado con OpenCV; acepta webm/mp4 de la app). Probado de
+  punta a punta con un vídeo sintético (~21 s, 0 daños, correcto). **Daños reales vs.
+  detectados: PENDIENTE, aún no hay vídeo 360° real.**
 
 ## Producto / demo
 - Asistente guiado (DI, DD, TI, TD, vuelta 360°) con cronómetro visible: < 3 min.
