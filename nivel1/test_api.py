@@ -140,3 +140,24 @@ def test_ruido_ocr():
 
 def test_sin_hoy_no_falla():
     assert interpretar("205/55 R16 91V DOT 3423")["dot"]["anyo"] == 2023
+
+
+# T-016: errores típicos del OCR (foto real de Didac: "205155R16 91V").
+@pytest.mark.parametrize("texto,ancho,perfil,llanta,ic,vel", [
+    ("RADIAL 205155R16 91V DOT 2826", 205, 55, 16, 91, "V"),
+    ("205l55 R16 91V", 205, 55, 16, 91, "V"),
+    ("225|45ZR17 94W", 225, 45, 17, 94, "W"),
+    ("205 55 R16 91V", 205, 55, 16, 91, "V"),
+    ("195/65 R1591H", 195, 65, 15, 91, "H"),
+    ("TUBELESS 185/65 R18101W XL", 185, 65, 18, 101, "W"),
+])
+def test_ocr_pegado(texto, ancho, perfil, llanta, ic, vel):
+    r = f(texto)
+    assert (r["ancho_mm"], r["perfil_pct"], r["llanta_pulgadas"]) == (ancho, perfil, llanta)
+    assert (r["indice_carga"], r["codigo_velocidad"]) == (ic, vel)
+
+
+def test_ocr_no_inventa_barra():
+    # Un número de 6 cifras que no es una medida plausible no se convierte.
+    r = f("123199R16")
+    assert r["ancho_mm"] is None

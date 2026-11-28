@@ -74,7 +74,18 @@ def _normaliza(texto: str) -> str:
     # Confusiones típicas de OCR dentro de números ("2O5/55" -> "205").
     t = re.sub(r"(?<=\d)[O](?=\d)|(?<=\d)O(?=[/\s])", "0", t)
     t = t.replace(" ", " ").replace("\\", "/")
-    return re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t).strip()
+    if not re.search(r"\d{3}\s*/\s*\d{2}", t):
+        # OCR: la "/" leída como "1", "l", "I" o "|" ("205155R16") o como espacio ("205 55 R16").
+        def _barra(m: re.Match) -> str:
+            ancho, perfil = int(m.group(1)), int(m.group(2))
+            if 125 <= ancho <= 395 and 25 <= perfil <= 95 and perfil % 5 == 0:
+                return f"{m.group(1)}/{m.group(2)} {m.group(3)}"
+            return m.group(0)
+        t = re.sub(r"(?<!\d)(\d{3})(?:[1LI|]| )(\d{2}) ?((?:Z?R|-) ?\d{2})", _barra, t, count=1)
+    # OCR: llanta pegada al índice de carga ("R1691V" -> "R16 91V").
+    t = re.sub(r"(?<![A-Z0-9])(Z?R) ?(\d{2})(\d{2,3}) ?([A-HJ-NP-WYZ])(?![A-Z0-9])", r"\1\2 \3\4", t)
+    return t
 
 
 def _fecha_dot(cod: str, hoy: _dt.date) -> tuple[Optional[dict], Optional[str]]:
