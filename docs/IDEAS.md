@@ -59,6 +59,11 @@
 - Control de calidad al capturar (desenfoque, reflejos) → "repite la foto" al momento.
 - Confianza por dato; si es baja, el recepcionista confirma o corrige.
 - Web móvil (PWA) con HTTPS; cálculo en portátil o nube.
+- (app, Fase 0) **Cómo se abre en el móvil:** `cd app && npm run dev` + `npx -y cloudflared tunnel --url http://localhost:5173`
+  (sin instalar nada; da una URL https://*.trycloudflare.com que cambia en cada arranque). `vite.config.ts` ya tiene
+  `allowedHosts: true`. QUIC falla en la red del evento (`tls: no application protocol`) pero cae a HTTP/2 y funciona (200).
+  Alternativa: Tailscale (instalado en el portátil de Didac) → `tailscale serve 5173`. Cámara: `<input capture="environment">`
+  no necesita getUserMedia y abre la cámara nativa; pendiente probar en el móvil real.
 
 ## Ideas nuevas
 <!-- añadid aquí -->
