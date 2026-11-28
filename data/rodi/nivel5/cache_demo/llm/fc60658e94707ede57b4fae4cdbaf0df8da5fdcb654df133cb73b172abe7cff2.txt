@@ -1,0 +1,1 @@
+{"vista": "frontal", "frontal_en_la_imagen": null, "danos": []}

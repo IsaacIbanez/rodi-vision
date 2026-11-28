@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_derecho",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "llanta_delantera_derecha",
+      "zona": "borde exterior de la llanta",
+      "tipo": "llanta_rascada",
+      "desperfecto": "Raspadura superficial en el borde de la llanta",
+      "gravedad": "leve",
+      "confianza": 0.8
+    }
+  ]
+}

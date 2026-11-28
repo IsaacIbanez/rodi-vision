@@ -1,0 +1,15 @@
+{
+  "vista": "frontal",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "parachoques_delantero",
+      "zona": "esquina inferior izquierda",
+      "tipo": "golpe",
+      "desperfecto": "Hundimiento y deformación en la esquina inferior izquierda del parachoques",
+      "gravedad": "media",
+      "confianza": 0.95
+    }
+  ]
+}

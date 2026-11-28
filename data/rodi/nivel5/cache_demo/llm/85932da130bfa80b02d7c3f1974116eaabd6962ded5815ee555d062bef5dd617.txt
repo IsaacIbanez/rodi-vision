@@ -1,0 +1,1 @@
+{"vista": "lateral_izquierdo", "frontal_en_la_imagen": "izquierda", "danos": [{"fotograma": 3, "pieza": "puerta_delantera_izquierda", "zona": "centro de la puerta", "tipo": "abolladura", "desperfecto": "leve abolladura o deformacion en chapa reflejada", "gravedad": "leve", "confianza": 0.6}]}

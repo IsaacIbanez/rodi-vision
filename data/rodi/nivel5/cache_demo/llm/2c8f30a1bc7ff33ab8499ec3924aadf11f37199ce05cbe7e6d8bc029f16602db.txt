@@ -1,0 +1,24 @@
+{
+  "vista": "lateral_derecho",
+  "frontal_en_la_imagen": "derecha",
+  "danos": [
+    {
+      "fotograma": 5,
+      "pieza": "techo",
+      "zona": "zona superior del techo",
+      "tipo": "pintura",
+      "desperfecto": "Pintura quemada y desgastada en la parte superior del techo",
+      "gravedad": "media",
+      "confianza": 0.95
+    },
+    {
+      "fotograma": 5,
+      "pieza": "puerta_delantera_derecha",
+      "zona": "manilla de la puerta y cerradura",
+      "tipo": "pintura",
+      "desperfecto": "Pintura saltada o marca alrededor de la cerradura",
+      "gravedad": "leve",
+      "confianza": 0.8
+    }
+  ]
+}

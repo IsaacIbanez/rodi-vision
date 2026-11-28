@@ -1,0 +1,15 @@
+{
+  "vista": "detalle",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 4,
+      "pieza": "llanta_delantera_derecha",
+      "zona": "borde exterior de la llanta",
+      "tipo": "llanta_rascada",
+      "desperfecto": "Raspones y arañazos leves en el borde de la llanta de aleación",
+      "gravedad": "leve",
+      "confianza": 0.95
+    }
+  ]
+}

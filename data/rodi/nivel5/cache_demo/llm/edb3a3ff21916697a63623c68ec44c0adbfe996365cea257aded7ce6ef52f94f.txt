@@ -1,0 +1,5 @@
+{
+  "real": false,
+  "seguro": 0.95,
+  "motivo": "Los reflejos en la pintura azul y la iluminación del túnel de lavado generan efectos ópticos que simulan irregularidades, pero no hay deformación real de la chapa."
+}

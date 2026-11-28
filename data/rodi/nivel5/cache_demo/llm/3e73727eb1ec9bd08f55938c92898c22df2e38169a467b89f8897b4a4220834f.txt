@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "derecha",
+  "danos": [
+    {
+      "fotograma": 5,
+      "pieza": "techo",
+      "zona": "zona superior central y delantera",
+      "tipo": "pintura",
+      "desperfecto": "pintura y barniz quemado o deteriorado por el sol",
+      "gravedad": "media",
+      "confianza": 0.95
+    }
+  ]
+}

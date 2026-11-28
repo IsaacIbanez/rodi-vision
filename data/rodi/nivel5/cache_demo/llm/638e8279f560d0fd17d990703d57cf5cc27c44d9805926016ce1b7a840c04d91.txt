@@ -1,0 +1,15 @@
+{
+  "vista": "trasera",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "techo",
+      "zona": "zona superior central",
+      "tipo": "pintura",
+      "desperfecto": "barniz o pintura quemada/descolorida en la parte superior del techo",
+      "gravedad": "media",
+      "confianza": 0.9
+    }
+  ]
+}

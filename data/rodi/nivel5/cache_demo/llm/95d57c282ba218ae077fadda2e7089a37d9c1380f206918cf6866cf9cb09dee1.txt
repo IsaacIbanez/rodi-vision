@@ -1,0 +1,27 @@
+{
+  "recorrido": [
+    {
+      "vista": "frontal",
+      "t_ini": 0,
+      "t_fin": 8
+    },
+    {
+      "vista": "lateral_derecho",
+      "t_ini": 8,
+      "t_fin": 16
+    },
+    {
+      "vista": "trasera",
+      "t_ini": 16,
+      "t_fin": 21
+    },
+    {
+      "vista": "lateral_izquierdo",
+      "t_ini": 21,
+      "t_fin": 26
+    }
+  ],
+  "danos": [],
+  "vehiculo": "Toyota C-HR (gris)",
+  "matricula": "8333 MPP"
+}

@@ -1,0 +1,32 @@
+{
+  "recorrido": [
+    {
+      "vista": "trasera",
+      "t_ini": 0,
+      "t_fin": 1
+    },
+    {
+      "vista": "lateral_derecho",
+      "t_ini": 1,
+      "t_fin": 8
+    },
+    {
+      "vista": "frontal",
+      "t_ini": 8,
+      "t_fin": 18
+    },
+    {
+      "vista": "lateral_izquierdo",
+      "t_ini": 18,
+      "t_fin": 24
+    },
+    {
+      "vista": "trasera",
+      "t_ini": 24,
+      "t_fin": 31
+    }
+  ],
+  "danos": [],
+  "vehiculo": "Renault Clio (azul)",
+  "matricula": "1543 LBN"
+}

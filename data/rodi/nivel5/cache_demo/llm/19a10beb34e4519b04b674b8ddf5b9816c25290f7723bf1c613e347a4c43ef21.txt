@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "llanta_trasera_izquierda",
+      "zona": "borde exterior de la llanta",
+      "tipo": "llanta_rascada",
+      "desperfecto": "Raspadura y arañazos en los radios y borde de la llanta",
+      "gravedad": "leve",
+      "confianza": 0.95
+    }
+  ]
+}

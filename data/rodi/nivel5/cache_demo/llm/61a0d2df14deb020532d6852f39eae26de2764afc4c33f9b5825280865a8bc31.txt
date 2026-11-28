@@ -1,0 +1,5 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "derecha",
+  "danos": []
+}

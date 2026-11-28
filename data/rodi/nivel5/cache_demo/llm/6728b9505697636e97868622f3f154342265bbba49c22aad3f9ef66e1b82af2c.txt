@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_derecho",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "puerta_delantera_derecha",
+      "zona": "centro de la puerta",
+      "tipo": "abolladura",
+      "desperfecto": "leve abolladura o hundimiento en la chapa",
+      "gravedad": "leve",
+      "confianza": 0.8
+    }
+  ]
+}

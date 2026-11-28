@@ -1,0 +1,5 @@
+{
+  "real": true,
+  "seguro": 0.95,
+  "motivo": "Se aprecia claramente un hundimiento y deformación de la chapa en la esquina inferior derecha de la aleta trasera."
+}

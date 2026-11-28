@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "derecha",
+  "danos": [
+    {
+      "fotograma": 5,
+      "pieza": "puerta_delantera_izquierda",
+      "zona": "zona media superior",
+      "tipo": "abolladura",
+      "desperfecto": "leve abolladura u ondulación en la chapa de la puerta",
+      "gravedad": "leve",
+      "confianza": 0.8
+    }
+  ]
+}

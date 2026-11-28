@@ -1,0 +1,15 @@
+{
+  "vista": "trasera",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "aleta_trasera_izquierda",
+      "zona": "esquina inferior trasera",
+      "tipo": "abolladura",
+      "desperfecto": "Abolladura hundida con deformación en la chapa",
+      "gravedad": "media",
+      "confianza": 0.95
+    }
+  ]
+}

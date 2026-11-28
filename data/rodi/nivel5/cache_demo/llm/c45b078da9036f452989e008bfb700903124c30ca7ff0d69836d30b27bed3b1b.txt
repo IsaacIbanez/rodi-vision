@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_derecho",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 5,
+      "pieza": "aleta_delantera_derecha",
+      "zona": "paso de rueda delantero derecho",
+      "tipo": "falta_pieza",
+      "desperfecto": "falta el paso de rueda interior de plástico",
+      "gravedad": "media",
+      "confianza": 0.85
+    }
+  ]
+}

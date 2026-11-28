@@ -1,0 +1,1 @@
+{"real": false, "seguro": 0.95, "motivo": "El área muestra reflejos del entorno y del propio lavadero en la pintura brillante, sin que exista una alteración real de la superficie metálica."}

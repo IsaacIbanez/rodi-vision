@@ -1,0 +1,72 @@
+{
+  "recorrido": [
+    {
+      "vista": "lateral_izquierdo",
+      "t_ini": 0,
+      "t_fin": 12
+    },
+    {
+      "vista": "frontal",
+      "t_ini": 12,
+      "t_fin": 43
+    },
+    {
+      "vista": "lateral_derecho",
+      "t_ini": 43,
+      "t_fin": 59
+    },
+    {
+      "vista": "trasera",
+      "t_ini": 59,
+      "t_fin": 74
+    }
+  ],
+  "danos": [
+    {
+      "pieza": "techo",
+      "zona": "Techo, zona central",
+      "tipo": "pintura",
+      "desperfecto": "Barniz quemado o deterioro en la pintura del techo",
+      "gravedad": "media",
+      "confianza": 0.9,
+      "t_ini": 0,
+      "t_fin": 12,
+      "timestamp_s": 3
+    },
+    {
+      "pieza": "aleta_delantera_derecha",
+      "zona": "Aleta delantera derecha, lado rueda",
+      "tipo": "golpe",
+      "desperfecto": "Abolladura visible en la aleta delantera derecha",
+      "gravedad": "media",
+      "confianza": 0.85,
+      "t_ini": 35,
+      "t_fin": 42,
+      "timestamp_s": 37
+    },
+    {
+      "pieza": "parachoques_delantero",
+      "zona": "Parachoques delantero, esquina derecha",
+      "tipo": "rayon",
+      "desperfecto": "Rozadura superficial en el parachoques delantero derecho",
+      "gravedad": "leve",
+      "confianza": 0.8,
+      "t_ini": 33,
+      "t_fin": 37,
+      "timestamp_s": 35
+    },
+    {
+      "pieza": "faro_delantero_derecho",
+      "zona": "Faro delantero derecho",
+      "tipo": "optica_opaca",
+      "desperfecto": "Óptica con opacidad o pérdida de transparencia",
+      "gravedad": "leve",
+      "confianza": 0.9,
+      "t_ini": 33,
+      "t_fin": 38,
+      "timestamp_s": 35
+    }
+  ],
+  "vehiculo": "Renault Megane I (azul)",
+  "matricula": "B7348TD"
+}

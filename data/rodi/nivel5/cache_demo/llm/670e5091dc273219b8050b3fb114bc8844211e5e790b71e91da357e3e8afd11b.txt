@@ -1,0 +1,54 @@
+{
+  "recorrido": [
+    {
+      "vista": "frontal",
+      "t_ini": 0,
+      "t_fin": 2
+    },
+    {
+      "vista": "lateral_derecho",
+      "t_ini": 2,
+      "t_fin": 16
+    },
+    {
+      "vista": "trasera",
+      "t_ini": 16,
+      "t_fin": 25
+    },
+    {
+      "vista": "lateral_izquierdo",
+      "t_ini": 25,
+      "t_fin": 39
+    },
+    {
+      "vista": "frontal",
+      "t_ini": 39,
+      "t_fin": 41
+    },
+    {
+      "vista": "detalle",
+      "t_ini": 41,
+      "t_fin": 52
+    },
+    {
+      "vista": "lateral_izquierdo",
+      "t_ini": 52,
+      "t_fin": 60
+    }
+  ],
+  "danos": [
+    {
+      "pieza": "llanta_delantera_izquierda",
+      "zona": "Llanta delantera izquierda, borde exterior",
+      "tipo": "llanta_rascada",
+      "desperfecto": "Rasguño superficial en el borde de la llanta",
+      "gravedad": "leve",
+      "confianza": 0.9,
+      "t_ini": 42,
+      "t_fin": 51,
+      "timestamp_s": 47
+    }
+  ],
+  "vehiculo": "Toyota Corolla Touring Sports (blanco)",
+  "matricula": "6494 MGP"
+}

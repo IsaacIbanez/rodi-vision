@@ -1,0 +1,15 @@
+{
+  "vista": "frontal",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "parachoques_delantero",
+      "zona": "zona central bajo la parrilla",
+      "tipo": "rayon",
+      "desperfecto": "Leve rascada o rozadura superficial en la parte baja del paragolpes delantero",
+      "gravedad": "leve",
+      "confianza": 0.85
+    }
+  ]
+}

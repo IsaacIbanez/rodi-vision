@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_derecho",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 4,
+      "pieza": "puerta_delantera_derecha",
+      "zona": "centro de la puerta",
+      "tipo": "rayon",
+      "desperfecto": "raya vertical alargada en la chapa",
+      "gravedad": "leve",
+      "confianza": 0.95
+    }
+  ]
+}

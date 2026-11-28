@@ -1,0 +1,5 @@
+{
+  "real": false,
+  "seguro": 0.99,
+  "motivo": "El área marcada corresponde al reflejo deformado del entorno y la persona en la ventanilla y el pilar B del vehículo, no hay abolladura real en la chapa."
+}

@@ -1,0 +1,24 @@
+{
+  "vista": "trasera",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "parachoques_trasero",
+      "zona": "zona inferior central",
+      "tipo": "abolladura",
+      "desperfecto": "Hundimiento y deformación leve en la parte baja del paragolpes trasero",
+      "gravedad": "media",
+      "confianza": 0.95
+    },
+    {
+      "fotograma": 5,
+      "pieza": "aleta_trasera_derecha",
+      "zona": "esquina inferior derecha",
+      "tipo": "abolladura",
+      "desperfecto": "Abolladura en la esquina inferior derecha del paso de rueda",
+      "gravedad": "media",
+      "confianza": 0.9
+    }
+  ]
+}

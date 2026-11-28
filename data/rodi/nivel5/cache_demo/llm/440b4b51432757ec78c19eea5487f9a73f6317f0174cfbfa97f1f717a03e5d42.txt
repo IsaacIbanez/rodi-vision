@@ -1,0 +1,24 @@
+{
+  "vista": "frontal",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "capo",
+      "zona": "central",
+      "tipo": "pintura",
+      "desperfecto": "Desgaste y pérdida de brillo en la pintura del capó",
+      "gravedad": "media",
+      "confianza": 0.95
+    },
+    {
+      "fotograma": 1,
+      "pieza": "aleta_delantera_izquierda",
+      "zona": "paso de rueda",
+      "tipo": "pintura",
+      "desperfecto": "Desconchón o salto de pintura en la aleta izquierda",
+      "gravedad": "media",
+      "confianza": 0.9
+    }
+  ]
+}

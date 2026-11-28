@@ -1,0 +1,15 @@
+{
+  "vista": "trasera",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 3,
+      "pieza": "aleta_trasera_izquierda",
+      "zona": "paso de rueda y lateral trasero",
+      "tipo": "abolladura",
+      "desperfecto": "Ligera abolladura u ondulación en la chapa sobre el paso de rueda",
+      "gravedad": "leve",
+      "confianza": 0.85
+    }
+  ]
+}

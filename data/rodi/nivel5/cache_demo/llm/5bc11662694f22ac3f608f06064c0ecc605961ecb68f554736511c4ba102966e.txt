@@ -1,0 +1,5 @@
+{
+  "real": true,
+  "seguro": 0.95,
+  "motivo": "Se aprecia claramente un hundimiento y deformación en la esquina inferior izquierda del parachoques."
+}

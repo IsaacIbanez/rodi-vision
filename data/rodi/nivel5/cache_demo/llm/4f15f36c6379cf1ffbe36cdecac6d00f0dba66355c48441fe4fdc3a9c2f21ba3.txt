@@ -1,0 +1,42 @@
+{
+  "vista": "lateral_derecho",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "capo",
+      "zona": "central superior",
+      "tipo": "pintura",
+      "desperfecto": "Barniz quemado y descolorido por el sol",
+      "gravedad": "media",
+      "confianza": 0.95
+    },
+    {
+      "fotograma": 1,
+      "pieza": "aleta_delantera_derecha",
+      "zona": "paso de rueda superior",
+      "tipo": "pintura",
+      "desperfecto": "Pintura desconchada y levantada",
+      "gravedad": "media",
+      "confianza": 0.9
+    },
+    {
+      "fotograma": 1,
+      "pieza": "parachoques_delantero",
+      "zona": "esquina lateral derecha",
+      "tipo": "rayon",
+      "desperfecto": "Rozadura superficial",
+      "gravedad": "leve",
+      "confianza": 0.85
+    },
+    {
+      "fotograma": 5,
+      "pieza": "llanta_delantera_derecha",
+      "zona": "centro / falta de elemento",
+      "tipo": "falta_pieza",
+      "desperfecto": "Falta el tapacubos",
+      "gravedad": "leve",
+      "confianza": 0.95
+    }
+  ]
+}

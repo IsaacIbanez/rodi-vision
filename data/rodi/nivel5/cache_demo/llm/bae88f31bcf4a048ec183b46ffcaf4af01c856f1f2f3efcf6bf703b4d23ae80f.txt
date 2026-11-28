@@ -1,0 +1,15 @@
+{
+  "vista": "frontal",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "parachoques_delantero",
+      "zona": "zona inferior izquierda",
+      "tipo": "rayon",
+      "desperfecto": "Leve rozadura en la esquina izquierda del parachoques",
+      "gravedad": "leve",
+      "confianza": 0.95
+    }
+  ]
+}

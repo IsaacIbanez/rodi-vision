@@ -1,0 +1,55 @@
+{
+  "recorrido": [
+    {
+      "vista": "trasera",
+      "t_ini": 0,
+      "t_fin": 4
+    },
+    {
+      "vista": "lateral_izquierdo",
+      "t_ini": 4,
+      "t_fin": 10
+    },
+    {
+      "vista": "frontal",
+      "t_ini": 10,
+      "t_fin": 22
+    },
+    {
+      "vista": "lateral_derecho",
+      "t_ini": 22,
+      "t_fin": 30
+    },
+    {
+      "vista": "trasera",
+      "t_ini": 30,
+      "t_fin": 32
+    }
+  ],
+  "danos": [
+    {
+      "pieza": "puerta_delantera_izquierda",
+      "zona": "Puerta delantera izquierda, centro",
+      "tipo": "rayon",
+      "desperfecto": "Pequeño arañazo o marca vertical",
+      "gravedad": "leve",
+      "confianza": 0.8,
+      "t_ini": 8,
+      "t_fin": 9,
+      "timestamp_s": 8.5
+    },
+    {
+      "pieza": "parachoques_delantero",
+      "zona": "Parachoques delantero, zona central izquierda",
+      "tipo": "picotazo",
+      "desperfecto": "Pequeño impacto o desconchón de pintura",
+      "gravedad": "leve",
+      "confianza": 0.7,
+      "t_ini": 14,
+      "t_fin": 15,
+      "timestamp_s": 14.5
+    }
+  ],
+  "vehiculo": "BMW X1 (blanco)",
+  "matricula": "8958 NBR"
+}

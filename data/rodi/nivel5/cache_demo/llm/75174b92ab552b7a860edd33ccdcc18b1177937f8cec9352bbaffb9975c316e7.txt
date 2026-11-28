@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "aleta_trasera_izquierda",
+      "zona": "paso de rueda trasero",
+      "tipo": "abolladura",
+      "desperfecto": "Abolladura leve en la chapa del paso de rueda trasero izquierdo",
+      "gravedad": "leve",
+      "confianza": 0.85
+    }
+  ]
+}

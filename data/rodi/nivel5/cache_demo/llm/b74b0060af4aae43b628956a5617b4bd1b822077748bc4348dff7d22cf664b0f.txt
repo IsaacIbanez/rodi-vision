@@ -1,0 +1,1 @@
+{"real": false, "seguro": 0.95, "motivo": "Se observan reflejos de la iluminación del garaje en la pintura que simulan una irregularidad, pero la chapa mantiene su forma y continuidad."}

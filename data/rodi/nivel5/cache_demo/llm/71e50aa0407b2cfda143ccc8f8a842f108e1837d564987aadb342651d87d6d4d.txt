@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 5,
+      "pieza": "techo",
+      "zona": "arco superior izquierdo",
+      "tipo": "abolladura",
+      "desperfecto": "marcas de reparacion o granizo en el techo",
+      "gravedad": "media",
+      "confianza": 0.95
+    }
+  ]
+}

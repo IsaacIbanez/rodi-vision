@@ -1,0 +1,15 @@
+{
+  "vista": "frontal",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 4,
+      "pieza": "faro_delantero_izquierdo",
+      "zona": "superficie de la óptica",
+      "tipo": "optica_opaca",
+      "desperfecto": "Faro delantero izquierdo amarillento y opaco por desgaste",
+      "gravedad": "media",
+      "confianza": 0.95
+    }
+  ]
+}

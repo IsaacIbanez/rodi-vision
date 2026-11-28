@@ -1,0 +1,5 @@
+{
+  "real": true,
+  "seguro": 0.85,
+  "motivo": "Se aprecian múltiples marcas superficiales y masilla de preparación en el techo típicas de la reparación de abolladuras por granizo."
+}

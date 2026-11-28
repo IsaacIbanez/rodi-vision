@@ -1,0 +1,15 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 5,
+      "pieza": "puerta_trasera_izquierda",
+      "zona": "centro de la puerta",
+      "tipo": "rayon",
+      "desperfecto": "Leve raya horizontal en el panel de la puerta",
+      "gravedad": "leve",
+      "confianza": 0.85
+    }
+  ]
+}

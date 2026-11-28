@@ -1,0 +1,15 @@
+{
+  "vista": "trasera",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "parachoques_trasero",
+      "zona": "esquina inferior izquierda",
+      "tipo": "rayon",
+      "desperfecto": "Rayones superficiales en la esquina izquierda del parachoques",
+      "gravedad": "leve",
+      "confianza": 0.85
+    }
+  ]
+}

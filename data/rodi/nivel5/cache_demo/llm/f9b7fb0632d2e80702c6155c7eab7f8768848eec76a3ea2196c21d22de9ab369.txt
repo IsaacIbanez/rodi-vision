@@ -1,0 +1,15 @@
+{
+  "vista": "trasera",
+  "frontal_en_la_imagen": "izquierda",
+  "danos": [
+    {
+      "fotograma": 3,
+      "pieza": "parachoques_trasero",
+      "zona": "esquina inferior izquierda del parachoques",
+      "tipo": "rayon",
+      "desperfecto": "Rozadura superficial en la esquina inferior izquierda",
+      "gravedad": "leve",
+      "confianza": 0.85
+    }
+  ]
+}

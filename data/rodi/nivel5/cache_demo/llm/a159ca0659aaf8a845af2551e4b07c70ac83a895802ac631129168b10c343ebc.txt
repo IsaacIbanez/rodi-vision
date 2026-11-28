@@ -1,0 +1,24 @@
+{
+  "vista": "frontal",
+  "frontal_en_la_imagen": null,
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "faro_delantero_izquierdo",
+      "zona": "carcasa de policarbonato exterior",
+      "tipo": "optica_opaca",
+      "desperfecto": "faro delantero izquierdo amarillento y opaco",
+      "gravedad": "media",
+      "confianza": 0.95
+    },
+    {
+      "fotograma": 1,
+      "pieza": "capo",
+      "zona": "zona central superior",
+      "tipo": "pintura",
+      "desperfecto": "barniz quemado y mateado por la exposición solar",
+      "gravedad": "media",
+      "confianza": 0.9
+    }
+  ]
+}

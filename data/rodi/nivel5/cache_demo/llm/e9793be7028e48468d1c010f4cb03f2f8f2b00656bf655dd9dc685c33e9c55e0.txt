@@ -1,0 +1,24 @@
+{
+  "vista": "lateral_izquierdo",
+  "frontal_en_la_imagen": "derecha",
+  "danos": [
+    {
+      "fotograma": 4,
+      "pieza": "puerta_trasera_izquierda",
+      "zona": "zona inferior",
+      "tipo": "rayon",
+      "desperfecto": "Leves arañazos y rozaduras",
+      "gravedad": "leve",
+      "confianza": 0.85
+    },
+    {
+      "fotograma": 4,
+      "pieza": "aleta_trasera_izquierda",
+      "zona": "paso de rueda",
+      "tipo": "rayon",
+      "desperfecto": "Pequeña rozadura en el borde del paso de rueda",
+      "gravedad": "leve",
+      "confianza": 0.8
+    }
+  ]
+}

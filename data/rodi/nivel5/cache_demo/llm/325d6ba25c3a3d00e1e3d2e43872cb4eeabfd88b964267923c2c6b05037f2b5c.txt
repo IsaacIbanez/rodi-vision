@@ -1,0 +1,5 @@
+{
+  "real": true,
+  "seguro": 0.95,
+  "motivo": "Se aprecia claramente una abolladura hundida con pérdida de alineación y deformación de la chapa en la aleta trasera izquierda."
+}

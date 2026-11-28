@@ -1,0 +1,15 @@
+{
+  "vista": "frontal",
+  "frontal_en_la_imagen": "derecha",
+  "danos": [
+    {
+      "fotograma": 1,
+      "pieza": "parachoques_delantero",
+      "zona": "esquina delantera derecha",
+      "tipo": "rayon",
+      "desperfecto": "Rozadura superficial",
+      "gravedad": "leve",
+      "confianza": 0.8
+    }
+  ]
+}
