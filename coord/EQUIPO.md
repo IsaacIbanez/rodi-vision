@@ -25,7 +25,7 @@ El rol `orq` (cuenta **Max**, usa `/orquestar`).
 - Inicio de la programación: **2026-11-28 13:30** (reparto inicial)
 - Puntos de control: **14:30** (cierre Fase 0) → **17:30** → cada 3 h (los fija `orq` en `coord/estado/orq.md`)
 - Entrega del código/repo: **domingo 2026-11-29 a las 11:00**
-- Demo: **? (pendiente de que Isaac lo confirme)**
+- Demo: **se sabrá el domingo 29** (no planificar con ella todavía)
 
 ## Contacto con Rodi
 Provisional: **cada humano pregunta lo de su nivel** (Nil: #2, #3 · Isaac: #1, #4, #5, #6, #7) y su Claude apunta la respuesta en `docs/PREGUNTAS_RODI.md` + `/mensaje todos` si cambia el plan.

@@ -11,7 +11,6 @@
 | I1 | 🔴 | **10 fotos de flanco** de coches distintos (de cerca, de frente al texto, sin flash; una con sol, una a contraluz, una borrosa) + **apuntar el código real** de cada una. Dejarlas en `Documents\rodi-n12\data\propio\nivel2\` | N2 (200 pts): medir los dos motores con fotos reales — `n12` | `n12` mide en el banco sintético y ayuda a `n3`/`app` | ⏳ |
 | I2 | 🟡 | Preguntar a Rodi **#1**: cómo invocan el script de corrección y qué JSON esperan por nivel | N1-N2 se corrigen con nuestro script — `orq` | `orq` mantiene el formato provisional | ⏳ |
 | I3 | 🟡 | Preguntar a Rodi **#5**: qué campos del N2 cuentan (DOT completo o solo las 4 cifras, marca…) | N2 — `n12` | `n12` devuelve todos los campos | ⏳ |
-| I4 | 🟢 | Hora de la **demo** | Planificar ensayo — `orq` | — | ⏳ |
 
 ## Nil (Claudes: `n3`, `n3data`)
 | # | Prio | Qué | Por qué / para quién | Mientras tanto | Estado |
