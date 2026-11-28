@@ -1,0 +1,205 @@
+"""T-040 (D-024) — profundidad proporcional con el testigo de desgaste (TWI = 1,6 mm), sin accesorios.
+
+    medir_foto(ruta | img) -> {"mm", "util_mm", "lineas": (y_sup, y_testigo, y_fondo), "confianza", "aviso"}
+    comprobar(mm_testigo, mm_otro) -> aviso | None        # comprobación cruzada con moneda/plantilla
+
+Foto del protocolo (PROTOCOLO § 1b): a ras de la goma, mirando a lo largo del surco, con el testigo en el
+centro. En la columna del testigo se ven tres bordes horizontales, de arriba abajo:
+  superficie de la banda (y_sup) · tope del testigo (y_t) · fondo del surco al pie del testigo (y_f).
+Como el testigo mide 1,6 mm desde el fondo y los tres puntos están a la misma distancia de la cámara:
+  profundidad = 1,6 × (y_f − y_sup) / (y_f − y_t)        dibujo útil = profundidad − 1,6
+Si la goma está a ras del testigo (y_sup ≈ y_t) → 1,6 mm: ilegal.
+Detección clásica: perfil del gradiente vertical en la franja central; si no encuentra tres bordes
+coherentes y hay LLM, Gemini localiza las tres líneas (respaldo, `metodo="llm"`).
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+TWI_MM = 1.6
+MAX_MM = 11.0          # un neumático nuevo de turismo ronda 8-9 mm
+DISCREPANCIA_MM = 1.0  # comprobación cruzada
+
+
+def _cargar(entrada):
+    img = cv2.imread(str(entrada)) if isinstance(entrada, (str, Path)) else entrada
+    if img is None:
+        return None
+    e = 1600 / max(img.shape[:2])
+    return cv2.resize(img, None, fx=e, fy=e, interpolation=cv2.INTER_AREA) if e < 1 else img
+
+
+def _subpixel(a: np.ndarray, i: int) -> float:
+    """Vértice de la parábola por los 3 puntos alrededor del pico (el testigo mide pocos px: cuenta)."""
+    if 0 < i < len(a) - 1:
+        y0, y1, y2 = a[i - 1], a[i], a[i + 1]
+        den = y0 - 2 * y1 + y2
+        if den != 0:
+            return i + float(np.clip(0.5 * (y0 - y2) / den, -0.5, 0.5))
+    return float(i)
+
+
+def _picos(perfil: np.ndarray, n: int = 8, sep: int = 4) -> list[tuple[float, float]]:
+    """Máximos locales de |perfil| (posición subpíxel, fuerza), separados al menos `sep` px."""
+    a = np.abs(perfil)
+    orden = np.argsort(-a)
+    out: list[tuple[int, float]] = []
+    for i in orden:
+        if a[i] <= 0 or len(out) >= n:
+            break
+        if all(abs(int(i) - j) >= sep for j, _ in out):
+            out.append((int(i), float(a[i])))
+    return sorted((_subpixel(a, i), f) for i, f in out)
+
+
+def lineas(img, franja: float = 0.15) -> tuple[tuple[float, float, float] | None, float]:
+    """(y_sup, y_testigo, y_fondo) en px y su fuerza relativa (0-1), o (None, 0)."""
+    gris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
+    gris = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gris)
+    g = cv2.GaussianBlur(gris, (0, 0), 1.5).astype(np.float32)
+    h, w = g.shape
+    x0, x1 = int(w * (0.5 - franja / 2)), int(w * (0.5 + franja / 2))
+    gy = cv2.Sobel(g[:, x0:x1], cv2.CV_32F, 0, 1, ksize=3)
+    # mediana por fila: un borde horizontal real cruza toda la franja; el ruido y la textura, no
+    perfil = np.median(gy, axis=1)
+    perfil[:3] = perfil[-3:] = 0
+    picos = _picos(perfil, n=10, sep=max(3, h // 200))
+    # un borde de verdad destaca sobre el "ruido" del perfil (mediana de |perfil|)
+    suelo = 6.0 * float(np.median(np.abs(perfil))) + 1e-6
+    picos = [(y, f) for y, f in picos if f > suelo]
+    if len(picos) < 3:
+        return None, 0.0
+    banda = g[:, x0:x1].mean(axis=1)
+    fuerza_max = max(f for _, f in picos)
+    mejor, mejor_p = None, 0.0
+    for i in range(len(picos)):
+        for j in range(i + 1, len(picos)):
+            for k in range(j + 1, len(picos)):
+                (ys, fs), (yt, ft), (yf, ff) = picos[i], picos[j], picos[k]
+                t, total = yf - yt, yf - ys
+                if t < 4:
+                    continue
+                prof = TWI_MM * total / t
+                if not (TWI_MM * 1.05 <= prof <= MAX_MM):
+                    continue
+                # física de la escena: el interior del surco (sombra) es más oscuro que la cara del testigo
+                hueco = banda[int(ys) + 1:int(yt)].mean() if int(yt) > int(ys) + 1 else 255
+                cara = banda[int(yt) + 1:int(yf)].mean() if int(yf) > int(yt) + 1 else 0
+                if hueco >= cara:
+                    continue
+                p = fs + ft + ff
+                if p > mejor_p:
+                    mejor, mejor_p = (ys, yt, yf), p
+    if mejor is None:
+        return None, 0.0
+    return mejor, float(mejor_p / (3 * fuerza_max))
+
+
+def _lineas_llm(ruta) -> tuple[tuple[int, int, int] | None, float]:
+    """Respaldo: Gemini localiza las tres líneas (en milésimas de la altura de la foto)."""
+    try:
+        from core import llm
+        if not llm.disponible() or os.environ.get("RODI_N3_SIN_LLM") == "1":
+            return None, 0.0
+        d = llm.pedir_json(
+            "Foto de lado del surco de un neumático con el testigo de desgaste (TWI, 1,6 mm de alto) en el "
+            "centro. Da la posición VERTICAL de tres líneas horizontales en la columna del testigo, en "
+            "milésimas de la altura de la imagen (0 = arriba, 1000 = abajo): la superficie de la banda, el "
+            "tope del testigo y el fondo del surco al pie del testigo. Responde SOLO JSON: "
+            '{"superficie": n, "testigo": n, "fondo": n, "seguro": true|false}', imagenes=[str(ruta)])
+        img = cv2.imread(str(ruta))
+        h = img.shape[0] if img is not None else 1000
+        ys = [int(float(d[k]) * h / 1000) for k in ("superficie", "testigo", "fondo")]
+        if not (ys[0] < ys[1] < ys[2]):
+            return None, 0.0
+        return tuple(ys), 0.5 if d.get("seguro") else 0.3
+    except Exception:  # noqa: BLE001
+        return None, 0.0
+
+
+def medir_foto(entrada, metodo: str = "auto") -> dict:
+    img = _cargar(entrada)
+    if img is None:
+        return {"mm": None, "util_mm": None, "lineas": None, "confianza": 0.0, "aviso": "No se puede leer la foto."}
+    ls, conf = (None, 0.0) if metodo == "llm" else lineas(img)
+    usado = "clasico"
+    if ls is None and metodo in ("auto", "llm") and isinstance(entrada, (str, Path)):
+        ls, conf = _lineas_llm(entrada)
+        usado = "llm"
+    if ls is None:
+        return {"mm": None, "util_mm": None, "lineas": None, "confianza": 0.0,
+                "aviso": "No distingo el testigo de desgaste: foto de lado del surco, a ras y con el testigo nítido."}
+    ys, yt, yf = ls
+    mm = TWI_MM * (yf - ys) / (yf - yt)
+    aviso = None
+    if mm <= TWI_MM * 1.15:
+        aviso = "La goma está casi a ras del testigo: 1,6 mm o menos (ilegal)."
+    return {"mm": float(mm), "util_mm": float(max(0.0, mm - TWI_MM)), "lineas": (float(ys), float(yt), float(yf)),
+            "confianza": float(np.clip(0.4 + 0.5 * conf, 0, 0.9)), "aviso": aviso, "metodo": usado,
+            "img": img}
+
+
+def comprobar(mm_testigo: float | None, mm_otro: float | None, otro: str = "la moneda") -> str | None:
+    """Comprobación cruzada (D-024): aviso si el testigo y la moneda/plantilla discrepan > 1 mm."""
+    if mm_testigo is None or mm_otro is None:
+        return None
+    d = abs(mm_testigo - mm_otro)
+    if d > DISCREPANCIA_MM:
+        c = lambda v: f"{v:.1f}".replace(".", ",")  # noqa: E731
+        return (f"El testigo de desgaste ({c(mm_testigo)} mm) y {otro} ({c(mm_otro)} mm) no coinciden "
+                f"({c(d)} mm): repite las fotos o compruébalo en el taller.")
+    return None
+
+
+# ---------------------------------------------------------------- banco sintético
+def sintetica(mm: float, semilla: int = 0, px_mm: float | None = None, tam=(1200, 1600),
+              ruido: float = 6.0, desenfoque: float = 1.0):
+    """Vista a lo largo del surco a la altura del testigo: tacos claros a los lados, surco oscuro, cara del
+    testigo (gris medio) de 1,6 mm sobre el fondo. Devuelve (img, verdad_mm)."""
+    rnd = np.random.default_rng(semilla)
+    H0, W0 = tam
+    SS = 4  # supermuestreo: bordes en posiciones subpíxel reales (la verdad no se redondea a píxel)
+    H, W = H0 * SS, W0 * SS
+    s = (px_mm if px_mm is not None else rnd.uniform(18, 40)) * SS
+    img = np.full((H, W), 25.0)                                  # fondo lejano oscuro
+    y_sup = int(H * rnd.uniform(0.25, 0.4))
+    y_f = int(round(y_sup + mm * s))
+    y_t = int(round(y_f - TWI_MM * s))
+    cx = W / 2 + rnd.uniform(-0.03, 0.03) * W
+    ancho = rnd.uniform(9, 13) * s                               # ancho del surco
+    xl, xr = int(cx - ancho / 2), int(cx + ancho / 2)
+    goma = rnd.uniform(70, 95)
+    img[y_sup:, :xl] = goma                                      # tacos a los lados (sección)
+    img[y_sup:, xr:] = goma
+    img[y_sup:y_f, xl:xr] = rnd.uniform(15, 30)                  # interior del surco, en sombra
+    img[y_t:y_f, xl:xr] = goma * rnd.uniform(0.75, 0.9)          # cara del testigo
+    img[y_f:, :] = goma * rnd.uniform(0.95, 1.05)                # goma bajo el fondo
+    img[:y_sup, :] = rnd.uniform(110, 170)                       # lo que se ve por encima de la banda
+    img = cv2.resize(img, (W0, H0), interpolation=cv2.INTER_AREA)
+    H, W = H0, W0
+    img += cv2.GaussianBlur(rnd.normal(0, 10, (H, W)), (0, 0), 3)  # textura de la goma
+    img = cv2.GaussianBlur(img, (0, 0), desenfoque) + rnd.normal(0, ruido, (H, W))
+    img = np.clip(img, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(img, cv2.COLOR_GRAY2BGR), float(mm)
+
+
+def _banco(n: int = 30):
+    errs = []
+    for i in range(n):
+        mm = float(np.random.default_rng(500 + i).uniform(1.7, 8.5))
+        img, v = sintetica(mm, semilla=i)
+        r = medir_foto(img, metodo="clasico")
+        e = None if r["mm"] is None else r["mm"] - v
+        errs.append(e)
+        print(f"{i:>3} real {v:4.1f} medido {('—' if e is None else f'{v + e:4.1f}')} "
+              f"error {('—' if e is None else f'{e:+.2f}')} {r.get('aviso') or ''}")
+    ok = [e for e in errs if e is not None]
+    print(f"\nMAE {np.mean(np.abs(ok)):.3f} mm · sesgo {np.mean(ok):+.3f} · medidas {len(ok)}/{n}")
+
+
+if __name__ == "__main__":
+    _banco()
