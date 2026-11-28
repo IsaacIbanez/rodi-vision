@@ -10,10 +10,13 @@ Requisitos: Python 3.11+ y Node 20+. En Windows, `py` en lugar de `python` si no
 
 **1. Instalar**
 ```bash
-python -m venv .venv && .venv/Scripts/activate      # Linux/Mac: source .venv/bin/activate
-pip install -r requirements.txt
+python -m venv .venv                                 # Windows sin alias `python`: py -3 -m venv .venv
+.venv\Scripts\Activate.ps1                           # PowerShell · Git Bash: source .venv/Scripts/activate · Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt                      # ~3 min la primera vez
 cp .env.example .env                                 # pon tu GEMINI_API_KEY (ANTHROPIC_API_KEY opcional)
 ```
+> Si PowerShell no deja ejecutar `Activate.ps1`: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+>
 > **rapidocr en Windows** (OCR local, plan B del N2): si `pip` intenta reinstalar OpenCV y choca con
 > `opencv-python-headless`, instálalo sin dependencias:
 > `pip install --no-deps rapidocr_onnxruntime` y luego `pip install onnxruntime pyclipper shapely`.
