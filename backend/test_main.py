@@ -75,6 +75,8 @@ def _wait(job_id, limit=10):
 
 
 def test_async_jobs_run_in_parallel(monkeypatch):
+    # The web layer runs jobs in parallel; the image levels are serialised by _HEAVY (T-144), so open it here.
+    monkeypatch.setattr(bm, "_HEAVY", threading.BoundedSemaphore(4))
     monkeypatch.setattr(bm, "_level_fn", lambda level: _slow_level(0.5))
     t0 = time.time()
     ids = []
@@ -109,6 +111,7 @@ def test_job_with_error(monkeypatch):
 
 
 def test_simultaneous_sync_requests_do_not_block(monkeypatch):
+    monkeypatch.setattr(bm, "_HEAVY", threading.BoundedSemaphore(4))
     monkeypatch.setattr(bm, "_level_fn", lambda level: _slow_level(0.5))
     t0 = time.time()
     with ThreadPoolExecutor(4) as ex:
@@ -215,3 +218,43 @@ def test_n3_truedepth_scan_broken_and_async():
     assert all(v is None for v in d["profundidad_mm"].values()) and d["avisos"]
     r = c.post("/api/n3", files=[("escaneo", ("r.xyz", _xyz_bytes(), "text/plain"))], data={"asincrono": "1"})
     assert r.status_code == 202 and r.json()["id"]
+
+
+# ---------------------------------------------------------------- T-144: endurance / parallel safety
+def test_heavy_levels_run_one_at_a_time_and_do_not_mix_inputs(monkeypatch):
+    """Default RODI_PESADOS=1: N2/N3 calls never overlap (bounded peak RAM) and each answer is for its own file."""
+    state = {"now": 0, "max": 0}
+    lock = threading.Lock()
+
+    def level(rutas, posicion=None, **kw):
+        with lock:
+            state["now"] += 1
+            state["max"] = max(state["max"], state["now"])
+        time.sleep(0.1)
+        tag = open(rutas[0], "rb").read()[-1]  # last byte = which request this file came from
+        with lock:
+            state["now"] -= 1
+        return {"posicion": posicion, "profundidad_mm": {"interior": None, "centro": float(tag), "exterior": None},
+                "confianza": 0.8, "origen": "auto", "avisos": []}
+    monkeypatch.setattr(bm, "_HEAVY", threading.BoundedSemaphore(1))
+    monkeypatch.setattr(bm, "_level_fn", lambda lv: level)
+    with ThreadPoolExecutor(4) as ex:
+        rs = list(ex.map(lambda k: c.post("/api/n3", files=[("imagenes[]", ("f.jpg", b"\xff\xd8x" + bytes([k]), "image/jpeg"))]),
+                         range(1, 5)))
+    assert [r.json()["profundidad_mm"]["centro"] for r in rs] == [1.0, 2.0, 3.0, 4.0]
+    assert state["max"] == 1
+
+
+def test_upload_cap_is_checked_while_streaming(monkeypatch):
+    monkeypatch.setattr(bm, "MAX_MB", 1)
+    before = set(bm.UPLOAD_DIR.iterdir()) if bm.UPLOAD_DIR.exists() else set()
+    r = c.post("/api/n5", files={"video": ("v.mp4", b"\0" * (3 * 1024 * 1024), "video/mp4")})
+    assert r.status_code == 413
+    assert set(bm.UPLOAD_DIR.iterdir()) - before == set()  # nothing left behind
+
+
+def test_diagnostico():
+    d = c.get("/api/diagnostico").json()
+    assert set(d) >= {"memoria", "trabajos", "hilos", "carpetas"}
+    assert d["trabajos"]["max"] == bm.MAX_JOBS
+    assert set(d["carpetas"]) == {"subidas", "frames_n5", "imagenes_n3", "n3_normalizadas"}

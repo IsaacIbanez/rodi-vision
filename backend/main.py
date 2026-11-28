@@ -50,6 +50,11 @@ from core.esquemas import POSICIONES, validar  # noqa: E402
 FUNCTION_BY_LEVEL = {1: "interpretar", 2: "leer_flanco", 3: "medir", 4: "informe", 5: "detectar"}
 UPLOAD_DIR = ROOT / "data" / "subidas"  # ignored by git
 MAX_MB = 200
+# T-144: the image levels (N2 OCR, N3 photo/scan) allocate hundreds of MB per call; several at once (the phone uploads
+# each photo as soon as it is taken, D-017) pushed the peak past 3 GB. They run RODI_PESADOS at a time (default 1);
+# N1/N4 and the N5 video (mostly waiting on the LLM) are not limited.
+HEAVY_LEVELS = (2, 3)
+_HEAVY = threading.BoundedSemaphore(max(1, int(os.environ.get("RODI_PESADOS", "1"))))
 
 app = FastAPI(title="Rodi Vision", version="0.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -89,7 +94,11 @@ def _compute(level: int, simulated: Callable[[], dict], *args: Any, **kw: Any) -
         data["_simulado"] = True
     else:
         try:
-            data = fn(*args, **kw)
+            if level in HEAVY_LEVELS:  # T-144: image levels one (or RODI_PESADOS) at a time → bounded peak RAM
+                with _HEAVY:
+                    data = fn(*args, **kw)
+            else:
+                data = fn(*args, **kw)
         except Exception as e:  # noqa: BLE001
             return _error(level, e, t0)
     data, problems = validar(level, data)
@@ -161,11 +170,17 @@ class _Uploads:
     def save(self, upload: UploadFile, i: int = 0) -> str:
         suffix = Path(upload.filename or "").suffix.lower() or ".bin"
         target = self.dir / f"{i:02d}{suffix}"
-        with target.open("wb") as f:
-            shutil.copyfileobj(upload.file, f, length=1024 * 1024)
-        if target.stat().st_size > MAX_MB * 1024 * 1024:
-            raise HTTPException(413, f"File larger than {MAX_MB} MB")
-        if target.stat().st_size == 0:
+        limit = MAX_MB * 1024 * 1024
+        written = 0
+        with target.open("wb") as f:  # T-144: the cap is checked while streaming, not after writing it all
+            while chunk := upload.file.read(1024 * 1024):
+                written += len(chunk)
+                if written > limit:
+                    f.close()
+                    target.unlink(missing_ok=True)
+                    raise HTTPException(413, f"File larger than {MAX_MB} MB")
+                f.write(chunk)
+        if written == 0:
             raise HTTPException(400, "Empty file")
         return str(target)
 
@@ -366,6 +381,58 @@ def n5_comparar(cuerpo: dict = Body(...)) -> JSONResponse:
         return JSONResponse(comparar(cuerpo.get("antes") or {"danos": []}, cuerpo.get("despues") or {"danos": []}))
     except Exception as e:  # noqa: BLE001
         return JSONResponse({"nuevos": [], "avisos": [f"No se pudo comparar: {type(e).__name__}: {e}"]}, status_code=200)
+
+
+def _process_memory_mb() -> dict:
+    """Current and peak resident memory of this process in MB (T-144), {} if it cannot be read."""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            class _PMC(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                            ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t)] + \
+                           [(f"_x{i}", ctypes.c_size_t) for i in range(6)]
+            pmc = _PMC()
+            pmc.cb = ctypes.sizeof(_PMC)
+            k32, psapi = ctypes.WinDLL("kernel32"), ctypes.WinDLL("psapi")
+            k32.GetCurrentProcess.restype = wintypes.HANDLE
+            psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+            if psapi.GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb):
+                return {"rss_mb": round(pmc.WorkingSetSize / 2**20), "pico_mb": round(pmc.PeakWorkingSetSize / 2**20)}
+            return {}
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**20 if sys.platform == "darwin" else 2**10)
+        rss = None
+        try:  # Linux: current RSS from /proc
+            rss = int(Path("/proc/self/statm").read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2**20
+        except (OSError, ValueError, IndexError):
+            pass
+        return {"rss_mb": round(rss) if rss else None, "pico_mb": round(peak)}
+    except Exception:  # noqa: BLE001 — diagnostics never break the server
+        return {}
+
+
+def _folder_usage(folder: Path) -> dict:
+    files = [p for p in folder.rglob("*") if p.is_file()] if folder.is_dir() else []
+    return {"archivos": len(files), "mb": round(sum(p.stat().st_size for p in files) / 2**20, 1)}
+
+
+@app.get("/api/diagnostico")
+def diagnostico() -> dict:
+    """Server health for the demo (T-144, not a level contract): memory, background jobs and the folders that
+    grow with each reception. Read-only and cheap; `eval.smoke --endurance` uses it, also through a tunnel."""
+    with _LOCK:
+        states = [j.get("estado") for j in _JOBS.values()]
+    return {
+        "memoria": _process_memory_mb(),
+        "trabajos": {"total": len(states), "pendientes": states.count("pendiente"), "max": MAX_JOBS},
+        "hilos": threading.active_count(),
+        "carpetas": {"subidas": _folder_usage(UPLOAD_DIR), "frames_n5": _folder_usage(ROOT / "data" / "cache" / "nivel5"),
+                     "imagenes_n3": _folder_usage(ROOT / "data" / "cache" / "nivel3"),
+                     "n3_normalizadas": _folder_usage(ROOT / "data" / "cache" / "n3")},
+    }
 
 
 # Damage frames of N5 (nivel5.api returns frame = "frames/<video_id>/<file>.jpg").

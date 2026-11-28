@@ -26,7 +26,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -144,7 +144,8 @@ def api_checks(url: str) -> None:
 
 RECEPTION_JS = r"""
 const puppeteer = require('puppeteer-core'); const path = require('path')
-const [,, url, browser, repo, out] = process.argv
+const [,, url, browser, repo, out, runArg] = process.argv
+const run = parseInt(runArg || '0', 10)   // T-144: rotates the inputs between receptions
 const D = (...p) => path.join(repo, ...p)
 ;(async () => {
   const b = await puppeteer.launch({ executablePath: browser, headless: true })
@@ -158,7 +159,11 @@ const D = (...p) => path.join(repo, ...p)
   const waitText = (s, ms) => p.waitForFunction(s => document.body.innerText.includes(s), { timeout: ms }, s)
   const principal = () => p.evaluate(() => [...document.querySelectorAll('button.rv-boton.principal')].pop().click())
   await p.type('.rv-matricula input', '1234ABC'); await principal()
-  const fl = ['didac_01.jpg', 'didac_03.jpg', 'didac_05.jpg', 'didac_07.jpg'], tw = ['F01.jpg', 'F02.jpg', 'F03.jpg', 'F05.jpg']
+  const FL = ['didac_01.jpg', 'didac_02.jpg', 'didac_03.jpg', 'didac_04.jpg', 'didac_05.jpg', 'didac_06.jpg', 'didac_07.jpg',
+              'didac_08.jpg', 'didac_09.jpg', 'didac_10.jpg', 'didac_11.jpg', 'didac_12.jpg', 'didac_13.jpg', 'didac_14.jpg']
+  const TW = ['F01.jpg', 'F02.jpg', 'F03.jpg', 'F05.jpg', 'F06.jpg', 'F07.jpg', 'F08.jpg', 'F10.jpg', 'F11.jpg']
+  const VID = ['sergi.mp4', 'angel.mp4', 'bea.mp4', 'elisenda.mp4', 'jordi.mp4']   // all in the N5 cache bundle
+  const fl = [0, 1, 2, 3].map(i => FL[(run * 4 + i) % FL.length]), tw = [0, 1, 2, 3].map(i => TW[(run * 4 + i) % TW.length])
   for (const [k, pos] of ['DI', 'DD', 'TI', 'TD'].entries()) {
     await waitText(`${pos} · ${k + 1}/4`, 30000)
     let ins = await p.$$('input[type=file][capture]')
@@ -171,12 +176,12 @@ const D = (...p) => path.join(repo, ...p)
   await p.waitForFunction(() => !document.querySelector('[class*="procesando"]'), { timeout: 180000 }).catch(() => {})
   await principal()
   await p.waitForSelector('input[type=file][accept="video/*"]', { timeout: 30000 })
-  await (await p.$('input[type=file][accept="video/*"]')).uploadFile(D('data', 'rodi', 'nivel5', 'sergi.mp4'))
+  await (await p.$('input[type=file][accept="video/*"]')).uploadFile(D('data', 'rodi', 'nivel5', VID[run % VID.length]))
   await p.waitForFunction(() => /Fitxa d/.test(document.body.innerText) || /no disponible/i.test(document.body.innerText), { timeout: 240000 }).catch(() => {})
   await principal()
   await waitText('Informe al mòbil', 60000)
   const qr = await p.waitForSelector('img[src^="data:image"], canvas', { timeout: 30000 }).then(() => true, () => false)
-  await p.screenshot({ path: path.join(out, 'smoke_informe.png'), fullPage: true })
+  await p.screenshot({ path: path.join(out, `smoke_informe${run ? '_' + run : ''}.png`), fullPage: true })
   await b.close()
   console.log(JSON.stringify({ ok: qr && errors.length === 0, qr, errors }))
 })().catch(e => { console.log(JSON.stringify({ ok: false, error: e.message })); process.exit(1) })
@@ -192,36 +197,108 @@ BROWSERS = [
 ]
 
 
-def reception(url: str) -> None:
-    t0 = time.perf_counter()
+def _reception_ready() -> Optional[tuple[str, str, Path]]:
+    """(node, browser, script) ready to run, or None after printing why the browser check is skipped."""
     node = shutil.which("node")
     npm = shutil.which("npm") or shutil.which("npm.cmd")
     browser = next((b for b in BROWSERS if Path(b).exists()), None)
     if not (node and npm and browser):
         missing = ", ".join(n for n, v in (("node", node), ("npm", npm), ("Edge/Chrome", browser)) if not v)
         _line("reception (browser)", "SKIP", 0.0, f"skipped: no {missing}")
-        return
+        return None
     SMOKE_DIR.mkdir(parents=True, exist_ok=True)
     if not (SMOKE_DIR / "node_modules" / "puppeteer-core").exists():
         r = subprocess.run([npm, "i", "--silent", "--no-audit", "--no-fund", "--prefix", str(SMOKE_DIR),
                             "puppeteer-core@23"], capture_output=True, text=True)
         if r.returncode != 0:
-            _line("reception (browser)", "SKIP", time.perf_counter() - t0, "skipped: cannot install puppeteer-core")
-            return
+            _line("reception (browser)", "SKIP", 0.0, "skipped: cannot install puppeteer-core")
+            return None
     script = SMOKE_DIR / "recepcion.cjs"
     script.write_text(RECEPTION_JS, encoding="utf-8")
-    r = subprocess.run([node, str(script), url.rstrip("/") + "/", browser, str(ROOT), str(SMOKE_DIR)],
-                       capture_output=True, text=True, cwd=SMOKE_DIR, timeout=900)
-    secs = time.perf_counter() - t0
+    return node, browser, script
+
+
+def _start_reception(url: str, ready: tuple[str, str, Path], run: int = 0) -> subprocess.Popen:
+    node, browser, script = ready
+    return subprocess.Popen([node, str(script), url.rstrip("/") + "/", browser, str(ROOT), str(SMOKE_DIR), str(run)],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=SMOKE_DIR)
+
+
+def _finish_reception(proc: subprocess.Popen) -> dict[str, Any]:
     try:
-        res: dict[str, Any] = json.loads((r.stdout.strip().splitlines() or ["{}"])[-1])
+        out, err = proc.communicate(timeout=900)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        return {"ok": False, "error": "timeout 900 s"}
+    try:
+        return json.loads((out.strip().splitlines() or ["{}"])[-1])
     except json.JSONDecodeError:
-        res = {"ok": False, "error": (r.stderr or r.stdout)[-200:]}
+        return {"ok": False, "error": (err or out)[-200:]}
+
+
+def reception(url: str) -> None:
+    t0 = time.perf_counter()
+    ready = _reception_ready()
+    if ready is None:
+        return
+    res = _finish_reception(_start_reception(url, ready))
+    secs = time.perf_counter() - t0
     if res.get("ok"):
         _line("reception (browser)", "OK", secs, f"plate → 4 wheels → review → 360° → report + QR · "
                                                  f"screenshot {SMOKE_DIR / 'smoke_informe.png'}")
     else:
         _line("reception (browser)", "FAIL", secs, res.get("error") or f"page errors {res.get('errors')} qr {res.get('qr')}")
+
+
+# ------------------------------------------------------------------ endurance (T-144)
+
+def _diag(url: str) -> dict:
+    try:
+        return httpx.get(url.rstrip("/") + "/api/diagnostico", timeout=30).json()
+    except Exception:  # noqa: BLE001 — an older server without the endpoint
+        return {}
+
+
+def _diag_row(label: str, secs: float, ok: str, d: dict) -> str:
+    m, c, j = d.get("memoria", {}), d.get("carpetas", {}), d.get("trabajos", {})
+
+    def f(k: str) -> str:
+        return f"{c.get(k, {}).get('archivos', '?')}/{c.get(k, {}).get('mb', '?')}"
+    return (f"| {label} | {ok} | {secs:.0f} s | {m.get('rss_mb', '?')} | {m.get('pico_mb', '?')} | {f('subidas')} | "
+            f"{f('frames_n5')} | {f('imagenes_n3')} | {f('n3_normalizadas')} | "
+            f"{j.get('total', '?')}/{j.get('pendientes', '?')} | {d.get('hilos', '?')} |")
+
+
+def endurance(url: str, n_seq: int, n_par: int, settle_s: int = 30) -> int:
+    """N receptions back to back, then M at once; server memory, folders and jobs after each (/api/diagnostico)."""
+    ready = _reception_ready()
+    if ready is None:
+        return 1
+    head = ("| run | ok | time | RSS MB | peak MB | uploads files/MB | N5 frames files/MB | N3 pictures files/MB | "
+            "N3 normalised files/MB | jobs total/pending | threads |\n|---|---|---|---|---|---|---|---|---|---|---|")
+    rows = [_diag_row("before", 0, "-", _diag(url))]
+    print(rows[-1], flush=True)
+    fails = 0
+    for i in range(n_seq):
+        t0 = time.perf_counter()
+        res = _finish_reception(_start_reception(url, ready, i))
+        fails += not res.get("ok")
+        status = "OK" if res.get("ok") else f"FAIL {res.get('error') or res.get('errors')}"
+        rows.append(_diag_row(f"seq {i + 1}", time.perf_counter() - t0, status, _diag(url)))
+        print(rows[-1], flush=True)
+    if n_par:
+        t0 = time.perf_counter()
+        procs = [_start_reception(url, ready, n_seq + k) for k in range(n_par)]
+        results = [_finish_reception(pr) for pr in procs]
+        fails += sum(not r.get("ok") for r in results)
+        ok = " ".join("OK" if r.get("ok") else f"FAIL {r.get('error') or r.get('errors')}" for r in results)
+        rows.append(_diag_row(f"{n_par} in parallel", time.perf_counter() - t0, ok, _diag(url)))
+        print(rows[-1], flush=True)
+    time.sleep(settle_s)
+    rows.append(_diag_row(f"settled (+{settle_s} s)", 0, "-", _diag(url)))
+    print("\n" + head + "\n" + "\n".join(rows))
+    print(f"\nENDURANCE: {'FAIL' if fails else 'OK'} · {n_seq} sequential + {n_par} parallel receptions, {fails} failed")
+    return 1 if fails else 0
 
 
 def import_cache_bundle() -> None:
@@ -246,7 +323,14 @@ def main(argv: list[str] | None = None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", default="http://localhost:8000")
     ap.add_argument("--no-browser", action="store_true", help="API checks only")
+    ap.add_argument("--endurance", type=int, default=0, metavar="N",
+                    help="T-144: N full receptions back to back (+ --parallel M); server RAM/folders/jobs after each")
+    ap.add_argument("--parallel", type=int, default=2, metavar="M", help="receptions at once after --endurance")
     args = ap.parse_args(argv)
+    if args.endurance:
+        if _is_local(args.url):
+            import_cache_bundle()
+        return endurance(args.url, args.endurance, args.parallel)
     print(f"Rodi Vision smoke test → {args.url}")
     t0 = time.perf_counter()
     if _is_local(args.url):
