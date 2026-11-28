@@ -268,9 +268,19 @@ def medir_foto(ruta: str) -> tuple[float | None, float, list[str]]:
     return evaluar_geometria(detectar(img))
 
 
+ZONAS = ("interior", "centro", "exterior")
+
+
+def por_zonas(vals: list) -> dict:
+    """D-023: 3 fotos → interior, centro, exterior (en ese orden); 1 foto → toda la banda (la misma medida
+    en las 3); 2 fotos → interior y centro (exterior sin foto). Una estría sin medida queda en None."""
+    if len(vals) == 1:
+        return {z: vals[0] for z in ZONAS}
+    return {z: (vals[i] if i < len(vals) else None) for i, z in enumerate(ZONAS)}
+
+
 def medir(rutas: list[str]) -> dict:
-    """D-020: las 1-3 fotos son de la estría EXTERIOR → exterior = mediana de lo medido; interior y
-    centro = None (api.medir añade "Revisión del mecánico")."""
+    """Una foto por estría (interior, centro, exterior) o una de toda la banda. Ver `por_zonas`."""
     fotos = []
     for r in rutas[:3]:
         img = cargar(r)
@@ -280,12 +290,6 @@ def medir(rutas: list[str]) -> dict:
     avisos = []
     for f in fotos:
         avisos += [a for a in f["avisos"] if a not in avisos]
-    vals = [f["mm"] for f in fotos if f["mm"] is not None]
-    exterior = float(np.median(vals)) if vals else None
     confs = [f["conf"] for f in fotos if f["mm"] is not None]
-    conf = float(np.median(confs)) if confs else 0.0
-    if len(vals) >= 2 and max(vals) - min(vals) > 1.0:
-        avisos.append("Las fotos no coinciden (más de 1 mm): repite la que se vea peor.")
-        conf *= 0.7
-    return {"profundidad_mm": {"interior": None, "centro": None, "exterior": exterior}, "confianza": conf,
+    return {"profundidad_mm": por_zonas([f["mm"] for f in fotos]), "confianza": min(confs) if confs else 0.0,
             "avisos": avisos, "_fotos": fotos}

@@ -46,9 +46,7 @@ def test_metodo_que_explota_no_propaga(foto, sin_cal, monkeypatch):
 def test_redondeo_1_decimal(foto, sin_cal, monkeypatch):
     monkeypatch.setitem(api.METODOS, "f", _fijo({"interior": 4.26, "centro": 4.24, "exterior": 4.26}, 0.7))
     r = api.medir([foto], metodo="f")
-    # D-020: solo se mide la exterior; las otras dos, a null con "revisión del mecánico"
-    assert r["profundidad_mm"] == {"interior": None, "centro": None, "exterior": 4.3}
-    assert api.AVISO_MECANICO in r["avisos"]
+    assert r["profundidad_mm"] == {"interior": 4.3, "centro": 4.2, "exterior": 4.3}
 
 
 def test_combo_media_ponderada(foto, sin_cal, monkeypatch):
@@ -56,7 +54,7 @@ def test_combo_media_ponderada(foto, sin_cal, monkeypatch):
     monkeypatch.setitem(api.METODOS, "b", _fijo({"interior": 5.0, "centro": 5.0, "exterior": 5.0}, 0.2))
     monkeypatch.setenv("RODI_N3_COMBO", "a,b")
     r = api.medir([foto], metodo="combo")
-    assert r["profundidad_mm"] == {"interior": None, "centro": None, "exterior": 4.2}
+    assert r["profundidad_mm"] == {"interior": 4.2, "centro": 4.2, "exterior": 4.2}
     assert 0 < r["confianza"] <= 1
 
 
@@ -141,21 +139,40 @@ def test_moneda_sintetica_robusta(deg):
 
 
 def test_auto_explica_y_anota(tmp_path, sin_cal, monkeypatch):
-    """D-020: 3 fotos de la estría exterior → exterior = mediana; interior y centro a null."""
+    """D-023: una foto por estría → interior, centro, exterior; la más gastada en la explicación."""
     import cv2
     from nivel3 import anotar, sintetico
     monkeypatch.setattr(anotar, "DIR", tmp_path / "anotadas")
     rutas = []
-    for i, mm in enumerate((4.0, 4.3, 3.9)):
-        ruta = tmp_path / f"ext{i}.jpg"
-        cv2.imwrite(str(ruta), sintetico.generar(mm, "limpia", semilla=7 + i))
+    for z, mm in (("i", 6.0), ("c", 4.0), ("e", 2.2)):
+        ruta = tmp_path / f"{z}.jpg"
+        cv2.imwrite(str(ruta), sintetico.generar(mm, "limpia", semilla=7))
         rutas.append(str(ruta))
     r = api.medir(rutas, "TI", metodo="auto")
     p = r["profundidad_mm"]
-    assert p["interior"] is None and p["centro"] is None and abs(p["exterior"] - 4.0) <= 0.2
-    assert "exterior" in r["explicacion"].lower() and "mecánico" in r["explicacion"]
-    assert api.AVISO_MECANICO in r["avisos"]
+    assert p["exterior"] < p["centro"] < p["interior"]
+    assert abs(p["interior"] - 6.0) <= 0.3 and abs(p["exterior"] - 2.2) <= 0.3
+    assert "exterior" in r["explicacion"] and "mecánico" in r["explicacion"]
     assert (tmp_path / "anotadas" / r["anotada"].split("/", 1)[1]).is_file()
+
+
+def test_estria_sin_medida_pide_repetir(tmp_path, sin_cal, monkeypatch):
+    """D-023: si una estría concreta no se mide, null + 'repite su foto' (no 'revisión del mecánico')."""
+    import cv2
+    from nivel3 import anotar, sintetico
+    monkeypatch.setenv("RODI_N3_SIN_LLM", "1")
+    monkeypatch.setattr(anotar, "DIR", tmp_path / "anotadas")
+    rutas = []
+    for z, img in (("i", sintetico.generar(5.0, "limpia", semilla=3)),
+                   ("c", np.full((900, 1200, 3), 60, np.uint8)),          # sin moneda
+                   ("e", sintetico.generar(4.0, "limpia", semilla=4))):
+        ruta = tmp_path / f"{z}.jpg"
+        cv2.imwrite(str(ruta), img)
+        rutas.append(str(ruta))
+    r = api.medir(rutas, "DD", metodo="auto")
+    p = r["profundidad_mm"]
+    assert p["centro"] is None and p["interior"] is not None and p["exterior"] is not None
+    assert any("centro" in a and "repite" in a for a in r["avisos"])
 
 
 def test_auto_sin_moneda_ni_llm(foto, sin_cal, monkeypatch):

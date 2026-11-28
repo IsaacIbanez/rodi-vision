@@ -216,23 +216,18 @@ def medir_foto(entrada, grosor_mm: float | None = None) -> dict | None:
 
 
 def medir(rutas: list[str]) -> dict:
-    """D-020: las 1-3 fotos son de la estría EXTERIOR → exterior = mediana; interior y centro = None.
+    """Una foto por estría (interior, centro, exterior) o una de toda la banda (D-023, ver moneda.por_zonas).
     Si ninguna foto tiene los ArUco, todo None (api cae a la moneda sola)."""
+    from nivel3.moneda import por_zonas
     fotos = [medir_foto(r) for r in rutas[:3]]
     avisos = []
     for f in fotos:
         a = (f or {}).get("aviso") if f else "No veo la plantilla (los 2 cuadros ArUco): que salgan enteros."
         if a and a not in avisos:
             avisos.append(a)
-    vals = [f["mm"] for f in fotos if f and f.get("mm") is not None]
     confs = [max(0.3, 0.95 - 0.1 * f["error_px"]) for f in fotos if f and f.get("mm") is not None]
-    conf = float(np.median(confs)) if confs else 0.0
-    if len(vals) >= 2 and max(vals) - min(vals) > 1.0:
-        avisos.append("Las fotos no coinciden (más de 1 mm): repite la que se vea peor.")
-        conf *= 0.7
-    return {"profundidad_mm": {"interior": None, "centro": None,
-                               "exterior": float(np.median(vals)) if vals else None},
-            "confianza": conf, "avisos": avisos, "_fotos": fotos}
+    return {"profundidad_mm": por_zonas([f.get("mm") if f else None for f in fotos]),
+            "confianza": min(confs) if confs else 0.0, "avisos": avisos, "_fotos": fotos}
 
 
 # ---------------------------------------------------------------- banco sintético
