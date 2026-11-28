@@ -175,13 +175,31 @@ _IRREGULAR_RECS = {  # wear type → (recommendation code, text key)
 }
 
 
+def _as_dict(x: Any) -> dict:
+    return x if isinstance(x, dict) else {}
+
+
+def _clean_tyres(raw: Any) -> dict[str, dict]:
+    """Malformed input (strings, lists, nulls where objects are expected) becomes empty objects, so
+    the rules never crash on it (T-048/T-068): a tyre without usable data just reads "no measurement"."""
+    out: dict[str, dict] = {}
+    for pos, tyre in _as_dict(raw).items():
+        tyre = _as_dict(tyre)
+        data = dict(_as_dict(tyre.get("datos")))
+        data["dot"] = _as_dict(data.get("dot"))
+        depth = dict(_as_dict(tyre.get("profundidad")))
+        depth["profundidad_mm"] = _as_dict(depth.get("profundidad_mm"))
+        out[str(pos)] = {"datos": data, "profundidad": depth}
+    return out
+
+
 # ------------------------------------------------------------------ report
 def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.date] = None) -> dict:
     """Vehicle report. `redactar`: use the LLM for the summary (default: if GEMINI_API_KEY is set
     and RODI_N4_LLM != "0")."""
     vehiculo = vehiculo or {}
-    T = TXT.get(vehiculo.get("idioma") or "es", TXT["es"])
-    tyres_in: dict = vehiculo.get("neumaticos") or {}
+    T = TXT.get(str(vehiculo.get("idioma") or "es"), TXT["es"])
+    tyres_in = _clean_tyres(vehiculo.get("neumaticos"))
     out: dict[str, dict] = {}
     recs: dict[str, dict] = {}
     partial_tyres: list[str] = []  # tyres with some groove not measured (D-020/D-023)
@@ -205,7 +223,7 @@ def informe(vehiculo: dict, redactar: Optional[bool] = None, hoy: Optional[_dt.d
             warnings.append(T["zonas_no_vistas"].format(zonas=missing).capitalize())
             partial_tyres.append(p)
         conf = _to_float((n.get("profundidad") or {}).get("confianza"))
-        reliable = mm is None or (mm <= MM_MAX_CREIBLE and (conf is None or conf >= CONF_MIN))
+        reliable = mm is None or (0 <= mm <= MM_MAX_CREIBLE and (conf is None or conf >= CONF_MIN))
         if not reliable:  # no traffic light (let alone green) for a measurement that is not credible
             warnings.append(T["poco_fiable"].format(mm=mm))
             add_rec("media", f"repetir_medida_{p}", T["rec_repetir"].format(pos=T[p]))

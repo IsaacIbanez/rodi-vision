@@ -203,3 +203,21 @@ def test_age_in_completed_years_like_n2():
     v = {"neumaticos": {"DI": tyre((6, 6, 6), anyo=2020, semana=5)}}  # ~6.8 years
     r = informe(v, redactar=False, hoy=HOY)
     assert any("Tiene 6 años" in a for a in r["neumaticos"]["DI"]["avisos"])
+
+
+@pytest.mark.parametrize("vehiculo", [
+    {"neumaticos": "not a dict"},
+    {"neumaticos": ["DI", "DD"]},
+    {"idioma": ["ca"], "neumaticos": {"DI": "x", "DD": {"datos": "y", "profundidad": 3}}},
+    {"neumaticos": {"DI": {"datos": {"dot": "2020"}, "profundidad": {"profundidad_mm": [1, 2, 3]}}}},
+])
+def test_malformed_input_never_raises(vehiculo):
+    """T-068 (found by eval/test_robustez.py): odd JSON from the app must not crash the report."""
+    r = informe(vehiculo, redactar=False, hoy=HOY)
+    assert validar(4, r)[1] == []
+
+
+def test_negative_depth_is_not_a_traffic_light():
+    v = {"neumaticos": {"DI": tyre((-3, 5, 5))}}
+    r = informe(v, redactar=False, hoy=HOY)
+    assert r["neumaticos"]["DI"]["estado"] is None
