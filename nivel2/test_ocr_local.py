@@ -1,4 +1,4 @@
-"""Tests de nivel2/ocr_local.py (autor: n3): adaptador de RapidOCR 3.x / 1.x y normalización."""
+"""Tests for nivel2/ocr_local.py (author: n3): RapidOCR 3.x / 1.x adapter and normalisation."""
 import sys
 import types
 
@@ -9,22 +9,22 @@ from nivel2 import ocr_local
 
 
 @pytest.fixture
-def sin_motor(monkeypatch):
+def no_engine(monkeypatch):
     monkeypatch.setattr(ocr_local, "_MOTOR", None)
     monkeypatch.delenv("RODI_OCR", raising=False)
     yield
     ocr_local._MOTOR = None
 
 
-def _caja(x, y):
+def _box(x, y):
     return [[x, y], [x + 100, y], [x + 100, y + 20], [x, y + 20]]
 
 
-def test_rapidocr_3x(monkeypatch, sin_motor):
-    """API de `rapidocr` ≥ 3: objeto con .boxes/.txts/.scores (o None si no hay texto)."""
+def test_rapidocr_3x(monkeypatch, no_engine):
+    """`rapidocr` ≥ 3 API: object with .boxes/.txts/.scores (or None when there is no text)."""
     class Salida:
         def __init__(self, vacio=False):
-            self.boxes = None if vacio else np.array([_caja(0, 0), _caja(0, 40)], float)
+            self.boxes = None if vacio else np.array([_box(0, 0), _box(0, 40)], float)
             self.txts = None if vacio else ("205/55 R16 91V", "DOT EJ8J 3RT1 3423")
             self.scores = None if vacio else (0.95, 0.9)
 
@@ -44,13 +44,13 @@ def test_rapidocr_3x(monkeypatch, sin_motor):
     assert fn(np.zeros((5, 5, 3), np.uint8)) == []
 
 
-def test_rapidocr_onnxruntime_1x(monkeypatch, sin_motor):
-    """API de `rapidocr_onnxruntime` 1.x: ([[caja, texto, conf], ...], tiempos) o (None, ...)."""
+def test_rapidocr_onnxruntime_1x(monkeypatch, no_engine):
+    """`rapidocr_onnxruntime` 1.x API: ([[box, text, conf], ...], timings) or (None, ...)."""
     class RapidOCR:
         def __call__(self, img):
-            return ([[_caja(0, 0), "185/65 R15 88H", 0.9]], [0.1]) if img.size > 100 else (None, None)
+            return ([[_box(0, 0), "185/65 R15 88H", 0.9]], [0.1]) if img.size > 100 else (None, None)
 
-    monkeypatch.setitem(sys.modules, "rapidocr", None)  # import falla → usa el paquete 1.x
+    monkeypatch.setitem(sys.modules, "rapidocr", None)  # import fails → uses the 1.x package
     monkeypatch.setitem(sys.modules, "rapidocr_onnxruntime", types.SimpleNamespace(RapidOCR=RapidOCR))
     nombre, fn = ocr_local.motor()
     assert nombre == "rapid" and ocr_local.VERSION_RAPID.startswith("rapidocr_onnxruntime ")
@@ -64,11 +64,11 @@ def test_rapidocr_onnxruntime_1x(monkeypatch, sin_motor):
     ("205 / 55R 16 91V", "205/55 R16 91V"),
     ("POTENCIA 205/55 R16", "POTENCIA 205/55 R16"),
 ])
-def test_normalizar(bruto, limpio):
+def test_normalise(bruto, limpio):
     assert ocr_local.normalizar(bruto) == limpio
 
 
-def test_confianza_baja_sin_campos(monkeypatch, sin_motor, tmp_path):
+def test_low_confidence_without_fields(monkeypatch, no_engine, tmp_path):
     import cv2
     ruta = tmp_path / "x.jpg"
     cv2.imwrite(str(ruta), np.full((300, 400, 3), 90, np.uint8))

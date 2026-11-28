@@ -1,19 +1,17 @@
-"""Plan B del N2 sin APIs externas (D-010): OCR en CPU en el propio portátil.
+"""N2 engine without external APIs (D-010/D-032): OCR on the laptop's CPU.
 
-    leer(ruta) -> {"texto": str, "confianza": 0-1, "avisos": [str]}   (nunca lanza)
+    leer(ruta) -> {"texto": str, "confianza": 0-1, "avisos": [str]}   (never raises)
 
-Autor: n3 (carpeta de n12, acordado por mensaje). `leer_flanco(..., proveedor="local")` lo
-llama sobre el recorte (A), el realce CLAHE (B) y el desenrollado polar (C) y vota.
+Author: n3 (in n12's folder, agreed by message). `leer_flanco(..., motor="local"|"auto")` calls it once on the
+tyre crop; it tries its own variants inside.
 
-Motor: el primero instalado de RapidOCR (`pip install rapidocr_onnxruntime`, recomendado:
-PaddleOCR en onnxruntime, sin torch), EasyOCR o Tesseract (pytesseract + binario).
-Fuerza uno con RODI_OCR=rapid|easy|tesseract.
+Engine: the first installed of RapidOCR (`pip install "rapidocr>=3"`, recommended: PaddleOCR models on
+onnxruntime, no torch), EasyOCR or Tesseract (pytesseract + binary). Force one with RODI_OCR=rapid|easy|tesseract.
 
-El texto del flanco es goma negra en relieve sobre goma negra: además de la imagen tal cual,
-se prueban variantes que convierten el relieve en contraste (CLAHE y "luz rasante sintética":
-gradiente direccional, como la sombra que deja una linterna de lado) y la imagen girada 180°
-(la mitad inferior del flanco sale boca abajo). Se queda la lectura que más campos del N1
-reconoce; a igualdad, la de mayor confianza del OCR.
+Sidewall text is black embossed rubber on black rubber: besides the image as is, variants that turn the relief
+into contrast are tried (CLAHE and "synthetic raking light": a directional gradient, like the shadow a side torch
+leaves) plus the image rotated 180° (the lower half of the sidewall is upside down). The read with most N1 fields
+wins; on a tie, the one with the highest OCR confidence. User-facing warnings stay in Spanish (D-028).
 """
 from __future__ import annotations
 
@@ -21,7 +19,7 @@ import os
 import re
 from pathlib import Path
 
-_MOTOR = None  # (nombre, función(img_bgr) -> [(texto, conf, (x, y))])
+_MOTOR = None  # (name, function(img_bgr) -> [(text, conf, (x, y))])
 LADO_MAX = 1600
 
 
@@ -31,8 +29,8 @@ def _cv():
     return cv2, np
 
 
-# ---------------------------------------------------------------- motores OCR
-VERSION_RAPID = None  # "rapidocr 3.x" o "rapidocr_onnxruntime 1.x" (informativo)
+# ---------------------------------------------------------------- OCR engines
+VERSION_RAPID = None  # "rapidocr 3.x" or "rapidocr_onnxruntime 1.x" (informative)
 
 
 def _caja(caja, txt, conf):
@@ -41,9 +39,9 @@ def _caja(caja, txt, conf):
 
 
 def _motor_rapid():
-    """RapidOCR con cualquiera de sus dos paquetes (mismos modelos PaddleOCR, distinta API):
-    - `rapidocr` ≥ 3 (Python 3.13+): eng(img) -> objeto con .boxes / .txts / .scores (None si nada)
-    - `rapidocr_onnxruntime` 1.x (Python ≤ 3.12): eng(img) -> ([[caja, texto, conf], ...], tiempos)
+    """RapidOCR from either of its two packages (same PaddleOCR models, different API):
+    - `rapidocr` ≥ 3 (Python 3.13+): eng(img) -> object with .boxes / .txts / .scores (None if nothing)
+    - `rapidocr_onnxruntime` 1.x (Python ≤ 3.12): eng(img) -> ([[box, text, conf], ...], timings)
     """
     global VERSION_RAPID
     try:
@@ -92,7 +90,7 @@ def _motor_easy():
 
 def _motor_tesseract():
     import pytesseract
-    pytesseract.get_tesseract_version()  # falla si no está el binario
+    pytesseract.get_tesseract_version()  # fails if the binary is missing
 
     def f(img):
         d = pytesseract.image_to_data(img, config="--psm 11", output_type=pytesseract.Output.DICT)
@@ -108,7 +106,7 @@ _MOTORES = {"rapid": _motor_rapid, "easy": _motor_easy, "tesseract": _motor_tess
 
 
 def motor():
-    """(nombre, fn) del primer motor disponible, o (None, None)."""
+    """(name, fn) of the first available engine, or (None, None)."""
     global _MOTOR
     if _MOTOR is None:
         pedido = os.environ.get("RODI_OCR", "").strip().lower()
@@ -118,18 +116,18 @@ def motor():
             try:
                 _MOTOR = (n, _MOTORES[n]())
                 break
-            except Exception:  # noqa: BLE001 — no instalado o sin binario
+            except Exception:  # noqa: BLE001 — not installed or no binary
                 continue
     return _MOTOR
 
 
-# ---------------------------------------------------------------- imagen
+# ---------------------------------------------------------------- image
 def _cargar(ruta):
     cv2, np = _cv()
     img = cv2.imdecode(np.fromfile(str(ruta), np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         return None
-    try:  # fotos de móvil: respeta la orientación EXIF
+    try:  # phone photos: honour the EXIF orientation
         from PIL import Image
         with Image.open(ruta) as im:
             o = im.getexif().get(0x0112, 1)
@@ -146,7 +144,7 @@ def _cargar(ruta):
 
 
 def rasante(gris, angulo_deg: float = 135.0):
-    """Relieve → contraste: derivada direccional (luz de lado) normalizada a 0-255."""
+    """Relief → contrast: directional derivative (side light) normalised to 0-255."""
     cv2, np = _cv()
     g = cv2.GaussianBlur(gris, (3, 3), 0).astype(np.float32)
     gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
@@ -157,7 +155,7 @@ def rasante(gris, angulo_deg: float = 135.0):
 
 
 def variantes(img):
-    """[(nombre, img_bgr)] en orden de prioridad (la primera gana empates)."""
+    """[(name, img_bgr)] in priority order (the first one wins ties)."""
     cv2, _ = _cv()
     gris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8)).apply(gris)
@@ -167,9 +165,9 @@ def variantes(img):
     return vs
 
 
-# ---------------------------------------------------------------- lectura
+# ---------------------------------------------------------------- reading
 def _a_texto(cajas) -> str:
-    """Ordena por líneas (y) y dentro de cada línea por x."""
+    """Sort by lines (y) and, within each line, by x."""
     if not cajas:
         return ""
     alto = sorted(c[2][2] for c in cajas)[len(cajas) // 2] or 10
@@ -178,8 +176,8 @@ def _a_texto(cajas) -> str:
 
 
 _REGLAS = [
-    (r"(?:D0T|DO7|D07|P0T|POT|0OT|DQT|D0O)(?=\s?[A-Z]{0,3}[0-9])", "DOT"),  # DOT mal leído (XPOT6DTA)
-    (r"\bX(?=DOT)", "XL "),  # XDOT -> XL DOT (la L del XL se pierde pegada al DOT)
+    (r"(?:D0T|DO7|D07|P0T|POT|0OT|DQT|D0O)(?=\s?[A-Z]{0,3}[0-9])", "DOT"),  # misread DOT (XPOT6DTA)
+    (r"\bX(?=DOT)", "XL "),  # XDOT -> XL DOT (the L of XL gets lost stuck to DOT)
     (r"(?<=[A-Z])(?=DOT)", " "),  # ...XDOT -> ... DOT
     (r"DOT(?=[0-9A-Z])", "DOT "),  # DOT7RET -> DOT 7RET
     (r"\b(Z?R)(1[0-9]|2[0-4])(\d{2,3}(?:/\d{2,3})?)\s?([A-Z])", r"\1\2 \3\4"),  # R1692W -> R16 92W
@@ -188,13 +186,13 @@ _REGLAS = [
 ]
 
 
-# Confianza del OCR × cuántos grupos del N1 salen (medida, servicio, DOT): sin medida ni DOT la
-# lectura casi no vale, y `motor="auto"` del N2 debe pasar enseguida al modelo barato (D-014).
+# OCR confidence × how many N1 groups come out (size, service, DOT): without size or DOT the read is nearly
+# worthless, and N2 `motor="auto"` must quickly fall back to the cheap model (D-014).
 _FACTOR_CAMPOS = {0: 0.15, 1: 0.5, 2: 0.75, 3: 1.0}
 
 
 def normalizar(texto: str) -> str:
-    """Separa lo que el OCR pega (sin espacios entre letras de goma)."""
+    """Splits what the OCR glues together (no spaces between rubber letters)."""
     t = texto.upper()
     for patron, sust in _REGLAS:
         t = re.sub(patron, sust, t)
@@ -202,7 +200,7 @@ def normalizar(texto: str) -> str:
 
 
 def _campos(texto: str) -> int:
-    """Cuántos grupos del N1 salen del texto (medida, servicio, dot)."""
+    """How many N1 groups come out of the text (size, service, dot)."""
     try:
         from nivel1.api import interpretar
         p = interpretar(texto)
@@ -213,9 +211,8 @@ def _campos(texto: str) -> int:
 
 
 def tiras_polares(img, max_ancho: int = 1600):
-    """Si se ve el neumático entero: corona exterior desenrollada (texto en horizontal, borde
-    exterior arriba) y troceada por los HUECOS sin texto, para no partir el DOT ni la medida.
-    Devuelve [] si no se encuentra el círculo."""
+    """If the whole tyre is visible: outer ring unwrapped (horizontal text, outer edge on top) and cut at the
+    GAPS without text, so the DOT and the size are never split. Returns [] if the circle is not found."""
     cv2, np = _cv()
     try:
         from nivel2.preproceso import circulo
@@ -230,7 +227,7 @@ def tiras_polares(img, max_ancho: int = 1600):
     corona = cv2.rotate(polar[:, int(r * 0.6):], cv2.ROTATE_90_COUNTERCLOCKWISE)
     corona = cv2.resize(corona, (ancho, max(40, int(r * 0.4))))
     gris = cv2.cvtColor(corona, cv2.COLOR_BGR2GRAY)
-    # energía de "texto" por columna; el mínimo (hueco) es donde se corta
+    # "text" energy per column; the minimum (gap) is where it is cut
     e = np.abs(cv2.Sobel(gris.astype(np.float32), cv2.CV_32F, 1, 0, ksize=3)).mean(axis=0)
     k = max(5, ancho // 60)
     e = np.convolve(np.r_[e[-k:], e, e[:k]], np.ones(k) / k, mode="same")[k:-k]
@@ -246,7 +243,7 @@ def tiras_polares(img, max_ancho: int = 1600):
 
 
 def _leer_img(fn, img, intentos):
-    """Mejor lectura de una imagen entre sus variantes: (texto, conf, variante)."""
+    """Best read of an image among its variants: (text, conf, variant)."""
     mejor = ("", 0.0, None)
     for var, im in intentos(img):
         cajas = fn(im)
@@ -258,7 +255,7 @@ def _leer_img(fn, img, intentos):
 
 
 def _girada(img, nombre):
-    """RapidOCR corrige solo el giro de 180° (clasificador de ángulo); los otros motores no."""
+    """RapidOCR fixes the 180° rotation itself (angle classifier); the other engines do not."""
     if motor()[0] == "rapid":
         return []
     cv2, _ = _cv()
@@ -289,11 +286,11 @@ def leer(ruta_imagen) -> dict:
         if img is None:
             return {"texto": "", "confianza": 0.0, "avisos": ["No se puede abrir la imagen."]}
         tiras = tiras_polares(img)
-        mejor = None  # (campos, conf, texto, variante)
-        # 1) tiras desenrolladas (si hay neumático entero), 2) la imagen tal cual; primero sin
-        #    realce y, si no salen los 3 grupos, con CLAHE / luz rasante.
-        # La luz rasante es la que mejor lee en el banco sintético; la imagen sin desenrollar
-        # (texto curvo) casi nunca aporta si hay tiras, así que va al final.
+        mejor = None  # (fields, conf, text, variant)
+        # 1) unwrapped strips (if the whole tyre is visible), 2) the image as is; first without enhancement and,
+        #    if the 3 groups do not come out, with CLAHE / raking light.
+        # Raking light reads best on the synthetic bench; the non-unwrapped image (curved text) rarely helps
+        # when there are strips, so it goes last.
         base = [("polar", tiras)] if tiras else []
         planes = [(f"{n}+rasante", ims, _rasante) for n, ims in base] \
             + [(n, ims, _tal_cual) for n, ims in base] \
@@ -307,7 +304,7 @@ def leer(ruta_imagen) -> dict:
             clave = (_campos(texto), conf, texto, plan)
             if mejor is None or clave[:2] > mejor[:2]:
                 mejor = clave
-            if clave[0] >= 3:  # medida + servicio + DOT: no hace falta seguir
+            if clave[0] >= 3:  # size + service + DOT: no need to go on
                 break
         campos, conf, texto, var = mejor
         avisos = [] if texto else ["El OCR local no ha encontrado texto: repite la foto con luz de lado."]
@@ -315,5 +312,5 @@ def leer(ruta_imagen) -> dict:
             avisos.append("El OCR local no reconoce medida ni DOT en el texto leído.")
         return {"texto": texto, "confianza": round(conf * _FACTOR_CAMPOS[campos], 2), "avisos": avisos,
                 "motor": nombre, "version_ocr": VERSION_RAPID if nombre == "rapid" else None, "variante": var}
-    except Exception as e:  # noqa: BLE001 — el contrato prohíbe propagar
+    except Exception as e:  # noqa: BLE001 — the contract forbids raising
         return {"texto": "", "confianza": 0.0, "avisos": [f"OCR local falló ({type(e).__name__})."]}

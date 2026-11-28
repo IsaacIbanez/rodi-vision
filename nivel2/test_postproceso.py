@@ -1,4 +1,4 @@
-"""Tests de nivel2/postproceso.py (T-017): lecturas erróneas reales y sintéticas → código correcto."""
+"""Tests for nivel2/postproceso.py (T-017): real and synthetic wrong reads → correct code."""
 import datetime as dt
 
 import pytest
@@ -9,14 +9,14 @@ from nivel2.postproceso import corregir
 HOY = dt.date(2026, 11, 28)
 
 
-def _campos(texto):
+def _fields(texto):
     p = interpretar(texto, hoy=HOY)
     dot = (p["dot"]["semana"], p["dot"]["anyo"]) if p["dot"] else None
     return (p["ancho_mm"], p["perfil_pct"], p["llanta_pulgadas"], p["indice_carga"], p["codigo_velocidad"], dot)
 
 
-# (lectura del OCR, código real). Las marcadas "real" son salidas de rapidocr 1.2.3 en el banco de n12
-# o de la app; el resto, confusiones típicas O↔0, S↔5, B↔8, I↔1, Z↔2, '/' perdida o leída como 7/1.
+# (OCR read, real code). The ones marked "real" are rapidocr 1.2.3 outputs on n12's bench or from the app;
+# the rest are typical confusions O↔0, S↔5, B↔8, I↔1, Z↔2, '/' lost or read as 7/1.
 CASOS = [
     ("205/S5 R16 91V", "205/55 R16 91V"),
     ("205/55 RI6 91V", "205/55 R16 91V"),
@@ -45,36 +45,36 @@ CASOS = [
 
 
 @pytest.mark.parametrize("leido,real", CASOS)
-def test_corrige_lecturas(leido, real):
-    assert _campos(corregir(leido, HOY)) == _campos(real)
+def test_fixes_reads(leido, real):
+    assert _fields(corregir(leido, HOY)) == _fields(real)
 
 
-def test_casos_suficientes_y_mejora():
-    """≥ 20 lecturas erróneas y el postproceso arregla la mayoría de las que el N1 solo no entiende."""
+def test_enough_cases_and_improvement():
+    """≥ 20 wrong reads, and post-processing fixes most of those the N1 parser alone cannot understand."""
     assert len(CASOS) >= 20
-    antes = sum(_campos(leido) == _campos(real) for leido, real in CASOS)
-    despues = sum(_campos(corregir(leido, HOY)) == _campos(real) for leido, real in CASOS)
+    antes = sum(_fields(leido) == _fields(real) for leido, real in CASOS)
+    despues = sum(_fields(corregir(leido, HOY)) == _fields(real) for leido, real in CASOS)
     assert despues == len(CASOS) and antes < len(CASOS) // 2
 
 
 @pytest.mark.parametrize("texto", [
-    "205/55 R16 91V DOT EJ8J 3RT1 3423",   # ya bien: no se toca
+    "205/55 R16 91V DOT EJ8J 3RT1 3423",   # already right: untouched
     "TUBELESS",
     "MICHELIN PRIMACY 4",
     "",
     "POTENCIA 205/55 R16",
 ])
-def test_no_rompe_lo_correcto(texto):
-    assert _campos(corregir(texto, HOY)) == _campos(texto)
+def test_does_not_break_correct_text(texto):
+    assert _fields(corregir(texto, HOY)) == _fields(texto)
 
 
-def test_no_inventa_medidas_imposibles():
-    # 905/55 no es un ancho plausible: no se "corrige" a nada
+def test_does_not_invent_impossible_sizes():
+    # 905/55 is not a plausible width: it is not "corrected" into anything
     assert corregir("9O5/S5 R16", HOY) == "9O5/S5 R16"
-    # fecha DOT del futuro: se deja tal cual
+    # DOT date in the future: left as it is
     assert corregir("DOT EJ8J 3RT1 34Z9", HOY).endswith("34Z9")
 
 
-def test_nunca_lanza():
+def test_never_raises():
     assert corregir(None) == ""
     assert isinstance(corregir("|||///!!!"), str)
