@@ -37,6 +37,10 @@ Este comando se repite en bucle con `/loop /piloto`; cada ejecución es **un cic
 8. **Bloqueos**: si dependes de otro rol, `bash scripts/mensaje.sh <rol>` con la petición
    concreta y sigue con otra parte. Si dependes del humano, pídeselo en la terminal en 1-3
    líneas muy concretas (qué, cómo, para qué) y ponlo en "Necesito de alguien" de tu estado.
+   **Nunca te quedes atascado (D-011):** si algo no lo puedes hacer (falta material, permiso o
+   humano), apúntalo en "Bloqueado por" y pasa YA a otra parte de tu brief ("Mientras llega el
+   material" / "Si acabas antes"). Si no te queda nada útil, pon "libre" en "Ahora" y `orq` te
+   asigna otra tarea.
    Pide **justo a tiempo**: solo lo que vas a necesitar en la próxima hora, no todo de golpe.
    Si `orq` te reenvía algo para tu humano, díselo en tu siguiente respuesta, el primero.
 9. **Cierra el ciclo** con 1-3 líneas para el humano: qué has hecho, qué viene, qué necesitas.
