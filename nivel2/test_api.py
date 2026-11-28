@@ -128,6 +128,7 @@ def test_proveedor_local(foto, monkeypatch):
 
 
 def test_auto_local_confirmado(foto, monkeypatch):
+    monkeypatch.setattr(api, "CONFIRMAR", True)
     # T-027: el local seguro se confirma con 1 llamada barata; si coinciden, no hay más llamadas.
     _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
     ll = _llm_falso(monkeypatch, [BUENA])
@@ -144,6 +145,7 @@ def test_auto_sin_red_manda_el_local(foto, monkeypatch):
 
 
 def test_auto_discrepa_lectura_completa(foto, monkeypatch):
+    monkeypatch.setattr(api, "CONFIRMAR", True)
     # didac_04: el local lee 93Y con confianza alta; el barato lee 98Y -> lectura completa y voto.
     _ocr_falso(monkeypatch, "225/50 R17 93Y DOT 3423", conf=0.96)
     b = dict(BUENA, medida="225/50 R17", servicio="98Y")
@@ -207,6 +209,7 @@ def test_postproceso_enganchado(foto, monkeypatch):
 
 
 def test_tope_llm_auto_manda_el_local(foto, monkeypatch):
+    monkeypatch.setattr(api, "CONFIRMAR", True)
     # T-033: si Gemini tarda (límite de peticiones), en auto manda el OCR local y se avisa.
     import time as _t
     _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
@@ -247,3 +250,11 @@ def test_dudas_no_contradicen_ni_en_ingles(foto, monkeypatch):
     r = api.leer_flanco(str(foto), motor="barato")
     dudas = [a for a in r["avisos"] if a.startswith("Lectura dudosa")]
     assert dudas == ["Lectura dudosa: último dígito del DOT dudoso"]
+
+
+def test_auto_local_first_por_defecto(foto, monkeypatch):
+    # T-074 / D-032: with a confident local read, auto does not touch the network by default.
+    _ocr_falso(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+    ll = _llm_falso(monkeypatch, [])
+    r = api.leer_flanco(str(foto))
+    assert ll == [] and r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0

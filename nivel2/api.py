@@ -178,6 +178,10 @@ MODELO_BARATO = os.getenv("RODI_MODELO_BARATO", "gemini-3.5-flash-lite")
 # Coste ESTIMADO por llamada (1 imagen ~1.300 tokens de entrada + ~200 de salida).
 COSTE_LLAMADA_EUR = {"lite": 0.0002, "flash": 0.0008, "otro": 0.002}
 UMBRAL_AUTO = 0.7
+# D-032 (local-first): by default `auto` only calls the cloud when the local OCR is missing or unsure.
+# RODI_N2_CONFIRM=1 makes the cheap model also confirm confident local reads (T-027): on Didac's real photos
+# that fixes didac_04 (84 % -> 86 % of fields) at ~0.0002 EUR per photo, but it always uses the network.
+CONFIRMAR = os.getenv("RODI_N2_CONFIRM", "0") == "1"
 
 
 def _coste(modelo: Optional[str], llamadas: int) -> float:
@@ -332,7 +336,10 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         usado.append("local")
     if motor == "auto" and lecturas:
         prov = _componer(lecturas, solo_local=True)
-        if prov["confianza"] >= UMBRAL_AUTO and all(a != "nada" for a in prov["acuerdo"].values()):
+        local_ok = prov["confianza"] >= UMBRAL_AUTO and all(a != "nada" for a in prov["acuerdo"].values())
+        if local_ok and not CONFIRMAR:
+            motor = "local"  # D-032 local-first: the cloud is only a fallback
+        elif local_ok:
             # El local parece seguro, pero con fotos reales su confianza engaña (T-027): una sola
             # llamada barata lo confirma. Si coinciden, listo; si no, lectura barata completa y voto.
             # Sin red (falla la llamada) manda el local.
