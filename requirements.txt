@@ -16,6 +16,7 @@ pillow>=10.0
 # OCR local en CPU (plan B del N2 si Rodi prohíbe APIs externas, D-010)
 rapidocr_onnxruntime>=1.4.4; python_version < "3.13"  # Windows: --no-deps (ver README)
 rapidocr>=3.0; python_version >= "3.13"  # 3.13+ no tiene rapidocr_onnxruntime 1.4.x
+onnxruntime>=1.18; python_version >= "3.13"  # T-121: rapidocr 3.x does NOT install its inference engine
 # Tests
 pytest>=8.0
 httpx>=0.27
