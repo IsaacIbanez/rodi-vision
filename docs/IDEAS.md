@@ -55,6 +55,14 @@
   | `rasante` (B) | escala con la regla (FFT de las marcas de mm) + ancho de sombra × K | — | sintético: +0,1 mm (escala 7,31 frente a 7,30 px/mm). K = tan α, se calibra |
   | `llm` (D) | Gemini con la referencia en el prompt | — | sin key |
   - Control de calidad en `medir()`: borrosa / oscura / quemada / baja resolución → avisos o null.
+- **(n3data) Dataset propio: BLOQUEADO** (15:10): sin profundímetro ni neumáticos medibles → 0 filas.
+  Datasets públicos (búsqueda 15:10): **ninguno con mm etiquetados**. Solo clases gruesas, útiles
+  como validación del semáforo (rojo vs verde), no del error en mm:
+  - Roboflow `ayas-qp9eu/tire-tread-aueya` — BAD / BALD / NORMAL (dominio público)
+  - Roboflow `object-detection-tyage/tyre-quality-qccvy` — Good / Bad / unclear tread (CC BY 4.0)
+  - Roboflow `multichart/tyre-tread-detection-ulhub` — clase `tread-shallow` (CC BY 4.0)
+  - Mendeley TyreNet (`32b5vfj6tc`) — 1.698 fotos de móvil, defectos (no profundidad)
+  Descargar de Roboflow requiere cuenta (humano). Ojo: fotos de otros neumáticos/ángulos, sin moneda.
 
 ## Nivel 4 — Informe
 - Motor de reglas decide (semáforo de Rodi, edad DOT, diferencias en un eje, medidas
