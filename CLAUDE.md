@@ -15,8 +15,8 @@ Tu usuario lleva otro Claude a la vez: sé conciso y, en tareas largas, trabaja 
 autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen confirmar).
 
 ## Estado del proyecto
-**Fase actual: IDEACIÓN.** Aún no se programa. No crees código de producto hasta que
-`docs/DECISIONS.md` tenga decidida la arquitectura (stack, estructura de carpetas, contratos).
+**Fase actual: PROGRAMACIÓN** (desde D-005, 2026-11-28). Arquitectura y contratos decididos en
+`docs/DECISIONS.md` (D-005, D-006) y `docs/CONTRATOS.md`. Programa solo en tu carpeta y según tu brief.
 
 ## Dónde está cada cosa (léelo bajo demanda, no todo de golpe)
 - `docs/RETO.md` — resumen del reto y de cómo puntúa. **Fuente de verdad sobre el reto.**

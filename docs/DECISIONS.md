@@ -54,3 +54,35 @@
 - **Decisión:**
 - **Afecta a:**
 -->
+
+## D-005 · Arquitectura y stack
+- **Fecha:** 2026-11-28 13:25
+- **Quién:** orq + Isaac (ok al reparto)
+- **Contexto:** hay que empezar a programar sin pisarse y con un único núcleo para app y script.
+- **Decisión:**
+  - **Python 3.11**. Backend **FastAPI** (`backend/`). App **web móvil Vite + React** (`app/`),
+    servida por HTTPS con un túnel (cámara del móvil). Cálculo en el portátil.
+  - Carpetas: `core/` (esquemas, tablas, cliente LLM), `nivel1/`…`nivel5/`, `eval/` (script de
+    corrección), `backend/`, `app/`, `data/` (fuera de git).
+  - **Regla de integración:** cada nivel expone una función pura en `nivelX/api.py` que
+    devuelve el JSON de `docs/CONTRATOS.md`. Backend y `eval/corregir.py` llaman a esa función
+    y a nada más. Nadie importa código interno de otro nivel (sí `core/` y `nivel1.api`).
+  - Script de corrección (borrador hasta respuesta de Rodi #1):
+    `python -m eval.corregir --nivel N --entrada <carpeta> --salida out.json`.
+  - LLM: Claude (visión) y Gemini (vídeo), siempre a través de `core/llm.py`; keys en `.env`.
+  - Entrada manual en todos los pasos de la app (`origen: manual`).
+- **Afecta a:** todos. Termina la fase de ideación: ya se puede programar.
+
+## D-006 · Reparto en dos fases y datos de Rodi fuera de APIs externas por ahora
+- **Fecha:** 2026-11-28 13:25
+- **Quién:** orq + Isaac
+- **Contexto:** ninguna pregunta a Rodi respondida ni pruebas rápidas hechas.
+- **Decisión:**
+  - **Fase 0 (hasta las 14:30):** cada rol hace su prueba rápida y apunta **números** en
+    `docs/IDEAS.md`. A las 14:30 `orq` revisa y confirma o ajusta la Fase 1.
+  - **Fase 1 (provisional):** `n12` N1 → N2 → N5 · `n3`+`n3data` N3 hasta error ≤ 0,5 mm ·
+    `app` app + N4 · `orq` core, backend, script de corrección, integración.
+  - **Hasta que Rodi responda la pregunta #6, las fotos/vídeos de Rodi NO se envían a APIs
+    externas**: las pruebas con LLM se hacen con fotos nuestras.
+  - No se descarta ningún nivel. El 5 empieza con el 1 y el 2 en verde.
+- **Afecta a:** todos

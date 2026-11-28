@@ -3,7 +3,7 @@
 > 3 personas, 3 portátiles, 5 Claudes: Isaac y Nil llevan **2 Claudes = 2 roles**; Didac, 1 (D-003).
 > El **id es el rol** (no la persona): es el valor de `RODI_YO` en cada clon y el nombre de
 > `coord/estado/<id>.md`. Los mensajes se mandan al rol (`/mensaje n3 …`).
-> Reparto **provisional** hasta cerrar ideas (→ `/orquestar reparto` / `/decision`).
+> Reparto fijado en D-005/D-006 (2026-11-28). Briefs en `coord/tareas/<rol>.md`.
 
 | id (rol) | Persona / portátil | Cuenta | Qué hace | Carpeta propia (cuando se programe) |
 |---|---|---|---|---|
@@ -22,13 +22,13 @@ largas (n12 mientras A integra; n3 mientras B mide neumáticos). Didac lleva sol
 El rol `orq` (cuenta **Max**, usa `/orquestar`).
 
 ## Calendario
-- Inicio de la programación: **?**
-- Puntos de control (revisión del orquestador): cada 3-4 h → **?**
-- Entrega del código/repo: **?**
-- Demo: **?**
+- Inicio de la programación: **2026-11-28 13:30** (reparto inicial)
+- Puntos de control: **14:30** (cierre Fase 0) → **17:30** → cada 3 h (los fija `orq` en `coord/estado/orq.md`)
+- Entrega del código/repo: **? (pendiente de que Isaac lo confirme)**
+- Demo: **? (pendiente de que Isaac lo confirme)**
 
 ## Contacto con Rodi
-Quién habla con el equipo de Rodi y apunta las respuestas en `docs/PREGUNTAS_RODI.md`: **?**
+Provisional: **cada humano pregunta lo de su nivel** (Nil: #2, #3 · Isaac: #1, #4, #5, #6, #7) y su Claude apunta la respuesta en `docs/PREGUNTAS_RODI.md` + `/mensaje todos` si cambia el plan.
 
 ## Reglas rápidas
 - Tu carpeta es tuya. Para tocar la de otro: `/mensaje` antes.

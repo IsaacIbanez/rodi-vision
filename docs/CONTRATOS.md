@@ -1,38 +1,85 @@
 # Contratos entre módulos
 
-> **BORRADOR**: se fija cuando Rodi confirme el formato del script de corrección
-> (ver `PREGUNTAS_RODI.md` #1). Cambiar un contrato fijado = `/decision` + `/mensaje todos`.
+> **BORRADOR v2 (D-005)**: los JSON se fijan cuando Rodi confirme el formato del script de
+> corrección (`PREGUNTAS_RODI.md` #1). Las **firmas de función sí son firmes**.
+> Cambiar un contrato = `/decision` + `/mensaje todos`.
 
 ## Convenciones
 - Posiciones de neumático: `DI` (delantero izquierdo), `DD`, `TI`, `TD`.
 - Zonas: `interior`, `centro`, `exterior`. Medidas en mm con 1 decimal.
 - Todo campo calculado lleva `confianza` (0–1) y puede venir `null` si no se pudo leer.
 - Todo campo puede sobrescribirse a mano en la app: `"origen": "auto" | "manual"`.
+- Las funciones **no lanzan excepciones** por una foto mala: devuelven campos `null`,
+  `confianza` baja y `"avisos": ["texto para el recepcionista"]`.
 
-## Nivel 1 y 2 — datos del neumático (propuesta)
+## Funciones (una por nivel, en `nivelX/api.py`)
+| Nivel | Función | Devuelve |
+|---|---|---|
+| 1 | `nivel1.api.interpretar(texto: str) -> dict` | datos del neumático |
+| 2 | `nivel2.api.leer_flanco(ruta_imagen: str) -> dict` | datos del neumático (+ `texto_leido`) |
+| 3 | `nivel3.api.medir(rutas_imagenes: list[str], posicion: str \| None = None) -> dict` | profundidad |
+| 4 | `nivel4.api.informe(vehiculo: dict) -> dict` | informe |
+| 5 | `nivel5.api.detectar(ruta_video: str) -> dict` | `{"danos": [...]}` |
+
+## Backend (borrador, dueño `orq`) — la app habla solo con esto
+`POST /api/n1` `{texto}` · `POST /api/n2` (multipart `imagen`) · `POST /api/n3` (multipart
+`imagenes[]`, `posicion`) · `POST /api/n4` (JSON vehículo) · `POST /api/n5` (multipart `video`).
+Cada uno responde el JSON del nivel correspondiente.
+
+## Nivel 1 y 2 — datos del neumático
 ```json
 {
   "ancho_mm": 205, "perfil_pct": 55, "construccion": "R", "llanta_pulgadas": 16,
   "indice_carga": 91, "carga_kg": 615, "codigo_velocidad": "V", "velocidad_kmh": 240,
   "dot": {"semana": 34, "anyo": 2023, "edad_anyos": 3},
-  "confianza": 0.93, "origen": "auto"
+  "texto_leido": "205/55 R16 91V DOT 3423",
+  "confianza": 0.93, "origen": "auto", "avisos": []
 }
 ```
 
-## Nivel 3 — profundidad (propuesta)
+## Nivel 3 — profundidad
 ```json
 {
   "posicion": "DI",
   "profundidad_mm": {"interior": 4.6, "centro": 4.9, "exterior": 4.7},
-  "confianza": 0.8, "origen": "auto"
+  "confianza": 0.8, "origen": "auto", "avisos": []
 }
 ```
 
-## Nivel 5 — daño (propuesta)
+## Nivel 4 — informe
+Entrada (`vehiculo`):
 ```json
 {
-  "id": 1, "pieza": "parachoques_delantero", "lado": "delante",
-  "tipo": "rayon", "gravedad": "leve",
-  "timestamp_s": 3.4, "frame": "frames/0034.jpg", "confianza": 0.7
+  "matricula": "1234ABC",
+  "neumaticos": {
+    "DI": {"datos": { "…nivel 1/2…": 0 }, "profundidad": { "…nivel 3…": 0 }},
+    "DD": {}, "TI": {}, "TD": {}
+  }
 }
 ```
+Salida:
+```json
+{
+  "neumaticos": {
+    "DI": {"min_mm": 4.6, "estado": "correcto", "edad_anyos": 3, "avisos": []}
+  },
+  "recomendaciones": [
+    {"prioridad": "alta", "codigo": "cambiar_eje_trasero", "texto": "Cambiar el eje trasero"}
+  ],
+  "resumen_cliente": "Texto claro para el cliente"
+}
+```
+`estado`: `ilegal` (< 1,6) · `cambiar` (1,6–3) · `planificar` (3–4) · `correcto` (> 4).
+
+## Nivel 5 — daño
+```json
+{
+  "danos": [{
+    "id": 1, "pieza": "parachoques_delantero", "lado": "delante",
+    "tipo": "rayon", "gravedad": "leve", "descripcion": "Rayón de unos 20 cm",
+    "timestamp_s": 3.4, "frame": "frames/0034.jpg", "confianza": 0.7
+  }]
+}
+```
+`lado`: `delante | detras | izquierda | derecha` · `tipo`: `rayon | golpe | abolladura |
+rotura | llanta_rascada | otro` · `gravedad`: `leve | media | grave`.
