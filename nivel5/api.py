@@ -33,7 +33,7 @@ TIPOS = ("rayon", "golpe", "abolladura", "rotura", "llanta_rascada", "picotazo",
          "optica_opaca", "falta_pieza", "otro")  # D-012
 GRAVEDADES = ("leve", "media", "grave")
 VISTAS = ("frontal", "trasera", "lateral_izquierdo", "lateral_derecho", "techo", "detalle")
-DIR_FRAMES = Path("data/cache/nivel5")
+DIR_FRAMES = Path(__file__).resolve().parents[1] / "data" / "cache" / "nivel5"  # absolute: same dir the backend serves (T-145)
 
 _DELANTE = ("parachoques_delantero", "capo", "parabrisas", "rejilla",
             "faro_delantero_izquierdo", "faro_delantero_derecho")

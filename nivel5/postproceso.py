@@ -17,7 +17,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-FRAMES_DIR = Path("data/cache/nivel5")
+FRAMES_DIR = Path(__file__).resolve().parents[1] / "data" / "cache" / "nivel5"  # absolute, independent of the CWD (T-145)
 DUP_SECONDS = 3.0
 DUP_SECONDS_MISSING_PART = 6.0   # a missing hubcap/cap is seen for several seconds while walking past
 CHECK_TYPES = ("abolladura", "golpe")

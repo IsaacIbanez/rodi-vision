@@ -289,3 +289,14 @@ def test_internal_crash_never_raises(video, monkeypatch):
 def test_missing_video_is_unreadable():
     r = api.detectar("no/existe.mp4")
     assert r["analisis"] == "no_disponible" and r["motivo"] == "video_ilegible"
+
+
+def test_frames_dir_does_not_depend_on_cwd():
+    """T-145: the backend serves /frames and cache_demo imports frames from ROOT/data/cache/nivel5; a relative path
+    broke both when the server was started from another folder."""
+    import importlib
+    from nivel5 import postproceso
+    root = Path(__file__).resolve().parents[1]
+    api_fresh = importlib.reload(api)
+    assert api_fresh.DIR_FRAMES == root / "data" / "cache" / "nivel5"
+    assert postproceso.FRAMES_DIR == root / "data" / "cache" / "nivel5"
