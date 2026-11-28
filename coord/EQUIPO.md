@@ -11,6 +11,7 @@
 | `n12` | A | Pro | Niveles 1, 2 y 5: parser, lectura del flanco y vídeo 360° (ficha de entrada). El 5 va después del 1 y el 2 | `nivel1/`, `nivel2/`, `nivel5/` |
 | `n3` | B | Pro | Nivel 3: visión y medida (algoritmo, métrica de error) | `nivel3/` |
 | `n3data` | B | Pro | Nivel 3: protocolo de fotos, hardware y dataset con el profundímetro | `nivel3/protocolo/`, `data/` |
+| `diseno` | A | **Max** (Fable) | Presentación de la demo y sistema visual (sin piloto, con Isaac en directo) | `docs/DEMO.md` (sección Presentación) |
 | `app` | C | Pro | App web móvil + nivel 4 (informe) + demo | `app/`, `nivel4/` |
 
 Personas: A = **Isaac** · B = **Nil** · C = **Didac**
