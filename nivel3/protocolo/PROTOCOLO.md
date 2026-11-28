@@ -27,6 +27,17 @@
    puede fotografiar, se mide con las que haya y esa sale `null` con "repite la foto" (D-023).
    Con la plantilla ArUco (T-025/T-026), la misma foto pero con la tarjeta apoyada en la banda.
 
+### 1b. Foto del testigo de desgaste (TWI) — método proporcional (D-024)
+El testigo (bulto dentro del surco, señalado con un triángulo o "TWI" en el flanco) mide **1,6 mm**
+desde el fondo. Sirve como **método sin accesorios** y como **comprobación** de la moneda/plantilla:
+`profundidad ≈ 1,6 × (altura del surco en px / altura del testigo en px)`.
+1. Busca un testigo en la estría (sigue el triángulo del flanco hasta la banda).
+2. Foto **de lado del surco** (a ras de la goma, mirando a lo largo del surco), a un palmo, con el
+   testigo y las dos paredes del surco **nítidos**. Sin moneda ni dedos.
+3. Opcional: la misma foto con la moneda al lado (para comparar los dos métodos).
+Si la goma está a ras del testigo → **1,6 mm = ilegal**, sin necesidad de medir más.
+LiDAR (D-024): solo opcional y fuera de la web; no forma parte del protocolo del mecánico.
+
 ### 1a. Captura guiada en la app (para `app`, T-037)
 | # | Pantalla | Texto principal | Ayuda | Al validar |
 |---|---|---|---|---|
