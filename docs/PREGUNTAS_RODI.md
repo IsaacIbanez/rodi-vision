@@ -22,6 +22,9 @@
 
 ## Respondidas
 <!-- mover aquí con la respuesta -->
+- **LiDAR vs ToF (Level 3)** → Rodi, via Isaac, 2026-11-28 ~18:45: they are equally happy if we use the phone's
+  **ToF** sensor instead of LiDAR ("les gusta igual"). → D-031.
+
 - **#1 (output format)** → Rodi, via Didac, 2026-11-28 ~18:30: **the final JSON can be in any format.**
   → We fix ours: one JSON document per vehicle reception, `nivel4/report_template/` (T-065); the client
   report, workshop sheet and QR are renders of it. Keys = current contract (D-028: no renames until contract v3).

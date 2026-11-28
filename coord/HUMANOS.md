@@ -28,7 +28,7 @@
 | T16 | 🟢 | **¿Hay un iPhone Pro con LiDAR?** Si lo hay, decid de quién es; para el spike de LiDAR (T-041) hará falta hacer 2-3 escaneos de una rueda con una app de escaneo 3D | estado de quien coja T-041 | `n3`, `n12` | la app funciona sin LiDAR | | ⏳ |
 | T17 | 🟡 | En la sesión de fotos con moneda, **una foto de lado de un testigo de desgaste** (el tope de goma dentro del surco) en cada rueda | `data/propio/nivel3/<rueda>/testigo_*.jpg` | `n3` (método proporcional) | `n3` usa sintéticas | | ⏳ |
 
-| T18 | 🔴 | **Preguntar a Rodi qué entienden por "LiDAR"**: ¿quieren el sensor (el S25 Ultra no lo tiene) o un escaneo/medida 3D de la rueda con el móvil? ¿Qué tendría que enseñarse para "que salga bien"? Respuesta literal en `docs/PREGUNTAS_RODI.md` | `docs/PREGUNTAS_RODI.md` | todos (D-027) | se prueban las 2 vías | | ⏳ |
+| T18 | 🔴 | **Preguntar a Rodi qué entienden por "LiDAR"**: ¿quieren el sensor (el S25 Ultra no lo tiene) o un escaneo/medida 3D de la rueda con el móvil? ¿Qué tendría que enseñarse para "que salga bien"? Respuesta literal en `docs/PREGUNTAS_RODI.md` | `docs/PREGUNTAS_RODI.md` | todos (D-027) | se prueban las 2 vías | | ✅ Rodi: ToF instead of LiDAR is equally good (D-031) |
 
 | T19 | 🔴 | **S25 Ultra disponible para pruebas**: Chrome actualizado, "Google Play Services for AR" instalado; abrir la app por el túnel HTTPS y probar la página de escaneo (T-049) cuando avise `app`. Grabar 2-3 vídeos de 5-10 s barriendo una banda de lado con una moneda de 1 € en un surco (para T-041) | `data/propio/nivel3/escaneo3d/` | `app`, `n3`, `n12` | — | | ⏳ |
 

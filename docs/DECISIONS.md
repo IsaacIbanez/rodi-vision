@@ -384,3 +384,11 @@
   (T-025/T-026/T-045/T-046 stop; existing code stays unused, not deleted). The app flow per tyre becomes:
   ToF scan → if ToF is not available or fails, a side photo of the wear indicator.
 - **Affects:** `n3`, `n3data`, `app`, `diseno`, humans.
+
+## D-031 · ToF instead of LiDAR is fine for Rodi
+- **Date:** 2026-11-28 18:45
+- **Who:** Isaac (answer from Rodi)
+- **Decision:** Rodi values the phone's **ToF** depth sensor **the same as LiDAR**. We say "ToF depth sensor" in the
+  app, docs and demo (no "LiDAR" claims), and present it as the 3D measurement of the tread. Plan of D-029/D-030
+  unchanged.
+- **Affects:** everyone (wording in app, DEMO.md, README).
