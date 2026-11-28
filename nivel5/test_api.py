@@ -121,3 +121,20 @@ def test_comparar_lados_distintos_no_casan():
     r = api.comparar({"danos": [_d("puerta_delantera_izquierda")]},
                      {"danos": [_d("puerta_delantera_derecha")]})
     assert len(r["nuevos"]) == 1
+
+
+def test_evaluar_emparejar():
+    from nivel5.evaluar import emparejar, pieza_real
+    assert pieza_real("puerta trasera", "izq") == ("puerta_trasera_izquierda", "izquierda")
+    assert pieza_real("retrovisor", "derecha") == ("retrovisor_derecho", "derecha")
+    assert pieza_real("paragolpes delantero", "delante") == ("parachoques_delantero", "delante")
+    reales = [{"pieza": "puerta_trasera_izquierda", "lado": "izquierda"},
+              {"pieza": "parachoques_delantero", "lado": "delante"},
+              {"pieza": "retrovisor_derecho", "lado": "derecha"}]
+    det = [{"pieza": "parachoques_delantero", "lado": "delante"},
+           {"pieza": "aleta_trasera_izquierda", "lado": "izquierda"},
+           {"pieza": "capo", "lado": "delante"}]
+    e = emparejar(reales, det)
+    assert len(e["exactos"]) == 1 and len(e["zona"]) == 1
+    assert [d["pieza"] for d in e["falsos_positivos"]] == ["capo"]
+    assert [r["pieza"] for r in e["no_detectados"]] == ["retrovisor_derecho"]
