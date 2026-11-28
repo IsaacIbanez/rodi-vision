@@ -405,3 +405,12 @@
   In the demo and README we highlight it: "runs on the laptop, works without internet; APIs only as backup".
   A small local LLM (e.g. via Ollama on CPU) may be considered for N4 wording if time allows — not required.
 - **Affects:** `n12` (N2/N5), `n3` (N3), `n3data`/`app` (N4), everyone (wording).
+
+## D-033 · Pilots never stop; humans may be away overnight
+- **Date:** 2026-11-28 19:00
+- **Who:** Isaac
+- **Decision:** every `/loop /piloto` keeps running all night and never ends by itself (rule added to `/piloto`).
+  When a human is away (Didac tonight), their Claude never waits for them: human needs go to `coord/HUMANOS.md`
+  and it keeps working on board tasks. `orq` keeps the board stocked so nobody runs dry. Didac's Claude (`app`) is
+  alone for now; Isaac may plug in a second Claude later.
+- **Affects:** everyone, especially `app` tonight.

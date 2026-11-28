@@ -64,6 +64,17 @@ English. UI text for users stays ca/es. Talk to your human in their language.
 - Esperando respuesta de otro rol o del humano: ~5 min.
 - Sin tarea ni nada pendiente: 15-20 min (ahorra uso: 4 de las 5 cuentas son Pro).
 
+## Never stop (D-033)
+- **The loop never ends**: always schedule the next cycle; never stop the loop on your own (no "stop", no "done
+  for today"), even if the board is empty or your human is away.
+- **Your human may be away (e.g. overnight)**: never block waiting for them and never ask them questions you need
+  answered to continue. Anything that needs a human goes to `coord/HUMANOS.md` (Isaac and orq read it) and you
+  keep working on something else.
+- **Nothing to do?** `tarea.sh siguiente`; if empty, pick useful work inside your role's brief (tests, robustness,
+  English translation D-028, review), create it as a task (`tarea.sh nueva`) and do it, and tell `orq` you are free.
+- Keep long-running things alive (e.g. your backend + tunnel for the demo): if they die, restart them and say so in
+  your status.
+
 ## Límites
 - Nunca edites `coord/tareas/`, el estado de otro ni la carpeta de otro rol sin `/mensaje`.
 - `docs/CONTRATOS.md` y decisiones que afecten a otros: `/mensaje orq` con la propuesta; no
