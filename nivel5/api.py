@@ -652,43 +652,85 @@ def _lateral(pieza: str) -> Optional[str]:
     return "izquierda" if "izquierd" in pieza else "derecha" if "derech" in pieza else None
 
 
-def _mismo_dano(a: dict, b: dict) -> bool:
-    """Same damage in two videos: same part (or same zone without a side) and a compatible type."""
+# T-129: types that the model swaps between two runs of the same damage (a scratch read as paint damage, a knock as a
+# dent). "otro" only matches "otro": a piece of tape on a door that already had a scratch must come out as NEW.
+_GRUPO_TIPO = {"rayon": "superficie", "pintura": "superficie", "picotazo": "superficie",
+               "golpe": "deformacion", "abolladura": "deformacion", "rotura": "deformacion"}
+# Neighbouring parts (without side): one damage at the border is reported on either of them.
+_VECINAS = {frozenset(p) for p in (
+    ("aleta_delantera", "llanta_delantera"), ("aleta_delantera", "puerta_delantera"),
+    ("aleta_delantera", "parachoques_delantero"), ("puerta_delantera", "puerta_trasera"),
+    ("puerta_trasera", "aleta_trasera"), ("aleta_trasera", "llanta_trasera"), ("aleta_trasera", "parachoques_trasero"),
+    ("aleta_trasera", "maletero"), ("estribo", "puerta_delantera"), ("estribo", "puerta_trasera"))}
+
+
+def _sin_lado(pieza: str) -> str:
+    return re.sub(r"_(izquierd|derech)[ao]$", "", pieza)
+
+
+def _norm_dano(d: dict) -> dict:
+    from nivel5.postproceso import _side_from_part, canonical
+    x = dict(d)
+    x["pieza"] = canonical(x.get("pieza"))
+    x["lado"] = _side_from_part(x["pieza"], x.get("lado"))
+    return x
+
+
+def _mismo_dano(a: dict, b: dict, vecinas: bool = True) -> bool:
+    """Same damage in two videos: same part (or a neighbouring part on the same side, if `vecinas`) and a
+    compatible type. Part names are compared after canonicalisation (paragolpes = parachoques…)."""
+    a, b = _norm_dano(a), _norm_dano(b)
     if a["pieza"] == "otro" or b["pieza"] == "otro":
         return False
-    if a["pieza"] != b["pieza"]:
-        # Neighbouring part on the same side (e.g. wing/door): the LLM sometimes hesitates at the border.
-        ra = re.sub(r"_(izquierd|derech)[ao]$", "", a["pieza"]).split("_")[0]
-        rb = re.sub(r"_(izquierd|derech)[ao]$", "", b["pieza"]).split("_")[0]
-        vecinas = {"aleta", "puerta"}
-        if not ({ra, rb} <= vecinas and _lateral(a["pieza"]) == _lateral(b["pieza"])):
-            return False
-    return a["tipo"] == b["tipo"] or "otro" in (a["tipo"], b["tipo"])
+    ta, tb = a.get("tipo"), b.get("tipo")
+    if not (ta == tb or (_GRUPO_TIPO.get(ta) is not None and _GRUPO_TIPO.get(ta) == _GRUPO_TIPO.get(tb))):
+        return False
+    if a["pieza"] == b["pieza"]:
+        return True
+    la, lb = _lateral(a["pieza"]), _lateral(b["pieza"])
+    return (vecinas and (la == lb or None in (la, lb))
+            and frozenset((_sin_lado(a["pieza"]), _sin_lado(b["pieza"]))) in _VECINAS)
 
 
 def comparar(antes, despues) -> dict:
     """New damages between check-in and check-out at the workshop.
 
     `antes`/`despues`: video path or a `detectar` result. Returns
-    {"nuevos": [...], "agravados": [...], "ya_estaban": [...], "avisos": [...]}.
-    A damage that was already there but got more severe goes into `agravados`.
+    {"nuevos": [...], "agravados": [...], "ya_estaban": [...], "desaparecidos": [...], "avisos": [...]}.
+    A damage that was already there but got more severe goes into `agravados`; an entry damage not seen at the exit
+    goes into `desaparecidos` (T-129). Matching ignores time and walk-around direction: same part first, then a
+    neighbouring part; an exit damage that repeats an already matched entry damage (one damage reported twice) is
+    not new.
     """
     a = detectar(antes) if isinstance(antes, (str, Path)) else antes
     d = detectar(despues) if isinstance(despues, (str, Path)) else despues
-    avisos = [f"entrada: {x}" for x in a.get("avisos", [])] + \
-             [f"salida: {x}" for x in d.get("avisos", [])]
-    libres = list(a.get("danos", []))
+    avisos = [f"entrada: {x}" for x in a.get("avisos", [])] +              [f"salida: {x}" for x in d.get("avisos", [])]
+    ent, sal = list(a.get("danos", [])), list(d.get("danos", []))
+    libres = list(range(len(ent)))
+    pares: dict[int, int] = {}
+    for vecinas in (False, True):
+        for j, dano in enumerate(sal):
+            if j in pares:
+                continue
+            i = next((i for i in libres if _mismo_dano(ent[i], dano, vecinas)), None)
+            if i is not None:
+                pares[j] = i
+                libres.remove(i)
     nuevos, agravados, ya = [], [], []
-    for dano in d.get("danos", []):
-        par = next((x for x in libres if _mismo_dano(x, dano)), None)
-        if par is None:
-            nuevos.append(dano)
+    for j, dano in enumerate(sal):
+        if j not in pares:
+            if any(_mismo_dano(ent[i], dano) for i in pares.values()):
+                ya.append(dict(dano, repetido=True))   # the same entry damage reported twice at the exit
+            else:
+                nuevos.append(dano)
             continue
-        libres.remove(par)
-        if _ORDEN_GRAV[dano.get("gravedad")] > _ORDEN_GRAV[par.get("gravedad")]:
+        par = ent[pares[j]]
+        if _ORDEN_GRAV.get(dano.get("gravedad"), -1) > _ORDEN_GRAV.get(par.get("gravedad"), -1):
             agravados.append(dict(dano, gravedad_antes=par.get("gravedad")))
         else:
             ya.append(dano)
+    desaparecidos = [ent[i] for i in libres]
     if nuevos:
         avisos.append(f"{len(nuevos)} daño(s) nuevo(s) respecto a la entrada: revisar con el cliente")
-    return {"nuevos": nuevos, "agravados": agravados, "ya_estaban": ya, "avisos": avisos}
+    return {"nuevos": nuevos, "agravados": agravados, "ya_estaban": ya, "desaparecidos": desaparecidos,
+            "avisos": avisos}
