@@ -61,6 +61,7 @@ export interface Captura {
   pose_vista: number[]                   // view.transform.matrix (camera pose in 'local' space)
   vista_px?: [number, number]            // viewport size of the view (for intrinsics in pixels)
   rgb_jpeg?: string                      // RGB camera frame (data URL) via WebXR raw camera access, if available
+  tipo_profundidad?: string | null       // session.depthType: 'raw' (sensor) or 'smooth' (ARCore fused), if known
   rgb_px?: [number, number]              // its size; same intrinsics as `proyeccion` scaled to this size
 }
 
@@ -73,7 +74,10 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
     requiredFeatures: ['depth-sensing'],
     optionalFeatures: ['dom-overlay', 'camera-access'],
     domOverlay: { root: overlay },
-    depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] },
+    // Ask for RAW depth first (tof, D-034): Chrome's ARCore backend may ignore it and give 'smooth';
+    // `session.depthType` (saved in every capture) tells which one we really got.
+    depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'],
+                    depthTypeRequest: ['raw', 'smooth'] },
   })
   const canvas = document.createElement('canvas')
   const gl = canvas.getContext('webgl', { xrCompatible: true }) as WebGLRenderingContext
@@ -83,6 +87,7 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
   let pendiente: ((c: Captura) => void) | null = null
   const binding = (window as any).XRWebGLBinding ? new (window as any).XRWebGLBinding(session, gl) : null
   const formato: string = session.depthDataFormat ?? 'luminance-alpha'
+  const tipo: string | null = session.depthType ?? null   // 'raw' | 'smooth' | null (browser without depthType)
   const frame = (_t: number, f: any) => {
     if (!vivo) return
     const layer = session.renderState.baseLayer
@@ -101,7 +106,7 @@ export async function empezar(overlay: HTMLElement, onMuestra: (m: Muestra) => v
           const rgb = leerRGB(gl, binding, view)
           pendiente({
             ...rgb,
-            t: Date.now(), ancho: d.width, alto: d.height, raw_to_m: d.rawValueToMeters, formato,
+            t: Date.now(), ancho: d.width, alto: d.height, raw_to_m: d.rawValueToMeters, formato, tipo_profundidad: tipo,
             datos_b64: btoa(bin),
             norm_depth_from_norm_view: Array.from(d.normDepthBufferFromNormView.matrix as Float32Array),
             proyeccion: Array.from(view.projectionMatrix as Float32Array),

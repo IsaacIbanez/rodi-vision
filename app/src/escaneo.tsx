@@ -86,7 +86,7 @@ function Escaneo() {
           <polyline fill="none" stroke="#f6d100" strokeWidth="2" points={puntos.filter(Boolean).map(p => p!.join(',')).join(' ')} />
           <text x="4" y="12" fontSize="10" fill="#ccc">perfil horitzontal (±27 mm)</text>
         </svg>
-        <div style={{ fontSize: 13, opacity: .85 }}>{neum} · {rueda} · RGB: {conRGB == null ? '?' : conRGB ? 'sí' : 'no'} · exterior → dreta</div>
+        <div style={{ fontSize: 13, opacity: .85 }}>{neum} · {rueda} · RGB: {conRGB == null ? '?' : conRGB ? 'sí' : 'no'} · profunditat: {capturas.current[0]?.mapa.tipo_profundidad ?? '?'} · exterior → dreta</div>
         {etiquetas}
         <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           <button onClick={capturar} style={boton}>Capturar ({n})</button>
