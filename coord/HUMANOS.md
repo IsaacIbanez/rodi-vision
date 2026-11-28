@@ -15,6 +15,8 @@
 | T3 | 🟡 | **2 vídeos 360° del mismo coche** (~30 s, vuelta completa, móvil a la altura del pecho). Entre uno y otro, un trozo de cinta adhesiva en una puerta como "daño nuevo". Apuntar los daños reales (pieza, lado) | `data/propio/nivel5/` + `danos.csv` | `app` (entrada/salida) | `app` usa los vídeos de Rodi | | ⏳ |
 | T4 | 🔴 | **Ensayo en el stand de Rodi** con sus neumáticos (y su profundímetro si tienen): T2 con 2-3 de sus ruedas, usando la app | `data/propio/nivel3/stand/` (ver `nivel3/protocolo/ENSAYO_DEMO.md`) | `n3`, `n3data`, `app` | — | | ⏳ |
 
+| T11 | 🟡 | **Imprimir y montar la plantilla del N3** cuando esté (`nivel3/plantilla/`): imprimir al 100 % (sin "ajustar a página"), comprobar la cota de control con una regla y pegarla en cartón rígido | `nivel3/plantilla/` (foto de la plantilla montada) | `n3`, `n3data` | `n3` mide en sintético | | ⏳ |
+
 ## Preguntas a Rodi (respuesta literal en `docs/PREGUNTAS_RODI.md` → "Respondidas")
 | # | Prio | Pregunta | Lo usa | Mientras tanto | Lo coge | Estado |
 |---|---|---|---|---|---|---|
