@@ -1,6 +1,6 @@
-// Fichas de entrada guardadas en el navegador (sin base de datos) y comparación entrada/salida.
-// La comparación usa /api/n5/comparar (nivel5.api.comparar) si existe; si no, una versión local
-// con la misma regla: misma pieza (o aleta/puerta vecinas del mismo lado) y tipo compatible.
+// Entry sheets stored in the browser (no database) and entry/exit comparison.
+// The comparison uses /api/n5/comparar (nivel5.api.comparar) when available; otherwise a local version
+// with the same rule: same part (or neighbouring wing/door on the same side) and compatible type.
 import type { DanoFicha } from './ficha'
 
 const CLAVE = 'rodi-fichas'
@@ -21,7 +21,7 @@ export function guardarFicha(f: FichaEntrada) {
   const orden = Object.values(t).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, MAX_FICHAS)
   const guardar = (lista: FichaEntrada[]) => localStorage.setItem(CLAVE, JSON.stringify(Object.fromEntries(lista.map(x => [x.matricula, x]))))
   try { guardar(orden) } catch {
-    // Sin espacio: se guardan sin fotos
+    // Out of space: store without photos
     guardar(orden.map(x => ({ ...x, danos: x.danos.map(({ miniatura: _, ...d }) => d) })))
   }
 }
@@ -29,7 +29,7 @@ export function guardarFicha(f: FichaEntrada) {
 export const leerFicha = (m: string): FichaEntrada | undefined => todas()[normalizarMatricula(m)]
 export const listarFichas = (): FichaEntrada[] => Object.values(todas()).sort((a, b) => b.fecha.localeCompare(a.fecha))
 
-// ---------------------------------------------------------------- comparación
+// ---------------------------------------------------------------- comparison
 export type Marca = 'nuevo' | 'agravado' | 'ya'
 export interface Comparacion { nuevos: DanoFicha[]; agravados: (DanoFicha & { gravedad_antes?: string })[]; ya_estaban: DanoFicha[]; avisos: string[] }
 
@@ -40,7 +40,7 @@ const raiz = (p: string) => p.replace(/_(izquierd|derech)[ao]$/, '').split('_')[
 function mismoDano(a: DanoFicha, b: DanoFicha): boolean {
   const pa = a.pieza ?? 'otro', pb = b.pieza ?? 'otro'
   if (pa === 'otro' || pb === 'otro' || pa === 'otra' || pb === 'otra')
-    // Daños añadidos a mano: mismo lado y descripción parecida
+    // Damages added by hand: same side and similar description
     return a.lado === b.lado && a.descripcion.trim().toLowerCase() === b.descripcion.trim().toLowerCase()
   if (pa !== pb && !(['aleta', 'puerta'].includes(raiz(pa)) && ['aleta', 'puerta'].includes(raiz(pb)) && lateral(pa) === lateral(pb)))
     return false
@@ -60,7 +60,7 @@ export function compararLocal(antes: DanoFicha[], despues: DanoFicha[]): Compara
   return r
 }
 
-/** Daños de la salida con su marca, numerados de nuevo (nuevos primero). */
+/** Exit damages with their mark, renumbered (new ones first). */
 export function marcar(c: Comparacion): (DanoFicha & { marca: Marca })[] {
   return [
     ...c.nuevos.map(d => ({ ...d, marca: 'nuevo' as const })),

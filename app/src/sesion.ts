@@ -1,5 +1,5 @@
-// Guarda la recepción en curso en sessionStorage. En Android, al abrir la cámara nativa el
-// navegador a veces descarta la pestaña y la recarga al volver: así se sigue donde estaba.
+// Keeps the reception in progress in sessionStorage. On Android, opening the native camera can make
+// the browser discard the tab and reload it on return: this resumes where it was.
 const PREFIJO = 'rodi-sesion:'
 
 export function cargar<T>(clave: string, defecto: T): T {
@@ -12,8 +12,8 @@ export function cargar<T>(clave: string, defecto: T): T {
 export function guardar(clave: string, valor: unknown) {
   try { sessionStorage.setItem(PREFIJO + clave, JSON.stringify(valor)) }
   catch {
-    // Sin espacio (fotos de daños): se guarda sin miniaturas
-    try { sessionStorage.setItem(PREFIJO + clave, JSON.stringify(valor, (k, v) => k === 'miniatura' ? undefined : v)) } catch { /* nada */ }
+    // Out of space (damage photos): store without thumbnails
+    try { sessionStorage.setItem(PREFIJO + clave, JSON.stringify(valor, (k, v) => k === 'miniatura' ? undefined : v)) } catch { /* nothing to do */ }
   }
 }
 

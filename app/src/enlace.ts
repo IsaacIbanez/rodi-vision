@@ -1,12 +1,12 @@
-// Informe para el cliente por enlace/QR, sin base de datos: el informe va comprimido en la URL
-// (#r=<deflate+base64url>). Quien abre el enlace ve la vista de solo lectura.
+// Client report by link/QR without a database: the report is compressed into the URL
+// (#r=<deflate+base64url>). Whoever opens the link sees the read-only view.
 import type { Dano, Informe } from './types'
 
 export interface InformeCompartido {
   matricula: string
   fecha: string                    // ISO
-  seg: number                      // duración de la revisión
-  medidas: Record<string, string>  // posición → "205/55 R16 91V"
+  seg: number                      // duration of the inspection
+  medidas: Record<string, string>  // position → "205/55 R16 91V"
   inf: Informe
   danos: (Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Pick<Dano, 'pieza' | 'gravedad'>> & { miniatura?: string })[]
 }
@@ -20,7 +20,7 @@ async function transformar(datos: Uint8Array, flujo: CompressionStream | Decompr
 }
 
 export async function crearEnlace(x: InformeCompartido): Promise<string> {
-  // Las fotos no caben en un QR: el enlace lleva solo el texto.
+  // Photos do not fit in a QR code: the link only carries the text.
   const sinFotos = { ...x, danos: x.danos.map(({ miniatura: _, ...d }) => d) }
   const comp = await transformar(new TextEncoder().encode(JSON.stringify(sinFotos)), new CompressionStream('deflate-raw'))
   return `${location.origin}${location.pathname}#r=${b64url(comp)}`

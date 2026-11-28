@@ -1,9 +1,9 @@
-// Control de calidad de la foto en el móvil, antes de enviarla:
-// brillo medio (oscura / quemada) y nitidez (varianza del laplaciano, como OpenCV).
+// Photo quality check on the phone, before uploading it:
+// mean brightness (dark / burnt) and sharpness (variance of the Laplacian, as in OpenCV).
 export interface Calidad { ok: boolean; problema?: 'oscura' | 'quemada' | 'borrosa'; brillo: number; nitidez: number }
 
-const LADO = 400            // se analiza una versión reducida: rápido y estable
-// Provisional: calibrar con fotos reales (el neumático es negro → brillo bajo de por sí).
+const LADO = 400            // a downscaled copy is analysed: fast and stable
+// Provisional: calibrate with real photos (tyres are black → low brightness anyway).
 export const UMBRAL = { oscura: 35, quemada: 220, borrosa: 40 }
 
 export async function analizar(f: File): Promise<Calidad> {
@@ -29,7 +29,7 @@ export async function analizar(f: File): Promise<Calidad> {
   return { ok: !problema, problema, brillo: Math.round(brillo), nitidez: Math.round(nitidez) }
 }
 
-/** Nunca bloquea el flujo: si falla el análisis, la foto se da por buena. */
+/** Never blocks the flow: if the analysis fails, the photo is accepted. */
 export async function analizarSeguro(f: File): Promise<Calidad> {
   try { return await analizar(f) } catch { return { ok: true, brillo: -1, nitidez: -1 } }
 }

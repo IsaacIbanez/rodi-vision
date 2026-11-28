@@ -1,18 +1,18 @@
-// Único punto de acceso al backend (docs/CONTRATOS.md → "Backend").
-// VITE_MOCK=1 → respuestas simuladas con los JSON de ejemplo del contrato.
-// Sin VITE_API_URL usa rutas relativas (/api/...): en dev las pasa el proxy de Vite al backend :8000,
-// y servida por el backend (app/dist) van al mismo origen.
-// Campos multipart (CONTRATOS): n2 `imagen`, n3 `imagenes[]` (1-3) + `posicion`, n5 `video`.
+// Single access point to the backend (docs/CONTRATOS.md → "Backend").
+// VITE_MOCK=1 → simulated answers with the contract's example JSON.
+// Without VITE_API_URL it uses relative paths (/api/...): in dev Vite's proxy forwards them to the backend :8000,
+// and when served by the backend (app/dist) they go to the same origin.
+// Multipart fields (CONTRATOS): n2 `imagen`, n3 `imagenes[]` (1-3) + `posicion`, n5 `video`.
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, RespuestaN5, Vehiculo } from './types'
 import { estadoPorMm, minMm } from './reglas'
-import * as demo from './demo'   // plan B sin red (T-019): ?demo=1
+import * as demo from './demo'   // offline plan B (T-019): ?demo=1
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
 export const MOCK = import.meta.env.VITE_MOCK === '1'
 
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-// Tiempo máximo por petición: si el backend no contesta, la app sigue (entrada manual).
+// Max time per request: if the backend does not answer, the app carries on (manual entry).
 const TIEMPO = { json: 30_000, foto: 90_000, video: 240_000 }
 
 async function enviar<T>(ruta: string, init: RequestInit, ms: number): Promise<T> {
@@ -27,7 +27,7 @@ const postJson = <T>(ruta: string, body: unknown) =>
   enviar<T>(ruta, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, TIEMPO.json)
 const postForm = <T>(ruta: string, fd: FormData, ms = TIEMPO.foto) => enviar<T>(ruta, { body: fd }, ms)
 
-/** El túnel gratuito de Cloudflare corta las peticiones de más de 100 MB. */
+/** The free Cloudflare tunnel cuts requests larger than 100 MB. */
 export const MAX_VIDEO_MB = 90
 
 // ---------- mock ----------
@@ -78,8 +78,8 @@ function mockInforme(v: Vehiculo): Informe {
   return inf
 }
 
-// ---------- API pública ----------
-// Sin conexión: el N1 y el N4 tienen un respaldo local (simplificado) para no bloquear la recepción.
+// ---------- public API ----------
+// Offline: N1 and N4 have a (simplified) local fallback so the reception is never blocked.
 const sinRed = (e: unknown) => ['red', 'timeout'].includes((e as Error)?.message)
 
 export async function interpretar(texto: string): Promise<DatosNeumatico> {
@@ -88,12 +88,12 @@ export async function interpretar(texto: string): Promise<DatosNeumatico> {
   catch (e) { if (!sinRed(e)) throw e; const r = mockInterpretar(texto); return { ...r, avisos: [...r.avisos, 'Validado sin conexión'] } }
 }
 
-export type MotorN2 = 'local' | 'barato' | 'auto' | 'completo'  // completo = Gemini Flash (más preciso, más caro)
+export type MotorN2 = 'local' | 'barato' | 'auto' | 'completo'  // completo = Gemini Flash (more accurate, more expensive)
 export const motorN2 = (): MotorN2 => (localStorage.getItem('rodi-motorN2') as MotorN2) || 'auto'
 export const setMotorN2 = (m: MotorN2) => localStorage.setItem('rodi-motorN2', m)
 
-// Mock del N2 con la forma real de nivel2.api.leer_flanco (D-014): tiempos y costes medidos en el
-// banco sintético (local ~3 s / 0 €, barato ~7 s / 0,0004 €, auto ~5,5 s).
+// N2 mock with the real shape of nivel2.api.leer_flanco (D-014): times and costs measured on the
+// synthetic bench (local ~3 s / €0, cheap ~7 s / €0.0004, auto ~5.5 s).
 let flancosMock = 0
 function mockFlanco(): DatosNeumatico {
   const m = motorN2()
@@ -109,7 +109,7 @@ function mockFlanco(): DatosNeumatico {
     tiempo_s: usado === 'local' ? 3.2 : usado === 'local+barato' ? 8.1 : 6.9,
     modelo_ia: usado === 'local' ? undefined : 'gemini:gemini-3.5-flash-lite',
   }
-  // Cada 4.º flanco, una lectura dudosa para poder diseñar el caso "revisar a mano".
+  // Every 4th sidewall returns a doubtful read, to design the "check by hand" case.
   if (n % 4 === 3) return { ...base, dot: null, dot_fecha: null, confianza: 0.55,
     acuerdo: { medida: 'unanime', servicio: 'unanime', dot: 'nada' },
     avisos: ['No se ha podido leer la fecha DOT: introdúcelo a mano'] }
@@ -151,7 +151,7 @@ export async function detectarDanos(video: File): Promise<RespuestaN5> {
   if (demo.ACTIVO) return demo.detectarDanos()
   if (MOCK) {
     await espera(1500)
-    // Forma real de nivel5.api.detectar con los campos de ficha de Rodi (D-012).
+    // Real shape of nivel5.api.detectar with Rodi's sheet fields (D-012).
     const base: Dano[] = [
       { id: 1, pieza: 'parachoques_delantero', lado: 'delante', tipo: 'rayon', gravedad: 'leve', descripcion: 'Rozaduras claras bajo el faro, hacia el paso de rueda',
         zona: 'Paragolpes delantero, esquina izquierda', seguridad: 'media', t_ini: 10, t_fin: 13, donde_se_ve: '0:10-0:13', timestamp_s: 11.5, confianza: 0.6 },
@@ -162,7 +162,7 @@ export async function detectarDanos(video: File): Promise<RespuestaN5> {
       { id: 4, pieza: 'capo', lado: 'delante', tipo: 'picotazo', gravedad: 'leve', descripcion: 'Pequeños impactos de piedra repartidos por el capó',
         zona: 'Capó', seguridad: 'baja', t_ini: 14, t_fin: 18, donde_se_ve: '0:14-0:18', timestamp_s: 16, confianza: 0.25 },
     ]
-    // A partir del 2º vídeo (salida), un daño nuevo y uno agravado para poder enseñar la comparación
+    // From the 2nd video on (exit), one new and one worse damage, to show the entry/exit comparison
     if (++videosMock > 1) {
       base[1] = { ...base[1], gravedad: 'grave' }
       base.push({ id: 5, pieza: 'puerta_delantera_izquierda', lado: 'izquierda', tipo: 'rayon', gravedad: 'media', descripcion: 'Rayón en la puerta delantera izquierda',
@@ -179,7 +179,7 @@ export async function detectarDanos(video: File): Promise<RespuestaN5> {
   return postForm('/api/n5', fd, TIEMPO.video)
 }
 
-/** Comparación entrada/salida en el backend (nivel5.api.comparar). Lanza 'noexiste' si no hay endpoint. */
+/** Entry/exit comparison in the backend (nivel5.api.comparar). Throws 'noexiste' if the endpoint is missing. */
 export async function compararDanos<T>(antes: { danos: unknown[] }, despues: { danos: unknown[] }): Promise<T> {
   if (MOCK) throw new Error('noexiste')
   try { return await postJson<T>('/api/n5/comparar', { antes, despues }) }
