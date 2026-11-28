@@ -31,14 +31,17 @@ def test_cache_evita_segunda_llamada(tmp_path, monkeypatch):
     assert len(llamadas) == 2
 
 
-def test_d006_bloquea_datos_rodi(tmp_path, monkeypatch):
+def test_d011_datos_rodi_bloqueables_solo_si_se_pide(tmp_path, monkeypatch):
+    # D-011: por defecto los datos de Rodi SÍ van a la API; solo se bloquean con la variable.
     monkeypatch.setattr(llm, "RAIZ", tmp_path)
-    monkeypatch.delenv("RODI_PERMITIR_DATOS_RODI", raising=False)
+    monkeypatch.setenv("RODI_BLOQUEAR_DATOS_RODI", "1")
     f = tmp_path / "data" / "rodi" / "a.jpg"
     f.parent.mkdir(parents=True)
     f.write_bytes(b"x")
-    with pytest.raises(llm.LLMError, match="D-006"):
+    with pytest.raises(llm.LLMError, match="RODI_BLOQUEAR_DATOS_RODI"):
         llm.pedir_texto("x", imagenes=[f], cache=False)
+    monkeypatch.delenv("RODI_BLOQUEAR_DATOS_RODI")
+    llm._comprobar_d006([f])  # no lanza
 
 
 def test_sin_key(monkeypatch):

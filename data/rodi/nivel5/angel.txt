@@ -1,0 +1,16 @@
+FICHA DE ENTRADA - DESPERFECTOS DETECTADOS
+Vehículo: Renault Clio V (azul)
+Matrícula: 1543 LBN
+Fuente: vídeo 360° (angel.mp4)
+Recorrido: trasera > lateral izquierdo > frontal > lateral derecho > trasera
+ 
+#  | Zona                                   | Desperfecto                                                              | Seguridad  | Dónde se ve
+---|----------------------------------------|--------------------------------------------------------------------------|------------|-------------
+1  | Paragolpes delantero, esquina izquierda | Rozaduras claras bajo el faro, hacia el paso de rueda                    | Media      | 0:10-0:13
+2  | Zona trasera derecha (portón/paragolpes junto al piloto) | Muchos puntos claros: pueden ser rayadas finas o suciedad | Baja       | 0:25-0:27
+ 
+Notas:
+- Coche en buen estado general; laterales y techo sin daños apreciables.
+- Se graba en un túnel de lavado, con el coche mojado y sucio: las gotas y la suciedad se confunden con picotazos, sobre todo en capó y trasera.
+- Resolución baja (464x832); los dos puntos conviene confirmarlos a simple vista con el coche seco.
+ 

@@ -135,3 +135,20 @@
   que no depende de datos. Riesgo nuevo a cubrir: si Rodi responde NO a #6 (APIs externas), el N2
   necesita un plan B local (OCR en el portátil) → lo prepara `n3`, que está sin datos.
 - **Afecta a:** todos
+
+## D-011 · Datos de Rodi: sí a APIs externas y sí al repo privado (sustituye a D-006 en ese punto)
+- **Fecha:** 2026-11-28 15:35
+- **Quién:** Isaac
+- **Contexto:** Rodi confirma que le da igual que usemos IAs externas con sus datos. Además el material
+  tiene que llegar a todos los Claudes sin USB ni Drive.
+- **Decisión:**
+  - Se elimina el bloqueo de D-006: las fotos y vídeos de Rodi **se pueden enviar a Gemini** (o Claude).
+    `core/llm.py` ya no los bloquea (solo si alguien pone `RODI_BLOQUEAR_DATOS_RODI=1`).
+  - `data/rodi/` y `data/propio/` **se suben al repo** (que es PRIVADO y no debe hacerse público nunca).
+    Siguen fuera de git: `data/cache/`, `data/sintetico/`, `.env`. Archivos < 50 MB cada uno.
+  - Quien reciba material lo sube con `bash scripts/publicar.sh "data: …" data/<ruta>` y marca su fila en
+    `docs/MATERIAL.md`.
+  - Regla anti-atasco: si un Claude no puede hacer algo (falta material, permiso o humano), lo apunta en
+    "Bloqueado por" de su estado **y sigue con otra tarea** de su brief ("Si acabas antes" / "Mientras llega
+    el material"); `orq` le asigna otra si no tiene ninguna y recuerda a Isaac lo pendiente.
+- **Afecta a:** todos. Sustituye la parte de D-006 sobre APIs externas.

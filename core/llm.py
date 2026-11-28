@@ -74,7 +74,9 @@ def _key(proveedor: str) -> str:
 
 
 def _comprobar_d006(rutas: Sequence[Path]) -> None:
-    if os.getenv("RODI_PERMITIR_DATOS_RODI") == "1":
+    """D-011 sustituye a D-006: los datos de Rodi SÍ pueden ir a APIs externas. Se deja el gancho
+    por si hiciera falta volver a bloquearlo (RODI_BLOQUEAR_DATOS_RODI=1)."""
+    if os.getenv("RODI_BLOQUEAR_DATOS_RODI") != "1":
         return
     dir_rodi = (RAIZ / "data" / "rodi").resolve()
     for r in rutas:
@@ -82,10 +84,7 @@ def _comprobar_d006(rutas: Sequence[Path]) -> None:
             r.resolve().relative_to(dir_rodi)
         except ValueError:
             continue
-        raise LLMError(
-            f"D-006: {r} es un dato de Rodi; no se envía a APIs externas hasta la respuesta #6 "
-            "(RODI_PERMITIR_DATOS_RODI=1 para forzarlo)."
-        )
+        raise LLMError(f"{r} es un dato de Rodi y RODI_BLOQUEAR_DATOS_RODI=1.")
 
 
 def _mime(ruta: Path) -> str:

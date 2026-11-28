@@ -63,8 +63,9 @@ autónoma sin pedir confirmación en cada paso (salvo lo que estas reglas exigen
 - Si hay conflicto en un archivo que no es tuyo: no lo resuelvas a ciegas, avisa al dueño.
 
 ## Datos y secretos (importante)
-- Los datos de Rodi **no se pueden publicar**: van en `data/` (ignorado por git) y se comparten
-  fuera del repo. El repo debe ser **privado**.
+- D-011: los datos de Rodi y los nuestros van en `data/rodi/` y `data/propio/` y **se suben al repo**,
+  que es **privado** (nunca hacerlo público). Se pueden enviar a APIs externas (Gemini/Claude).
+  Fuera de git: `data/cache/`, `data/sintetico/`. Archivos < 50 MB.
 - Las API keys van en `.env` (ignorado). Nunca las escribas en el código, en commits ni en mensajes.
 - No leas `.env`: usa las variables de entorno.
 

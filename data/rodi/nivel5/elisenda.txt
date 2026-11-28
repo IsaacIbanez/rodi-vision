@@ -1,0 +1,19 @@
+FICHA DE ENTRADA - DESPERFECTOS DETECTADOS
+Vehículo: Toyota Corolla Touring Sports Hybrid GR Sport (blanco)
+Matrícula: 6494 MGP
+Fuente: vídeo 360° (elisenda.mp4)
+Recorrido: frontal > lateral izquierdo > trasera > lateral derecho > frontal > detalle rueda delantera derecha
+ 
+#  | Zona                                     | Desperfecto                                                                     | Seguridad  | Dónde se ve
+---|------------------------------------------|---------------------------------------------------------------------------------|------------|-------------
+1  | Paragolpes trasero, esquina derecha      | Golpe con el paragolpes hundido bajo el piloto, junto al anagrama HYBRID        | Alta       | 0:22-0:26
+2  | Paragolpes trasero, parte baja derecha   | Grieta o pieza desencajada en el borde inferior, con separación visible         | Alta       | 0:23-0:25
+3  | Paragolpes trasero, centro               | Pliegue horizontal bajo la matrícula; parece consecuencia del mismo golpe       | Media-alta | 0:21-0:23
+4  | Aleta trasera derecha                    | La deformación sigue por el lateral, entre el piloto y el paso de rueda         | Media      | 0:25-0:27
+5  | Portón trasero, a la izquierda del logo  | Marca o rozadura en la chapa                                                    | Media-baja | 0:21-0:22
+6  | Llanta delantera derecha                 | Posibles rascadas en el borde de la llanta (se graba de cerca a propósito)      | Media-baja | 0:44-0:52
+ 
+Notas:
+- El daño importante es un golpe por alcance en la esquina trasera derecha; los puntos 1 a 4 probablemente son el mismo siniestro.
+- Lateral izquierdo, frontal y capó sin daños apreciables. Los reflejos del sol en la pintura blanca crean formas raras que no son golpes.
+- El vídeo es de baja resolución (464x832); el punto 6 conviene confirmarlo a simple vista.

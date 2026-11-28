@@ -1,6 +1,9 @@
-# Datos de Rodi: NO se publican (se comparten fuera del repo)
+# Datos (D-011): data/rodi y data/propio SÍ van al repo (es PRIVADO; no hacerlo público nunca).
+# Fuera: caché y sintéticos (se regeneran).
 data/*
 !data/README.md
+!data/rodi/
+!data/propio/
 
 # Secretos
 .env
@@ -19,4 +22,8 @@ node_modules/
 dist/
 *.mp4
 *.mov
+!data/rodi/**/*.mp4
+!data/rodi/**/*.mov
+!data/propio/**/*.mp4
+!data/propio/**/*.mov
 .DS_Store

@@ -1,0 +1,21 @@
+FICHA DE ENTRADA - DESPERFECTOS DETECTADOS
+Vehículo: BMW X1 M Sport (blanco)
+Matrícula: 8958 NBR
+Fuente: vídeo 360° (sergi.mp4)
+Recorrido: trasera > lateral derecho > frontal > lateral izquierdo > trasera
+ 
+#  | Zona                                 | Desperfecto                                                              | Seguridad  | Dónde se ve
+---|--------------------------------------|--------------------------------------------------------------------------|------------|-------------
+1  | Puerta delantera derecha             | Rayada vertical debajo de la maneta                                      | Media-alta | 0:07-0:10
+2  | Puerta trasera derecha               | Pequeñas marcas en la zona baja, cerca de la maneta                      | Media      | 0:05-0:08
+3  | Paragolpes delantero, esquina dcha.  | Picotazos de pintura junto al paso de rueda y la toma de aire            | Media-alta | 0:13-0:17
+4  | Paragolpes delantero, frontal        | Pequeños impactos alrededor de la matrícula y bajo el faro               | Media      | 0:15-0:20
+5  | Bajo de puerta / estribo izquierdo   | Posible abolladura: el reflejo se ondula en la parte baja                | Media      | 0:25-0:27
+6  | Aleta delantera izquierda            | Posible rayada fina cerca del anagrama M y del retrovisor                | Baja       | 0:23-0:25
+7  | Paragolpes trasero, esquina izquierda| Picotazos pequeños junto al paso de rueda                                | Media      | 0:29-0:31
+8  | Paragolpes trasero, esquina derecha  | Picotazos pequeños junto al piloto                                       | Media-baja | 0:04-0:05
+ 
+Notas:
+- Coche en buen estado general; no se ven golpes grandes ni piezas que falten.
+- Buena calidad de vídeo (720x1280), pero la pintura blanca y la luz del parking esconden rayadas finas.
+- Los puntos 5 y 6 conviene confirmarlos a simple vista; algunos puntos oscuros pueden ser suciedad y no picotazos

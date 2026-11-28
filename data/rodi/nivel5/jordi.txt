@@ -1,0 +1,22 @@
+FICHA DE ENTRADA - DESPERFECTOS DETECTADOS
+Vehículo: Renault Mégane I (azul)
+Matrícula: B 7348 TD
+Fuente: vídeo 360° (jordi.mp4)
+Recorrido: lateral derecho > frontal > lateral izquierdo > trasera
+ 
+#  | Zona                              | Desperfecto                                                                 | Seguridad  | Dónde se ve
+---|-----------------------------------|-----------------------------------------------------------------------------|------------|----------------------
+1  | Techo (entero)                    | Pintura y barniz quemados por el sol: el techo se ve beige en vez de azul  | Alta       | Todo el vídeo
+2  | Rueda delantera izquierda         | Le falta el tapacubos y se ve la llanta de acero                            | Alta       | 0:37-0:45
+3  | Aleta delantera izquierda         | Rozaduras o pintura levantada encima del faro                               | Alta       | 0:35-0:37
+4  | Puerta trasera derecha            | Rayadas en la parte baja, cerca del paso de rueda                           | Media-alta | 0:00-0:02
+5  | Ambos faros delanteros            | Ópticas amarillentas y opacas                                               | Alta       | 0:20-0:35
+6  | Retrovisores (los dos)            | Carcasas grises y descoloridas                                              | Media-alta | 0:10-0:14 y 0:46-0:48
+7  | Borde del techo, lado izquierdo   | Pintura desconchada, con puntos claros junto a la goma de las puertas       | Media      | 0:50-0:52
+8  | Capó                              | Posible abolladura en la zona central derecha (el reflejo se deforma)       | Media      | 0:22-0:25
+9  | Capó                              | Pequeños impactos o picotazos de piedra repartidos por la superficie        | Media      | 0:15-0:25
+10 | Aleta trasera derecha             | Parece que falta la tapa de la boca de combustible y se ve el tapón         | Media-baja | 0:00 y 1:14
+ 
+Notas:
+- Vídeo de 576x1024 con luz de parking: los puntos 8 a 10 conviene confirmarlos a simple vista.
+- Los bajos de paragolpes y las taloneras se ven poco; puede haber rozaduras no detectadas.

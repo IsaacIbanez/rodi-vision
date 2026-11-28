@@ -1,0 +1,17 @@
+FICHA DE ENTRADA - DESPERFECTOS DETECTADOS
+Vehículo: Toyota C-HR 2ª generación (gris oscuro)
+Matrícula: 8333 MPP
+Fuente: vídeo 360° (bea.mp4)
+Recorrido: frontal > lateral izquierdo > trasera > lateral derecho > frontal derecho
+ 
+#  | Zona                                   | Desperfecto                                                                  | Seguridad  | Dónde se ve
+---|----------------------------------------|------------------------------------------------------------------------------|------------|-------------
+1  | Puerta delantera derecha, zona delantera | Pequeños puntos claros (picotazos o rayadas) junto a la unión con la aleta | Media      | 0:25-0:27
+2  | Paragolpes delantero, esquina izquierda | Posible rayada vertical junto al paso de rueda, bajo el faro                | Media-baja | 0:07-0:08
+3  | Puerta trasera derecha, zona baja      | Reflejo irregular: posible abolladura leve                                   | Baja       | 0:22-0:24
+ 
+Notas:
+- Coche prácticamente nuevo y en buen estado; no se ven golpes claros ni piezas dañadas.
+- Las columnas del parking tapan parte de la aleta delantera izquierda (0:10-0:12) y el final del vídeo.
+- La luz roja del parking y las formas marcadas de la carrocería del C-HR engañan mucho: el punto 3 puede ser solo el diseño de la puerta.
+- Si este vídeo tiene daños anotados, conviene revisarlos contra esta lista: aquí el riesgo es pasarlos por alto, no inventarlos.
