@@ -358,3 +358,19 @@
   web app) is the main path**; photogrammetry (T-041) stays as backup/validation. Next: real test on the phone with
   `escaneo.html`, measure precision, then turn the depth map into the 3-groove measurement in the backend.
 - **Affects:** `app` (T-049), `n3`/`n12` (depth map → grooves), humans (run the test).
+
+## D-029 · ToF phone until 01:00 (back at 07:00): ToF first, and record a dataset tonight
+- **Date:** 2026-11-28 18:35
+- **Who:** Isaac
+- **Context:** we have an Android phone **with a ToF depth sensor** only until **01:00**; it comes back at **07:00**.
+- **Decision:** ToF (WebXR Depth Sensing via ARCore in Chrome, T-049) is **the top priority until 01:00**:
+  1. **By ~19:30**: real test of `escaneo.html` on the phone — does WebXR depth work and what precision (mm) at
+     15-30 cm? (humans + `app`).
+  2. **Before 01:00**: record a **real ToF dataset** so work continues overnight without the phone: ≥ 6 tyres,
+     5+ captures each (depth map + camera intrinsics/pose + RGB photo), with reference truth (coin in the
+     grooves and, if available, a depth gauge) → `data/propio/nivel3/tof/`.
+  3. Overnight (no phone): depth map → 3 grooves algorithm on the recorded data (`n3`/`n12`), integration in
+     the app.
+  4. **07:00**: final live test on the phone and fixes before the 11:00 delivery.
+  Photogrammetry (T-041) and coins (D-026) stay as backup. The demo plan must work even if ToF fails.
+- **Affects:** everyone; humans (phone sessions).
