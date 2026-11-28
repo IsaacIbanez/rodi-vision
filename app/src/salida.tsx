@@ -81,7 +81,6 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
         <p className="lectura valido">✓ {t('fichaDe')} {fecha(entrada.fecha)} · {entrada.danos.length} {t('danosRegistrados')}</p>
         <Coche danos={entrada.danos} />
         <ListaDanos danos={entrada.danos} />
-        {entrada.firma && <div className="firma-vista"><span className="ayuda">{t('firmaCliente')}</span><img src={entrada.firma} alt="" /></div>}
       </>}
       <button className="principal" disabled={!matricula} onClick={() => setFase('video')}>{t('grabarSalida')}</button>
       <button className="secundario" onClick={onSalir}>{t('cancelar')}</button>

@@ -7,7 +7,6 @@ export interface InformeCompartido {
   fecha: string                    // ISO
   seg: number                      // duración de la revisión
   medidas: Record<string, string>  // posición → "205/55 R16 91V"
-  llantas?: Record<string, number | null>  // posición → pulgadas (para el presupuesto)
   inf: Informe
   danos: (Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Pick<Dano, 'pieza' | 'gravedad'>> & { miniatura?: string })[]
 }

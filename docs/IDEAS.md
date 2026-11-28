@@ -105,3 +105,6 @@
 
 ## Ideas nuevas
 <!-- añadid aquí -->
+- (app) **Ideas apuntadas, NO implementadas** (Didac: solo lo que pide el reto). Si sobra tiempo y el equipo lo decide:
+  presupuesto orientativo en el informe (por eje y tamaño de llanta; se probó y se quitó), firma del cliente en la
+  ficha de entrada (se probó y se quitó), pantalla "taller" con los vehículos del día y su semáforo.

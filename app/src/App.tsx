@@ -10,9 +10,7 @@ import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
 import { Coche, ListaDanos, fotograma, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
-import { Firma } from './firma'
 import { Salida } from './salida'
-import { presupuesto, total } from './presupuesto'
 import { borrarSesion, cargar, guardar } from './sesion'
 import './styles.css'
 
@@ -418,15 +416,13 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
   const pedir = () => { setError(undefined); api.informe({ ...veh, idioma: lang }).then(setInf, e => setError(textoError(e))) }
   useEffect(() => { setQr(undefined); pedir() }, [clave, lang])
   // Ficha de entrada guardada en el navegador para comparar en la salida
-  const [firma, setFirma] = useState<string | undefined>(() => cargar<string | undefined>('firma', undefined))
   const fechaEntrada = useRef(new Date().toISOString()).current
-  useEffect(() => { guardar('firma', firma); guardarFicha({ matricula: veh.matricula, fecha: fechaEntrada, danos, firma }) }, [danos, firma])
+  useEffect(() => { guardarFicha({ matricula: veh.matricula, fecha: fechaEntrada, danos }) }, [danos])
   if (error) return <section><p className="error">⚠ {error}</p><button className="principal" onClick={pedir}>{t('reintentar')}</button></section>
   if (!inf) return <section><p className="cargando">{t('preparando')}</p></section>
   const datos: InformeCompartido = {
     matricula: veh.matricula, fecha: new Date().toISOString(), seg,
     medidas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos ? medidaTexto(veh.neumaticos[p]!.datos!) : ''])),
-    llantas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos?.llanta_pulgadas ?? null])),
     inf, danos: danos.map(({ id, lado, descripcion, pieza, gravedad, miniatura }) => ({ id, lado, descripcion, pieza, gravedad, miniatura })),
   }
   const generarQr = async () => {
@@ -436,7 +432,6 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
   return (
     <>
       <VistaInforme x={datos} />
-      <section style={{ paddingTop: 0 }}><h3>{t('firmaCliente')}</h3><Firma valor={firma} onCambio={setFirma} /></section>
       <section className="no-print" style={{ paddingTop: 0 }}>
         {qr && <div className="qr"><img src={qr.img} /><p className="ayuda">{t('qrAyuda')}</p>
           <a href={qr.url} target="_blank">{t('abrirEnlace')}</a></div>}
@@ -450,11 +445,6 @@ function PasoInforme({ veh, danos, seg, onNueva }: { veh: Vehiculo; danos: DanoF
 
 export function VistaInforme({ x }: { x: InformeCompartido }) {
   const { inf } = x
-  const [verPres, setVerPres] = useState(false)
-  const lineas = presupuesto(inf, x.llantas ?? {}, {
-    neumatico: l => `${t('presNeumatico')} ${l}`.trim(), montaje: t('presMontaje'), alineacion: t('presAlineacion'),
-  })
-  const [tmin, tmax] = total(lineas)
   const recs = [...inf.recomendaciones].sort((a, b) => 'abm'.indexOf(a.prioridad[0]) - 'abm'.indexOf(b.prioridad[0]))
   return (
     <section className="informe">
@@ -474,15 +464,6 @@ export function VistaInforme({ x }: { x: InformeCompartido }) {
       })}</div>
       {recs.length > 0 && <div className="recomendacion">{recs.map(r =>
         <p key={r.codigo} className={r.prioridad}>{t('recomendacion')} {r.texto}</p>)}</div>}
-      {lineas.length > 0 && !verPres && <button className="secundario no-print" onClick={() => setVerPres(true)}>💶 {t('verPresupuesto')}</button>}
-      {lineas.length > 0 && verPres && <div className="presupuesto">
-        <h3>{t('presupuesto')}</h3>
-        <table><tbody>{lineas.map(l => (
-          <tr key={l.concepto}><td>{l.cantidad} × {l.concepto}</td><td className="eur">{l.min * l.cantidad}–{l.max * l.cantidad} €</td></tr>))}
-          <tr className="total"><td>{t('total')}</td><td className="eur">{tmin}–{tmax} €</td></tr>
-        </tbody></table>
-        <p className="ayuda">{t('presNota')}</p>
-      </div>}
       {x.danos.length > 0 && <>
         <h3>{t('ficha')}</h3>
         <Coche danos={x.danos} />
