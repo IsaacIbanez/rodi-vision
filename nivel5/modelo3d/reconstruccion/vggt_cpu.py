@@ -22,6 +22,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 CACHE = ROOT / "data" / "cache" / "modelo3d"
 VGGT_DIR = ROOT / "data" / "cache" / "vggt"
+CADA_S = 0.3  # spacing of the frames written by `reconstruccion <video> --solo-frames` (its --cada default)
+
+
+def E_all(extr) -> np.ndarray:
+    return extr.squeeze(0).numpy().astype(np.float32)
 
 
 def _ply(path: Path, xyz: np.ndarray, rgb: np.ndarray) -> None:
@@ -89,6 +94,12 @@ def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
     xyz, rgb = pts[keep].astype(np.float32), cols[keep]
     E = extr.squeeze(0).numpy()  # camera-from-world 3x4
     cams = np.array([-R.T @ t for R, t in ((e[:, :3], e[:, 3]) for e in E)])
+    # everything the contract converter needs (a_contrato.py): points + per-point frame + cameras + frame times
+    fidx = np.broadcast_to(np.arange(len(sel))[:, None, None], keep.shape)[keep].astype(np.int16)
+    t_frames = np.array([(int(p.stem) + 0.5) * CADA_S for p in sel], float)  # frames(): one per CADA_S window
+    np.savez_compressed(work / "vggt.npz", xyz=xyz, rgb=rgb, conf=conf[keep].astype(np.float32), frame=fidx,
+                        extr=E_all(extr), intr=intr.squeeze(0).numpy(), t=t_frames,
+                        hw=np.array(images.shape[-2:]))
     _ply(work / "vggt_nube.ply", xyz, rgb)
     _vistas(xyz, rgb, cams, work / "vggt_vistas.png")
     stats = {"frames": len(sel), "puntos": int(len(xyz)), "t_carga_s": round(t_load), "t_inferencia_s": round(t_inf),

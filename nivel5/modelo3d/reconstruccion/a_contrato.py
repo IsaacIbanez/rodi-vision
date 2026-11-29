@@ -1,0 +1,214 @@
+"""Track A (T-154): VGGT point cloud → the modelo3d contract (`modelo.glb` + `pines.json`, origen "reconstruccion").
+
+    py -m nivel5.modelo3d.reconstruccion.a_contrato jordi [--deteccion out5.json] [--largo 4.2]
+
+Input: data/cache/modelo3d/<video>/vggt.npz (written by vggt_cpu.py) and the cached detection
+(data/rodi/nivel5/auditoria/<video>_deteccion.json, no LLM). Steps:
+1. Up axis = normal of the plane through the camera centres (the phone goes round the car at ~constant height).
+2. Car points = points inside the camera loop (horizontal radius < 0.8 × median camera radius), ground removed.
+3. Long axis = PCA of the car points on the ground plane; FRONT = the end the camera was closest to while the
+   detection reports front parts (bumper/bonnet/headlights), else the opposite of rear parts.
+4. Scale: the reconstruction has no metric scale → car length normalised to `--largo` (default 4.2 m, written in
+   pines.json as `escala: "normalizada"`). Origin = centre of the car's footprint on the ground; axes as in the
+   contract (+X front, +Y car's left, +Z up).
+5. Pin of each damage = the car point closest to the camera's viewing ray at the damage timestamp (nearest VGGT
+   frame); its normal points back to the camera.
+6. GLB = coloured points (glTF POINTS + COLOR_0), voxel-downsampled to ≤ `--max-puntos`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[3]
+CACHE = ROOT / "data" / "cache" / "modelo3d"
+OUT = ROOT / "data" / "rodi" / "nivel5" / "modelo3d"
+AUDIT = ROOT / "data" / "rodi" / "nivel5" / "auditoria"
+FRONT = ("parachoques_delantero", "capo", "faro_delantero", "parabrisas", "rejilla", "matricula_delantera")
+REAR = ("parachoques_trasero", "maletero", "piloto_trasero", "luna_trasera")
+
+
+def _centros(extr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Camera centres and viewing directions (world) from camera-from-world 3x4 matrices (OpenCV)."""
+    R, t = extr[:, :, :3], extr[:, :, 3]
+    c = -np.einsum("nji,nj->ni", R, t)
+    d = R[:, 2, :]  # camera +Z (optical axis) in world coordinates
+    return c, d / np.linalg.norm(d, axis=1, keepdims=True)
+
+
+def alinear(xyz, cams, dirs, t_frames, danos, largo=4.2):
+    """Returns (xyz_car, cams_car, dirs_car, mask_car, info) in the contract frame."""
+    cc = cams.mean(0)
+    _, _, vt = np.linalg.svd(cams - cc)
+    up = vt[2]
+    if np.median((xyz - cc) @ up) > 0:  # the car (and the ground) are below the phone
+        up = -up
+    # horizontal basis
+    a = vt[0] - (vt[0] @ up) * up
+    a /= np.linalg.norm(a)
+    b = np.cross(up, a)
+    def h(p):
+        return np.c_[(p - cc) @ a, (p - cc) @ b]
+    r_cam = np.median(np.linalg.norm(h(cams), axis=1))
+    centro_h = np.median(h(cams), axis=0)
+    dentro = np.linalg.norm(h(xyz) - centro_h, axis=1) < 0.8 * r_cam
+    alt = (xyz - cc) @ up
+    suelo = np.percentile(alt[dentro], 3)
+    coche = dentro & (alt > suelo + 0.02 * r_cam)
+    hc = h(xyz[coche]) - centro_h
+    _, _, w = np.linalg.svd(hc - hc.mean(0), full_matrices=False)
+    eje = w[0]  # long axis on the ground (2D)
+    # front sign from the detection: camera position along the axis when front / rear parts were reported
+    def lado_camara(partes):
+        ts = [d.get("timestamp_s") for d in danos if any(str(d.get("pieza", "")).startswith(p) for p in partes)
+              and d.get("timestamp_s") is not None]
+        if not ts:
+            return None
+        idx = [int(np.argmin(np.abs(t_frames - t))) for t in ts]
+        return float(np.median((h(cams[idx]) - centro_h) @ eje))
+    f, r = lado_camara(FRONT), lado_camara(REAR)
+    signo = 1.0
+    if f is not None:
+        signo = 1.0 if f > 0 else -1.0
+    elif r is not None:
+        signo = -1.0 if r > 0 else 1.0
+    eje = eje * signo
+    X = eje[0] * a + eje[1] * b
+    Z = up
+    Y = np.cross(Z, X)  # car's left
+    M = np.stack([X, Y, Z])
+    x_c = (xyz - cc) @ M.T
+    lo, hi = np.percentile(x_c[coche], 2, axis=0), np.percentile(x_c[coche], 98, axis=0)
+    escala = largo / max(hi[0] - lo[0], 1e-9)
+    origen = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, suelo])
+    def tr(p):
+        return ((p - cc) @ M.T - origen) * escala
+    info = {"frente_por": "frontal" if f is not None else ("trasera" if r is not None else "sin_datos"),
+            "escala_m_por_unidad": float(escala), "largo_m": largo,
+            "ancho_m": float((hi[1] - lo[1]) * escala), "alto_m": float((np.percentile(x_c[coche][:, 2], 98) - suelo) * escala)}
+    return tr(xyz), tr(cams), dirs @ M.T, coche, info
+
+
+def pines(xyz_car, cams, dirs, t_frames, danos, mask_car) -> list[dict]:
+    out = []
+    pts = xyz_car[mask_car]
+    for i, d in enumerate(danos or [], 1):
+        t = d.get("timestamp_s")
+        if t is None or len(pts) == 0:
+            continue
+        k = int(np.argmin(np.abs(t_frames - float(t))))
+        c, v = cams[k], dirs[k]
+        rel = pts - c
+        along = rel @ v
+        perp = np.linalg.norm(rel - np.outer(along, v), axis=1)
+        ok = along > 0
+        if not ok.any():
+            continue
+        cand = np.where(ok)[0]
+        cand = cand[np.argsort(perp[cand])[:50]]  # the 50 points closest to the viewing ray…
+        j = int(cand[np.argmin(along[cand])])      # …and of those the first surface the camera sees
+        p = pts[j]
+        n = c - p
+        n = n / (np.linalg.norm(n) or 1)
+        out.append({"id": d.get("id", i), "pieza": d.get("pieza"), "lado": d.get("lado"), "tipo": d.get("tipo"),
+                    "gravedad": d.get("gravedad"), "xyz": [round(float(x), 3) for x in p],
+                    "normal": [round(float(x), 3) for x in n], "frame": None, "t": t,
+                    "descripcion": d.get("descripcion") or d.get("zona") or ""})
+    return out
+
+
+def _voxel(xyz, rgb, n_max):
+    lo, hi = xyz.min(0), xyz.max(0)
+    vox = max(float(np.max(hi - lo)) / 400, 1e-6)
+    while True:
+        key = np.floor((xyz - lo) / vox).astype(np.int64)
+        _, idx = np.unique(key, axis=0, return_index=True)
+        if len(idx) <= n_max:
+            return xyz[idx], rgb[idx]
+        vox *= 1.25
+
+
+def write_points_glb(path: Path, xyz: np.ndarray, rgb: np.ndarray) -> int:
+    """glTF 2.0 binary with one POINTS primitive (POSITION + COLOR_0). Same root rotation as the generic model
+    (Z-up contract → glTF Y-up)."""
+    pos = xyz.astype("<f4")
+    col = np.c_[rgb.astype(np.uint8), np.full(len(rgb), 255, np.uint8)]
+    blob = bytearray(pos.tobytes())
+    off_col = len(blob)
+    blob.extend(col.tobytes())
+    gltf = {"asset": {"version": "2.0", "generator": "rodi nivel5.modelo3d.reconstruccion (T-154, VGGT)"},
+            "scene": 0, "scenes": [{"nodes": [1]}],
+            "nodes": [{"name": "nube", "mesh": 0},
+                      {"name": "coche", "children": [0], "rotation": [-math.sqrt(0.5), 0, 0, math.sqrt(0.5)]}],
+            "meshes": [{"name": "nube", "primitives": [{"attributes": {"POSITION": 0, "COLOR_0": 1}, "mode": 0,
+                                                       "material": 0}]}],
+            "materials": [{"name": "puntos", "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1]},
+                           "extras": {"point_size_m": 0.02}}],
+            "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(pos), "type": "VEC3",
+                           "min": pos.min(0).tolist(), "max": pos.max(0).tolist()},
+                          {"bufferView": 1, "componentType": 5121, "normalized": True, "count": len(col),
+                           "type": "VEC4"}],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": pos.nbytes, "target": 34962},
+                            {"buffer": 0, "byteOffset": off_col, "byteLength": col.nbytes, "target": 34962}],
+            "buffers": [{"byteLength": len(blob)}]}
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    while len(blob) % 4:
+        blob.append(0)
+    total = 12 + 8 + len(js) + 8 + len(blob)
+    data = struct.pack("<III", 0x46546C67, 2, total) + struct.pack("<II", len(js), 0x4E4F534A) + js + \
+        struct.pack("<II", len(blob), 0x004E4942) + bytes(blob)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return len(data)
+
+
+def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_puntos: int = 150_000,
+          out_dir: Path = OUT) -> dict:
+    z = np.load(CACHE / video / "vggt.npz")
+    det_path = Path(deteccion) if deteccion else AUDIT / f"{video}_deteccion.json"
+    det = json.loads(det_path.read_text(encoding="utf-8")) if det_path.is_file() else {"danos": []}
+    danos = det.get("danos", [])
+    cams, dirs = _centros(z["extr"])
+    xyz, cams_c, dirs_c, coche, info = alinear(z["xyz"], cams, dirs, z["t"], danos, largo)
+    rec = pines(xyz, cams_c, dirs_c, z["t"], danos, coche)
+    # thumbnails: reuse Track B's helper (same contract, same folder layout)
+    from nivel5 import modelo3d as gen
+    folder = out_dir / video
+    vpath = ROOT / "data" / "rodi" / "nivel5" / f"{video}.mp4"
+    by_id = {d.get("id"): d for d in danos}
+    for p in rec:
+        p["frame"] = gen._thumb(by_id.get(p["id"], {}), vpath, folder / "frames" / f"{p['id']:02d}.jpg")
+    pts, cols = _voxel(xyz[coche], z["rgb"][coche], max_puntos)
+    size = write_points_glb(folder / "reconstruccion.glb", pts, cols)
+    doc = {"video": f"{video}.mp4", "origen": "reconstruccion", "unidades": "m", "escala": "normalizada",
+           "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+           "modelo": "reconstruccion.glb", "modelo_bytes": size, "puntos": int(len(pts)),
+           "metodo": "VGGT-1B (CC-BY-NC, hackathon demo only) on 20 frames, CPU", "alineacion": info,
+           "analisis": det.get("analisis"), "matricula": det.get("matricula"), "vehiculo": det.get("vehiculo"),
+           "pines": rec}
+    (folder / "pines_reconstruccion.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    return doc
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m nivel5.modelo3d.reconstruccion.a_contrato")
+    ap.add_argument("video")
+    ap.add_argument("--deteccion")
+    ap.add_argument("--largo", type=float, default=4.2)
+    ap.add_argument("--max-puntos", type=int, default=150_000)
+    a = ap.parse_args(argv)
+    doc = build(a.video, a.deteccion, a.largo, a.max_puntos)
+    print(json.dumps({k: v for k, v in doc.items() if k != "pines"}, ensure_ascii=False))
+    print(len(doc["pines"]), "pins")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
