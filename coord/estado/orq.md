@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 07:35
-- **Latido:** 2026-11-29 07:35 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** FROZEN since 07:00 (exempt T-182/T-196/T-197/T-198/T-200/T-206). Demo server on frozen main + tof's cache bundle + T-205 (ca/es backend text, REVISAR/PER CONFIRMAR in the comparison). tof: T-182 (scan precision, error budget first) + T-200 (web look, ONE install candidate, D-048). n3: T-196 pushed, T-206 (3D pins/photos mismatch, Isaac) waiting to be taken. n12: second call for the N2 run + T-204. Waiting on Isaac: daylight xsara lap (T34). T-120 full run 2 ~09:00. Delivery 11:00.
+- **Actualizado:** 2026-11-29 07:57
+- **Latido:** 2026-11-29 07:57 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** FROZEN since 07:00 except Isaac's orders. D-049: N2 quote 94 % / 65 %. D-050: ONE installable iPhone app (web flow in a web view + in-app Face ID scan + 3D views) = the single install candidate → tof T-200 after T-182 A+B; app T-208 (3D relief of the tread, 3D car in report/comparison). n3: T-206 fixed (pins 51/51), waiting app's smoke. n12: T-204 delivery package + deck to 94 %. T-197 leftovers parked (free). Waiting on Isaac: daylight xsara lap (T34), caliper (T31). T-120 full run 2 ~09:00. Delivery 11:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
