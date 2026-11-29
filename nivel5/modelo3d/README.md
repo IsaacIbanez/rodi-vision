@@ -37,6 +37,22 @@ spot of the damage (`zona` text is shown in the card instead).
 ## Track A (`origen: "reconstruccion"`) — real 3D from the video
 Owner `n3` (time-boxed 90 min, see the task). Same contract → the viewer loads it unchanged.
 
+**Hardware (Nil's laptop):** no NVIDIA GPU (Intel Arc integrated), Core Ultra 7 155H, 31 GB RAM → CPU only: no
+COLMAP dense stereo (CUDA), no Gaussian splatting.
+
+**Attempt 1 — classic SfM, pycolmap 4.2.1 (BSD-3, CPU)** · `py -m nivel5.modelo3d.reconstruccion <video>`:
+sharpest frame every 0.3 s (≤ 1280 px) → SIFT (8192 features) → sequential matching → incremental mapping →
+coloured sparse cloud + 3 orthographic views (`data/rodi/nivel5/modelo3d/_trackA/*_sfm_vistas.png`, red = cameras).
+
+| video | frames | registered | 3D points | time (features / matching / mapping) | result |
+|---|---|---|---|---|---|
+| sergi (white BMW X1, glossy) | 111 | 81 | 4 157 | 8 / 32 / 12 s | camera arc OK, almost **no points on the car** (white glossy paint has no texture; points are pillars and other cars) |
+| jordi (old blue Mégane, faded paint) | 250 | 211 | 6 597 | 17 / 17 / 93 s | full loop of the camera, the car's **footprint** shows in the top view, but far too sparse to recognise the car |
+
+Verdict so far: **no-go for classic SfM** on these phone videos (glossy paint, car park, no dense stereo without
+CUDA). Next candidate within the time-box: a learned feed-forward multi-view model (VGGT, `facebook/VGGT-1B-Commercial`
+checkpoint for licence reasons) on ~20 frames, CPU; needs PyTorch CPU + Hugging Face login (pending Nil's OK).
+
 ## Tools and licences
 - three.js r170 (`vendor/three.module.min.js`, `vendor/jsm/{loaders/GLTFLoader.js, controls/OrbitControls.js,
   utils/BufferGeometryUtils.js}`) — MIT, © three.js authors, `vendor/LICENSE-three.txt`; from the npm package `three`.
