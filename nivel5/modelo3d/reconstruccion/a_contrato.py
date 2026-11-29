@@ -42,12 +42,22 @@ def _centros(extr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return c, d / np.linalg.norm(d, axis=1, keepdims=True)
 
 
-def alinear(xyz, cams, dirs, t_frames, danos, largo=4.2):
+def _arriba(extr: np.ndarray) -> np.ndarray:
+    """Image-up direction of every camera in world coordinates (OpenCV: image y points down → −row 1 of R)."""
+    return -extr[:, 1, :3]
+
+
+def alinear(xyz, cams, dirs, t_frames, danos, largo=4.2, arriba_img=None):
     """Returns (xyz_car, cams_car, dirs_car, mask_car, info) in the contract frame."""
     cc = cams.mean(0)
     _, _, vt = np.linalg.svd(cams - cc)
     up = vt[2]
-    if np.median((xyz - cc) @ up) > 0:  # the car (and the ground) are below the phone
+    # sign of "up": the phone is held upright, so every camera's image-up (−Y of OpenCV) points to the sky. Much more
+    # robust than "the car is below the phone" (sergi came out upside down with that rule).
+    if arriba_img is not None and len(arriba_img):
+        if float(np.mean(arriba_img, axis=0) @ up) < 0:
+            up = -up
+    elif np.median((xyz - cc) @ up) > 0:
         up = -up
     # horizontal basis
     a = vt[0] - (vt[0] @ up) * up
@@ -304,7 +314,7 @@ def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_punt
     det = json.loads(det_path.read_text(encoding="utf-8")) if det_path.is_file() else {"danos": []}
     danos = det.get("danos", [])
     cams, dirs = _centros(z["extr"])
-    xyz, cams_c, dirs_c, coche, info = alinear(z["xyz"], cams, dirs, z["t"], danos, largo)
+    xyz, cams_c, dirs_c, coche, info = alinear(z["xyz"], cams, dirs, z["t"], danos, largo, _arriba(z["extr"]))
     coche = limpiar(xyz, z["conf"] if "conf" in z.files else None, coche, conf_pct)
     rec = pines(xyz, cams_c, dirs_c, z["t"], danos, coche)
     # thumbnails: reuse Track B's helper (same contract, same folder layout)
