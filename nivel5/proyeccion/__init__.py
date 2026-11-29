@@ -289,6 +289,31 @@ def buscar_en_cuadro(d: dict, c, R, K, tris, L, W, H, lado_img: int = 518, n: in
     return None if mejor is None else mejor[1:]
 
 
+CORNER = ("faro", "piloto", "aleta", "llanta", "rueda", "parachoques", "retrovisor", "neumatico")
+
+
+def _espejo(nombre: str) -> str:
+    return nombre.replace("izquierd", "@@").replace("derech", "izquierd").replace("@@", "derech")
+
+
+def lado_por_camara(d: dict, cams: list[dict]) -> tuple[dict, str | None]:
+    """T-206: a part on a corner of the car (light, wing, wheel, bumper end, mirror) named LEFT while the phone was
+    clearly on the car's RIGHT at that moment (or the reverse) is almost always the model naming it from the viewer's
+    side (e.g. 'left headlight' = the one on the left of the picture when facing the front). The pin goes on the
+    camera's side, where the photo was taken. Returns (damage with the mirrored part/side, original part) or (d, None)."""
+    pieza, t = str(d.get("pieza") or ""), d.get("timestamp_s")
+    if not cams or t is None or not any(pieza.startswith(c) for c in CORNER):
+        return d, None
+    if "izquierd" not in pieza and "derech" not in pieza:
+        return d, None
+    c, _, _ = pose_en(cams, float(t))
+    lado_cam = "izquierda" if c[1] > 1.0 else "derecha" if c[1] < -1.0 else None
+    if lado_cam is None or lado_cam in pieza.replace("izquierdo", "izquierda").replace("derecho", "derecha"):
+        return d, None
+    d2 = dict(d, pieza=_espejo(pieza), lado=lado_cam)
+    return d2, pieza
+
+
 def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: tuple[int, int], largo: float,
               pines_pieza: dict | None = None, lado_img: int = 518, por_pieza: bool = True) -> list[dict]:
     out = []
@@ -297,6 +322,7 @@ def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: t
     pines_pieza = pines_pieza or {}
     for i, d in enumerate(danos, 1):
         did = d.get("id", i)
+        d, espejo = lado_por_camara(d, cams)
         xn, yn, origen2d = punto_2d(d)
         u, v = pixel(xn, yn, *frame_wh, lado=lado_img)
         tiempos = [d.get("timestamp_s")] + [d.get(k) for k in ("t_ini", "t_fin")]
@@ -317,6 +343,8 @@ def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: t
         rec = {"id": did, "pieza": d.get("pieza"), "lado": d.get("lado"), "tipo": d.get("tipo"),
                "gravedad": d.get("gravedad"), "descripcion": d.get("descripcion") or d.get("zona") or "",
                "t": d.get("timestamp_s"), "punto_2d": [round(xn, 3), round(yn, 3)], "punto_2d_origen": origen2d}
+        if espejo:  # T-206: pinned on the side the phone was filming (the photo's side); the name was mirrored
+            rec.update(pieza_detectada=espejo, lado_corregido_por_camara=True)
         if origen2d == "centro_imagen" and por_pieza:
             rec["punto_2d_origen"] = "busqueda_por_pieza"  # ray picked inside the frame where the part is
         if buenos:

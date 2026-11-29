@@ -110,7 +110,6 @@
   "firma": [
    "parachoques_trasero@0",
    "parachoques_trasero@4",
-   "llanta_trasera_izquierda@4",
    "aleta_delantera_izquierda@10",
    "aleta_delantera_derecha@11",
    "faro_delantero_derecho@13",
@@ -118,7 +117,6 @@
    "faro_delantero_izquierdo@15",
    "rejilla@16",
    "parachoques_delantero@17",
-   "llanta_delantera_derecha@21",
    "puerta_delantera_derecha@22",
    "estribo_derecho@22",
    "aleta_trasera_derecha@27",
@@ -146,7 +144,6 @@
    "parachoques_trasero@8",
    "parachoques_trasero@11",
    "puerta_delantera_derecha@15",
-   "llanta_delantera_derecha@17",
    "faro_delantero_derecho@20",
    "parachoques_delantero@22",
    "faro_delantero_izquierdo@22"

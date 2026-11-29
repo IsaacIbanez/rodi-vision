@@ -66,26 +66,6 @@
   },
   {
    "id": 3,
-   "pieza": "llanta_trasera_izquierda",
-   "lado": "izquierda",
-   "tipo": "llanta_rascada",
-   "gravedad": "leve",
-   "xyz": [
-    -1.699,
-    0.892,
-    1.212
-   ],
-   "normal": [
-    -0.855,
-    0.404,
-    0.325
-   ],
-   "frame": "frames/03.jpg",
-   "t": 4.0,
-   "descripcion": "rozaduras en el borde de la llanta"
-  },
-  {
-   "id": 4,
    "pieza": "aleta_delantera_izquierda",
    "lado": "izquierda",
    "tipo": "abolladura",
@@ -100,12 +80,12 @@
     0.896,
     0.442
    ],
-   "frame": "frames/04.jpg",
+   "frame": "frames/03.jpg",
    "t": 10.2,
    "descripcion": "Abolladura leve con alteración de pintura"
   },
   {
-   "id": 5,
+   "id": 4,
    "pieza": "aleta_delantera_derecha",
    "lado": "derecha",
    "tipo": "abolladura",
@@ -120,12 +100,12 @@
     0.896,
     0.442
    ],
-   "frame": "frames/05.jpg",
+   "frame": "frames/04.jpg",
    "t": 11.0,
    "descripcion": "Abolladura leve en la aleta delantera derecha"
   },
   {
-   "id": 6,
+   "id": 5,
    "pieza": "faro_delantero_derecho",
    "lado": "derecha",
    "tipo": "optica_opaca",
@@ -140,12 +120,12 @@
     0.819,
     0.42
    ],
-   "frame": "frames/06.jpg",
+   "frame": "frames/05.jpg",
    "t": 12.6,
    "descripcion": "Faro delantero derecho amarillento y opaco"
   },
   {
-   "id": 7,
+   "id": 6,
    "pieza": "parachoques_delantero",
    "lado": "delante",
    "tipo": "rayon",
@@ -160,12 +140,12 @@
     0.819,
     0.42
    ],
-   "frame": "frames/07.jpg",
+   "frame": "frames/06.jpg",
    "t": 12.6,
    "descripcion": "Rozadura y rasguño en la esquina del parachoques delantero"
   },
   {
-   "id": 8,
+   "id": 7,
    "pieza": "faro_delantero_izquierdo",
    "lado": "izquierda",
    "tipo": "optica_opaca",
@@ -180,12 +160,12 @@
     0.464,
     0.456
    ],
-   "frame": "frames/08.jpg",
+   "frame": "frames/07.jpg",
    "t": 15.0,
    "descripcion": "Faro desgastado y opaco por el sol"
   },
   {
-   "id": 9,
+   "id": 8,
    "pieza": "rejilla",
    "lado": "delante",
    "tipo": "rotura",
@@ -200,12 +180,12 @@
     0.303,
     0.45
    ],
-   "frame": "frames/09.jpg",
+   "frame": "frames/08.jpg",
    "t": 16.2,
    "descripcion": "Logotipo de la rejilla desprendido o dañado"
   },
   {
-   "id": 10,
+   "id": 9,
    "pieza": "parachoques_delantero",
    "lado": "delante",
    "tipo": "golpe",
@@ -220,32 +200,12 @@
     -0.139,
     0.418
    ],
-   "frame": "frames/10.jpg",
+   "frame": "frames/09.jpg",
    "t": 17.0,
    "descripcion": "Chapa de la matrícula doblada y deformada"
   },
   {
-   "id": 11,
-   "pieza": "llanta_delantera_derecha",
-   "lado": "derecha",
-   "tipo": "llanta_rascada",
-   "gravedad": "leve",
-   "xyz": [
-    1.581,
-    -0.874,
-    1.09
-   ],
-   "normal": [
-    0.413,
-    -0.802,
-    0.431
-   ],
-   "frame": "frames/11.jpg",
-   "t": 20.8,
-   "descripcion": "tapacubos delantero derecho rascado y desgastado"
-  },
-  {
-   "id": 12,
+   "id": 10,
    "pieza": "puerta_delantera_derecha",
    "lado": "derecha",
    "tipo": "rayon",
@@ -260,12 +220,12 @@
     -0.907,
     0.371
    ],
-   "frame": "frames/12.jpg",
+   "frame": "frames/10.jpg",
    "t": 22.1,
    "descripcion": "pequeña rozadura o marca superficial en la chapa"
   },
   {
-   "id": 13,
+   "id": 11,
    "pieza": "estribo_derecho",
    "lado": "derecha",
    "tipo": "rayon",
@@ -280,12 +240,12 @@
     -0.907,
     0.371
    ],
-   "frame": "frames/13.jpg",
+   "frame": "frames/11.jpg",
    "t": 22.1,
    "descripcion": "rozadura en la parte baja del estribo"
   },
   {
-   "id": 14,
+   "id": 12,
    "pieza": "aleta_trasera_derecha",
    "lado": "derecha",
    "tipo": "pintura",
@@ -300,12 +260,12 @@
     -0.884,
     0.452
    ],
-   "frame": "frames/14.jpg",
+   "frame": "frames/12.jpg",
    "t": 27.0,
    "descripcion": "desconchado o quemado del barniz en la aleta trasera"
   },
   {
-   "id": 15,
+   "id": 13,
    "pieza": "parachoques_trasero",
    "lado": "detras",
    "tipo": "pintura",
@@ -320,7 +280,7 @@
     -0.84,
     0.542
    ],
-   "frame": "frames/15.jpg",
+   "frame": "frames/13.jpg",
    "t": 28.8,
    "descripcion": "desconchado de pintura en la parte inferior del parachoques"
   }

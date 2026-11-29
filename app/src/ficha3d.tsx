@@ -258,12 +258,28 @@ async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFich
   raiz.updateMatrixWorld(true)
   const caja = new THREE.Box3().setFromObject(raiz)
   const grupo = new THREE.Group(); grupo.rotation.x = -Math.PI / 2; scene.add(grupo)   // contract Z-up → scene Y-up
+  // T-206 (Isaac 07:30): ONE pin per damage of THIS result, so each pin opens the photo of its own damage. The
+  // projected position is taken only from the projection of the same damage (same id and time, or same part — also
+  // the mirrored name n3 corrected by camera side — within 3 s, each used once); otherwise the part anchor. A projected
+  // point on the side opposite to the damage's side is never used.
   const lista: PinDoc[] = proy?.danos?.filter(p => p.xyz) ?? (Array.isArray(pines) ? pines : pines?.pines ?? [])
-  for (const p of lista) {
-    const d = danos.find(x => x.id === p.id && x.pieza === p.pieza) ?? danos.filter(x => x.pieza === p.pieza)
-      .sort((a, b) => Math.abs((a.timestamp_s ?? 0) - (p.t ?? 0)) - Math.abs((b.timestamp_s ?? 0) - (p.t ?? 0)))[0]
-      ?? ({ id: p.id ?? 0, pieza: p.pieza, lado: 'delante', descripcion: '' } as unknown as DanoFicha)
-    pin(grupo, golpeables, d, p.xyz, p.normal ?? ([p.xyz[0], p.xyz[1], p.xyz[2] - 0.6] as V3))
+  const usados = new Set<PinDoc>()
+  const dt = (d: DanoFicha, p: PinDoc) => Math.abs((d.timestamp_s ?? 0) - (p.t ?? 0))
+  const mismoLado = (d: DanoFicha, p: PinDoc) => {
+    const lado = (p as PinDoc & { lado?: string }).lado ?? d.lado
+    return !((lado === 'izquierda' && p.xyz[1] < -0.15) || (lado === 'derecha' && p.xyz[1] > 0.15))
+  }
+  const vistos: Record<string, number> = {}
+  for (const d of danos) {
+    const libres = lista.filter(p => !usados.has(p) && mismoLado(d, p))
+    const p = libres.find(p => p.id === d.id && dt(d, p) <= 1.5)
+      ?? libres.filter(p => (p.pieza === d.pieza || (p as PinDoc & { pieza_detectada?: string }).pieza_detectada === d.pieza) && dt(d, p) <= 3)
+        .sort((a, b) => dt(d, a) - dt(d, b))[0]
+    if (p) { usados.add(p); pin(grupo, golpeables, d, p.xyz, p.normal ?? ([p.xyz[0], p.xyz[1], p.xyz[2] - 0.6] as V3)); continue }
+    const [pt, n] = ancla(d.pieza, d.lado)   // no projection for this damage: its part, never the opposite side
+    const k = vistos[d.pieza ?? ''] = (vistos[d.pieza ?? ''] ?? -1) + 1
+    if (k) pt[Math.abs(n[0]) > 0.5 ? 1 : 0] += 0.12 * Math.ceil(k / 2) * (k % 2 ? 1 : -1)
+    pin(grupo, golpeables, d, pt, n)
   }
   return caja
 }

@@ -88,3 +88,25 @@ def test_revision_flags_a_left_part_on_the_right():
     mal = {"id": 2, "pieza": "faro_delantero_izquierdo", "lado": "izquierda", "xyz": [2.1, -0.05, 0.6]}
     r = revision([bien, mal], tris, 4.2)
     assert r["en_su_zona"] == 1 and r["fuera"][0]["id"] == 2 and r["fuera"][0]["motivo"] == "lado_o_extremo"
+
+
+def test_light_named_from_the_viewer_goes_to_the_camera_side():
+    # phone on the car's RIGHT (y < 0), front corner, damage called "left headlight": pinned on the right one
+    cam = {"t": 0.0, "centro": [4.0, -2.5, 0.8], "R": [[0.53, 0.85, 0], [0, 0, -1], [-0.85, 0.53, 0]],
+           "K": [[300.0, 0, 259], [0, 300.0, 259], [0, 0, 1]]}
+    tris = malla_provisional()
+    d = {"id": 3, "pieza": "faro_delantero_izquierdo", "lado": "izquierda", "timestamp_s": 0.0}
+    r = proyectar([d], [cam], tris, (518, 518), 4.2)[0]
+    assert r["pieza"] == "faro_delantero_derecho" and r["pieza_detectada"] == "faro_delantero_izquierdo"
+    assert r["xyz"][1] < 0
+
+
+def test_audit_agrees_on_every_published_pin():
+    # T-206: no pin may sit on the side opposite to its part, nor opposite to the camera that took its photo
+    from nivel5.proyeccion import OUT
+    from nivel5.proyeccion.auditar import auditar
+    for p in OUT.glob("*.json"):
+        if p.stem.endswith("_deteccion"):
+            continue
+        malos = [f for f in auditar(json.loads(p.read_text(encoding="utf-8"))) if f["problemas"]]
+        assert not malos, (p.stem, malos)

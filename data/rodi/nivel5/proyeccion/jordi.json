@@ -998,8 +998,8 @@
   },
   {
    "id": 6,
-   "pieza": "faro_delantero_izquierdo",
-   "lado": "izquierda",
+   "pieza": "faro_delantero_derecho",
+   "lado": "derecha",
    "tipo": "optica_opaca",
    "gravedad": "media",
    "descripcion": "Faro delantero izquierdo amarillento y opaco por desgaste",
@@ -1009,18 +1009,20 @@
     0.5
    ],
    "punto_2d_origen": "busqueda_por_pieza",
+   "pieza_detectada": "faro_delantero_izquierdo",
+   "lado_corregido_por_camara": true,
    "metodo": "rayo_camara",
    "rayos": 3,
-   "rayos_coherentes": 1,
+   "rayos_coherentes": 3,
    "xyz": [
-    1.953,
-    0.173,
-    0.744
+    1.925,
+    -0.519,
+    0.768
    ],
    "normal": [
-    1.0,
+    0.6,
     0.0,
-    0.0
+    0.8
    ]
   },
   {
@@ -1268,8 +1270,8 @@
   },
   {
    "id": 16,
-   "pieza": "aleta_trasera_izquierda",
-   "lado": "izquierda",
+   "pieza": "aleta_trasera_derecha",
+   "lado": "derecha",
    "tipo": "falta_pieza",
    "gravedad": "media",
    "descripcion": "Falta la tapa del depósito de combustible",
@@ -1279,17 +1281,19 @@
     0.5
    ],
    "punto_2d_origen": "busqueda_por_pieza",
-   "metodo": "pieza",
+   "pieza_detectada": "aleta_trasera_izquierda",
+   "lado_corregido_por_camara": true,
+   "metodo": "rayo_camara",
    "rayos": 3,
-   "rayos_coherentes": 0,
+   "rayos_coherentes": 3,
    "xyz": [
-    -1.455,
-    0.805,
-    0.5
+    -1.879,
+    -0.637,
+    0.91
    ],
    "normal": [
-    -0.0,
-    1.0,
+    -1.0,
+    0.0,
     0.0
    ]
   }
