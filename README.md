@@ -2,7 +2,7 @@
 
 > ⚠️ **Private repo.** Rodi's data lives in `data/rodi/` and must never be published (D-011).
 >
-> © 2026 the Rodi Vision team. **Proprietary, all rights reserved** — submitted to HackEPS 2026 for evaluation only;
+> © 2026 Isaac Ibáñez Millán, Nil March Gensana and Didac Heredia Samper (the Rodi Vision team). **Proprietary, all rights reserved** — submitted to HackEPS 2026 for evaluation only;
 > any other use (production, commercial, copies, derivatives) needs a licence from the authors. See [`LICENSE`](LICENSE) (D-045).
 
 Mobile web app for the **check-in at the workshop**: with the phone's camera the mechanic reads the tyre
