@@ -258,3 +258,44 @@ def test_diagnostico():
     assert set(d) >= {"memoria", "trabajos", "hilos", "carpetas"}
     assert d["trabajos"]["max"] == bm.MAX_JOBS
     assert set(d["carpetas"]) == {"subidas", "frames_n5", "imagenes_n3", "n3_normalizadas"}
+
+
+# --- T-156: /api/n5 adds the 3D car with pins (nivel5.modelo3d), no LLM ---
+def _fake_n5(monkeypatch, tmp_path):
+    import backend.main as main
+    fake = lambda path, *a, **k: {"danos": [{"id": 1, "pieza": "puerta_delantera_izquierda", "lado": "izquierda",  # noqa: E731
+                                            "tipo": "rayon", "gravedad": "leve", "timestamp_s": 2.0}],
+                                  "avisos": [], "analisis": "completo"}
+    real = main._level_fn
+    monkeypatch.setattr(main, "_level_fn", lambda lv: fake if lv == 5 else real(lv))
+
+
+def test_t156_n5_returns_modelo3d(monkeypatch, tmp_path):
+    _fake_n5(monkeypatch, tmp_path)
+    d = c.post("/api/n5", files={"video": ("v.mp4", b"\x00\x00\x00 ftyp-t156", "video/mp4")}).json()
+    m = d["modelo3d"]
+    assert m["origen"] == "generico" and m["glb"].endswith("modelo.glb")
+    assert c.get("/" + m["glb"]).status_code == 200
+    pines = c.get("/" + m["pines"]).json()["pines"]
+    assert pines[0]["pieza"] == "puerta_delantera_izquierda" and pines[0]["xyz"][1] > 0
+
+
+def test_t156_n5_async_job_has_modelo3d(monkeypatch, tmp_path):
+    import time
+    _fake_n5(monkeypatch, tmp_path)
+    j = c.post("/api/n5", files={"video": ("v.mp4", b"\x00\x00\x00 ftyp-t156b", "video/mp4")},
+               data={"asincrono": "1"}).json()
+    for _ in range(50):
+        r = c.get(j["url"]).json()
+        if r["estado"] != "pendiente":
+            break
+        time.sleep(0.1)
+    assert r["estado"] == "hecho" and "modelo3d" in r["resultado"]
+
+
+def test_t156_build_failure_never_breaks_n5(monkeypatch, tmp_path):
+    import nivel5.modelo3d as m3
+    _fake_n5(monkeypatch, tmp_path)
+    monkeypatch.setattr(m3, "build", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    r = c.post("/api/n5", files={"video": ("v.mp4", b"\x00\x00\x00 ftyp-t156c", "video/mp4")})
+    assert r.status_code == 200 and "modelo3d" not in r.json()

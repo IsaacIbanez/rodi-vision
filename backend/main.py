@@ -352,13 +352,53 @@ def n4(vehiculo: dict = Body(...)) -> JSONResponse:
     return _run(4, lambda: _sim_n4(vehiculo), vehiculo)
 
 
+# T-156: 3D car with the damages pinned (nivel5.modelo3d, Track B "generico"), built per analysis with 0 LLM calls
+# and served under /modelo3d/<video id>/ (modelo.glb, pines.json, frames/NN.jpg). Bounded: the oldest folders go.
+_MODELS3D = ROOT / "data" / "cache" / "modelo3d"
+MAX_MODELS3D = int(os.environ.get("RODI_MAX_MODELOS3D", "40"))
+
+
+def _add_model3d(data: dict, video_path: str) -> None:
+    """Adds the optional root field `modelo3d` {glb, pines, origen} to a Level 5 answer. Never raises: on any
+    problem the field is omitted (one line in the log). Also for 0 damages (a clean car to rotate, ~60 KB)."""
+    if not isinstance(data, dict) or data.get("_simulado") or data.get("analisis") == "no_disponible":
+        return
+    try:
+        from nivel5.api import _id_video
+        from nivel5.modelo3d import build
+        vid = _id_video(Path(video_path))
+        folder = _MODELS3D / vid
+        folder.mkdir(parents=True, exist_ok=True)
+        det = folder / "deteccion.json"
+        det.write_text(json.dumps({k: v for k, v in data.items() if not k.startswith("_")}, ensure_ascii=False),
+                       encoding="utf-8")
+        doc = build(vid, str(det), video_path=video_path, out_dir=_MODELS3D)
+        data["modelo3d"] = {"glb": f"modelo3d/{vid}/modelo.glb", "pines": f"modelo3d/{vid}/pines.json",
+                            "origen": doc.get("origen", "generico")}
+        olds = sorted((d for d in _MODELS3D.iterdir() if d.is_dir()), key=lambda d: d.stat().st_mtime)
+        for d in olds[:max(0, len(olds) - MAX_MODELS3D)]:
+            shutil.rmtree(d, ignore_errors=True)
+    except Exception as e:  # noqa: BLE001 — the 3D view is optional
+        print(f"[modelo3d] not built: {type(e).__name__}: {e}")
+
+
+def _n5_with_model(fn: Callable[..., Any]) -> Callable[..., Any]:
+    def run(path: str, *a: Any, **kw: Any) -> dict:
+        data = fn(path, *a, **kw)
+        _add_model3d(data, path)
+        return data
+    return run
+
+
 @app.post("/api/n5")
 def n5(video: UploadFile = File(...), asincrono: bool = Form(False)) -> JSONResponse:
+    fn = _level_fn(5)
+    kw = {"_fn": _n5_with_model(fn)} if fn is not None else {}
     with _Uploads() as up:
         path = up.save(video)
         if asincrono:
-            return _launch(5, _sim_n5, up.keep(), path)
-        return _run(5, _sim_n5, path)
+            return _launch(5, _sim_n5, up.keep(), path, **kw)
+        return _run(5, _sim_n5, path, **kw)
 
 
 @app.get("/api/trabajo/{ident}")
@@ -439,6 +479,9 @@ def diagnostico() -> dict:
 _FRAMES = ROOT / "data" / "cache" / "nivel5"
 _FRAMES.mkdir(parents=True, exist_ok=True)
 app.mount("/frames", StaticFiles(directory=_FRAMES, check_dir=False), name="frames")
+
+_MODELS3D.mkdir(parents=True, exist_ok=True)
+app.mount("/modelo3d", StaticFiles(directory=_MODELS3D, check_dir=False), name="modelo3d")
 
 # Annotated N3 pictures (nivel3.api returns anotada = "n3/<file>.jpg", D-013).
 _N3_PICTURES = ROOT / "data" / "cache" / "nivel3"
