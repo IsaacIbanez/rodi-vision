@@ -29,3 +29,6 @@ R01_DI_td_r5.json.zz,exterior,5.5,caliper,iPhone 14 TrueDepth 24 frames 19 cm fr
 R03_C_td_r2.json.zz,interior,4.6,caliper,tyre R03 again (Isaac: same wheel as test5) iPhone 14 TrueDepth 20 frames 18 cm frontal; was test7.zz - Isaac 2026-11-29 00:30
 R03_C_td_r2.json.zz,centro,4.6,caliper,tyre R03 again (Isaac: same wheel as test5) iPhone 14 TrueDepth 20 frames 18 cm frontal; was test7.zz - Isaac 2026-11-29 00:30
 R03_C_td_r2.json.zz,exterior,4.6,caliper,tyre R03 again (Isaac: same wheel as test5) iPhone 14 TrueDepth 20 frames 18 cm frontal; was test7.zz - Isaac 2026-11-29 00:30
+R01_DI_td_r6.json.zz,interior,5.5,caliper,tyre R01 again (Isaac repeated the first wheel) iPhone 14 TrueDepth 20 frames 21 cm hand-held; caliper NOT re-measured as far as tof knows; was test8.zz - Isaac 2026-11-29 01:13
+R01_DI_td_r6.json.zz,centro,5.5,caliper,tyre R01 again (Isaac repeated the first wheel) iPhone 14 TrueDepth 20 frames 21 cm hand-held; caliper NOT re-measured as far as tof knows; was test8.zz - Isaac 2026-11-29 01:13
+R01_DI_td_r6.json.zz,exterior,5.5,caliper,tyre R01 again (Isaac repeated the first wheel) iPhone 14 TrueDepth 20 frames 21 cm hand-held; caliper NOT re-measured as far as tof knows; was test8.zz - Isaac 2026-11-29 01:13
