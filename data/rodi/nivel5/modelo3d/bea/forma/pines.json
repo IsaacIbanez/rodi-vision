@@ -1,0 +1,27 @@
+{
+ "video": "bea.mp4",
+ "analisis": null,
+ "matricula": "8333 MPP",
+ "vehiculo": "Toyota C-HR (gris)",
+ "origen": "forma",
+ "unidades": "m",
+ "modelo": "modelo.glb",
+ "modelo_bytes": 155556,
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "metodo": "T-175: semi-abstract body fitted to the VGGT point cloud (height and width profiles per slice, symmetry-completed), real dimensions of the model, not a scan",
+ "dimensiones_m": {
+  "largo": 4.36,
+  "ancho": 1.8,
+  "alto": 1.55,
+  "fuente": "ficha del modelo"
+ },
+ "perfil": {
+  "maletero": 0.575,
+  "fin_luna_trasera": -0.46,
+  "inicio_techo": -0.02,
+  "fin_techo": 0.15,
+  "fin_parabrisas": 0.23,
+  "capo": 0.78
+ },
+ "pines": []
+}

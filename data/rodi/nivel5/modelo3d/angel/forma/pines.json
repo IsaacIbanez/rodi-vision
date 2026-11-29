@@ -1,0 +1,27 @@
+{
+ "video": "angel.mp4",
+ "analisis": null,
+ "matricula": "1543 LBN",
+ "vehiculo": "Renault Clio (azul)",
+ "origen": "forma",
+ "unidades": "m",
+ "modelo": "modelo.glb",
+ "modelo_bytes": 155500,
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "metodo": "T-175: semi-abstract body fitted to the VGGT point cloud (height and width profiles per slice, symmetry-completed), real dimensions of the model, not a scan",
+ "dimensiones_m": {
+  "largo": 4.05,
+  "ancho": 1.73,
+  "alto": 1.44,
+  "fuente": "ficha del modelo"
+ },
+ "perfil": {
+  "maletero": 0.8,
+  "fin_luna_trasera": -0.46,
+  "inicio_techo": -0.233,
+  "fin_techo": 0.1,
+  "fin_parabrisas": 0.36,
+  "capo": 0.724
+ },
+ "pines": []
+}

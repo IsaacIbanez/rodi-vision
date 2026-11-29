@@ -1,0 +1,108 @@
+{
+ "video": "sergi.mp4",
+ "analisis": null,
+ "matricula": "8958 NBR",
+ "vehiculo": "BMW X1 (blanco)",
+ "origen": "forma",
+ "unidades": "m",
+ "modelo": "modelo.glb",
+ "modelo_bytes": 155556,
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "metodo": "T-175: semi-abstract body fitted to the VGGT point cloud (height and width profiles per slice, symmetry-completed), real dimensions of the model, not a scan",
+ "dimensiones_m": {
+  "largo": 4.45,
+  "ancho": 1.82,
+  "alto": 1.6,
+  "fuente": "ficha del modelo"
+ },
+ "perfil": {
+  "maletero": 0.725,
+  "fin_luna_trasera": -0.46,
+  "inicio_techo": -0.34,
+  "fin_techo": 0.05,
+  "fin_parabrisas": 0.36,
+  "capo": 0.612
+ },
+ "pines": [
+  {
+   "id": 1,
+   "pieza": "puerta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    0.53,
+    0.919,
+    0.667
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "../frames/01.jpg",
+   "t": 9.5,
+   "descripcion": "raya vertical alargada en la chapa"
+  },
+  {
+   "id": 2,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    2.235,
+    0.0,
+    0.444
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "frame": "../frames/02.jpg",
+   "t": 18.4,
+   "descripcion": "Leve rozadura en la esquina izquierda del parachoques"
+  },
+  {
+   "id": 3,
+   "pieza": "puerta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -0.53,
+    -0.917,
+    0.667
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "../frames/03.jpg",
+   "t": 27.6,
+   "descripcion": "Leves arañazos y rozaduras"
+  },
+  {
+   "id": 4,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -2.235,
+    0.0,
+    0.444
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "frame": "../frames/04.jpg",
+   "t": 30.1,
+   "descripcion": "Rozadura superficial en la esquina inferior izquierda"
+  }
+ ]
+}
