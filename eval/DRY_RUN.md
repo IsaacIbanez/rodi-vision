@@ -66,3 +66,23 @@ python -m eval.corregir --nivel 5 --entrada data/rodi/nivel5 --salida out/n5/
 N2 accuracy = fields of `nivel1.interpretar(codigo)` vs the output (same fields as `nivel2/evaluar.py`);
 N5 score = copy `out/n5/<video>.json` to `data/rodi/nivel5/auditoria/<video>_dry.json` in a scratch clone and run
 `python data/rodi/nivel5/auditoria/puntuar.py dry`.
+
+## Run 1.5 results (pre-freeze, T-190)
+Run by `app` on 2026-11-29 05:05-05:25, `main` at 5a2b1a5, Didac's laptop (Win 11, Python 3.14); pasted here by
+`orq` from app's message (the file was locked by T-120). Offline = fresh clone in a temp folder, no key (existing
+Python env, not a fresh venv). Cheap model = Didac's key, LLM cache ON (quota rule), N2 + N5 only (N1/N3/N4 make no
+LLM call by default). Outputs stayed on Didac's laptop (not pushed).
+
+| Level | Run 1 | Run 1.5 offline | Run 1.5 cheap model |
+|---|---|---|---|
+| 1 | 17/17 valid | 17/17 valid, 0 errors, 7 warnings = real (codes without DOT, junk line, 10-year tyre) | = offline |
+| 2 | 42/80 (52 %), 3/14 perfect | 14/14 valid · 52/80 (65 %), 4/14 perfect, DOT 4/10, 9.3 s/photo, engine local | 14/14 valid · 64/80 (80 %), 7/14 perfect, DOT 6/10, 27.3 s/photo, engine local+barato on 14/14 |
+| 3 nil / tof | 11/11, 2/2 valid | 11/11, 2/2 valid, 0 errors | = offline |
+| 4 | DI cambiar · DD correcto · TI ilegal · TD planificar | same, redaccion=plantilla | = offline |
+| 5 | offline valid; online stopped (quota) | 5/5 valid, analisis=no_disponible (sin_clave) + D-037 warning | 5/5 valid, analisis=completo, 3-6 s/video (cache), plates read; puntuar.py: 9/9 strict (100 %), 20/27 lenient, 21/28 real detections, side 19/20 |
+
+Regressions: none in validity or accuracy (no invalid JSON, no error, offline D-032 holds). Findings:
+- N2 cheap model 64/80 here vs 66/80 in D-042: 2 fields, within the run-to-run variation; the number to quote stays.
+- N2 latency 27.3 s/photo here vs 11.1 s in T-181: every photo did 4 reads (A+B+C after disagreement), each sending
+  the full-res 4000 px crop → T-194.
+- This run is from before T-185's DOT-only second pass (tof, 05:12): run 2 (~09:00) must include it.
