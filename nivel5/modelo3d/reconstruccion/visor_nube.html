@@ -89,7 +89,7 @@ if (bruto) {
       pointMats.push(o.material);
       total += o.geometry.attributes.position.count;
     }
-    if (o.isMesh) { o.material.transparent = true; o.material.depthWrite = false; }
+    if (o.isMesh && capa === 'carcasa') { o.material.transparent = true; o.material.depthWrite = false; }
     if (capa && (o.isPoints || o.isMesh)) (capas[capa] ||= []).push(o);
   });
   // pins (contract frame Z-up → same −90° about X as the GLB root)
