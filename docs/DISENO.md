@@ -98,3 +98,21 @@ not of product: functions, steps, texts, rules, the four-state traffic light and
 `?demo=1` offline, review / report / recorder / derived screens at 360 and 412 px, 0 page or console errors.
 **Not yet checked:** the in-app viewfinder on a real phone (needs HTTPS: the tunnel URL), contrast measured on the
 translucent capsules over a real camera image.
+
+
+## RodiDepth (iPhone scan app, `tof-ios/`) — same language in UIKit (D-048, T-200)
+The Face ID scan app opened by the `rodidepth://` link uses these tokens too (`tof-ios/Sources/Theme.swift` mirrors
+`tokens.css`: ink, ground, sunken surface, yellow accent, the yellow / green / red washes). Screens, as rendered by
+the iOS Simulator in CI (`docs/img/rodidepth_*.png`):
+
+| screen | file | what carries the language |
+|---|---|---|
+| scan, guided | `rodidepth_2_scan_ca.png` (`_es`) | wash, heavy title "Vista 3 de 5", depth view in a card, hint in a dark capsule over it, **one segment per view** (ink = taken, yellow = the one being looked for), figures in mono |
+| manual capture | `rodidepth_1_manual_ca.png` | inputs with the 18 pt radius, segmented control on the sunken surface, primary pill (ink, 64 pt, yellow circle with the arrow) |
+| sending | `rodidepth_3_uploading_ca.png` | neutral wash, spinner in a white circle |
+| sent | `rodidepth_4_done_ca.png` (`_es`) | green wash, "◀ Safari" note in a white pill (iOS gives no way back to the calling app; a `volver=` link parameter turns it into a primary button) |
+| could not send | `rodidepth_5_error_ca.png` | red wash, primary "Tornar a enviar", plain pill "Compartir el fitxer" |
+| no Face ID camera / no permission | `rodidepth_6_nodepth_ca.png`, `rodidepth_7_denied_ca.png` | notice with the Face ID symbol on ink |
+
+Differences on purpose: the system font with the web's weights (Fira Sans is not bundled), the monospaced system
+font for figures, and no app icon or launch artwork yet. Wording follows the web (ca / es, `idioma` in the link).
