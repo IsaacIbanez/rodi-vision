@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 05:43
-- **Latido:** 2026-11-29 05:43 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** n3data out of usage since 05:24 (nothing half-done); handoff rebuilt by orq and sent to all, successor = app. n3 silent since 05:07. T-195 camera bug fixed (c3f57df). T-194 N2 latency free (n12 back ~05:50). tof: T-187 waits for Isaac's scans. Freeze 07:00, T-120 run 2 ~09:00.
+- **Actualizado:** 2026-11-29 06:03
+- **Latido:** 2026-11-29 06:03 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** n12 back, took T-194 (N2 latency). app took over n3data's area and starts the demo server on Didac's laptop (it was NOT running). n3 + n3data silent. tof: T-187 waits for Isaac's scans (HUMANOS T33). Freeze 07:00, T-120 run 2 ~09:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
