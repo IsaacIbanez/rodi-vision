@@ -15,7 +15,7 @@
 > Nota: 60 % niveles · **20 % utilidad real** (rápido para el recepcionista, claro para el cliente) ·
 > 10 % calidad técnica (robustez con fotos malas) · 10 % presentación.
 > Idea fuerza: **"un recepcionista sin formación, < 3 min, y el cliente entiende su informe"**.
-> Frase gancho N2: **"lee el flanco sin internet y gratis; solo si duda, pregunta a un modelo barato"**.
+> Frase gancho N2 (D-039): **"lee el flanco de una sola foto: un modelo barato lo lee, el OCR local lo comprueba y toma el relevo sin internet"**.
 
 ## Reparto en el escenario (propuesta; confirmar entre los 3)
 | Quién | Papel | Qué hace |
@@ -26,8 +26,8 @@
 
 ## Material (comprobar 15 min antes)
 - **Móvil de la demo**: Android, app abierta en catalán por la URL del túnel, brillo al máximo, sin notificaciones.
-- **Portátil de la demo** (D-017: el móvil solo captura, el portátil calcula): el que tenga ≥ 1 GB libre (el de Didac
-  iba justo de memoria la noche anterior, HUMANOS T24). `scripts\demo.ps1` (abajo), `GEMINI_API_KEY` **propia de la
+- **Portátil de la demo** (D-017: el móvil solo captura, el portátil calcula): **el de Isaac** (lee un flanco en ~6 s;
+  el de Nil tarda ~65 s; HUMANOS T25), con ~1,1 GB libres para el backend (T-144). `scripts\demo.ps1` (abajo), `GEMINI_API_KEY` **propia de la
   demo** en su `.env` (la cuota gratuita es de 500 peticiones/día por modelo: si los Claudes la gastan, todo va +30 s)
   y `pip install -r requirements.txt` reciente (incluye `onnxruntime` para el OCR local).
 - **Prueba de humo** (T-140, 1-2 min, 0 llamadas nuevas a la IA): `powershell -ExecutionPolicy Bypass -File scripts\smoke.ps1`
@@ -100,10 +100,10 @@ en cada arranque): generarlo con el túnel de la demo.
 | 1:10 | Didac | **DI**: foto del flanco + foto del testigo de desgaste (de lado o **apoyado en la banda**) → pasa sola a **DD** | Isaac: "Cada foto se sube al momento y se procesa en paralelo (⏳ → ✅): el recepcionista no espera." |
 | 1:40 | Didac | Foto mala a propósito (tapando la luz) → **"La foto és massa fosca"** | "Robustez: avisa al momento, no después." |
 | 2:00 | Didac | **DD, TI, TD** rápido | — |
-| 2:30 | Didac | **Revisió**: 4 neumáticos con semáforo, confianza y avisos. **Tocar el icono** junto a la medida leída → "🖥 local · 0 € · ~2 s" | Isaac: "El flanco lo ha leído un OCR **en el portátil, sin internet y gratis**. Si duda (reflejo, letra gastada), pregunta a un modelo barato por menos de una milésima de euro y votan. Lo que escribe la IA lo valida un parser de reglas." |
+| 2:30 | Didac | **Revisió**: 4 neumáticos con semáforo, confianza y avisos. **Tocar el icono** junto a la medida leída → "🖥 local · 0 € · ~2 s" | Isaac: "Una sola foto por rueda: la lee un modelo barato (menos de una milésima de euro por foto) y el OCR **del portátil** la comprueba; sin internet, el OCR local sigue solo. Lo que escribe la IA lo valida un parser de reglas (N1: 208 de 208 códigos reales)." |
 | 3:00 | Nil | **N3 en 60 s** (rueda gastada): "Mesurar un pneumàtic" → foto del testigo de desgaste (apoyado en la banda) → mm + semáforo + imagen anotada | "El testigo de desgaste mide 1,6 mm: con la proporción entre el surco y el testigo sacamos la profundidad, en el portátil, sin internet y sin accesorios." Si el equipo de Isaac tiene Face ID listo: "y con el sensor 3D del iPhone, el mapa de la banda". (`ENSAYO_DEMO.md` §B) |
 | 4:00 | Didac | **Volta de 360°**: grabar (20-40 s, empezando por cualquier lado) → "Buscant danys…" (**~45 s en frío**) | Isaac rellena la espera: "Mientras el portátil mira el vídeo fotograma a fotograma (Gemini Flash-Lite con el vocabulario de las fichas de Rodi), el informe de las ruedas ya está hecho." |
-| 4:45 | Didac | **Ficha de entrada**: coche visto desde arriba con los daños numerados, foto de cada uno, zona y segundo del vídeo; añadir/quitar a mano | Isaac: "En los daños que se ven de verdad en los vídeos de Rodi encontramos **8-9 de 9**; 3 de cada 4 cosas que marcamos son reales; el lado acierta en 19 de 20 (y pillamos dos fichas de referencia con izquierda y derecha cambiadas). El recepcionista confirma." |
+| 4:45 | Didac | **Ficha de entrada**: coche visto desde arriba con los daños numerados, foto de cada uno, zona y segundo del vídeo; añadir/quitar a mano | Isaac: "En los daños que se ven de verdad en los vídeos de Rodi encontramos **8-9 de 9**; 3 de cada 4 cosas que marcamos son reales; el lado acierta en 19 de 20 (y pillamos dos fichas de referencia con izquierda y derecha cambiadas). Toca **«Vista 3D»**: gira el coche con el dedo y toca una aguja para ver el daño (carrocería genérica, no es un escaneo de este coche). El recepcionista confirma." |
 | 5:15 | Didac | **Informe** (ya calculado, 1-2 s): ⏱ < 3 min · semáforo por rueda · recomendación · ficha · **ES/CA** | "Las reglas deciden (semáforo de Rodi, DOT > 10 años, ejes, desgaste irregular); la IA solo redacta, y si tarda, sale una plantilla." |
 | 5:45 | Didac | **QR per al client** → escanearlo con otro móvil | "El cliente se lo lleva en el móvil o impreso." |
 | 6:05 | Didac | (opcional) **Lliurament (sortida)** → 2.ª vuelta → **"⚠ 1 dany nou"** | "El extra de Rodi: comparar entrada y salida. Ahora sí sabemos si *ja hi era*." |
@@ -133,17 +133,18 @@ en cada arranque): generarlo con el túnel de la demo.
   privacidad, sin internet, 0 €; barato = robustez con reflejos. `auto` combina y vota; un parser de reglas (N1)
   descarta lecturas imposibles (semana 60, fecha futura, medida no plausible).
 - **¿Qué error tenéis en el N3?** → testigo de desgaste: proporción con un patrón conocido (1,6 mm), local; la cifra
-  con ruedas reales sale del ensayo en el stand (`ENSAYO_DEMO.md` §A). **[HUECO Face ID]** (`tof`, 00:04, **no decir "0,3 mm"**):
-  4 ruedas, 21 estrías contra pie de rey → encuentra todas las estrías, pero el error llega a ±1-2 mm según la rueda
-  (MAE 0,64 mm). Frase honesta: "la cámara Face ID encuentra cada estría y da su profundidad con ~±1 mm, orientativa".
+  con ruedas reales sale del ensayo en el stand (`ENSAYO_DEMO.md` §A). **[HUECO Face ID]** (`tof`, 01:35, final; **no decir "0,3 mm" ni "se equivoca hacia el lado seguro"**):
+  3 ruedas, 30 estrías contra pie de rey → encuentra todas las estrías, error de ±1 mm aprox. (peor −1,5 mm).
+  Frase: "la cámara Face ID encuentra cada estría y da su profundidad con ~±1 mm, orientativa".
   Cómo se enseña: en la app RodiDepth del iPhone escanear la banda → Compartir → Archivos; en nuestra app, N3 →
   "Escaneig 3D (Face ID)" → elegir el `.json.zz` → sale *orientativa* con la lectura bruta y la corregida.
 - **¿Y el 3D / LiDAR?** → probamos el sensor ToF de un Android vía web: ARCore entrega la profundidad suavizada
   (~2 mm de error frente al pie de rey, 5,5 mm reales), así que lo descartamos con datos (D-035). Ahora: Face ID del
   iPhone (luz estructurada). Mientras, foto del testigo de desgaste (1,6 mm): proporción, local, sin accesorios; si
   no se puede medir, la app pide repetir y no inventa.
-- **¿Qué IA usáis?** → local primero (D-032): OCR local (RapidOCR), reglas y plantillas en el portátil; Gemini
-  **Flash-Lite** solo de respaldo (N2 si el OCR duda, N5 vídeo, N3 último recurso). Rodi autorizó usar APIs externas (D-011).
+- **¿Qué IA usáis?** → reglas y plantillas en el portátil (N1, N3, N4); Gemini **Flash-Lite** lee la foto del flanco
+  (N2, D-039; el OCR local RapidOCR la comprueba y sigue solo sin red) y el vídeo (N5; el vídeo se borra de Google al
+  acabar, T-147); en el N3, solo como último recurso y nunca como profundidad (T-127). Rodi autorizó usar APIs externas (D-011).
 - **¿Funciona sin internet?** → sí lo esencial: lectura del flanco (local), entrada manual, semáforo e informe.
 - **¿Y si la foto es mala?** → control de calidad en el móvil, confianza por dato, avisos y corrección manual.
 - **¿Cuánto tarda?** → el recepcionista ≈ 1 min para las 4 ruedas (medido con Didac); el procesado va en paralelo

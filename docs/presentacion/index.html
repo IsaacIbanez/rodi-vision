@@ -117,30 +117,30 @@
     <span class="etiqueta">Com funciona · xifres reals</span>
     <table>
       <tr><td>N1</td><td class="que">Codi del pneumàtic → dades</td>
-        <td>Parser de regles, sense IA, instantani · <span class="gran">14/14</span> codis reals etiquetats interpretats</td></tr>
+        <td>Parser de regles, sense IA, &lt; 1 ms · <span class="gran">208/208</span> variants reals de codi (13 famílies); valors impossibles → buit + avís</td></tr>
       <tr><td>N2</td><td class="que">Llegir el flanc d'una foto</td>
-        <td>OCR local (0 €) + model barat només si dubta · 14 fotos reals: <span class="gran">86 %</span> dels camps (auto), 65 % només local, sense internet</td></tr>
+        <td>Una foto per roda: un model barat la llegeix, l'OCR local la comprova i continua sol sense internet · 14 fotos reals: <span class="gran">86 %</span> dels camps amb el model barat, 65 % només local (11/14 amb mida vàlida); si no es llegeix, demana repetir-la</td></tr>
       <tr><td>N3</td><td class="que">Profunditat del dibuix</td>
         <td>Testimoni de desgast (1,6 mm), local: error &lt; 0,2 mm en banc sintètic · error amb rodes reals <span class="pendent">PENDENT</span><br>
-          Sensor Face ID de l'iPhone: troba totes les estries; profunditat a ±1 mm aprox. (4 pneumàtics, 21 estries), orientatiu · calibratge <span class="pendent">PENDENT</span></td></tr>
+          Sensor Face ID de l'iPhone: troba totes les estries; profunditat a ±1 mm aprox. (3 pneumàtics, 30 estries amb peu de rei; pitjor −1,5 mm), orientatiu</td></tr>
       <tr><td>N4</td><td class="que">Informe per al client</td>
-        <td>Regles de Rodi (semàfor, DOT &gt; 10 anys, eixos) + plantilles ca/es · la IA només redacta, i és opcional</td></tr>
+        <td>Regles de Rodi (semàfor, DOT &gt; 10 anys, eixos) + plantilles ca/es · la IA només redacta, i és opcional · sense veredicte amb una lectura orientativa a prop de 1,6 / 3 mm</td></tr>
       <tr><td>N5</td><td class="que">Danys en el vídeo 360°</td>
-        <td>Vídeos de Rodi: <span class="gran">8-9 de 9</span> danys clarament visibles trobats · 20/27 amb els ambigus · 21/28 detectats reals o plausibles · costat 19/20 (2 fitxes de Rodi tenien esquerra/dreta canviats)</td></tr>
+        <td>Vídeos de Rodi: <span class="gran">8-9 de 9</span> danys clarament visibles trobats · 20/27 amb els ambigus · 21/28 detectats reals o plausibles · costat 19/20 (2 fitxes de Rodi tenien esquerra/dreta canviats) · ~45 s per vídeo · fitxa 3D amb carrosseria genèrica i els danys reals</td></tr>
     </table>
-    <div class="font"><span>Fonts: <code>eval/DRY_RUN.md</code> (N1) · <code>docs/DEMO.md</code>, <code>docs/IDEAS.md</code> T-155 (N2) · <code>nivel3/test_testigo.py</code>, <code>data/propio/nivel3/tof/README.md</code> (N3) · <code>data/rodi/nivel5/auditoria/README.md</code> (N5)</span><span>4</span></div>
+    <div class="font"><span>Fonts: <code>nivel1/casos_reales.csv</code>, <code>docs/ROBUSTEZ.md</code> (N1) · <code>docs/DEMO.md</code>, <code>docs/IDEAS.md</code> T-155 (N2) · <code>nivel3/test_testigo.py</code>, <code>data/propio/nivel3/tof/README.md</code> (N3) · <code>data/rodi/nivel5/auditoria/README.md</code> (N5)</span><span>4</span></div>
   </section>
 
   <!-- 5 · Local primer -->
   <section class="slide">
     <span class="etiqueta">Local primer</span>
-    <h2>Funciona al portàtil del taller.<br>La IA del núvol, només de reserva.</h2>
+    <h2>Funciona al portàtil del taller.<br>Sense internet, no s'atura.</h2>
     <div class="fila xifres">
       <div class="xifra verd"><div class="n">0 €</div><div class="t">lectura del flanc amb OCR local, sense internet</div></div>
       <div class="xifra"><div class="n">56 MB</div><div class="t">de memòria del servidor en repòs (un sol procés)</div></div>
       <div class="xifra info"><div class="n">5/5</div><div class="t">nivells responen sense clau d'IA, amb un avís clar</div></div>
     </div>
-    <p class="nota">Sense internet continuen funcionant: lectura del flanc, entrada manual, semàfor i informe. Gemini Flash-Lite només entra si l'OCR dubta (N2), per al vídeo (N5) i com a últim recurs al N3.</p>
+    <p class="nota">Sense internet continuen funcionant: lectura del flanc, entrada manual, semàfor i informe. Gemini Flash-Lite llegeix la foto del flanc (N2) i el vídeo (N5, que s'esborra de Google en acabar); al N3 només com a últim recurs i mai com a profunditat. Servidor de la demo: ~1,1 GB de memòria, un sol procés.</p>
     <div class="font"><span>Fonts: <code>docs/DEMO.md</code> (RAM) · <code>eval/DRY_RUN.md</code> (sense clau) · <code>docs/LOCAL.md</code></span><span>5</span></div>
   </section>
 

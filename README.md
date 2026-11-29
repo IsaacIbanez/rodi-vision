@@ -10,11 +10,11 @@ only a labelled fallback (D-032, `docs/LOCAL.md`).
 ## Levels and status
 | Level | What | How (local first) | Status |
 |---|---|---|---|
-| N1 | Tyre code from text (`205/55 R16 91V DOT 1221`) | Rules parser, no AI (`nivel1/`) | ✅ local, instant |
-| N2 | Read the sidewall from a photo | Local OCR (RapidOCR, CPU) + N1 parser; Gemini Flash-Lite only if the local read is missing/doubtful | ✅ 14 real photos (whole wheel at ~1 m): **local only 65 %** of fields, 11/14 with a valid size (T-155); with the cloud (`auto`) 84-86 %; unreadable photos ask for a close-up retake (T-150/T-151) |
-| N3 | Tread depth (interior / centre / exterior) | Side photo of the **wear indicator** (TWI = 1.6 mm, proportional method); 3D depth from the **iPhone Face ID (TrueDepth) depth sensor** scan file (`escaneo`, D-035) | ✅ wear indicator, local · 🟡 Face ID: finds every groove; depth about ±1 mm on 4 tyres / 21 grooves vs caliper (MAE 0.64 mm), flagged *orientativa* |
-| N4 | Customer report + recommendations | Rules (Rodi's traffic light, DOT age, axles, wear pattern) + local ca/es templates; LLM wording opt-in | ✅ local, instant |
-| N5 | Damage from a 360° video | Gemini Flash-Lite on sharp frames (every 0.6 s) + one whole-video pass for walk-around, plate and vehicle → damage sheet like Rodi's (part, side, type, severity, time); entry/exit comparison | 🟡 on Rodi's 5 videos vs our audited truth: **9/9 of the damages clearly visible found** (8/9 on another run); 20/27 including ambiguous ones; 21/28 of our detections real or plausible; side right 19/20 (Rodi's sheets for sergi and bea have left/right swapped) (`data/rodi/nivel5/auditoria/README.md`). Only 9 of the 29 sheet damages are visible by eye in the videos. |
+| N1 | Tyre code from text (`205/55 R16 91V DOT 1221`) | Rules parser, no AI (`nivel1/`) | ✅ 208/208 real-world code variants in 13 families (`nivel1/casos_reales.csv`, T-149), < 1 ms per code; impossible values → null + warning |
+| N2 | Read the sidewall from a photo | One photo per wheel: local OCR (RapidOCR, CPU) + N1 parser, and a cheap model (Gemini Flash-Lite) that reads the photo (D-039: cheap model by default, local alone without key/quota/network — T-165) | ✅ Didac's 14 real whole-wheel photos: **local only 52/80 fields (65 %)**, 11/14 with a valid size (T-155, `docs/IDEAS.md`); with the cheap model 84-86 % (earlier measurement); unreadable photos ask for a closer retake (T-150/T-151) |
+| N3 | Tread depth (interior / centre / exterior) | Side photo of the **wear indicator** (TWI = 1.6 mm, proportional method); 3D depth from the **iPhone Face ID (TrueDepth) depth sensor** scan file (`escaneo`, D-035) | ✅ wear indicator, local · 🟡 Face ID: finds every groove, depth to about ±1 mm (3 tyres / 30 grooves vs caliper, worst −1.5 mm; `data/propio/nivel3/tof/README.md`), flagged *orientativa*. An AI-only estimate is never a depth (T-127) |
+| N4 | Customer report + recommendations | Rules (Rodi's traffic light, DOT age, axles, wear pattern) + local ca/es templates; LLM wording opt-in | ✅ local, instant; no verdict from an orientative reading near 1.6 / 3 mm (T-141) |
+| N5 | Damage from a 360° video | Gemini Flash-Lite on sharp frames (every 0.6 s) + one whole-video pass for walk-around, plate and vehicle → damage sheet like Rodi's (part, side, type, severity, time); entry/exit comparison; 3D damage sheet = generic car body with the real damages pinned (T-157); `analisis` = completo / parcial / no_disponible (D-037) | 🟡 on Rodi's 5 videos vs our audited truth: **9/9 of the damages clearly visible found** (8/9 on another run); 20/27 including ambiguous ones; 21/28 of our detections real or plausible; side right 19/20 (Rodi's sheets for sergi and bea have left/right swapped) (`data/rodi/nivel5/auditoria/README.md`). Only 9 of the 29 sheet damages are visible by eye in the videos. ~45 s per video cold, ~10 s from the demo cache bundle with no key (`nivel5.cache_demo`). |
 
 ## How to run it
 Requirements: **Python 3.11+** and **Node 20+**. On Windows use `py -3` if there is no `python` alias.
@@ -35,8 +35,9 @@ cp .env.example .env                                 # put your GEMINI_API_KEY (
 
 **2. Start (one process serves the API and the app)**
 
-Windows, one command (demo laptop, low memory): builds `app/dist` if stale, one `uvicorn` serving API + app on
-:8000, a Cloudflare tunnel, prints the **phone URL** and restarts whatever dies:
+Windows, one command (demo laptop): builds `app/dist` if stale, one `uvicorn` serving API + app on :8000 (heavy
+jobs one at a time, ~1.1 GB free RAM needed, T-144), a Cloudflare tunnel, prints the **phone URL** and restarts
+whatever dies. Check it with `scripts\smoke.ps1 [-Url https://…]` (1-2 min, no new AI calls, T-140):
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
 ```
@@ -79,8 +80,9 @@ python -m eval.corregir --nivel N --entrada <folder> --salida <folder>/         
 Calls `levelX/api.py` directly (no server). Input per level and reproducible examples: `eval/README.md`.
 
 ## Services we use
-- **Google Gemini API** (Google AI Studio, free tier, **Flash-Lite** by default, D-021) — only as a fallback:
-  N2 when the local OCR doubts, N3 as a last, labelled fallback (wear-indicator line / second opinion; off with
+- **Google Gemini API** (Google AI Studio, free tier, **Flash-Lite** by default, D-021). What leaves the laptop: the
+  sidewall photo (N2, cheap model reading it, D-039), the 360° video and its frames (N5; the uploaded video is
+  deleted from the Gemini Files API right after the call, T-147), and N3 as a last, labelled fallback (wear-indicator line / second opinion; off with
   `RODI_N3_SIN_LLM=1`), N4 wording when `RODI_N4_LLM=1`, N5 video analysis. All calls go through
   `core/llm.py` (retries, time caps, disk cache). Rodi allows sending their data to external AIs (D-011).
 - **Anthropic Claude API** — optional second reading, off unless `ANTHROPIC_API_KEY` is set.
@@ -89,7 +91,7 @@ Calls `levelX/api.py` directly (no server). Input per level and reproducible exa
 - **Cloudflare Tunnel** (`cloudflared`, no account) — temporary HTTPS URL to open the app on the phone.
 - **GitHub Actions** (macOS runner, `.github/workflows/tof-ios.yml`) — used **only** to build the iPhone depth
   capture app (`tof-ios/`, RodiDepth), which is sideloaded; nothing else runs in CI.
-- Open libraries: FastAPI, Pydantic, Pillow, React, Vite.
+- Open libraries: FastAPI, Pydantic, Pillow, React, Vite, **three.js** (MIT; 3D damage sheet, loaded only when opened).
 
 ## Docs
 - `docs/DEMO.md` — demo script and plan B · `docs/LOCAL.md` — what works offline
