@@ -532,3 +532,14 @@
   Final: default local + cheap model 66/80 = **82 %** (8/14 perfect, 11.1 s/photo); fully offline 52/80 = **65 %**.
   Quote: "82 % with the cheap model, 65 % offline". Never quote 59 % or 81 %.
 - **Affects:** `app` (docs, T-184), `n12` (deck), humans (pitch).
+
+## D-043 · Level 5 3D: clean simplified mesh + projection of the 2D damage detections (Isaac, "Option B")
+- **Date:** 2026-11-29 04:15
+- **Who:** Isaac (human decision), recorded by orq
+- **Decision:** The Level 5 3D view is a clean, simplified "blueprint" car mesh with the damages painted on it,
+  not the raw point cloud. (1) Mesh: TRELLIS.2 (MIT) or TripoSG (MIT) from the video frames, or a generic base
+  car mesh per body type if generation is too slow/poor on our hardware. (2) Damages: the 2D detections of the
+  video frames are projected onto that mesh using the camera poses computed by VGGT (ray from the camera through
+  the detection, first hit on the mesh, after aligning the mesh to the VGGT frame). Point cloud and pins-by-part
+  stay as fallback. Additive: no contract field is removed.
+- **Affects:** `n3data` (mesh, T-183), `n3` (poses + projection, T-186), `app` (viewer, on request).
