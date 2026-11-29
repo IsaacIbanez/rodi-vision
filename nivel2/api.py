@@ -302,6 +302,45 @@ def _no_read(warnings: list[str]) -> dict:
     return out
 
 
+_MSG_REPETIR = {  # user-facing (D-028 exception: Spanish)
+    "demasiado_lejos": "Acerca el móvil al código del flanco (30-40 cm, que ocupe media foto) y repite la foto",
+    "oscura": "La foto está muy oscura: busca luz (de lado si puedes, sin flash) y repite la foto",
+    "borrosa": "La foto ha salido movida: apoya el móvil, acércate al código (30-40 cm) y repite la foto",
+    "sin_texto": "No se lee el código del flanco: acércate a la medida (30-40 cm, sin flash) y repite la foto",
+}
+DARK_MEAN, BLUR_LAP = 50.0, 150.0
+TEXT_HEIGHT_PER_R = 0.025  # sidewall code letters ≈ 2.5 % of the tyre's outer radius (Didac's photos: ~30 px)
+
+
+def _marcar_repetir(path: Path, out: dict) -> None:
+    """T-132/T-150: the size could not be read → tell the receptionist to retake, and why (as data, not only prose).
+    Whole wheel in the frame (Hough circle found) means the code is a few tens of px high: too far. ~0.1 s."""
+    motivo, altura = "sin_texto", None
+    try:
+        import cv2
+        img = preproceso._load(path)
+        if img is not None:
+            h, w = img.shape[:2]
+            grey = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            e = 600 / max(h, w)
+            small = cv2.resize(grey, (int(w * e), int(h * e))) if e < 1 else grey
+            c = preproceso.circulo(img)
+            if grey.mean() < DARK_MEAN:
+                motivo = "oscura"
+            elif cv2.Laplacian(small, cv2.CV_64F).var() < BLUR_LAP:
+                motivo = "borrosa"
+            elif c:
+                motivo, altura = "demasiado_lejos", int(round(c[2] * TEXT_HEIGHT_PER_R))
+    except Exception:  # noqa: BLE001 — the hint is optional
+        pass
+    out["repetir"] = True
+    out["motivo_repetir"] = motivo
+    if altura:
+        out["altura_texto_px"] = altura
+    out["avisos"] = [_MSG_REPETIR[motivo]] + [a for a in out.get("avisos", []) if "introdúcelo a mano" not in a
+                                              or "medida" not in a]
+
+
 def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None,
                 proveedor: str = "gemini", desempate: bool = True) -> dict:
     """Sidewall photo -> tyre data (D-014, D-032).
@@ -375,6 +414,8 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
     if "TimeoutError" in errors:
         out["avisos"].append(f"La IA en la nube tarda más de {LLM_TIMEOUT_S:.0f} s (límite de peticiones): "
                              "se usa lo leído hasta ahora; revisa la medida")
+    if reads and _group_value(out, "medida") is None:  # read, but no size: retake (not on engine failure)
+        _marcar_repetir(path, out)
     out["motor_usado"] = "+".join(used)
     out["coste_estimado_eur"] = _cost(llm_model, calls) if calls else 0.0
     out["tiempo_s"] = round(time.perf_counter() - t0, 1)

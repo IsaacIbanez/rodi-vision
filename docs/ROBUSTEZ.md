@@ -120,3 +120,12 @@ is in `nivel2/ocr_local.py`: each OCR plan is now scored on the *corrected* text
 wins over a weaker one. No regression: nivel2 tests 64/64 (the synthetic bench is not generated on this laptop —
 ~65 s/photo here; the rules only add matches that the code-format checks validate). With the cheap Gemini
 confirmation (`RODI_N2_CONFIRM=1`, T-027) the same photos reach ~86 % when there is quota.
+
+### Retake signal for unreadable sidewalls (T-150)
+When a read happened but no valid size came out, `leer_flanco` now returns `repetir: true`, `motivo_repetir`
+(`demasiado_lejos | borrosa | oscura | sin_texto`), `altura_texto_px` (estimate, when the whole wheel is in frame:
+2.5 % of the tyre radius) and puts ONE retake instruction first in `avisos` ("Acerca el móvil al código del flanco
+(30-40 cm, que ocupe media foto) y repite la foto"). Never set when the size was read; not set on an engine failure.
+On Didac's 14 photos (local-only): raised for the 7 without a size — 02, 06, 07, 09, 10, 12, 14, all
+`demasiado_lejos`, estimated code height 19-31 px — and for none of the 7 whose size was read. Cost ~0.1 s, only on
+the photos that raise it.

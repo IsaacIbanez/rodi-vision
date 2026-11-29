@@ -258,3 +258,28 @@ def test_auto_local_first_by_default(photo, monkeypatch):
     ll = _fake_llm(monkeypatch, [])
     r = api.leer_flanco(str(photo))
     assert ll == [] and r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0
+
+
+# --- T-150: retake signal when the size cannot be read ---
+def test_t150_no_size_asks_to_retake(photo, monkeypatch):
+    _fake_ocr(monkeypatch, "RADIAL TUBELESS DOT 3423")
+    r = api.leer_flanco(str(photo), proveedor="local")
+    assert r["repetir"] is True and r["motivo_repetir"] in ("demasiado_lejos", "borrosa", "sin_texto")
+    assert "repite la foto" in r["avisos"][0]
+    assert validar(2, r)[1] == []
+
+
+def test_t150_size_read_never_asks_to_retake(photo, monkeypatch):
+    _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423")
+    r = api.leer_flanco(str(photo), proveedor="local")
+    assert "repetir" not in r
+
+
+def test_t150_dark_photo(tmp_path, monkeypatch):
+    cv2 = pytest.importorskip("cv2")
+    ruta = tmp_path / "oscura.jpg"
+    cv2.imwrite(str(ruta), np.full((400, 600, 3), 15, np.uint8))
+    monkeypatch.setattr(preproceso, "DIR", tmp_path / "cache")
+    _fake_ocr(monkeypatch, "")
+    r = api.leer_flanco(str(ruta), proveedor="local")
+    assert r["repetir"] is True and r["motivo_repetir"] == "oscura"
