@@ -413,6 +413,51 @@ def trabajo(ident: str) -> JSONResponse:
     return JSONResponse(j)
 
 
+# ---------------------------------------------------------------- Face ID scan drop box (Isaac, 2026-11-29)
+# The web app's "Escaneig 3D (Face ID)" button opens the RodiDepth iPhone app with
+# rodidepth://capturar?rueda=DI&subir=<origin>/api/escaneo/<token>. RodiDepth captures and POSTs the .json.zz here;
+# the web app polls GET /api/escaneo/<token> until the Level 3 answer is ready (same job API as D-017).
+_BUZON: "OrderedDict[str, str]" = OrderedDict()   # token → job id
+MAX_BUZON = 200
+_TOKEN_OK = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
+
+
+def _check_token(token: str) -> str:
+    if not 6 <= len(token) <= 64 or not set(token) <= _TOKEN_OK:
+        raise HTTPException(400, "Invalid scan token")
+    return token
+
+
+@app.post("/api/escaneo/{token}")
+def escaneo_subir(token: str, escaneo: UploadFile = File(...), posicion: Optional[str] = Form(None)) -> JSONResponse:
+    """RodiDepth uploads the scan of one wheel here; it is measured in the background (Level 3, T-099 route)."""
+    _check_token(token)
+    position = (posicion or "").upper() or None
+    if position is not None and position not in POSICIONES:
+        position = None
+    with _Uploads() as up:
+        scan = up.save_named(escaneo, "escaneo")
+        resp = _launch(3, lambda: _sim_n3(position), up.keep(), [], position,
+                       _fn=_truedepth_fn(scan, _level_fn(3)))
+    job_id = json.loads(resp.body)["id"]
+    with _LOCK:
+        _BUZON[token] = job_id
+        while len(_BUZON) > MAX_BUZON:
+            _BUZON.popitem(last=False)
+    return JSONResponse({"ok": True, "id": job_id})
+
+
+@app.get("/api/escaneo/{token}")
+def escaneo_estado(token: str) -> JSONResponse:
+    """{"estado": "esperando"} until RodiDepth uploads; then the job state of GET /api/trabajo/{id}."""
+    _check_token(token)
+    with _LOCK:
+        job_id = _BUZON.get(token)
+    if job_id is None:
+        return JSONResponse({"estado": "esperando"})
+    return trabajo(job_id)
+
+
 @app.post("/api/n5/comparar")
 def n5_comparar(cuerpo: dict = Body(...)) -> JSONResponse:
     """{"antes": <detectar>, "despues": <detectar>} → nivel5.api.comparar (Rodi extra: check-in / check-out)."""

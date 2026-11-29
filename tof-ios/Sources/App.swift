@@ -23,6 +23,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         application.isIdleTimerDisabled = true
         return true
     }
+
+    /// rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token> (from the web app's "Escaneig 3D" button)
+    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        (window?.rootViewController as? CaptureViewController)?.openedFromWeb(url)
+        return true
+    }
 }
 
 final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDelegate, UITextFieldDelegate {
@@ -53,6 +59,8 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     private var deviceName = ""
 
     private var lastFile: URL?
+    private var uploadURL: URL?      // set when opened from the web app: the scan is POSTed there after saving
+    private var uploadWheel = "-"
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -329,6 +337,57 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         return UIImage(cgImage: cg, scale: 1, orientation: .right)
     }
 
+    // MARK: opened from the web app
+
+    func openedFromWeb(_ url: URL) {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let value = { (k: String) in items.first { $0.name == k }?.value }
+        let wheel = (value("rueda") ?? "-").uppercased()
+        uploadWheel = ["DI", "DD", "TI", "TD"].contains(wheel) ? wheel : "-"
+        uploadURL = value("subir").flatMap { URL(string: $0) }
+        labelField.text = uploadWheel == "-" ? "TD" : uploadWheel
+        say("Opened from Rodi Vision · wheel \(uploadWheel) · the scan will be sent to the app")
+        // camera session may still be starting on a cold launch: give it a moment, then the usual 3 s countdown
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.startCapture() }
+    }
+
+    private func upload(_ file: URL, to target: URL, wheel: String) {
+        let boundary = "rodi-\(UUID().uuidString)"
+        var req = URLRequest(url: target)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 60
+        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        var body = Data()
+        func add(_ s: String) { body.append(s.data(using: .utf8)!) }
+        add("--\(boundary)\r\nContent-Disposition: form-data; name=\"posicion\"\r\n\r\n\(wheel)\r\n")
+        add("--\(boundary)\r\nContent-Disposition: form-data; name=\"escaneo\"; filename=\"\(file.lastPathComponent)\"\r\n")
+        add("Content-Type: application/octet-stream\r\n\r\n")
+        body.append((try? Data(contentsOf: file)) ?? Data())
+        add("\r\n--\(boundary)--\r\n")
+        say("sending the scan to Rodi Vision…")
+        URLSession.shared.uploadTask(with: req, from: body) { _, resp, err in
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            DispatchQueue.main.async {
+                // `live` is rewritten by every depth frame, so the outcome goes in an alert that stays on screen
+                let ok = err == nil && code == 200
+                if ok {
+                    AudioServicesPlaySystemSound(1407)
+                    self.say("sent to Rodi Vision (wheel \(wheel)). Go back to Safari: the result is there.")
+                    self.uploadURL = nil
+                } else {
+                    self.say("upload failed (\(code) \(err?.localizedDescription ?? "")): share the file instead")
+                }
+                let alert = UIAlertController(
+                    title: ok ? "Enviat ✓" : "No s'ha pogut enviar",
+                    message: ok ? "Torna a Safari (◀ a dalt a l'esquerra): el resultat ja hi és."
+                                : "Comparteix el fitxer amb «Share last file» o torna-ho a provar.",
+                    preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                self.present(alert, animated: true)
+            }
+        }.resume()
+    }
+
     // MARK: capture + save
 
     @objc private func startCapture() {
@@ -381,7 +440,10 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
             let span = times.count > 1 ? times[times.count - 1] - times[0] : 0
             say(String(format: "SAVED %@ · %d frames %dx%d in %.1f s · %.1f MB", url.lastPathComponent, grabbed.count,
                        w, h, span, Double(packed.count) / 1e6))
-            DispatchQueue.main.async { self.lastFile = url }
+            DispatchQueue.main.async {
+                self.lastFile = url
+                if let target = self.uploadURL { self.upload(url, to: target, wheel: self.uploadWheel) }
+            }
         } catch {
             say("SAVE FAILED: \(error.localizedDescription)")
         }

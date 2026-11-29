@@ -19,6 +19,13 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # Opened from the Rodi Vision web app: rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token>
+        CFBundleURLTypes:
+          - CFBundleURLName: cat.rodi.depth
+            CFBundleURLSchemes: [rodidepth]
+        # the demo server may be a laptop on the LAN (http) as well as the HTTPS tunnel
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cat.rodi.depth

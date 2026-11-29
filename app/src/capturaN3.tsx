@@ -3,6 +3,7 @@
 // 2) fallback: side photo of the wear indicator (TWI = 1.6 mm, proportional method, D-024/D-025).
 // D-030: ToF + wear indicator only. Markup follows the design (docs/DISENO.md).
 import { useState } from 'react'
+import * as api from './api'
 import { t } from './i18n'
 import { Icono } from './ui'
 import { ZONAS, type Zona } from './types'
@@ -50,12 +51,19 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
       {TOF_ACTIVO && !hecha && !sinTof && <EscaneoToF rueda={rueda} onNoDisponible={setSinTof}
         onEscaneo={e => { setHecha(true); onFotos([], undefined, undefined, e) }} />}
       {TOF_ACTIVO && sinTof && <p className="rv-ayuda">{t('n3TofNoDisponible')}</p>}
-      {/* T-122: Face ID depth scan made with the RodiDepth iPhone app (D-035), picked from Files / Share and sent
-          as `escaneo`. Plain file input, no `capture` and no `accept`: iOS greys out `.zz` files when `accept`
-          lists extensions it has no type for (the backend checks the format and answers with a warning). */}
-      {!hecha && <label className={'rv-captura' + (destacar ? '' : ' espera')}>
+      {/* Face ID scan (Isaac, 2026-11-29): the button opens the RodiDepth iPhone app directly (rodidepth:// link);
+          it captures the wheel and uploads the scan to /api/escaneo/<token>, which the app polls (api.medir).
+          The plain file picker stays as a small fallback (T-122): no `capture`/`accept`, iOS greys out `.zz`. */}
+      {!hecha && <button type="button" className={'rv-captura' + (destacar ? '' : ' espera')} onClick={() => {
+        const token = api.nuevoTokenEscaneo()
+        setHecha(true)
+        onFotos([], undefined, undefined, { remoto: token } as unknown as EscaneoXR)
+        window.location.href = api.enlaceRodiDepth(token, rueda === '-' ? 'DI' : rueda)
+      }}>
         <span className="rv-captura-num"><Icono n="sensor" /></span>
         <span>{t('n3Escaneo')}<small>{t('n3EscaneoSub')}</small></span>
+      </button>}
+      {!hecha && <label className="rv-boton enlace">{t('n3EscaneoFitxer')}
         <input type="file" hidden onChange={e => {
           const f = e.target.files?.[0]; e.target.value = ''
           if (f) { setHecha(true); onFotos([], undefined, undefined, f) }

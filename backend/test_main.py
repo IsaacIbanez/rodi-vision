@@ -299,3 +299,28 @@ def test_t156_build_failure_never_breaks_n5(monkeypatch, tmp_path):
     monkeypatch.setattr(m3, "build", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     r = c.post("/api/n5", files={"video": ("v.mp4", b"\x00\x00\x00 ftyp-t156c", "video/mp4")})
     assert r.status_code == 200 and "modelo3d" not in r.json()
+
+
+# ---------------------------------------------------------------- Face ID scan drop box (RodiDepth upload)
+def test_scan_drop_box_flow():
+    from pathlib import Path
+    tok = "tok-" + __import__("uuid").uuid4().hex[:10]
+    assert c.get(f"/api/escaneo/{tok}").json() == {"estado": "esperando"}
+    scan = Path("data/propio/nivel3/tof/R01_DI_td_r1.json.zz").read_bytes()
+    r = c.post(f"/api/escaneo/{tok}", files={"escaneo": ("DI_td_1.json.zz", scan, "application/octet-stream")},
+               data={"posicion": "DI"})
+    assert r.status_code == 200 and r.json()["ok"]
+    for _ in range(300):
+        d = c.get(f"/api/escaneo/{tok}").json()
+        if d["estado"] in ("hecho", "error"):
+            break
+        time.sleep(0.1)
+    assert d["estado"] == "hecho", d
+    res = d["resultado"]
+    assert res["posicion"] == "DI" and res["metodo_usado"] in ("tof", "truedepth")
+    assert any(v is not None for v in res["profundidad_mm"].values())
+
+
+def test_scan_drop_box_rejects_bad_tokens():
+    assert c.get("/api/escaneo/ab").status_code == 400
+    assert c.get("/api/escaneo/a%20b%20c%20d").status_code == 400

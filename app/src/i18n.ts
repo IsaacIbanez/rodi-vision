@@ -80,7 +80,7 @@ const ES = {
   pasos: 'Pasos de la recepción', quitarDano: 'Quitar el daño', anadir: 'Añadir', informeMovil: 'Informe en el móvil', ahora: 'Ahora',
   ladoCalle: 'lado de la calle', profundidad: 'profundidad', unPalmo: 'un palmo · 15 cm',
   // T-122: Face ID depth scan file (RodiDepth iPhone app) and how the result was measured
-  n3Escaneo: 'Escaneo 3D (Face ID)', n3EscaneoSub: 'archivo de la app RodiDepth (iPhone) · desde Archivos o Compartir',
+  n3Escaneo: 'Escaneo 3D (Face ID)', n3EscaneoSub: 'abre la app RodiDepth del iPhone: escanea y vuelve aquí', n3EscaneoFitxer: 'o elige un archivo de escaneo',
   n3Metodo: 'Medido con', n3MetodoFaceId: 'sensor de profundidad Face ID', n3MetodoTestigo: 'testigo de desgaste (1,6 mm)', n3MetodoPlantilla: 'plantilla impresa', n3MetodoOtro: 'otro método',
   n3Orientativa: 'Medida orientativa.', n3Lectura: 'lectura del sensor', n3Corregida: 'corregida', n3CalibradoCon: 'calibrado con', n3Neumatico: 'neumático', n3Neumaticos: 'neumáticos',
   vista2d: 'Plano', vista3d: 'Vista 3D', toca3d: 'Gira el coche con el dedo y toca un daño', generico3d: 'carrocería genérica (no es un escaneo de este coche)', real3d: 'Reconstrucción real', modeloGenerico3d: 'Modelo genérico', recerca3d: 'reconstrucción 3D del vídeo (modelo de investigación VGGT)', cargando3d: 'Cargando la reconstrucción…',
@@ -163,7 +163,7 @@ const CA: Record<Clave, string> = {
   ajustesInfo: "A la revisió, toca la icona d'informació d'un pneumàtic per veure com s'ha llegit.",
   pasos: 'Passos de la recepció', quitarDano: 'Treure el dany', anadir: 'Afegir', informeMovil: 'Informe al mòbil', ahora: 'Ara',
   ladoCalle: 'costat carrer', profundidad: 'profunditat', unPalmo: 'un pam · 15 cm',
-  n3Escaneo: 'Escaneig 3D (Face ID)', n3EscaneoSub: "fitxer de l'app RodiDepth (iPhone) · des de Fitxers o Compartir",
+  n3Escaneo: 'Escaneig 3D (Face ID)', n3EscaneoSub: "obre l'app RodiDepth de l'iPhone: escaneja i torna aquí", n3EscaneoFitxer: "o tria un fitxer d'escaneig",
   n3Metodo: 'Mesurat amb', n3MetodoFaceId: 'sensor de profunditat Face ID', n3MetodoTestigo: 'testimoni de desgast (1,6 mm)', n3MetodoPlantilla: 'plantilla impresa', n3MetodoOtro: 'un altre mètode',
   n3Orientativa: 'Mesura orientativa.', n3Lectura: 'lectura del sensor', n3Corregida: 'corregida', n3CalibradoCon: 'calibrat amb', n3Neumatico: 'pneumàtic', n3Neumaticos: 'pneumàtics',
   vista2d: 'Pla', vista3d: 'Vista 3D', toca3d: 'Gira el cotxe amb el dit i toca un dany', generico3d: 'carrosseria genèrica (no és un escaneig d’aquest cotxe)', real3d: 'Reconstrucció real', modeloGenerico3d: 'Model genèric', recerca3d: 'reconstrucció 3D del vídeo (model de recerca VGGT)', cargando3d: 'Carregant la reconstrucció…',

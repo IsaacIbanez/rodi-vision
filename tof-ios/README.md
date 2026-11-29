@@ -20,6 +20,14 @@ changes (or by hand: `gh workflow run tof-ios`). Download it with `gh run downlo
 2. Type label + note, tap **CAPTURE**: it starts **3 s later** (beep), records 60 frames (2 s), beeps and vibrates.
 3. **Share last file** → send `<label>_td_<time>.json.zz` to the laptop → `data/propio/nivel3/tof/`.
 
+## Opened from the Rodi Vision web app (no file sharing needed)
+In the web app (N3 / each wheel of the reception) the **"Escaneig 3D (Face ID)"** button opens this app with
+`rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token>`. The app fills the wheel, starts the capture
+after the usual 3 s countdown, POSTs the `.json.zz` to that address (field `escaneo`, plus `posicion`) and shows
+**"Enviat ✓"**; go back to Safari (◀ top left) and the result is already on screen — the web app polls
+`GET /api/escaneo/<token>`. Needs the IPA built after this change (URL scheme `rodidepth` in `project.yml`); with an
+older IPA the button does nothing and the small "o tria un fitxer d'escaneig" link is the fallback.
+
 ## File format
 Raw-DEFLATE-compressed JSON (`.json.zz`), same shape as the other capture tools; read by
 `nivel3.profundidad_xr.load_captures`:

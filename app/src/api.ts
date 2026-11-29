@@ -168,8 +168,47 @@ export type ProfundidadTestigo = Profundidad & { testigo_mm?: number | null; dib
 /** `escaneo` = depth scan. A File (T-122: the RodiDepth iPhone app's Face ID scan `.json.zz`, or `.ply/.obj/.xyz`)
  *  is sent as the `escaneo` form field (backend T-099); an object (JSON of escaneo.html / EscaneoToF, T-064/T-083)
  *  is sent as `capturas_xr`. Photos are optional with a scan; the wear-indicator photo is the fallback. */
+/** Face ID scan made by the RodiDepth app opened from the web (`rodidepth://`): it uploads to the drop box
+ *  /api/escaneo/<token> and the web app polls it here. */
+export type EscaneoRemoto = { remoto: string }
+export const esRemoto = (x: unknown): x is EscaneoRemoto => !!x && typeof (x as EscaneoRemoto).remoto === 'string'
+
+export function nuevoTokenEscaneo(): string {
+  const r = (globalThis.crypto as Crypto | undefined)?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)
+  return r.replace(/[^A-Za-z0-9-]/g, '').slice(0, 32)
+}
+
+/** Link that opens RodiDepth on the iPhone: it captures the wheel and POSTs the .json.zz to this server's drop box. */
+export function enlaceRodiDepth(token: string, rueda: string): string {
+  const origen = BASE || location.origin
+  return `rodidepth://capturar?rueda=${encodeURIComponent(rueda)}&subir=${encodeURIComponent(`${origen}/api/escaneo/${token}`)}`
+}
+
+const ESPERA_ESCANEO_MS = 5 * 60_000   // the mechanic captures (~10 s) and comes back to Safari
+
+async function esperarEscaneo(token: string): Promise<ProfundidadTestigo> {
+  const fin = Date.now() + ESPERA_ESCANEO_MS
+  let fallos = 0
+  while (Date.now() < fin) {
+    await espera(SONDEO_MS)
+    try {
+      const g = await fetch(`${BASE}/api/escaneo/${token}`, { signal: AbortSignal.timeout(15_000) })
+      if (!g.ok) throw new Error(`http ${g.status}`)
+      const j = await g.json() as Trabajo<ProfundidadTestigo> & { estado: string }
+      fallos = 0
+      if (j.estado === 'hecho' && j.resultado) return j.resultado
+      if (j.estado === 'error') throw new Error(`http ${j.codigo ?? 500}`)
+    } catch (e) {
+      if ((e as Error).message.startsWith('http')) throw e
+      if (++fallos >= 8) throw new Error('red')
+    }
+  }
+  throw new Error('timeout')
+}
+
 export async function medir(imagenes: File[], posicion: Posicion, testigo?: File, testigoEstria?: Zona, escaneo?: object | File, apoyado?: boolean): Promise<ProfundidadTestigo> {
   if (demo.ACTIVO) return demo.medir(imagenes, posicion)
+  if (esRemoto(escaneo)) return esperarEscaneo(escaneo.remoto)
   if (MOCK) {
     await espera(1200)
     const [i, c, e] = MM_EJEMPLO[posicion]

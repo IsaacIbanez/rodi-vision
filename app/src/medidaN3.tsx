@@ -35,7 +35,7 @@ export function MedidaN3({ onSalir }: { onSalir: () => void }) {
   const [escaneo, setEscaneo] = useState<object>()   // in-browser depth scan kept for the 3D view (T-087)
   const medir = async (fs: File[], testigo?: File, estria?: Zona, escaneo?: object | File, apoyado?: boolean) => {
     // A Face ID scan file (T-122) has no in-browser 3D data: only the backend's result is shown.
-    setCargando(true); setError(undefined); setEscaneo(escaneo instanceof File ? undefined : escaneo)
+    setCargando(true); setError(undefined); setEscaneo(escaneo instanceof File || api.esRemoto(escaneo) ? undefined : escaneo)
     try { setRes(await api.medir(fs, 'DI', testigo, estria, escaneo, apoyado)) } catch (e) { setError(textoError(e)) } finally { setCargando(false) }
   }
   const mm = minMm(res)
