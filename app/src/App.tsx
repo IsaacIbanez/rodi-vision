@@ -646,7 +646,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
       {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
       {danos && <>
         <h3 className="rv-subtitulo">{t('ficha')}{tr?.analisis === 'parcial' && <> <span className="rv-chip media">{t('n5Parcial')}</span></>}</h3>
-        <Coche danos={lista} />
+        <Coche danos={lista} matricula={tr?.matricula} />
         {lista.length === 0 && tr?.analisis !== 'no_disponible' && <p className="rv-ayuda">{t('sinDanos')}</p>}
       </>}
       <ListaDanos danos={lista} onBorrar={id => setDanos(lista.filter(x => x.id !== id))} />
@@ -776,7 +776,7 @@ export function VistaInforme({ x, bajoFecha }: { x: InformeCompartido; bajoFecha
       </article>
       {x.danos.length > 0 && <>
         <h3 className="rv-subtitulo">{t('ficha')}</h3>
-        <Coche danos={x.danos} />
+        <Coche danos={x.danos} matricula={x.matricula} />
         <ListaDanos danos={x.danos} />
       </>}
       <p className="rv-pie">RODI MOTOR SERVICES · {t('pieInforme')}</p>

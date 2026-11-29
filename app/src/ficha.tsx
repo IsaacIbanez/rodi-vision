@@ -88,7 +88,7 @@ class Respaldo extends Component<{ fallback: ReactNode; children: ReactNode }, {
   render() { return this.state.fallo ? this.props.fallback : this.props.children }
 }
 
-export function Coche({ danos }: { danos: DanoFicha[] }) {
+export function Coche({ danos, matricula }: { danos: DanoFicha[]; matricula?: string }) {
   const [vista, setVista] = useState<'2d' | '3d'>('2d')
   const plano = <Coche2D danos={danos} />
   if (!hayWebGL()) return plano
@@ -98,7 +98,7 @@ export function Coche({ danos }: { danos: DanoFicha[] }) {
       <button aria-pressed={vista === '3d'} onClick={() => setVista('3d')}>{t('vista3d')}</button>
     </div>
     {vista === '3d'
-      ? <Respaldo fallback={plano}><Suspense fallback={plano}><Ficha3D danos={danos} /></Suspense></Respaldo>
+      ? <Respaldo fallback={plano}><Suspense fallback={plano}><Ficha3D danos={danos} matricula={matricula} /></Suspense></Respaldo>
       : plano}
   </>
 }

@@ -12,6 +12,7 @@ export interface TrabajoN5 {
   avisos?: string[]
   error?: unknown
   analisis?: RespuestaN5['analisis']   // D-037
+  matricula?: string                    // plate read from the video (T-193: the 3D tab finds the car by plate)
   miniaturas: Record<number, string>
 }
 const trabajos: Record<string, TrabajoN5 | undefined> = {}
@@ -28,7 +29,7 @@ export function lanzarN5(clave: string, video: File) {
     const danos = res.danos.map((d, i) => ({ ...d, id: i + 1 })) as DanoFicha[]
     // No analysis (no quota / key / network): an empty list is NOT a clean car (D-037) — keep what the screen has
     const analisis = res.analisis ?? 'completo'
-    poner(clave, { inicio, listo: true, danos: analisis === 'no_disponible' ? undefined : danos, avisos: res.avisos ?? [], analisis, miniaturas: {} })
+    poner(clave, { inicio, listo: true, danos: analisis === 'no_disponible' ? undefined : danos, avisos: res.avisos ?? [], analisis, matricula: res.matricula ?? undefined, miniaturas: {} })
     if (analisis === 'no_disponible') return
     // Photo of each damage, taken from the video itself on the phone
     for (const d of danos) if (d.timestamp_s != null) {
