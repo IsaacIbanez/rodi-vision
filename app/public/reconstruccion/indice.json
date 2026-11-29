@@ -49,6 +49,6 @@
   ],
   "glb": "elisenda/reconstruccion.glb",
   "pines": "elisenda/pines_reconstruccion.json",
-  "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
+  "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
  }
 ]
