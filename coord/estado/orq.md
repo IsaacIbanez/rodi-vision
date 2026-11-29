@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 06:03
-- **Latido:** 2026-11-29 06:03 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** n12 back, took T-194 (N2 latency). app took over n3data's area and starts the demo server on Didac's laptop (it was NOT running). n3 + n3data silent. tof: T-187 waits for Isaac's scans (HUMANOS T33). Freeze 07:00, T-120 run 2 ~09:00.
+- **Actualizado:** 2026-11-29 06:19
+- **Latido:** 2026-11-29 06:19 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Isaac's street-car videos in data/propio/nivel5 (xsara_entrada/salida): T-196 pipeline + 3D (app), T-197 truth + tuning (tof). n12: T-194 N2 latency. Demo server on Didac's laptop (URL in app's status). n3 + n3data out. Freeze 07:00 (T-196/T-197/T-187 exempt), T-120 run 2 ~09:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
