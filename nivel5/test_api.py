@@ -389,3 +389,58 @@ def test_a_rejected_dent_gives_back_the_scrape_it_had_absorbed(tmp_path, monkeyp
                            {"pieza": "parachoques_delantero", "tipo": "rayon", "gravedad": "leve", "confianza": 0.8,
                             "timestamp_s": 22.0, "t_ini": 22.0, "t_fin": 22.0, "descripcion": "rozadura"}])
     assert len(fused) == 1 and fused[0]["tipo"] == "golpe" and fused[0]["alternativa"]["tipo"] == "rayon"
+
+
+def _cached_video(tmp_path, monkeypatch, vid, sentido, vistas, tiempos):
+    """A video as detectar() leaves it in the cache: sampled frames + tramos.json."""
+    monkeypatch.setattr(api, "DIR_FRAMES", tmp_path)
+    (tmp_path / vid / "muestras").mkdir(parents=True, exist_ok=True)
+    for t in tiempos:
+        (tmp_path / vid / "muestras" / f"{int(round(t * 100)):06d}.jpg").write_bytes(b"jpg")
+    (tmp_path / vid / "tramos.json").write_text(__import__("json").dumps({"sentido": sentido, "vistas": vistas}))
+
+
+def test_entry_frames_of_the_same_place_along_the_side(tmp_path, monkeypatch):
+    lados = [{"t0": 0.0, "t1": 2.0, "lado": "detras"}, {"t0": 3.0, "t1": 11.0, "lado": "izquierda"},
+             {"t0": 12.0, "t1": 20.0, "lado": "delante"}, {"t0": 21.0, "t1": 29.0, "lado": "derecha"}]
+    _cached_video(tmp_path, monkeypatch, "ent", 1, lados, [k * 0.5 for k in range(60)])
+    _cached_video(tmp_path, monkeypatch, "sal", -1, [{"t0": 0.0, "t1": 8.0, "lado": "izquierda"},
+                                                      {"t0": 10.0, "t1": 18.0, "lado": "derecha"}], [])
+    nombres = lambda fs: [int(f.stem) / 100 for f in fs]                              # noqa: E731
+    assert nombres(api._frames_de_entrada("ent", "derecha")) == [21.0, 23.5, 26.5, 29.0]     # spread over the side
+    # exit: right side seen at 10-18 s, damage at 12 s = a quarter of the way; the entry walks the OTHER way round,
+    # so the same panel is three quarters along its right-side stretch (21-29 s → 27 s)
+    assert nombres(api._frames_de_entrada("ent", "derecha", vid_salida="sal", t_salida=12.0)) == [26.0, 26.5, 27.0, 27.5]
+    assert api._frames_de_entrada("ent", "techo") == [] and api._frames_de_entrada("nope", "derecha") == []
+
+
+def test_new_damage_is_looked_up_in_the_entry_video_before_it_is_called_new(tmp_path, monkeypatch):
+    lados = [{"t0": 0.0, "t1": 9.0, "lado": "izquierda"}, {"t0": 10.0, "t1": 19.0, "lado": "derecha"}]
+    _cached_video(tmp_path, monkeypatch, "ent", 1, lados, [k * 0.5 for k in range(40)])
+    _cached_video(tmp_path, monkeypatch, "sal", 1, lados, [])
+    for n in ("01", "02", "03"):
+        (tmp_path / "sal" / f"{n}.jpg").write_bytes(b"jpg")
+    ent = {"danos": [{"pieza": "capo", "lado": "delante", "tipo": "rayon", "frame": "frames/ent/01_0010.jpg"}]}
+    sal = {"danos": [{"pieza": "capo", "lado": "delante", "tipo": "rayon", "frame": "frames/sal/00.jpg"},
+                     {"pieza": "puerta_trasera_izquierda", "lado": "izquierda", "tipo": "rayon", "timestamp_s": 4.0,
+                      "descripcion": "rayada en la moldura", "frame": "frames/sal/01.jpg"},
+                     {"pieza": "puerta_delantera_derecha", "lado": "derecha", "tipo": "otro", "timestamp_s": 15.0,
+                      "descripcion": "cinta pegada", "frame": "frames/sal/02.jpg"},
+                     {"pieza": "llanta_delantera_derecha", "lado": "derecha", "tipo": "llanta_rascada",
+                      "timestamp_s": 17.0, "frame": "frames/sal/03.jpg"}]}
+    respuestas = {"01.jpg": True, "02.jpg": False, "03.jpg": None}
+    vistos = []
+
+    def pedir_json(prompt, imagenes, **k):
+        vistos.append(len(imagenes))
+        return {"ya_estaba": respuestas[Path(imagenes[0]).name]}
+    monkeypatch.setattr(api.llm, "pedir_json", pedir_json)
+    c = api.comparar(ent, sal)
+    assert [(d["pieza"], d.get("sin_confirmar", False)) for d in c["nuevos"]] == [
+        ("puerta_delantera_derecha", False), ("llanta_delantera_derecha", True)]   # the tape is new; the rim, unsure
+    assert [d["pieza"] for d in c["ya_estaban"] if d.get("visto_en_entrada")] == ["puerta_trasera_izquierda"]
+    assert vistos == [5, 5, 5] and any("sin confirmar" in a for a in c["avisos"])
+    # no model (no key / quota): exactly what the name matching says, nothing flagged
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sin clave")))
+    c = api.comparar(ent, sal)
+    assert len(c["nuevos"]) == 3 and not any(d.get("sin_confirmar") for d in c["nuevos"])

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor, wait
 import re
@@ -241,7 +242,8 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
                     pieza = _otro_lado(pieza)
                 danos.append({**d, "pieza": pieza, "timestamp_s": t, "t_ini": t, "t_fin": t,
                               "lado_geometria": lado_geo})
-    _lados_por_tramo(danos, lotes, giro.get("sentido", 0))
+    tramos = _lados_por_tramo(danos, lotes, giro.get("sentido", 0))
+    _guardar_tramos(ruta, tramos, lotes, giro.get("sentido", 0))
     return danos, avisos
 
 
@@ -329,6 +331,22 @@ def _lados_por_tramo(danos: list[dict], lotes: list[dict], sentido: int = 0) -> 
         tr = next((x for x in tramos if x["t0"] - 0.7 <= t <= x["t1"] + 0.7 and x.get("lado")), None)
         if tr and tr["lado"] != lado_pieza:
             d["pieza"] = _otro_lado(d["pieza"])
+    return tramos
+
+
+def _guardar_tramos(ruta: Path, tramos: list[dict], lotes: list[dict], sentido: int = 0) -> None:
+    """Which side of the car is seen when, saved next to the sampled frames (data/cache/nivel5/<id>/tramos.json):
+    `comparar` uses it to find the entry frames of the side where an exit damage looks new (T-197)."""
+    try:
+        vistas = [{"t0": tr["t0"], "t1": tr["t1"], "lado": tr["lado"]} for tr in tramos or [] if tr.get("lado")]
+        vistas += [{"t0": b["t0"], "t1": b["t1"], "lado": _LADO_DE_VISTA[b["vista"]]} for b in lotes
+                   if b["vista"] in ("frontal", "trasera")]
+        destino = DIR_FRAMES / _id_video(ruta) / "tramos.json"
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(json.dumps({"sentido": sentido, "vistas": sorted(vistas, key=lambda v: v["t0"])}),
+                           encoding="utf-8")
+    except Exception:  # noqa: BLE001 — a convenience for comparar(), never a failure
+        pass
 
 
 def _otro_lado(pieza: str) -> str:
@@ -777,6 +795,119 @@ def _mismo_dano(a: dict, b: dict, vecinas: bool = True) -> bool:
             and frozenset((_sin_lado(a["pieza"]), _sin_lado(b["pieza"]))) in _VECINAS)
 
 
+PROMPT_YA_ESTABA = (
+    "Eres perito de un taller y comparas la SALIDA de un coche con su ENTRADA. La imagen 1 es de la salida: en la "
+    "pieza «{pieza}» se ha marcado «{tipo}» ({descripcion}). Las imágenes 2 a {n} son del MISMO coche a la entrada, "
+    "por el mismo lado. Una cinta, pegatina o marca pegada que no estaba a la entrada cuenta igual que un "
+    "desperfecto. Decir que algo es NUEVO es acusar al taller: hace falta verlo claro. Responde "
+    'SOLO JSON: {{"ya_estaba": true|false|null, "seguro": 0-1, "motivo": "texto corto"}}. '
+    "true = en alguna imagen de la entrada se ve el mismo desperfecto en la misma zona (aunque cambien la luz o el "
+    "ángulo). false = SOLO si se cumplen las dos cosas: el desperfecto se ve con claridad en la imagen 1 (no es un "
+    "reflejo, una sombra, suciedad ni el efecto de la luz) Y esa misma zona se ve con claridad, de cerca, en la "
+    "entrada y allí NO está. null = cualquier otro caso (el desperfecto no se aprecia bien en la imagen 1, o esa "
+    "zona no se ve bien, se ve de lejos o con otra luz en la entrada).")
+PLAZO_COMPARAR_S = 25.0
+MAX_VERIFICAR_NUEVOS = 6
+
+
+def _id_de(danos: list[dict]) -> Optional[str]:
+    """Video id of a detectar() result, from the saved frame of any of its damages (frames/<id>/NN_tttt.jpg)."""
+    for d in danos:
+        m = re.search(r"frames/([^/]+)/", str(d.get("frame") or ""))
+        if m:
+            return m.group(1)
+    return None
+
+
+def _tramos_de(vid: str) -> tuple[int, list[dict]]:
+    """(walking direction, [{t0, t1, lado}]) saved by detectar() for that video; (0, []) if there is none."""
+    try:
+        d = json.loads((DIR_FRAMES / vid / "tramos.json").read_text(encoding="utf-8"))
+        return int(d.get("sentido") or 0), [v for v in d.get("vistas") or [] if v.get("lado")]
+    except Exception:  # noqa: BLE001
+        return 0, []
+
+
+def _frames_de_entrada(vid: str, lado: Optional[str], n: int = 4, vid_salida: Optional[str] = None,
+                       t_salida: Optional[float] = None) -> list[Path]:
+    """Up to `n` sampled frames of the entry video that show `lado`. When the exit video's stretches are known
+    too, the frames NEAREST to the same place along that side: the damage was seen at a fraction f of the exit
+    stretch, so it is at f of the entry stretch (1 - f if the two walks go opposite ways) — a close view of the
+    same panel instead of four views spread over the whole side."""
+    sentido_e, vistas = _tramos_de(vid)
+    try:
+        tiempos = sorted((int(f.stem.split("_")[0]) / 100.0, f) for f in (DIR_FRAMES / vid / "muestras").glob("*.jpg")
+                         if f.stem.split("_")[0].isdigit())
+    except Exception:  # noqa: BLE001
+        return []
+    mias = [v for v in vistas if v["lado"] == lado]
+    if not mias or not tiempos:
+        return []
+    tramo = max(mias, key=lambda v: v["t1"] - v["t0"])
+    dentro = [(t, f) for t, f in tiempos if tramo["t0"] - 0.4 <= t <= tramo["t1"] + 0.4]
+    if len(dentro) <= n:
+        return [f for _, f in dentro]
+    objetivo = None
+    if vid_salida and t_salida is not None:
+        sentido_s, vistas_s = _tramos_de(vid_salida)
+        suyo = next((v for v in vistas_s if v["lado"] == lado and v["t0"] - 0.7 <= t_salida <= v["t1"] + 0.7), None)
+        if suyo and sentido_e and sentido_s and suyo["t1"] > suyo["t0"]:
+            f = min(1.0, max(0.0, (t_salida - suyo["t0"]) / (suyo["t1"] - suyo["t0"])))
+            if sentido_e != sentido_s:
+                f = 1.0 - f
+            objetivo = tramo["t0"] + f * (tramo["t1"] - tramo["t0"])
+    if objetivo is None:
+        return [dentro[int(round(k * (len(dentro) - 1) / (n - 1)))][1] for k in range(n)]
+    cerca = sorted(sorted(dentro, key=lambda tf: abs(tf[0] - objetivo))[:n])
+    return [f for _, f in cerca]
+
+
+def _ya_estaba(dano: dict, vid_entrada: str, vid_salida: Optional[str] = None) -> Optional[bool]:
+    """Was this exit damage already there at the entry? True / False / None (cannot tell: no frames, no key, the
+    area is not visible at the entry). One model call with the exit frame + the entry frames of that side."""
+    frame = DIR_FRAMES / str(dano.get("frame") or "").split("frames/", 1)[-1]
+    entrada = _frames_de_entrada(vid_entrada, dano.get("lado") or PIEZAS.get(_pieza(dano.get("pieza"))),
+                                 vid_salida=vid_salida, t_salida=_num(dano.get("timestamp_s")))
+    if not dano.get("frame") or not frame.is_file() or not entrada:
+        return None
+    try:
+        r = llm.pedir_json(PROMPT_YA_ESTABA.format(pieza=str(dano.get("pieza")).replace("_", " "), tipo=dano.get("tipo"),
+                                                   descripcion=dano.get("descripcion") or "sin descripción",
+                                                   n=len(entrada) + 1),
+                           imagenes=[str(frame)] + [str(f) for f in entrada])
+        if isinstance(r, list) and r:
+            r = r[0]
+        v = r.get("ya_estaba") if isinstance(r, dict) else None
+        return v if isinstance(v, bool) else None
+    except Exception:  # noqa: BLE001 — no key, quota, network: the comparison stays as the name matching left it
+        return None
+
+
+def _verificar_nuevos(nuevos: list[dict], ent: list[dict], sal: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(new, already there). Two passes of the detector over the same car never report the same subset of
+    damages, so "only at the exit" is not "new" yet (T-197: 8 false new damages between two videos of the same
+    untouched car): each candidate is looked up in the entry frames of the same place. Seen there → already there.
+    Clearly absent there → new. Cannot tell → still new (nothing is hidden) but flagged `sin_confirmar`.
+    Needs both videos' frames in this server's cache; otherwise everything stays as the name matching left it."""
+    vid, vid_s = _id_de(ent), _id_de(sal)
+    if not nuevos or not vid or os.environ.get("RODI_N5_SIN_VERIFICAR") == "1":
+        return nuevos, []
+    candidatos = nuevos[:MAX_VERIFICAR_NUEVOS]
+    pool = ThreadPoolExecutor(max_workers=max(1, HILOS))
+    try:
+        futuros = [pool.submit(_ya_estaba, d, vid, vid_s) for d in candidatos]
+        wait(futuros, timeout=PLAZO_COMPARAR_S)
+        veredictos = [f.result() if f.done() and not f.exception() else None for f in futuros]
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    veredictos += [None] * (len(nuevos) - len(candidatos))
+    if all(v is None for v in veredictos):
+        return nuevos, []  # nothing could be checked (no frames / no key): exactly the old behaviour
+    siguen = [d if v is False else dict(d, sin_confirmar=True) for d, v in zip(nuevos, veredictos) if v is not True]
+    estaban = [dict(d, visto_en_entrada=True) for d, v in zip(nuevos, veredictos) if v is True]
+    return siguen, estaban
+
+
 def comparar(antes, despues) -> dict:
     """New damages between check-in and check-out at the workshop.
 
@@ -815,7 +946,12 @@ def comparar(antes, despues) -> dict:
         else:
             ya.append(dano)
     desaparecidos = [ent[i] for i in libres]
+    nuevos, vistos = _verificar_nuevos(nuevos, ent, sal)
+    ya += vistos
     if nuevos:
         avisos.append(f"{len(nuevos)} daño(s) nuevo(s) respecto a la entrada: revisar con el cliente")
+    dudosos = sum(1 for d in nuevos if d.get("sin_confirmar"))
+    if dudosos:  # only at the exit, and that place is not clear enough in the entry video to say "new" for sure
+        avisos.append(f"{dudosos} de ellos sin confirmar: esa zona no se ve bien en el vídeo de entrada")
     return {"nuevos": nuevos, "agravados": agravados, "ya_estaban": ya, "desaparecidos": desaparecidos,
             "avisos": avisos}
