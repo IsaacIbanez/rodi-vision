@@ -394,3 +394,23 @@ def test_guided_scan_leaves_out_the_view_that_disagrees_and_asks_for_more_views_
     few = x.medir_truedepth(_guided_scan([4.6, 4.6]))
     assert few["vistas"] == 2 and any("vista(s)" in a for a in few["avisos"])
     assert x.truedepth_views(_tyre_burst(4.6, frames=3)) == {}
+
+
+def test_guided_scan_file_as_rodidepth_saves_it_is_measured_by_views(tmp_path):
+    """The exact file of tof-ios (D-044): raw-DEFLATE JSON, capturas = [{"mapa": {..., "vista": k}}], camera at
+    the top, a `vistas` list with the tilt of each view. medir_archivo is what /api/escaneo calls."""
+    import json
+    import zlib
+    caps = _guided_scan([4.6] * 4, frames=6)
+    cam = caps[0]["camara"]
+    doc = {"dispositivo": "iPhone iOS 18.1 rodidepth/2", "etiqueta": {"neumatico": "DI", "rueda": "-", "nota": ""},
+           "camara": cam,
+           "capturas": [{"mapa": {"t": 33.3 * i, **{k: v for k, v in c.items() if k != "camara"}}} for i, c in enumerate(caps)],
+           "vistas": [{"inclinacion_x": -8.0 + 4 * k, "inclinacion_y": 0.0, "distancia_mm": 190.0} for k in range(4)]}
+    z = zlib.compressobj(6, zlib.DEFLATED, -15)
+    path = tmp_path / "DI_td_061500.json.zz"
+    path.write_bytes(z.compress(json.dumps(doc).encode()) + z.flush())
+    r = x.medir_archivo(path)
+    assert r["vistas"] == 4 and r["capturas_validas"] == 4 * x.TRUEDEPTH_VIEW_FRAMES and r["frames"] == 24
+    assert len(r["estrias"]) == 3 and "4 vistas distintas" in r["explicacion"]
+    assert r["metodo_usado"] == "tof" and r["calibracion"]["repetibilidad_mm"] <= 0.3
