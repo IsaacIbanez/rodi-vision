@@ -74,6 +74,13 @@ wheels with the hubcap from the side, rear lights and the plate "B 7348 TD" from
   `reconstruccion.ply` + `pines_reconstruccion.json` (16 pins). Views: `_trackA/jordi_vggt_coche_vistas.png`.
   Quick viewer: `py -m http.server 8766 --bind 127.0.0.1` (repo root) →
   `/nivel5/modelo3d/reconstruccion/visor_nube.html?video=jordi`.
+- Tried and dropped (02:40): 26 frames picked evenly by ANGLE (21 kept) + looser confidence → 4.2 M points but a
+  distorted car (wheels lost, skewed sides): too wide a baseline between neighbouring frames for VGGT. Frames
+  evenly spread in TIME (overlapping neighbours) work better → use `vggt_cpu.py` without the SfM cameras, or delete
+  data/cache/modelo3d/<video>/sparse before running it.
+- **Completion (Nil's options 1+2, 02:35):** the published GLB has three node groups — `nube_real` (seen in the
+  video), `nube_simetria` (mirrored about the car's mid-plane only where the video saw nothing, paled) and
+  `carcasa_*` (Track B's generic body scaled to the measured car, translucent). Damages stay on real points.
 - **Other videos:** handed to `app` on Didac's laptop (RTX 3050, 4 GB) — task T-168, `vggt_cpu.py` uses CUDA + bf16
   automatically; start with `--n 12` on 4 GB.
 
