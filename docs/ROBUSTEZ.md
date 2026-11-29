@@ -177,3 +177,30 @@ App: the in-app viewfinder now asks `takePhoto()` for the sensor's maximum resol
 a full-sensor still (no ImageCapture: Safari on iPhone) the native camera (full-res photo) is used instead of a video
 frame. The sidewall prompt asks for the whole wheel ("Tota la roda a la foto, amb la mida a la vista").
 **Number to quote for Level 2: 82 % of fields on 14 real whole-wheel photos (local + cheap model); 65 % fully offline.**
+
+### DOT on whole-wheel photos: DOT-only second pass on full-resolution sidewall tiles (T-185, tof, 2026-11-29 05:30)
+Isaac's phone test: size OK, DOT missed. On the 14 photos the 4 lost DOT dates were three misreads of the LAST digit
+(0920 / 0923 for 0924, 0112 for 0122) and one not found: on a whole-wheel photo the DOT date is ~25 px high and the
+model reads it from a downscaled copy of the whole crop.
+**Fix (`nivel2/preproceso.teselas_dot` + `nivel2/api._dot_read`):** when the normal reads do not settle the date
+(`acuerdo.dot` = nada / uno / empate) and the cloud model is in use, the sidewall ring is unwrapped at the photo's
+full resolution, cut into 5 overlapping tiles (108° each, text upright), enlarged ×2 and sent in ONE extra call
+with a DOT-only prompt ("the 4 final digits one by one; date alone is fine if the plant code is unreadable; null
+if no DOT"). A date the model is sure of and that passes the N1 rules (week 01-53, not in the future) decides the
+DOT group; otherwise the answer says why: `dot_motivo` = `no_encontrado` ("No se ve la fecha DOT en esta foto
+(puede estar en la otra cara…): haz una foto de cerca del código DOT") or `dudoso`, so the app can ask for the
+close-up (T-188). `pase_dot` = {llamadas, leido}. `RODI_N2_DOT=0` switches it off. Offline path untouched.
+
+| 14 real whole-wheel photos, same day, same cache | DOT date | all fields | time / cost per photo |
+|---|---|---|---|
+| `auto` default, before (`RODI_N2_DOT=0`) | 6/10 | 65/80 (81 %) | 9.6 s · 0.0006 € |
+| `auto` default, after | **8/10** | **67/80 (84 %)** | 9.1 s · 0.0007 € |
+| `barato` (model only), before → after | 6/10 → **8/10** | 65/80 → **67/80** | 9.4 → 7.1 s |
+| `local` (offline) | unchanged — the pass needs the cloud model | 52/80 (65 %) | — |
+
+Fixed: 05 (0920 → 0924) and 12 (0112 → 0122). Still wrong: 06 (same tyre as 05, last digit 3/8 for 4: reported as
+`dudoso`) and 14 (date oval ~18 px, half hidden by leaves: `no_encontrado`). Photo 08, labelled "DOT not visible",
+does show the tail of its DOT at the edge of the frame ("…0636 1425"); the pass read 1425 in two of three runs.
+What was tried and dropped: the 4 strips stacked in one image (4/10: the model downsizes it and loses the digit
+again), 5 tiles as 5 parallel calls (same hits, but the requests-per-minute limit pushed them past the 20 s cap),
+CLAHE tiles (same 6/10 alone, more split votes). Numbers vary by ±1 field between runs (model, not code).

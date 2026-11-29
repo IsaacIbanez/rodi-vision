@@ -323,3 +323,71 @@ def test_t150_dark_photo(tmp_path, monkeypatch):
     _fake_ocr(monkeypatch, "")
     r = api.leer_flanco(str(ruta), proveedor="local")
     assert r["repetir"] is True and r["motivo_repetir"] == "oscura"
+
+
+# ---------------------------------------------------------------- T-185: DOT-only second pass on sidewall tiles
+SIN_DOT = dict(BUENA, dot_completo=None, dot_fecha=None)
+
+
+@pytest.fixture
+def tiles(photo, monkeypatch):
+    """The synthetic wheel is too small for real tiles: pretend the sidewall was cut into two."""
+    monkeypatch.setattr(preproceso, "teselas_dot", lambda r: [photo, photo])
+    monkeypatch.setattr(preproceso, "desenrollar", lambda r: None)
+    return photo
+
+
+def test_dot_pass_settles_a_tie_between_the_normal_reads(tiles, monkeypatch):
+    mala = dict(BUENA, dot_fecha="3421", dot_completo="DOT EJ8J 3RT1 3421")
+    ll = _fake_llm(monkeypatch, [mala, BUENA, {"dot_completo": "DOT EJ8J 3RT1 3423", "dot_fecha": "3423", "seguro": True}])
+    r = api.leer_flanco(str(tiles), motor="barato")
+    assert len(ll) == 3 and ll[2][0] == api.PROMPT_DOT
+    assert r["dot_fecha"] == "3423" and r["dot"]["anyo"] == 2023 and r["acuerdo"]["dot"] == "mayoria"
+    assert r["dot_completo"] == "DOT EJ8J 3RT1 3423" and r["pase_dot"] == {"llamadas": 1, "leido": True}
+    assert "dot_motivo" not in r and r["ancho_mm"] == 205
+    assert validar(2, r)[1] == []
+
+
+def test_dot_pass_reads_the_date_the_normal_reads_missed(tiles, monkeypatch):
+    _fake_llm(monkeypatch, [SIN_DOT, dict(SIN_DOT), {"dot_completo": None, "dot_fecha": "0924", "seguro": True}])
+    r = api.leer_flanco(str(tiles), motor="barato")
+    assert r["dot"] == {"semana": 9, "anyo": 2024, "edad_anyos": r["dot"]["edad_anyos"]}
+    assert r["acuerdo"]["dot"] == "uno" and any("solo se ha leído una vez" in a for a in r["avisos"])
+
+
+def test_dot_not_found_says_so_and_asks_for_a_close_up(tiles, monkeypatch):
+    _fake_llm(monkeypatch, [SIN_DOT, dict(SIN_DOT), {"dot_completo": None, "dot_fecha": None, "seguro": False}])
+    r = api.leer_flanco(str(tiles), motor="barato")
+    assert r["dot"] is None and r["dot_motivo"] == "no_encontrado" and r["pase_dot"]["leido"] is False
+    assert [a for a in r["avisos"] if "DOT" in a] == [api._MSG_DOT["no_encontrado"]]
+    assert r["ancho_mm"] == 205 and not r.get("repetir")
+
+
+def test_dot_pass_ignores_unsure_or_impossible_dates_and_is_skipped_when_settled(tiles, monkeypatch):
+    mala = dict(BUENA, dot_fecha="3421", dot_completo="DOT EJ8J 3RT1 3421")
+    for answer in ({"dot_fecha": "3422", "seguro": False}, {"dot_fecha": "6023", "seguro": True}, RuntimeError("quota")):
+        _fake_llm(monkeypatch, [mala, BUENA, answer])
+        r = api.leer_flanco(str(tiles), motor="barato")
+        assert r["dot_fecha"] == "3421" and r["acuerdo"]["dot"] == "empate" and r["dot_motivo"] == "dudoso"
+        assert api._MSG_DOT["dudoso"] in r["avisos"]
+    ll = _fake_llm(monkeypatch, [BUENA, dict(BUENA)])
+    r = api.leer_flanco(str(tiles), motor="barato")
+    assert len(ll) == 2 and "pase_dot" not in r
+    monkeypatch.setattr(api, "DOT_PASS", False)
+    ll = _fake_llm(monkeypatch, [mala, BUENA])
+    assert "pase_dot" not in api.leer_flanco(str(tiles), motor="barato") and len(ll) == 2
+
+
+def test_sidewall_tiles_cover_the_whole_ring_at_full_resolution(tmp_path, monkeypatch):
+    cv2 = pytest.importorskip("cv2")
+    monkeypatch.setattr(preproceso, "DIR", tmp_path / "cache")
+    img = np.full((1800, 2400, 3), 200, np.uint8)
+    cv2.circle(img, (1200, 900), 800, (30, 30, 30), -1)
+    cv2.circle(img, (1200, 900), 480, (150, 150, 150), -1)
+    ruta = tmp_path / "rueda.jpg"
+    cv2.imwrite(str(ruta), img)
+    ts = preproceso.teselas_dot(ruta)
+    assert len(ts) == 5
+    h, w = cv2.imread(str(ts[0])).shape[:2]
+    assert 500 < h < 1000 and 2500 < w < 3600           # ring 0.45 r high ×2, 108° of arc ×2
+    assert preproceso.teselas_dot(tmp_path / "nope.jpg") == []

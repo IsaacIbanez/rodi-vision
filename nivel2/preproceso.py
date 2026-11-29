@@ -133,6 +133,40 @@ def realzar(ruta: str | Path, lado_max: int = 2000) -> Optional[Path]:
     return out
 
 
+def teselas_dot(ruta: str | Path, n: int = 5, solape: float = 0.5, escala: float = 2.0) -> list[Path]:
+    """T-185: the sidewall ring of a whole-wheel photo, unwrapped at the photo's FULL resolution and cut into `n`
+    overlapping tiles (each one 360/n · (1 + solape) degrees), enlarged ×`escala`, text upright (outer edge on top).
+    On a whole-wheel photo the DOT date is ~25 px high: read from the downscaled whole it loses a digit (0920 for
+    0924); alone in a tile the cheap model reads it. The overlap keeps a whole DOT code (~30° long) inside at least
+    one tile. [] when the wheel circle is not found (close-ups: the text is already big)."""
+    path = Path(ruta)
+    img = _load(path)
+    if img is None:
+        return []
+    cv2, np = _cv()
+    c = circulo(img)
+    if not c:
+        return []
+    cx, cy, r = c
+    outer, inner = 1.03, 0.58  # the Hough circle is a few % off; the rim starts at ~0.6 r
+    width, rad = int(2 * np.pi * r * 0.95), int(r * outer)
+    if rad < 300:  # a tiny wheel in the frame: nothing to gain
+        return []
+    polar = cv2.warpPolar(img, (rad, width), (cx, cy), r * outer, cv2.WARP_POLAR_LINEAR + cv2.INTER_CUBIC)
+    ring = cv2.rotate(polar[:, int(rad * inner / outer):], cv2.ROTATE_90_COUNTERCLOCKWISE)  # outer radius on top
+    step = width // n
+    extra = int(step * solape)
+    ring = np.hstack([ring, ring[:, :extra]])
+    out = []
+    for k in range(n):
+        tile = cv2.resize(ring[:, k * step:k * step + step + extra], None, fx=escala, fy=escala,
+                          interpolation=cv2.INTER_CUBIC)
+        target = _target(path, f"dot{n}_{k}")
+        cv2.imwrite(str(target), tile, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        out.append(target)
+    return out
+
+
 def desenrollar(ruta: str | Path) -> Optional[Path]:
     """Sidewall in polar coordinates: the curved text ends up in a horizontal strip.
 

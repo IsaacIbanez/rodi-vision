@@ -54,6 +54,12 @@ convertido en dos franjas horizontales que se solapan un poco (arriba 0-225°, a
 girado o invertido. Transcribe los códigos grabados sin inventar nada.
 {_FORMAT}"""
 
+# T-185: DOT-only second pass. The images are enlarged tiles of the unwrapped sidewall (preproceso.teselas_dot).
+PROMPT_DOT = """Las imágenes son franjas consecutivas (se solapan) del flanco de un neumático "desenrollado", ampliadas (texto en relieve, negro sobre negro; puede estar al derecho o invertido).
+Busca SOLO el código DOT: las letras "DOT", después 2 o 3 grupos de letras y números y al final 4 dígitos = semana (01-53) + año (2 cifras), que suelen ir dentro de un óvalo. Puede verse en una o en dos franjas.
+Lee los 4 dígitos de la fecha uno a uno (0/8/6/9, 1/7, 2/7, 3/8, 4/1/0 se confunden en la goma). Si los grupos intermedios no se leen pero la fecha sí, da la fecha. Si en ninguna franja hay código DOT o sus 4 dígitos finales no se ven, devuelve null: no inventes ni supongas.
+Devuelve solo JSON: {"dot_completo": str|null, "dot_fecha": str|null, "franja": int|null, "seguro": true|false}"""
+
 FIELDS = ("ancho_mm", "perfil_pct", "construccion", "llanta_pulgadas", "indice_carga",
           "carga_kg", "codigo_velocidad", "velocidad_kmh", "dot")
 # Fields voted together (if the size matches, its parts match).
@@ -263,9 +269,48 @@ def _llm_reads(path: Path, provider: str, model: Optional[str],
     return reads, errors, calls
 
 
-def _compose(reads: list, local_only: bool) -> dict:
-    """Votes between reads and builds the contract response (without engine or cost)."""
+# T-185: when the normal reads do not settle the DOT date ("nada", "uno", "empate"), the cheap model reads it again
+# on full-resolution tiles of the sidewall: ONE more call with the 5 tiles as 5 images (5 calls in parallel ran into
+# the requests-per-minute limit and past the time cap). RODI_N2_DOT=0 switches it off.
+DOT_PASS = os.getenv("RODI_N2_DOT", "1") == "1"
+_MSG_DOT = {  # user-facing (Spanish, D-028)
+    "no_encontrado": "No se ve la fecha DOT en esta foto (puede estar en la otra cara del neumático): haz una foto "
+                     "de cerca del código DOT o introdúcela a mano",
+    "dudoso": "Fecha DOT dudosa: haz una foto de cerca del código DOT para confirmarla",
+}
+
+
+def _dot_read(path: Path, model: Optional[str]) -> tuple[Optional[tuple[dict, dict]], int]:
+    """DOT-only read of the sidewall tiles -> ((read, parsed) or None, calls made). The date must be 4 digits the
+    model is sure of and valid for the N1 rules (week 01-53, not in the future). Never raises."""
+    try:
+        tiles = preproceso.teselas_dot(path)
+    except Exception:  # noqa: BLE001
+        tiles = []
+    if not tiles:
+        return None, 0
+    try:
+        r = _with_timeout(lambda: llm.pedir_json(PROMPT_DOT, imagenes=tiles, proveedor="gemini", modelo=model),
+                          LLM_TIMEOUT_S)
+    except Exception:  # noqa: BLE001 — no key, quota, timeout, bad answer: no DOT pass
+        return None, 1
+    if isinstance(r, list) and r and isinstance(r[0], dict):
+        r = r[0]
+    if not isinstance(r, dict) or r.get("seguro") is False or not _date_digits(r):
+        return None, 1
+    read = {"dot_completo": r.get("dot_completo"), "dot_fecha": _date_digits(r), "pase_dot": True}
+    parsed = _parse(read)
+    return ((read, parsed) if parsed.get("dot") else None), 1
+
+
+def _compose(reads: list, local_only: bool, dot_override: Optional[tuple[dict, dict]] = None) -> dict:
+    """Votes between reads and builds the contract response (without engine or cost). `dot_override` = the DOT-only
+    read of the full-resolution tiles (T-185): it decides the date when the normal reads did not settle it."""
     chosen, agreement = _vote(reads)
+    if dot_override is not None:
+        same = any(_group_value(p, "dot") == _group_value(dot_override[1], "dot") for _, p in reads)
+        chosen["dot"], agreement["dot"] = dot_override[1], "mayoria" if same else "uno"
+        reads = reads + [dot_override]
     out = interpretar("")
     out["avisos"] = []
     for g, fields in GROUPS.items():
@@ -288,6 +333,9 @@ def _compose(reads: list, local_only: bool) -> dict:
         if p.get("dot") and (p["dot"]["semana"], p["dot"]["anyo"]) == _group_value(out, "dot"):
             date = _date_digits(r) or f"{p['dot']['semana']:02d}{p['dot']['anyo'] % 100:02d}"
             break
+    if date:  # the full code shown is the one of a read that carries the winning date (T-185)
+        dot_full = next((r["dot_completo"] for r, _ in reads
+                         if r.get("dot_completo") and _date_digits(r) == date), dot_full)
     out["texto_leido"] = " · ".join(x for x in (size, dot_full, f"fecha {date}" if date else None) if x) or None
     out["dot_completo"] = dot_full
     out["dot_fecha"] = date
@@ -456,14 +504,29 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         calls += n
         used.append("barato" if cheap else "completo")
 
+    # T-185: DOT-only second pass on full-resolution tiles when the cloud is in use and the date is not settled
+    dot_pass, dot_read = None, None
+    if DOT_PASS and llm_model and calls and reads and _vote(reads)[1]["dot"] in ("nada", "uno", "empate"):
+        dot_read, n = _dot_read(path, llm_model)
+        calls += n
+        dot_pass = {"llamadas": n, "leido": dot_read is not None}
+
     if not reads:
         reason = ", ".join(e for e in errors if e)
         out = _no_read([f"No se pudo leer el flanco ({reason}): repite la foto o "
                         "introduce el código a mano"])
     else:
-        out = _compose(reads, local_only=(used == ["local"]))
+        out = _compose(reads, local_only=(used == ["local"]), dot_override=dot_read)
         if used == ["local", "barato"] and calls == 1:
             out["confirmado"] = True  # the cheap model confirmed the local read
+        if dot_pass is not None:
+            out["pase_dot"] = dot_pass
+            state = out["acuerdo"]["dot"]
+            motivo = ("no_encontrado" if state == "nada"
+                      else "dudoso" if state == "empate" or (state == "uno" and dot_read is None) else None)
+            if motivo:  # say why, so the app can ask for a close-up of the DOT (T-188)
+                out["dot_motivo"] = motivo
+                out["avisos"] = [a for a in out["avisos"] if "fecha DOT" not in a] + [_MSG_DOT[motivo]]
     if "TimeoutError" in errors and respaldo != "tiempo":
         out["avisos"].append(f"La IA en la nube tarda más de {LLM_TIMEOUT_S:.0f} s (límite de peticiones): "
                              "se usa lo leído hasta ahora; revisa la medida")
