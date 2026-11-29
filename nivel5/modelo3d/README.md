@@ -106,3 +106,13 @@ height from `alineacion`), never across the car's centre line, snapped to the ou
 Views in the app's 3D tab after the fix: `data/rodi/nivel5/modelo3d/jordi_pines_qa_a.png`, `…_b.png`. The app copy
 (`app/public/reconstruccion/jordi/pines_reconstruccion.json`) is refreshed with the same file. Run it for every new
 reconstruction (T-168) before copying it to the app.
+
+## Base mesh per body type (T-183, D-043)
+`py -3 -m nivel5.modelo3d.base [sergi jordi elisenda]` writes `data/rodi/nivel5/modelo3d/<v>/malla.glb` (+ copy in
+`app/public/reconstruccion/<v>/malla.glb`): a clean generic car from Kenney "Car Kit" 3.1 (**CC0**, vendored in
+`base/`), scaled to the real car (sergi BMW X1 → `suv-luxury` 4.50×1.85×1.64 m; jordi Renault Megane →
+`hatchback-sports` 4.36×1.81×1.45 m; elisenda Corolla Touring Sports → `suv-luxury` lowered, 4.65×1.79×1.46 m).
+Frame as agreed with n3 (T-186): glTF Y-up, **+X = front**, +Y = up, −Z = car's left (= contract frame rotated −90°
+about X), wheels on y = 0, centred; transforms baked into the vertices. Input of `py -m nivel5.proyeccion <v> --malla`.
+Why not image → 3D: TripoSR (MIT, CPU) on our close-up frames (sergi rear 1 s, jordi side 3 s, sergi front 15 s) gave
+boxy blobs, not cars; TRELLIS.2 / TripoSG need a CUDA GPU.
