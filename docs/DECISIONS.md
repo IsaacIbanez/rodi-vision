@@ -515,3 +515,11 @@
   pick up T-165.
 - **Affects:** `app` (may show "offline reading" when `respaldo_local` is present; README/DEMO number), `n12`,
   `n3data` and Didac (restart the demo servers), humans (demo line).
+
+## D-041 · Level 2 number to quote after T-181: 82 % with the cheap model, 59 % fully offline
+- **Date:** 2026-11-29 03:55
+- **Who:** orq (measured by `n12` in T-181; Isaac's phone test)
+- **Decision:** Level 2 reads ONE full-resolution photo of the whole wheel (no downscaling before reading). On the
+  14 real whole-wheel photos: default local + cheap model 66/80 = **82 %**, local alone 47/80 = **59 %**. These
+  replace the 81 % / 65 % of D-040 everywhere (README, DEMO.md, PITCH.md, deck). Source: docs/ROBUSTEZ.md.
+- **Affects:** `app` (docs, T-184), `n12` (deck), humans (pitch).
