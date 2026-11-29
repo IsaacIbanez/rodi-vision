@@ -120,7 +120,7 @@ const CA: Record<Clave, string> = {
   pieInforme: 'Diagnòstic ràpid a la recepció amb Rodi Vision · el confirma el mecànic',
   grabarApp: "Gravar dins l'app (vídeo més lleuger)", pruebaApp: "Prova «Gravar dins l'app».",
   faltanDatos: 'Falta el dibuix de:',
-  irInicio: "Tornar a l'inici", reiniciar: 'Reiniciar', confirmReiniciar: "Començar de zero? S'esborrarà tota aquesta revisió.", ajustes: 'Ajustos', verMotor: "Veure quin motor s'ha fet servir",
+  irInicio: "Tornar a l'inici", reiniciar: 'Reiniciar', confirmReiniciar: "Començar de zero? S'esborrarà tota aquesta revisió.", ajustes: 'Configuració', verMotor: "Veure quin motor s'ha fet servir",
   n3Cerca: "Testimoni al mig de la foto i nítid: es veuen la banda, el cim del testimoni i el fons de l'estria.",
   irN3: 'Mesurar un pneumàtic (dibuix)', motorN2: 'Lectura del flanc:', motor_local: 'Local (0 €)', motor_barato: 'Model barat', motor_auto: 'Auto',
   motorLocal: 'OCR local, sense internet', motorNube: 'model al núvol', n3Hecho: 'Fotos del dibuix fetes: mesurant…',
