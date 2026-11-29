@@ -378,3 +378,19 @@
   + ×2/×3 upscaling (recovered 0-1 photos and read a WRONG size once, 224/60 for 225/50); ×3 worse than ×2 (the
   photos are 1600 px wide: no detail left to recover). The 3 still unreadable (code 19-31 px, whole wheel at
   ~1 m) need a close-up — the app's retake prompt (T-151) stays the real fix.
+- **(tof) iPhone Face ID (TrueDepth) depth → grooves: verdict, 2026-11-29 01:35 (T-063, T-081, T-090).** `tof-ios` records raw
+  640×480 depth bursts; `nivel3/profundidad_xr.medir_truedepth` measures each frame on its own (hand-held is fine).
+  - **Measurement verified on a ray-cast tyre** with grooves of known depth: with an ideal sensor the reading is the
+    depth (±0.15 mm) at tilt 30°, yaw 20°, roll 15°, 19-23 cm. The limit is the sensor, not the geometry.
+  - **Sensor:** temporal noise 0.5 mm, static speckle ~1.3 mm at ~10 mm scale, smoothing ≈ 2.25 mm: a wide groove
+    (≥ 9 mm) is read almost directly, a narrow one (4-6 mm) at 55-65 % (corrected by a table from the simulation).
+  - **3 tyres with caliper truth, 10 captures, 30 grooves:** R02 (4.6 mm, narrow) ±0.1; R03 (4.6 mm, wide) +0.78
+    mean / +1.3 worst; R01 (5.5 mm, wide, 7 captures) −0.86 / −1.5. The sensor reads the 5.5 mm tyre (3.95 mean)
+    BELOW the 4.6 mm one (4.55), repeatably, with the same groove width and profile shape — unexplained; the gain
+    on wide grooves (1.18) is the least-squares compromise agreed with Isaac.
+  - **Verdict:** every groove is found and located to the mm; depth to **about ±1 mm, orientative**. Not enough to
+    decide near the 1.6 / 3 mm limits (N4 gives no verdict there, T-141). The wear-indicator photo stays the Level 3
+    measurement; Face ID is the optional "3D scan" extra. Tried and rejected: a fixed gain fitted on one tyre
+    (+2 mm on the next one), a blurred-trapezoid shape fit (ill-conditioned), upper percentiles along the groove
+    (noise, no second mode), holes in the grooves (there are none). Next if there is time: card-slot targets of
+    known depth to see the sensor's response without tyre labels; a worn tyre (< 3 mm).
