@@ -1,24 +1,24 @@
 # tof
 
-- **Actualizado:** 2026-11-29 08:14
-- **Latido:** 2026-11-29 08:14 · piloto activo · rol tof · clon rodi-tof · equipo MSI
-- **Ahora:** **T-200 done** — RodiDepth 3 is the INSTALL CANDIDATE (run 46236243281, HUMANOS T33, uses 1 of 5):
-  the web app's look, guided scan with one segment per view, every gate / count / timeout from the rodidepth://
-  link, extra data per view (gravity, colour frame, config). Checked without the phone: IPA green, 59/59 checks of
-  the link parser and the capture gate (also on six recorded scans), 9 simulator screenshots
-  (docs/img/rodidepth_*.png). NOT tried on a real phone. **T-182** (Face ID precise enough for a live demo): A+B
-  done — error budget in nivel3/README.md: the same tyre repeats to 0.1-0.15 mm, the error is a per-tyre bias
-  (-0.85, +0.10, +0.78 mm) from the groove floor read mixed with the walls. **T-197**: three blocks published
-  (xsara night pair found 8/9 + 7/9, correct 8/10 + 6/10, false "new" 0; Rodi's five strict 9/9, correct 20/24),
-  demo cache bundle re-exported; waiting for the daylight lap. T-187 closed (lives on in T-182 / T-200).
-- **Siguiente:** T-182 C-F: width-dependent gain evaluated leave-one-tyre-out, "scan again" path, known-step
-  check, docs/DEMO.md live script — on Isaac's scans with the candidate when they arrive. T-197: score the
-  daylight lap when HUMANOS T34 lands. T-198 (model options study) last.
-- **Bloqueado por:** nothing. T-182's mean-error target needs per-groove caliper truth (HUMANOS T31 b).
-- **Necesito de alguien:** Isaac — install the candidate and run the 5-line script (HUMANOS T33), daylight lap of
-  the Xsara (T34), caliper per groove (T31 b). app — rebuild the web (app/src/api.ts changed), pull + restart the
-  demo servers, `python -m nivel5.cache_demo import`, keep copying uploaded scans to data/propio/nivel3/tof/demo/.
-- **Ofrezco / ya está listo:** RodiDepth link parameters (table in tof-ios/README.md; `RODIDEPTH_AJUSTES` in
-  app/src/api.ts). Level 5: `detectar` (sides by walking direction, rim and dent second look), `comparar`
-  (verified new damages), `nivel5/protocolo/puntuar_propio.py`. Level 2: `leer_flanco` second passes. Level 3
-  Face ID: `medir_archivo` (+ `vistas`, `incertidumbre_mm`), `combinar_medidas`, `--scans`, `--twi`.
+- **Actualizado:** 2026-11-29 08:40
+- **Latido:** 2026-11-29 08:40 · piloto activo · rol tof · clon rodi-tof · equipo MSI
+- **Ahora:** **T-209** (integrated iPhone app, D-050): BUILT AND CHECKED, not named for install yet — run
+  46238460724 green (65/65 checks, 12 simulator screenshots, in-app round trip against a stand-in server: the page
+  in the web view opens the scan, the scan uploads a well-formed file, the page gets it back). The reception web
+  flow runs inside the app, the scan opens over it and closes back to the same page; server address asked on
+  first start / shake / rodidepth://servidor?url=; Safari links still work. NOT checked: the real web app inside
+  the web view on a phone. **RodiDepth 3** (run 46236243281, HUMANOS T33) is the candidate Isaac installs first.
+  **T-182**: A+B done (error budget, D-051 sentence); optional `relieve` field published (64x96 height map of
+  the scanned tread + groove rows, for the 3D view of T-208).
+- **Siguiente:** measure Isaac's scans the moment they arrive (views independent? repeat within 0.2? refusals?)
+  and tell orq what to scan next; T-182 C-E server side (width-dependent gain leave-one-tyre-out, "scan again"
+  path, known-step check, docs/DEMO.md); name the second install candidate after the first install's feedback;
+  daylight Xsara lap when HUMANOS T34 lands (T-197 released until then); T-198 last.
+- **Bloqueado por:** nothing. The mean-error target of T-182 needs per-groove caliper truth (HUMANOS T31 b).
+- **Necesito de alguien:** Isaac — install RodiDepth 3 and run the 5-line script (HUMANOS T33); daylight lap
+  (T34); caliper per groove (T31 b). app — rebuild the web (app/src/api.ts), pull + restart the demo servers,
+  copy uploaded scans to data/propio/nivel3/tof/demo/.
+- **Ofrezco / ya está listo:** `relieve` in the Level 3 answer (shape sent to orq and app). RodiDepth link
+  parameters (tof-ios/README.md; `RODIDEPTH_AJUSTES` in app/src/api.ts). Level 5: `detectar`, `comparar`,
+  `nivel5/protocolo/puntuar_propio.py`, demo cache bundle. Level 2: `leer_flanco` second passes. Level 3 Face ID:
+  `medir_archivo` (+ `vistas`, `incertidumbre_mm`, `relieve`), `combinar_medidas`, `--scans`, `--twi`.
