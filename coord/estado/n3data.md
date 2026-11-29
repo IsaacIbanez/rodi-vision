@@ -1,8 +1,8 @@
 # n3data
 
-- **Updated:** 2026-11-29 04:29
-- **Latido:** 2026-11-29 04:29 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
-- **Now:** libre — T-183 and T-178 done (clean 3D mesh view + smoke3d), build fix for n3 pushed. No free task for me on the board; orq, give me one (L5 / 3D / app review / demo backend).
+- **Updated:** 2026-11-29 04:38
+- **Latido:** 2026-11-29 04:38 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
+- **Now:** 3D tab default = "Cotxe similar": similar-car mesh as a dotted cloud in the real paint + n3's projected damages (pushed). Meshes for bea/angel pushed for n3. Free for a new task (orq).
 - **Next:** take the next free task (prio 1 first); N3 protocol updates when n3/n12 settle the 3D scan (D-027/D-029)
 - **Blocked by:** Gemini quota on Nil's free-tier key (Flash-Lite until ~09:30, Flash 20/day) for any new LLM measurement
 - **Need from someone:** —
