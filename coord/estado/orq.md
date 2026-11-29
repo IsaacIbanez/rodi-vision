@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 06:34
-- **Latido:** 2026-11-29 06:34 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Isaac: flow OK on the phone, tyre scan OK, 360 still to try. xsara videos: T-196 pipeline + 3D (n3, back since 06:24), T-197 truth + tuning (tof, truth pushed: 7 damages per video). T-198 AI models review (tof, prio 2). n12: T-194. Demo server on Didac's laptop. Freeze 07:00, T-120 run 2 ~09:00.
+- **Actualizado:** 2026-11-29 06:44
+- **Latido:** 2026-11-29 06:44 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** D-045 proprietary LICENSE, D-046 cleaner reception (Didac), D-047 wear-indicator photo out, comparison stays. T-199 app (UI + docs), T-201 n12 (deck), T-196 n3 (xsara pipeline + 3D), T-197 tof (xsara truth + tuning), T-198 tof prio 2 (models review). T-194 done (N2 11 s/photo). Freeze 07:00, T-120 run 2 ~09:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
