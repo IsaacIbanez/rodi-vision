@@ -72,6 +72,16 @@ colour, no verdict) and the answer may carry `estimacion_ia_mm` (`{groove: mm}`)
 estimate or ignore it; never colour it, never use it for a Level 4 verdict. Without a key: nulls + warning.
 **D-023** (sustituye a D-020): se miden las **3 estrías**; una zona que no se pueda medir va a `null` con aviso "repite la foto". `anotada` se sirve en `GET /n3/<archivo>.jpg`.
 
+**D-050 (`relieve`, Face ID scan; optional, additive, T-182):** the Level 3 answer of a Face ID scan (also inside
+`GET /api/escaneo/<token>` → `resultado`) may carry `relieve` = the scanned tread as a small height map for the 3D
+view: `{"celda_mm": 2.0, "filas": 64, "columnas": 96, "u0_mm": -59.6, "v0_mm": -86.7, "cobertura": 0.76,
+"z_mm": [[0.1, null, …] × 96] × 64, "estrias": [{"fila": 14, "u_mm": -31.0, "profundidad_mm": 5.5, "zona":
+"interior"}, …]}`. `z_mm[fila][columna]` = mm BELOW the rib surface as the sensor read it in one frame (a groove is
+positive; `null` = not seen); rows run across the tread, columns along the grooves; `estrias[].profundidad_mm` is
+the REPORTED depth (after the correction), so a groove looks slightly shallower in the relief than its label —
+label with `profundidad_mm`, never with `z_mm`. Absent when it cannot be built or with `RODI_N3_RELIEVE=0`;
+consumers must work without it. About 33 KB.
+
 ## Nivel 4 — informe
 Entrada (`vehiculo`):
 ```json
