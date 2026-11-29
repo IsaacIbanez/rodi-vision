@@ -304,7 +304,8 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         let validPct = 100 * valid / max(1, w * h)
         let near = centreMM > 0 && centreMM < CaptureViewController.minMM
         let far = centreMM == 0 || centreMM > CaptureViewController.maxMM
-        let placed = !near && !far && validPct >= 60
+        // 45 %: a loose tyre against a far background fills ~60 % of the map at 20-23 cm (ray-cast check, T-187)
+        let placed = !near && !far && validPct >= 45
 
         // how the tread is tilted against the phone, and how fast that is changing
         let tilt = planeTilt(out, w, h)
@@ -479,7 +480,8 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         return [atan(a) * 180.0 / Double.pi, atan(b) * 180.0 / Double.pi, c]
     }
 
-    /// A view is new when the tread is tilted at least 4° away from every view already taken; views further than
+    /// A view is new when the tread is tilted at least 3° away from every view already taken (a 15 mm slide round
+    /// the tyre or a small turn of the wrist; ray-cast check: 10 mm = 2.0°, 20 mm = 4.0°, still phone 0.03°); views further than
     /// 12° from the first one are not taken (a groove seen from the side reads shallow).
     private func isNewView(_ tx: Double, _ ty: Double) -> Bool {
         guard let first = views.first else { return true }
@@ -487,7 +489,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         for v in views {
             let dx = tx - v[0]
             let dy = ty - v[1]
-            if (dx * dx + dy * dy).squareRoot() < 4.0 { return false }
+            if (dx * dx + dy * dy).squareRoot() < 3.0 { return false }
         }
         return true
     }

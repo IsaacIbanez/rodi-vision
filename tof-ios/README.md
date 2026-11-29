@@ -29,8 +29,8 @@ phone to the next), so the app takes several views in one go, by itself:
 1. Tap **CAPTURE** (or come from the web app) and aim the screen at the tread, 17-23 cm away, roughly frontal.
    A short tick every half second = not well placed (too close / too far / not facing the tread).
 2. **Beep + tap of the haptic engine = one view taken** (a 10-frame burst, 0.3 s). Now **tilt the phone a little
-   or slide it a few centimetres round the tyre** and hold it for a moment: the next beep comes when the view is
-   steady and at least 4° different from the ones already taken (the "view" is the tilt of the tread against the
+   or slide it 2 cm round the tyre** and hold it for a moment: the next beep comes when the view is
+   steady and at least 3° different from the ones already taken (the "view" is the tilt of the tread against the
    phone, read from the depth map itself; views more than 12° away from the first one are not taken).
 3. It ends by itself — double beep + vibration — at **5 views**, or 6 s after the last view if no new one comes
    (so holding still gives a 1-view scan, as before). If the phone was never well placed for 10 s it falls back
