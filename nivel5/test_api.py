@@ -23,7 +23,7 @@ def _resp(monkeypatch, resp):
     monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: resp)
 
 
-def test_normaliza_y_frame(video, monkeypatch, tmp_path):
+def test_normalises_and_saves_frame(video, monkeypatch, tmp_path):
     _resp(monkeypatch, {"primer_lateral": "izquierda", "matricula": " 1234 abc ", "danos": [
         {"pieza": "Parachoques Delantero", "lado": "frontal", "tipo": "arañazo",
          "gravedad": "Leve", "descripcion": "Rayón 20 cm", "timestamp_s": "0.8", "confianza": 0.7},
@@ -45,7 +45,7 @@ def test_normaliza_y_frame(video, monkeypatch, tmp_path):
     assert d2["confianza"] == 1.0
 
 
-def test_lado_por_recorrido(video, monkeypatch):
+def test_side_from_walk_around(video, monkeypatch):
     # Rodi-style walk-around that starts at the rear.
     _resp(monkeypatch, {"recorrido": [
         {"vista": "trasera", "t_ini": 0, "t_fin": 4}, {"vista": "lateral izquierdo", "t_ini": 4, "t_fin": 9},
@@ -68,7 +68,7 @@ def test_lado_por_recorrido(video, monkeypatch):
     assert validar(5, r)[1] == []
 
 
-def test_fusiona_duplicados(video, monkeypatch):
+def test_merges_duplicates(video, monkeypatch):
     _resp(monkeypatch, {"danos": [
         {"pieza": "aleta_trasera_derecha", "tipo": "rayon", "gravedad": "leve",
          "timestamp_s": 14, "confianza": 0.6},
@@ -85,7 +85,7 @@ def test_fusiona_duplicados(video, monkeypatch):
     assert [d["id"] for d in r["danos"]] == [1, 2, 3]
 
 
-def test_piezas_sinonimos():
+def test_part_synonyms():
     assert api._pieza("Paragolpes trasero") == "parachoques_trasero"
     assert api._pieza("espejo izquierdo") == "retrovisor_izquierdo"
     assert api._pieza("faro derecho") == "faro_delantero_derecho"
@@ -96,12 +96,12 @@ def test_piezas_sinonimos():
                for p, l in api.PIEZAS.items())
 
 
-def test_sin_video_no_lanza():
+def test_missing_video_never_raises():
     r = api.detectar("no_existe.mp4")
     assert r["danos"] == [] and r["avisos"]
 
 
-def test_error_llm_no_lanza(video, monkeypatch):
+def test_llm_error_never_raises(video, monkeypatch):
     def falla(*a, **k):
         raise RuntimeError("cuota")
     monkeypatch.setattr(api.llm, "pedir_json", falla)
@@ -116,7 +116,7 @@ def _d(pieza, tipo="rayon", gravedad="leve", t=1.0):
             "timestamp_s": t, "confianza": 0.8}
 
 
-def test_comparar():
+def test_compare():
     antes = {"danos": [_d("parachoques_delantero"), _d("puerta_delantera_izquierda", "golpe")],
              "avisos": []}
     despues = {"danos": [_d("parachoques_delantero"),
@@ -130,13 +130,13 @@ def test_comparar():
     assert any("nuevo" in a for a in r["avisos"])
 
 
-def test_comparar_lados_distintos_no_casan():
+def test_compare_different_sides_do_not_match():
     r = api.comparar({"danos": [_d("puerta_delantera_izquierda")]},
                      {"danos": [_d("puerta_delantera_derecha")]})
     assert len(r["nuevos"]) == 1
 
 
-def test_evaluar_emparejar():
+def test_evaluate_matching():
     from nivel5.evaluar import emparejar, pieza_real
     assert pieza_real("puerta trasera", "izq") == ("puerta_trasera_izquierda", "izquierda")
     assert pieza_real("retrovisor", "derecha") == ("retrovisor_derecho", "derecha")

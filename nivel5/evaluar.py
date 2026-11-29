@@ -230,20 +230,20 @@ def evaluar_fichas(d: Path, solo: list[str] | None = None, modelo: str | None = 
         r = detectar(str(video), modelo=modelo)
         tot["segundos"] += time.perf_counter() - t0
         e = emparejar_ficha(real["danos"], r["danos"])
-        print(f"\n## {video.name}:{len(real['danos'])} en la ficha, {len(r['danos'])} detectados")
-        print(f"  matrícula: ficha {real['matricula']} · leída {r.get('matricula')}")
-        print(f"  vehículo:  ficha {real['vehiculo']} · leído {r.get('vehiculo')}")
-        print(f"  recorrido: ficha {real['recorrido']}")
-        print(f"             leído {' > '.join(x['vista'] for x in r.get('recorrido', []))}")
+        print(f"\n## {video.name}:{len(real['danos'])} in the sheet, {len(r['danos'])} detected")
+        print(f"  plate:     sheet {real['matricula']} · read {r.get('matricula')}")
+        print(f"  vehicle:   sheet {real['vehiculo']} · read {r.get('vehiculo')}")
+        print(f"  walk:      sheet {real['recorrido']}")
+        print(f"             read  {' > '.join(x['vista'] for x in r.get('recorrido', []))}")
         for clave, icono in (("exactos", "✅"), ("zona", "🟡"), ("pieza_fuera_de_tiempo", "🕒")):
             for x, y in e[clave]:
                 print(f"  {icono} [{x['seguridad']}] {x['texto'][:40]:<40} → {y['pieza']} "
                       f"({y['tipo']}, {y.get('donde_se_ve')}, {y.get('seguridad')})")
         for y in e["falsos_positivos"]:
-            print(f"  ❌ no está en la ficha: {y['pieza']} {y['tipo']} {y.get('donde_se_ve')} "
+            print(f"  ❌ not in the sheet: {y['pieza']} {y['tipo']} {y.get('donde_se_ve')} "
                   f"[{y.get('seguridad')}] · {y.get('descripcion')}")
         for x in e["no_detectados"]:
-            print(f"  ⬜ no detectado [{x['seguridad']}]: {x['texto']} · {x['desperfecto']}")
+            print(f"  ⬜ not detected [{x['seguridad']}]: {x['texto']} · {x['desperfecto']}")
         for av in r["avisos"]:
             print(f"  · {av}")
         tot["reales"] += len(real["danos"])
@@ -259,19 +259,19 @@ def evaluar_fichas(d: Path, solo: list[str] | None = None, modelo: str | None = 
                               _plano(real["matricula"]) == _plano(r["matricula"]))
         tot["videos"] += 1
     n = max(tot["reales"], 1)
-    print("\n| Métrica | Valor |\n|---|---|")
-    print(f"| Vídeos | {tot['videos']} |")
-    print(f"| Daños en fichas / detectados | {tot['reales']} / {tot['detectados']} |")
-    print(f"| Pieza exacta (y en su tiempo) | {tot['exactos']}/{tot['reales']} "
+    print("\n| Metric | Value |\n|---|---|")
+    print(f"| Videos | {tot['videos']} |")
+    print(f"| Damages in sheets / detected | {tot['reales']} / {tot['detectados']} |")
+    print(f"| Exact part (and in time) | {tot['exactos']}/{tot['reales']} "
           f"({100 * tot['exactos'] / n:.0f} %) |")
-    print(f"| Exacta o misma zona | {tot['exactos'] + tot['zona']}/{tot['reales']} "
+    print(f"| Exact or same zone | {tot['exactos'] + tot['zona']}/{tot['reales']} "
           f"({100 * (tot['exactos'] + tot['zona']) / n:.0f} %) |")
-    print(f"| Daños de seguridad alta/media-alta encontrados | {tot['fuertes_ok']}/{tot['fuertes']} |")
-    print(f"| Pieza bien pero fuera de tiempo | {tot['fuera']} |")
-    print(f"| Detectados que no están en la ficha | {tot['fp']} |")
-    print(f"| Matrícula correcta | {tot['mat_ok']}/{tot['videos']} |")
-    print(f"| Modelo · tiempo medio | {modelo or 'defecto'} · "
-          f"{tot['segundos'] / max(tot['videos'], 1):.0f} s/vídeo |")
+    print(f"| High/medium-high confidence damages found | {tot['fuertes_ok']}/{tot['fuertes']} |")
+    print(f"| Right part, wrong time | {tot['fuera']} |")
+    print(f"| Detected but not in the sheet | {tot['fp']} |")
+    print(f"| Plate correct | {tot['mat_ok']}/{tot['videos']} |")
+    print(f"| Model · mean time | {modelo or 'default'} · "
+          f"{tot['segundos'] / max(tot['videos'], 1):.0f} s/video |")
 
 
 def main() -> None:
@@ -302,17 +302,17 @@ def main() -> None:
         r = detectar(str(d / video))
         e = emparejar(reales, r["danos"])
         lado_ok = sum(1 for x, y in e["exactos"] + e["zona"] if x["lado"] == y.get("lado"))
-        print(f"\n## {video}: {len(reales)} reales, {len(r['danos'])} detectados"
-              f"{' · matrícula ' + r['matricula'] if r.get('matricula') else ''}")
+        print(f"\n## {video}: {len(reales)} real, {len(r['danos'])} detected"
+              f"{' · plate ' + r['matricula'] if r.get('matricula') else ''}")
         for x, y in e["exactos"]:
             print(f"  ✅ {x['texto']:<28} → {y['pieza']} ({y['tipo']}, t={y['timestamp_s']})")
         for x, y in e["zona"]:
-            print(f"  🟡 {x['texto']:<28} → {y['pieza']} (misma zona, t={y['timestamp_s']})")
+            print(f"  🟡 {x['texto']:<28} → {y['pieza']} (same zone, t={y['timestamp_s']})")
         for y in e["falsos_positivos"]:
-            print(f"  ❌ falso positivo: {y['pieza']} {y['tipo']} t={y['timestamp_s']} "
+            print(f"  ❌ false positive: {y['pieza']} {y['tipo']} t={y['timestamp_s']} "
                   f"conf={y['confianza']} · {y.get('descripcion')}")
         for x in e["no_detectados"]:
-            print(f"  ⬜ no detectado: {x['texto']}")
+            print(f"  ⬜ not detected: {x['texto']}")
         for av in r["avisos"]:
             print(f"  · {av}")
         tot["reales"] += len(reales)
@@ -323,16 +323,16 @@ def main() -> None:
         tot["lado_ok"] += lado_ok
 
     n = max(tot["reales"], 1)
-    print("\n| Métrica | Valor |\n|---|---|")
-    print(f"| Vídeos | {len(por_video)} |")
-    print(f"| Daños reales / detectados | {tot['reales']} / {tot['detectados']} |")
-    print(f"| Pieza exacta | {tot['exactos']}/{tot['reales']} ({100 * tot['exactos'] / n:.0f} %) |")
-    print(f"| Pieza exacta o misma zona | {tot['exactos'] + tot['zona']}/{tot['reales']} "
+    print("\n| Metric | Value |\n|---|---|")
+    print(f"| Videos | {len(por_video)} |")
+    print(f"| Real damages / detected | {tot['reales']} / {tot['detectados']} |")
+    print(f"| Exact part | {tot['exactos']}/{tot['reales']} ({100 * tot['exactos'] / n:.0f} %) |")
+    print(f"| Exact part or same zone | {tot['exactos'] + tot['zona']}/{tot['reales']} "
           f"({100 * (tot['exactos'] + tot['zona']) / n:.0f} %) |")
     emp = max(tot["exactos"] + tot["zona"], 1)
-    print(f"| Lado correcto (de los emparejados) | {tot['lado_ok']}/{tot['exactos'] + tot['zona']} "
+    print(f"| Right side (of the matched) | {tot['lado_ok']}/{tot['exactos'] + tot['zona']} "
           f"({100 * tot['lado_ok'] / emp:.0f} %) |")
-    print(f"| Falsos positivos | {tot['fp']} |")
+    print(f"| False positives | {tot['fp']} |")
 
 
 if __name__ == "__main__":
