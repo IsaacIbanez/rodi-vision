@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 08:16
-- **Latido:** 2026-11-29 08:16 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** INSTALL CANDIDATE RodiDepth 3 (run 46236243281, scan-only, web look) ready → Isaac installs (1 of 5), HUMANOS T33. D-051: N3 quote = repeats ±0.2 mm, within 1 mm of a caliper (0.6 mean). tof: T-182 C-E + T-209 (integrated app, 2nd install, hard stop 09:45). n3: T-208 (3D in the flow, default-OFF switch; Didac objects to changing the app before delivery). n12: D-051 into deck/pitch, full run 2 of T-120 from 08:45. app: demo server, rebuild for api.ts, scans → repo. T-204/T-205/T-206/T-207 done. Waiting on Isaac: install + scans (T33), daylight Xsara lap (T34), caliper (T31). Delivery 11:00.
+- **Actualizado:** 2026-11-29 08:33
+- **Latido:** 2026-11-29 08:33 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** RodiDepth 3 install candidate (run 46236243281) waiting for Isaac (HUMANOS T33). D-052 (Isaac): 3D car reveal right after the 360 scan, ON → T-208 FREE, for n3 (target 09:30). T-210 FREE, for app: result JSONs visible in the app (one JSON per element, on the iPhone). tof: T-182 + T-209 (integrated app, hard stop 09:45). n12: deck/pitch on D-049/D-051/D-052, fresh clone 743 tests green, full run 2 of T-120 from 08:45. Waiting on Isaac: install + scans, daylight Xsara lap (T34), caliper (T31). Delivery 11:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
