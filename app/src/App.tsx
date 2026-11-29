@@ -128,21 +128,30 @@ function Asistente() {
   const cambiarIdioma = (i: Idioma) => { setIdioma(i); setLang(i) }
 
   // Llamadas a la IA en segundo plano
+  // T-158: one token per wheel and read kind. An answer is applied only if it is still the LATEST request of that
+  // wheel (a retake makes the older answer stale) and of this reception (`nueva()` clears every token, so a late
+  // answer of the previous car never lands on the next one).
+  const peticiones = useRef<Record<string, number>>({}).current
+  const contador = useRef(0)
+  const nuevaPeticion = (clave: string) => { const n = ++contador.current; peticiones[clave] = n; return n }
+  const vigente = (clave: string, n: number) => peticiones[clave] === n
   const lanzarFlanco = (pos: Posicion, f: File) => {
+    const clave = `${pos}:flanco`, n = nuevaPeticion(clave)
     cambiar(pos, { fotoFlanco: URL.createObjectURL(f), procDatos: 'pend' })
     api.leerFlanco(f).then(
-      r => cambiar(pos, { datos: r, procDatos: 'ok' }),
-      e => { console.error(e); cambiar(pos, { procDatos: 'error' }) })
+      r => { if (vigente(clave, n)) cambiar(pos, { datos: r, procDatos: 'ok' }) },
+      e => { console.error(e); if (vigente(clave, n)) cambiar(pos, { procDatos: 'error' }) })
   }
   const fotosBanda = useRef<Partial<Record<Posicion, File[]>>>({}).current
   // D-030: the tread photo is the wear-indicator photo; it is sent as `testigo` with its
   // groove so /api/n3 measures by proportion with the 1.6 mm indicator (TWI method only).
   const lanzarBanda = (pos: Posicion, fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => {
+    const clave = `${pos}:banda`, n = nuevaPeticion(clave)
     fotosBanda[pos] = fs
     cambiar(pos, { fotosBanda: fs.length, procProf: 'pend' })
     api.medir(fs, pos, testigo ?? fs[0], estria, escaneo, apoyado).then(
-      r => cambiar(pos, { prof: r, procProf: 'ok' }),
-      e => { console.error(e); cambiar(pos, { procProf: 'error' }) })
+      r => { if (vigente(clave, n)) cambiar(pos, { prof: r, procProf: 'ok' }) },
+      e => { console.error(e); if (vigente(clave, n)) cambiar(pos, { procProf: 'error' }) })
   }
 
   const veh: Vehiculo = {
@@ -151,6 +160,7 @@ function Asistente() {
   }
   const nueva = () => {
     olvidarN5('video')
+    Object.keys(peticiones).forEach(k => delete peticiones[k])   // T-158: late tyre answers are now stale
     setMatricula(''); setNeums(neumsVacios()); setDanos([]); POSICIONES.forEach(p => delete fotosBanda[p])
     setInicio(undefined); setFin(undefined); setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false); setAjustes(false)
     borrarSesion()
