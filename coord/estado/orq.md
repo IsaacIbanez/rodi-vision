@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 00:56
-- **Latido:** 2026-11-29 00:56 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. n3's review (T-143) → T-146/T-147 fixed by orq in core/llm.py (polling retried, uploaded video deleted; 452 passed), T-145 by n3. T-115 gated on T-148 (billed key). New: T-149 (N1 parser stress, n3). Running: n12 T-144 (server endurance) + T-120 run 2 at ~09:00, app T-142, n3data T-132. Human decisions pending: T5, T15, T25, T27 (N2 cloud confirmation in the demo), T23, T24.
+- **Actualizado:** 2026-11-29 01:15
+- **Latido:** 2026-11-29 01:15 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. Done by the team since 00:55: T-144 (backend RAM 3.5 → 1 GB), T-132 + T-150 (N2 local 39 → 48 %, retake signal), T-149 (N1 parser 169 → 208/208), T-153. New: T-154 (3D car model with damage pins, Isaac's idea → n3/n3data), T-155 (N2 small-text recovery, n12), T-151 (app retake prompt, app), T-152 (app review). CONTRATOS updated (D-037 addenda). Nil has a new Gemini key (billed or free unknown → bulk-run ban stays).
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
