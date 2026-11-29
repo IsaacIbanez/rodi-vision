@@ -5,10 +5,10 @@
  "escala": "normalizada",
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "modelo": "reconstruccion.glb",
- "modelo_bytes": 2508608,
+ "modelo_bytes": 1762280,
  "puntos": 106354,
  "completado": {
-  "simetria_puntos": 46610,
+  "simetria_puntos": 0,
   "carcasa_generica": true,
   "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
  },
@@ -31,24 +31,18 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
-    -0.5,
-    -0.879,
-    0.492
-   ],
-   "normal": [
-    0,
-    -1,
-    0
-   ],
-   "frame": "frames/01.jpg",
-   "t": 0.3,
-   "descripcion": "Leve rascada o rayon en la chapa",
-   "xyz_camara": [
     -1.163,
     -0.712,
     0.719
    ],
-   "ajuste": "pieza"
+   "normal": [
+    -0.039,
+    -0.9,
+    0.434
+   ],
+   "frame": "frames/01.jpg",
+   "t": 0.3,
+   "descripcion": "Leve rascada o rayon en la chapa"
   },
   {
    "id": 2,
@@ -57,24 +51,18 @@
    "tipo": "pintura",
    "gravedad": "media",
    "xyz": [
-    -0.344,
-    -0.031,
-    0.999
-   ],
-   "normal": [
-    0,
-    0,
-    1
-   ],
-   "frame": "frames/02.jpg",
-   "t": 6.2,
-   "descripcion": "pintura y barniz quemado o deteriorado por el sol",
-   "xyz_camara": [
     -0.014,
     -0.781,
     0.826
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.255,
+    -0.862,
+    0.437
+   ],
+   "frame": "frames/02.jpg",
+   "t": 6.2,
+   "descripcion": "pintura y barniz quemado o deteriorado por el sol"
   },
   {
    "id": 3,
@@ -83,24 +71,18 @@
    "tipo": "pintura",
    "gravedad": "leve",
    "xyz": [
-    0.485,
-    -0.809,
-    0.336
-   ],
-   "normal": [
-    0,
-    -1,
-    0
-   ],
-   "frame": "frames/03.jpg",
-   "t": 10.2,
-   "descripcion": "Pintura saltada o marca alrededor de la cerradura",
-   "xyz_camara": [
     0.536,
     -0.799,
     0.791
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.404,
+    -0.792,
+    0.458
+   ],
+   "frame": "frames/03.jpg",
+   "t": 10.2,
+   "descripcion": "Pintura saltada o marca alrededor de la cerradura"
   },
   {
    "id": 4,
@@ -109,24 +91,18 @@
    "tipo": "pintura",
    "gravedad": "leve",
    "xyz": [
-    0.535,
-    -0.977,
-    0.926
-   ],
-   "normal": [
-    0,
-    -1,
-    0
-   ],
-   "frame": "frames/04.jpg",
-   "t": 11.5,
-   "descripcion": "Carcasa de retrovisor de color diferente/imprimación",
-   "xyz_camara": [
     0.536,
     -0.799,
     0.791
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.404,
+    -0.792,
+    0.458
+   ],
+   "frame": "frames/04.jpg",
+   "t": 11.5,
+   "descripcion": "Carcasa de retrovisor de color diferente/imprimación"
   },
   {
    "id": 5,
@@ -135,24 +111,18 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
-    2.116,
-    0.005,
-    0.331
-   ],
-   "normal": [
-    1,
-    0,
-    0
-   ],
-   "frame": "frames/05.jpg",
-   "t": 17.9,
-   "descripcion": "Rozadura leve en la esquina del parachoques delantero",
-   "xyz_camara": [
     1.658,
     -0.793,
     0.763
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.657,
+    -0.575,
+    0.488
+   ],
+   "frame": "frames/05.jpg",
+   "t": 17.9,
+   "descripcion": "Rozadura leve en la esquina del parachoques delantero"
   },
   {
    "id": 6,
@@ -161,24 +131,18 @@
    "tipo": "optica_opaca",
    "gravedad": "media",
    "xyz": [
-    2.025,
-    0.462,
-    0.537
-   ],
-   "normal": [
-    1,
-    0,
-    0
-   ],
-   "frame": "frames/06.jpg",
-   "t": 24.0,
-   "descripcion": "Faro delantero izquierdo amarillento y opaco por desgaste",
-   "xyz_camara": [
     1.835,
     -0.532,
     0.619
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.758,
+    -0.405,
+    0.512
+   ],
+   "frame": "frames/06.jpg",
+   "t": 24.0,
+   "descripcion": "Faro delantero izquierdo amarillento y opaco por desgaste"
   },
   {
    "id": 7,
@@ -187,24 +151,18 @@
    "tipo": "pintura",
    "gravedad": "media",
    "xyz": [
-    1.494,
-    0.101,
-    0.836
-   ],
-   "normal": [
-    0,
-    0,
-    1
-   ],
-   "frame": "frames/07.jpg",
-   "t": 25.6,
-   "descripcion": "barniz quemado y mateado por la exposición solar",
-   "xyz_camara": [
     1.826,
     -0.218,
     0.592
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.86,
+    -0.012,
+    0.51
+   ],
+   "frame": "frames/07.jpg",
+   "t": 25.6,
+   "descripcion": "barniz quemado y mateado por la exposición solar"
   },
   {
    "id": 8,
@@ -213,24 +171,18 @@
    "tipo": "optica_opaca",
    "gravedad": "media",
    "xyz": [
-    2.033,
-    -0.514,
-    0.52
-   ],
-   "normal": [
-    1,
-    0,
-    0
-   ],
-   "frame": "frames/08.jpg",
-   "t": 29.4,
-   "descripcion": "Faro delantero derecho amarillento y opaco",
-   "xyz_camara": [
     1.826,
     -0.218,
     0.592
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.86,
+    -0.012,
+    0.51
+   ],
+   "frame": "frames/08.jpg",
+   "t": 29.4,
+   "descripcion": "Faro delantero derecho amarillento y opaco"
   },
   {
    "id": 9,
@@ -239,24 +191,18 @@
    "tipo": "pintura",
    "gravedad": "media",
    "xyz": [
-    1.43,
-    0.896,
-    0.52
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "frame": "frames/09.jpg",
-   "t": 32.8,
-   "descripcion": "Desconchón o salto de pintura en la aleta izquierda",
-   "xyz_camara": [
     1.821,
     0.345,
     0.626
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.823,
+    0.262,
+    0.503
+   ],
+   "frame": "frames/09.jpg",
+   "t": 32.8,
+   "descripcion": "Desconchón o salto de pintura en la aleta izquierda"
   },
   {
    "id": 10,
@@ -265,24 +211,18 @@
    "tipo": "falta_pieza",
    "gravedad": "media",
    "xyz": [
-    1.266,
-    0.89,
-    0.264
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "frame": "frames/10.jpg",
-   "t": 38.5,
-   "descripcion": "Falta el tapacubos",
-   "xyz_camara": [
     1.09,
     0.749,
     0.816
    ],
-   "ajuste": "pieza"
+   "normal": [
+    0.186,
+    0.884,
+    0.429
+   ],
+   "frame": "frames/10.jpg",
+   "t": 38.5,
+   "descripcion": "Falta el tapacubos"
   },
   {
    "id": 11,
@@ -291,24 +231,18 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
-    -0.5,
-    0.87,
-    0.492
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "frame": "frames/11.jpg",
-   "t": 49.3,
-   "descripcion": "Leve raya horizontal en el panel de la puerta",
-   "xyz_camara": [
     -0.907,
     0.86,
     0.96
    ],
-   "ajuste": "pieza"
+   "normal": [
+    -0.356,
+    0.83,
+    0.43
+   ],
+   "frame": "frames/11.jpg",
+   "t": 49.3,
+   "descripcion": "Leve raya horizontal en el panel de la puerta"
   },
   {
    "id": 12,
@@ -317,24 +251,18 @@
    "tipo": "abolladura",
    "gravedad": "media",
    "xyz": [
-    -0.224,
-    -0.031,
-    0.999
-   ],
-   "normal": [
-    0,
-    0,
-    1
-   ],
-   "frame": "frames/12.jpg",
-   "t": 53.1,
-   "descripcion": "marcas de reparacion o granizo en el techo",
-   "xyz_camara": [
     -1.122,
     0.976,
     0.785
    ],
-   "ajuste": "pieza"
+   "normal": [
+    -0.649,
+    0.603,
+    0.464
+   ],
+   "frame": "frames/12.jpg",
+   "t": 53.1,
+   "descripcion": "marcas de reparacion o granizo en el techo"
   },
   {
    "id": 13,
@@ -343,24 +271,18 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
-    -2.098,
-    -0.006,
-    0.605
-   ],
-   "normal": [
-    -1,
-    0,
-    0
-   ],
-   "frame": "frames/13.jpg",
-   "t": 61.1,
-   "descripcion": "Rayón horizontal leve en el portón",
-   "xyz_camara": [
     -2.011,
     0.441,
     0.948
    ],
-   "ajuste": "pieza"
+   "normal": [
+    -0.888,
+    0.112,
+    0.445
+   ],
+   "frame": "frames/13.jpg",
+   "t": 61.1,
+   "descripcion": "Rayón horizontal leve en el portón"
   },
   {
    "id": 14,
@@ -369,24 +291,18 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
-    -2.103,
-    -0.03,
-    0.41
-   ],
-   "normal": [
-    -1,
-    0,
-    0
-   ],
-   "frame": "frames/14.jpg",
-   "t": 61.8,
-   "descripcion": "Rayones superficiales en la esquina izquierda del parachoques",
-   "xyz_camara": [
     -2.011,
     0.441,
     0.948
    ],
-   "ajuste": "pieza"
+   "normal": [
+    -0.888,
+    0.112,
+    0.445
+   ],
+   "frame": "frames/14.jpg",
+   "t": 61.8,
+   "descripcion": "Rayones superficiales en la esquina izquierda del parachoques"
   },
   {
    "id": 15,
@@ -395,24 +311,18 @@
    "tipo": "falta_pieza",
    "gravedad": "media",
    "xyz": [
-    -1.435,
-    -0.989,
-    0.486
-   ],
-   "normal": [
-    0,
-    -1,
-    0
-   ],
-   "frame": "frames/15.jpg",
-   "t": 71.6,
-   "descripcion": "Falta la tapa del depósito de combustible",
-   "xyz_camara": [
     -1.98,
     -0.462,
     0.857
    ],
-   "ajuste": "pieza"
+   "normal": [
+    -0.759,
+    -0.488,
+    0.432
+   ],
+   "frame": "frames/15.jpg",
+   "t": 71.6,
+   "descripcion": "Falta la tapa del depósito de combustible"
   },
   {
    "id": 16,
@@ -421,25 +331,18 @@
    "tipo": "falta_pieza",
    "gravedad": "media",
    "xyz": [
-    -1.435,
-    0.98,
-    0.486
-   ],
-   "normal": [
-    0,
-    1,
-    0
-   ],
-   "frame": "frames/16.jpg",
-   "t": 72.4,
-   "descripcion": "Falta la tapa del depósito de combustible",
-   "xyz_camara": [
     -1.98,
     -0.462,
     0.857
    ],
-   "ajuste": "pieza"
+   "normal": [
+    -0.759,
+    -0.488,
+    0.432
+   ],
+   "frame": "frames/16.jpg",
+   "t": 72.4,
+   "descripcion": "Falta la tapa del depósito de combustible"
   }
- ],
- "pines_ajuste": "T-169: part anchor scaled to the reconstruction, snapped to the cloud (xyz_camara = old)"
+ ]
 }
