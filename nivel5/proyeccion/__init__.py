@@ -392,6 +392,8 @@ def _con_nombre(rgb: np.ndarray, nombre: str | None) -> np.ndarray:
     lum = float(rgb @ [0.299, 0.587, 0.114])
     if nombre in ("blanco", "plata", "beige"):
         return 0.5 * rgb / max(lum, 1e-6) * max(lum, 0.82) + 0.5 * ref  # lift a greyed white
+    if nombre == "gris":  # "gris" in the sheets is usually silver; night / shade made the xsara near black (app)
+        lum = max(lum, 0.62)
     if nombre in ("gris", "negro"):
         return 0.7 * np.full(3, lum) + 0.3 * ref * (lum / max(float(ref @ [0.299, 0.587, 0.114]), 1e-6))
     sat = float(rgb.max() - rgb.min())

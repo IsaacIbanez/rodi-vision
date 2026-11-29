@@ -3,7 +3,7 @@
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "unidades": "m",
  "malla": "C:/Users/nil/rodi-vision/data/propio/nivel5/xsara/modelo3d/xsara_entrada/malla.glb",
- "color_real": "#464647",
+ "color_real": "#9d9ea0",
  "medidas_m": {
   "largo": 4.2,
   "ancho": 2.101,
