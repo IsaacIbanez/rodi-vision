@@ -3,7 +3,7 @@
 // ofrece la cámara nativa (<input capture>) como antes.
 import { useEffect, useRef, useState } from 'react'
 import { t } from './i18n'
-import { Aviso } from './ui'
+import { Aviso, Icono } from './ui'
 
 const MAX_SEG = 40
 
@@ -60,14 +60,27 @@ export function Grabadora({ onVideo, onCancelar }: { onVideo: (f: File) => void;
   const parar = () => { if (rec.current?.state === 'recording') rec.current.stop(); setGrabando(false) }
 
   if (error) return <Aviso><p>{error}</p><button className="rv-boton" onClick={onCancelar}>{t('camaraNativa')}</button></Aviso>
+  // T-167 "Tarjeta": full-screen camera with dark translucent capsules (same overlay as visor.tsx); this one does
+  // record, so the timer and the stop square are legitimate here.
   return (
-    <div className="grabadora">
+    <div className="rv-visor" role="dialog" aria-modal="true" aria-label={t('vuelta')}>
       <video ref={vid} muted playsInline />
-      {grabando ? <span className="rec">{seg} s / {MAX_SEG} s</span> : <span className="consejo">{t('consejoGrabar')}</span>}
-      {!grabando
-        ? <button className="rv-boton principal" onClick={empezar}>{t('empezarGrabar')}</button>
-        : <button className="rv-boton principal" onClick={parar}>{t('pararGrabar')}</button>}
-      {!grabando && <button className="rv-boton" onClick={onCancelar}>{t('camaraNativa')}</button>}
+      <div className="rv-visor-barra">
+        <button className="rv-visor-circulo" aria-label={grabando ? t('pararGrabar') : t('cerrarCamara')}
+          onClick={grabando ? parar : onCancelar}><Icono n="x" /></button>
+        <div className="rv-visor-titulo"><b>{t('vuelta')}</b><span>{MAX_SEG} s</span></div>
+      </div>
+      <div className="rv-visor-pie">
+        {!grabando && <p className="rv-visor-consejo" role="status">{t('consejoGrabar')}</p>}
+        <div className="rv-visor-controles">
+          {grabando
+            ? <div className="rv-visor-tiempo" role="timer"><b>{seg} s</b><span>/ {MAX_SEG} s</span></div>
+            : <button className="rv-visor-enlace" onClick={onCancelar}>{t('camaraNativa')}</button>}
+          <button className={'rv-disparador' + (grabando ? ' grabando' : '')}
+            aria-label={grabando ? t('pararGrabar') : t('empezarGrabar')} onClick={grabando ? parar : empezar} />
+          <span />
+        </div>
+      </div>
     </div>
   )
 }
