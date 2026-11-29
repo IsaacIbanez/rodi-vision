@@ -92,6 +92,14 @@ Calls `levelX/api.py` directly (no server). Input per level and reproducible exa
 - **GitHub Actions** (macOS runner, `.github/workflows/tof-ios.yml`) — used **only** to build the iPhone depth
   capture app (`tof-ios/`, RodiDepth), which is sideloaded; nothing else runs in CI.
 - Open libraries: FastAPI, Pydantic, Pillow, React, Vite, **three.js** (MIT; 3D damage sheet, loaded only when opened).
+- **Level 5 real 3D reconstruction (offline, optional; `nivel5/modelo3d/reconstruccion/`):** **VGGT** (Meta, CVPR 2025;
+  code under the VGGT licence, commercial use allowed except military) with the **`facebook/VGGT-1B-Commercial`**
+  weights (gated on Hugging Face, commercial use allowed); any asset made with the original `facebook/VGGT-1B`
+  checkpoint is **CC-BY-NC, demo only** and says so in its `pines_reconstruccion.json` (`metodo`). Runs locally
+  (CPU ~10 min per car, NVIDIA GPU ~15 s); weights and code stay in `data/cache/`, never in git. Also used:
+  **PyTorch** (BSD), **pycolmap/COLMAP** (BSD, camera check), **huggingface_hub** (Apache-2.0). Tested and not
+  shipped: TRELLIS.2 (Microsoft, MIT) through its Hugging Face Space — sends one frame to Hugging Face; not part
+  of the product.
 
 ## Docs
 - `docs/DEMO.md` — demo script and plan B · `docs/LOCAL.md` — what works offline

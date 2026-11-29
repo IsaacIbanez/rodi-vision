@@ -569,8 +569,10 @@ def _detectar(ruta_video: str, proveedor: str, modelo: Optional[str], guardar_fr
         lado_vista = _LADO_DE_VISTA.get(vista or "")
         if lado is None:
             lado = lado_vista or _enum(d.get("lado"), LADOS)
-        elif (lado_vista in ("izquierda", "derecha") and lado in ("izquierda", "derecha")
+        elif (not por_frames and lado_vista in ("izquierda", "derecha") and lado in ("izquierda", "derecha")
               and lado_vista != lado):
+            # whole-video mode only: in frame mode the side comes from geometry, and the model's walk-around is
+            # the mirrored one on Rodi's videos (T-177) → this warning would only confuse the receptionist
             avisos.append(f"Daño en {pieza} visto durante el {vista.replace('_', ' ')}: "
                           "comprobar el lado")
         conf = _num(d.get("confianza"))
