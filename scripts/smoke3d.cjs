@@ -18,14 +18,15 @@ const HTML = '<!doctype html><html><body style="margin:0;width:390px"><div id="r
 const TSX = `import { createRoot } from 'react-dom/client'
 import Ficha3D from './ficha3d'
 const v = new URLSearchParams(location.search).get('v') ?? 'jordi'
-fetch('/reconstruccion/indice.json').then(r => r.json()).then(async (l: { clave: string; firma: string[]; proyeccion?: string }[]) => {
+fetch('/reconstruccion/indice.json').then(r => r.json()).then(async (l: { clave: string; firma: string[]; proyeccion?: string; matricula?: string }[]) => {
   const e = l.find(x => x.clave === v)!
   // real severity / description from n3's projection when present (pin colours as in the report)
   const proy = e.proyeccion ? await fetch('/reconstruccion/' + e.proyeccion).then(r => r.json()).catch(() => null) : null
   const info = (pieza: string, t: number) => proy?.danos?.find((d: { pieza: string; t: number }) => d.pieza === pieza && Math.round(d.t) === t)
   const danos = e.firma.map((f, i) => { const [pieza, s] = f.split('@'); const d = info(pieza, +s)
     return { id: i + 1, pieza, timestamp_s: +s, gravedad: d?.gravedad ?? 'media', descripcion: d?.descripcion ?? pieza } })
-  createRoot(document.getElementById('r')!).render(<Ficha3D danos={danos as never} />)
+  // T-193: a car with no damage is matched by its plate (as the app passes the plate read from the video)
+  createRoot(document.getElementById('r')!).render(<Ficha3D danos={danos as never} matricula={danos.length ? undefined : e.matricula} />)
 })
 `
 const harness = [[path.join(APP, 'prueba3d.html'), HTML], [path.join(APP, 'src/prueba3d.tsx'), TSX]]
@@ -72,6 +73,7 @@ async function vista(browser, video, boton, bloquear) {
       filas.push(await vista(browser, v, 'Reconstrucció real'))
       filas.push(await vista(browser, v, 'Model genèric'))
     }
+    for (const v of ['bea', 'angel']) filas.push(await vista(browser, v, null))   // no damage → clean car by plate (T-193)
     filas.push(await vista(browser, 'sergi', null, 'malla.glb'))  // missing asset → generic body
     await browser.close()
     console.table(filas)

@@ -22,6 +22,7 @@
   "glb": "jordi/reconstruccion.glb",
   "pines": "jordi/pines_reconstruccion.json",
   "malla": "jordi/malla.glb",
+  "matricula": "B7348TD",
   "pintura": [
    0.16,
    0.3,
@@ -41,6 +42,7 @@
   "glb": "sergi/reconstruccion.glb",
   "pines": "sergi/pines_reconstruccion.json",
   "malla": "sergi/malla.glb",
+  "matricula": "8958 NBR",
   "pintura": [
    0.93,
    0.93,
@@ -64,6 +66,7 @@
   "glb": "elisenda/reconstruccion.glb",
   "pines": "elisenda/pines_reconstruccion.json",
   "malla": "elisenda/malla.glb",
+  "matricula": "6494 MGP",
   "pintura": [
    0.93,
    0.93,
@@ -71,5 +74,35 @@
   ],
   "proyeccion": "elisenda/proyeccion.json",
   "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
+ },
+ {
+  "clave": "bea",
+  "firma": [],
+  "glb": "bea/reconstruccion.glb",
+  "pines": "bea/pines_reconstruccion.json",
+  "malla": "bea/malla.glb",
+  "matricula": "8333 MPP",
+  "pintura": [
+   0.52,
+   0.53,
+   0.55
+  ],
+  "proyeccion": "bea/proyeccion.json",
+  "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
+ },
+ {
+  "clave": "angel",
+  "firma": [],
+  "glb": "angel/reconstruccion.glb",
+  "pines": "angel/pines_reconstruccion.json",
+  "malla": "angel/malla.glb",
+  "matricula": "1543 LBN",
+  "pintura": [
+   0.16,
+   0.3,
+   0.6
+  ],
+  "proyeccion": "angel/proyeccion.json",
+  "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
  }
 ]

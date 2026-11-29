@@ -1,0 +1,27 @@
+{
+ "video": "angel.mp4",
+ "origen": "reconstruccion",
+ "unidades": "m",
+ "escala": "normalizada",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "modelo": "reconstruccion.glb",
+ "modelo_bytes": 1836180,
+ "puntos": 110974,
+ "completado": {
+  "simetria_puntos": 0,
+  "carcasa_generica": true,
+  "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
+ },
+ "metodo": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda",
+ "alineacion": {
+  "frente_por": "sin_datos",
+  "escala_m_por_unidad": 3.633408784866333,
+  "largo_m": 4.2,
+  "ancho_m": 2.305260181427002,
+  "alto_m": 1.7988229990005493
+ },
+ "analisis": null,
+ "matricula": "1543 LBN",
+ "vehiculo": "Renault Clio (azul)",
+ "pines": []
+}

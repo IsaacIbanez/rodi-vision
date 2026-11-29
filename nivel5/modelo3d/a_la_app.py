@@ -34,17 +34,16 @@ def publicar(video: str) -> dict:
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src / "reconstruccion.glb", dst / "reconstruccion.glb")
     shutil.copy2(src / "pines_reconstruccion.json", dst / "pines_reconstruccion.json")
-    forma = src / "forma"   # T-175/T-176: app's semi-abstract shape (Track B contract)
-    if (forma / "modelo.glb").exists():
-        (dst / "forma").mkdir(exist_ok=True)
-        shutil.copy2(forma / "modelo.glb", dst / "forma" / "modelo.glb")
-        shutil.copy2(forma / "pines.json", dst / "forma" / "pines.json")
+    # T-179: the lofted 'forma' mesh is no longer copied to the app
     extra = {}
     if (src / "malla.glb").exists():   # T-183 / D-043: clean base mesh + damages projected by n3 (T-186)
         shutil.copy2(src / "malla.glb", dst / "malla.glb")
         extra["malla"] = f"{video}/malla.glb"
         from nivel5.modelo3d.forma import COLORES   # body paint from the detected vehicle ("BMW X1 (blanco)")
-        veh = json.loads((AUDIT_DIR / f"{video}_deteccion.json").read_text(encoding="utf-8")).get("vehiculo", "").lower()
+        det = json.loads((AUDIT_DIR / f"{video}_deteccion.json").read_text(encoding="utf-8"))
+        veh = det.get("vehiculo", "").lower()
+        if det.get("matricula"):   # T-193: a car with no damage is recognised by its plate
+            extra["matricula"] = det["matricula"]
         pintura = next((c for nombre, c in COLORES.items() if nombre in veh), None)
         if pintura:
             extra["pintura"] = list(pintura)

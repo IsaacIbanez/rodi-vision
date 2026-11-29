@@ -83,10 +83,13 @@ const COLOR_GRAV: Record<string, number> = { grave: 0xd62828, media: 0xf77f00, l
 // ---------------------------------------------------------------- real reconstruction (T-166, Track A of T-154)
 // public/reconstruccion/indice.json lists the cars with a real 3D reconstruction (research model, demo only):
 // [{clave, firma: ["pieza@segundo", …], glb, pines, licencia}]. The app picks one when the damage list matches it.
-export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; forma?: string; forma_pines?: string; malla?: string; proyeccion?: string; pintura?: number[]; licencia?: string }
+export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; forma?: string; forma_pines?: string; malla?: string; proyeccion?: string; pintura?: number[]; matricula?: string; licencia?: string }
 const BASE = `${import.meta.env.BASE_URL}reconstruccion/`
 const firma = (d: DanoFicha) => `${d.pieza}@${Math.round(d.timestamp_s ?? -1)}`
-export function coincide(r: Reconstruccion, danos: DanoFicha[]): boolean {
+const placa = (m?: string) => (m ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '')
+/** T-193: the plate read from the video (or typed) also identifies the car — needed for Rodi's cars with no damage. */
+export function coincide(r: Reconstruccion, danos: DanoFicha[], matricula?: string): boolean {
+  if (placa(matricula).length >= 4 && placa(matricula) === placa(r.matricula)) return true
   const mias = new Set(danos.filter(d => d.pieza && d.pieza !== 'otra' && d.timestamp_s != null).map(firma))
   if (!mias.size || !r.firma.length) return false
   const iguales = r.firma.filter(f => mias.has(f)).length
@@ -277,7 +280,7 @@ const tieneCapa = (raiz: THREE.Object3D | undefined, prefijo: string) => {
   let si = false; raiz?.traverse((o: THREE.Object3D) => { if (o.name.startsWith(prefijo)) si = true }); return si
 }
 
-export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
+export default function Ficha3D({ danos, matricula }: { danos: DanoFicha[]; matricula?: string }) {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const [sel, setSel] = useState<DanoFicha>()
   const [recon, setRecon] = useState<Reconstruccion>()
@@ -289,7 +292,7 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
   const raizRef = useRef<THREE.Object3D>()
   const pintarRef = useRef<() => void>()
   useEffect(() => { aplicarCapas(raizRef.current, capas); pintarRef.current?.() }, [capas])
-  useEffect(() => { cargarIndice().then(l => setRecon(l.find(r => coincide(r, danos)))) }, [danos])
+  useEffect(() => { cargarIndice().then(l => setRecon(l.find(r => coincide(r, danos, matricula)))) }, [danos, matricula])
   const conMalla = !!recon?.malla && modo === 'malla' && !fallo
   const real = !!recon && (modo === 'real' || (modo === 'malla' && !recon.malla) || (modo === 'forma' && !!recon.forma)) && !fallo
 
