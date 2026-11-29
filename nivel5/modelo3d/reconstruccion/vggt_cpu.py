@@ -132,7 +132,8 @@ def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
                         hw=np.array(images.shape[-2:]))
     _ply(work / "vggt_nube.ply", xyz, rgb)
     _vistas(xyz, rgb, cams, work / "vggt_vistas.png")
-    stats = {"dispositivo": dev, "frames": len(sel), "puntos": int(len(xyz)), "t_carga_s": round(t_load), "t_inferencia_s": round(t_inf),
+    stats = {"checkpoint": os.environ.get("RODI_VGGT_CKPT", "facebook/VGGT-1B-Commercial"), "dispositivo": dev,
+             "frames": len(sel), "puntos": int(len(xyz)), "t_carga_s": round(t_load), "t_inferencia_s": round(t_inf),
              "conf_percentil": conf_pct}
     (work / "vggt.json").write_text(json.dumps(stats, indent=1), encoding="utf-8")
     return stats

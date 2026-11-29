@@ -1,0 +1,343 @@
+{
+ "video": "jordi.mp4",
+ "origen": "reconstruccion",
+ "unidades": "m",
+ "escala": "normalizada",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "modelo": "reconstruccion.glb",
+ "modelo_bytes": 1702648,
+ "puntos": 106354,
+ "metodo": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu",
+ "alineacion": {
+  "frente_por": "frontal",
+  "escala_m_por_unidad": 3.452378034591675,
+  "largo_m": 4.2,
+  "ancho_m": 1.7583318948745728,
+  "alto_m": 1.2059723138809204
+ },
+ "analisis": null,
+ "matricula": "B7348TD",
+ "vehiculo": "Renault Megane I (azul)",
+ "pines": [
+  {
+   "id": 1,
+   "pieza": "puerta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -1.163,
+    -0.712,
+    0.719
+   ],
+   "normal": [
+    -0.039,
+    -0.9,
+    0.434
+   ],
+   "frame": "frames/01.jpg",
+   "t": 0.3,
+   "descripcion": "Leve rascada o rayon en la chapa"
+  },
+  {
+   "id": 2,
+   "pieza": "techo",
+   "lado": "izquierda",
+   "tipo": "pintura",
+   "gravedad": "media",
+   "xyz": [
+    -0.014,
+    -0.781,
+    0.826
+   ],
+   "normal": [
+    0.255,
+    -0.862,
+    0.437
+   ],
+   "frame": "frames/02.jpg",
+   "t": 6.2,
+   "descripcion": "pintura y barniz quemado o deteriorado por el sol"
+  },
+  {
+   "id": 3,
+   "pieza": "puerta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "pintura",
+   "gravedad": "leve",
+   "xyz": [
+    0.536,
+    -0.799,
+    0.791
+   ],
+   "normal": [
+    0.404,
+    -0.792,
+    0.458
+   ],
+   "frame": "frames/03.jpg",
+   "t": 10.2,
+   "descripcion": "Pintura saltada o marca alrededor de la cerradura"
+  },
+  {
+   "id": 4,
+   "pieza": "retrovisor_derecho",
+   "lado": "derecha",
+   "tipo": "pintura",
+   "gravedad": "leve",
+   "xyz": [
+    0.536,
+    -0.799,
+    0.791
+   ],
+   "normal": [
+    0.404,
+    -0.792,
+    0.458
+   ],
+   "frame": "frames/04.jpg",
+   "t": 11.5,
+   "descripcion": "Carcasa de retrovisor de color diferente/imprimación"
+  },
+  {
+   "id": 5,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    1.658,
+    -0.793,
+    0.763
+   ],
+   "normal": [
+    0.657,
+    -0.575,
+    0.488
+   ],
+   "frame": "frames/05.jpg",
+   "t": 17.9,
+   "descripcion": "Rozadura leve en la esquina del parachoques delantero"
+  },
+  {
+   "id": 6,
+   "pieza": "faro_delantero_izquierdo",
+   "lado": "izquierda",
+   "tipo": "optica_opaca",
+   "gravedad": "media",
+   "xyz": [
+    1.835,
+    -0.532,
+    0.619
+   ],
+   "normal": [
+    0.758,
+    -0.405,
+    0.512
+   ],
+   "frame": "frames/06.jpg",
+   "t": 24.0,
+   "descripcion": "Faro delantero izquierdo amarillento y opaco por desgaste"
+  },
+  {
+   "id": 7,
+   "pieza": "capo",
+   "lado": "delante",
+   "tipo": "pintura",
+   "gravedad": "media",
+   "xyz": [
+    1.826,
+    -0.218,
+    0.592
+   ],
+   "normal": [
+    0.86,
+    -0.012,
+    0.51
+   ],
+   "frame": "frames/07.jpg",
+   "t": 25.6,
+   "descripcion": "barniz quemado y mateado por la exposición solar"
+  },
+  {
+   "id": 8,
+   "pieza": "faro_delantero_derecho",
+   "lado": "derecha",
+   "tipo": "optica_opaca",
+   "gravedad": "media",
+   "xyz": [
+    1.826,
+    -0.218,
+    0.592
+   ],
+   "normal": [
+    0.86,
+    -0.012,
+    0.51
+   ],
+   "frame": "frames/08.jpg",
+   "t": 29.4,
+   "descripcion": "Faro delantero derecho amarillento y opaco"
+  },
+  {
+   "id": 9,
+   "pieza": "aleta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "pintura",
+   "gravedad": "media",
+   "xyz": [
+    1.821,
+    0.345,
+    0.626
+   ],
+   "normal": [
+    0.823,
+    0.262,
+    0.503
+   ],
+   "frame": "frames/09.jpg",
+   "t": 32.8,
+   "descripcion": "Desconchón o salto de pintura en la aleta izquierda"
+  },
+  {
+   "id": 10,
+   "pieza": "llanta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "falta_pieza",
+   "gravedad": "media",
+   "xyz": [
+    1.09,
+    0.749,
+    0.816
+   ],
+   "normal": [
+    0.186,
+    0.884,
+    0.429
+   ],
+   "frame": "frames/10.jpg",
+   "t": 38.5,
+   "descripcion": "Falta el tapacubos"
+  },
+  {
+   "id": 11,
+   "pieza": "puerta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -0.907,
+    0.86,
+    0.96
+   ],
+   "normal": [
+    -0.356,
+    0.83,
+    0.43
+   ],
+   "frame": "frames/11.jpg",
+   "t": 49.3,
+   "descripcion": "Leve raya horizontal en el panel de la puerta"
+  },
+  {
+   "id": 12,
+   "pieza": "techo",
+   "lado": "derecha",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "xyz": [
+    -1.122,
+    0.976,
+    0.785
+   ],
+   "normal": [
+    -0.649,
+    0.603,
+    0.464
+   ],
+   "frame": "frames/12.jpg",
+   "t": 53.1,
+   "descripcion": "marcas de reparacion o granizo en el techo"
+  },
+  {
+   "id": 13,
+   "pieza": "maletero",
+   "lado": "detras",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -2.011,
+    0.441,
+    0.948
+   ],
+   "normal": [
+    -0.888,
+    0.112,
+    0.445
+   ],
+   "frame": "frames/13.jpg",
+   "t": 61.1,
+   "descripcion": "Rayón horizontal leve en el portón"
+  },
+  {
+   "id": 14,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -2.011,
+    0.441,
+    0.948
+   ],
+   "normal": [
+    -0.888,
+    0.112,
+    0.445
+   ],
+   "frame": "frames/14.jpg",
+   "t": 61.8,
+   "descripcion": "Rayones superficiales en la esquina izquierda del parachoques"
+  },
+  {
+   "id": 15,
+   "pieza": "aleta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "falta_pieza",
+   "gravedad": "media",
+   "xyz": [
+    -1.98,
+    -0.462,
+    0.857
+   ],
+   "normal": [
+    -0.759,
+    -0.488,
+    0.432
+   ],
+   "frame": "frames/15.jpg",
+   "t": 71.6,
+   "descripcion": "Falta la tapa del depósito de combustible"
+  },
+  {
+   "id": 16,
+   "pieza": "aleta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "falta_pieza",
+   "gravedad": "media",
+   "xyz": [
+    -1.98,
+    -0.462,
+    0.857
+   ],
+   "normal": [
+    -0.759,
+    -0.488,
+    0.432
+   ],
+   "frame": "frames/16.jpg",
+   "t": 72.4,
+   "descripcion": "Falta la tapa del depósito de combustible"
+  }
+ ]
+}

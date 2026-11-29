@@ -187,8 +187,15 @@ def write_points_glb(path: Path, xyz: np.ndarray, rgb: np.ndarray) -> int:
     return len(data)
 
 
+def _metodo(video: str) -> str:
+    st = json.loads((CACHE / video / "vggt.json").read_text(encoding="utf-8")) if (CACHE / video / "vggt.json").is_file() else {}
+    ck = st.get("checkpoint", "facebook/VGGT-1B-Commercial")
+    lic = "VGGT licence, commercial use allowed" if ck.endswith("Commercial") else "CC-BY-NC, hackathon demo only"
+    return f"VGGT ({ck}, {lic}) on {st.get('frames', '?')} frames, {st.get('dispositivo', 'cpu')}"
+
+
 def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_puntos: int = 150_000,
-          out_dir: Path = OUT, conf_pct: float = 40.0) -> dict:
+          out_dir: Path = OUT, conf_pct: float = 10.0) -> dict:
     z = np.load(CACHE / video / "vggt.npz")
     det_path = Path(deteccion) if deteccion else AUDIT / f"{video}_deteccion.json"
     det = json.loads(det_path.read_text(encoding="utf-8")) if det_path.is_file() else {"danos": []}
@@ -213,7 +220,7 @@ def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_punt
     doc = {"video": f"{video}.mp4", "origen": "reconstruccion", "unidades": "m", "escala": "normalizada",
            "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
            "modelo": "reconstruccion.glb", "modelo_bytes": size, "puntos": int(len(pts)),
-           "metodo": "VGGT-1B (CC-BY-NC, hackathon demo only) on 20 frames, CPU", "alineacion": info,
+           "metodo": _metodo(video), "alineacion": info,
            "analisis": det.get("analisis"), "matricula": det.get("matricula"), "vehiculo": det.get("vehiculo"),
            "pines": rec}
     (folder / "pines_reconstruccion.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -226,7 +233,7 @@ def main(argv=None) -> int:
     ap.add_argument("--deteccion")
     ap.add_argument("--largo", type=float, default=4.2)
     ap.add_argument("--max-puntos", type=int, default=150_000)
-    ap.add_argument("--conf", type=float, default=40.0, help="drop the lowest N %% confidence of the car points")
+    ap.add_argument("--conf", type=float, default=10.0, help="drop the lowest N %% confidence of the car points")
     a = ap.parse_args(argv)
     doc = build(a.video, a.deteccion, a.largo, a.max_puntos, conf_pct=a.conf)
     print(json.dumps({k: v for k, v in doc.items() if k != "pines"}, ensure_ascii=False))
