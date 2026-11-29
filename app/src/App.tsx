@@ -54,6 +54,9 @@ function numPaso(p: Paso) {
   return { revision: 5, video: 6, informe: 7 }[p.k]
 }
 
+/** Tyre age for the report: "< 1 any", "1 any", "6 anys" (was "0 anys" / "1 anys"). */
+const edadTexto = (e: number) => { const a = Math.floor(e); return a < 1 ? t('menosAnyo') : a === 1 ? `1 ${t('anyo')}` : `${a} ${t('anyos')}` }
+
 export default function App() {
   const [compartido, setCompartido] = useState<InformeCompartido | null>()
   useEffect(() => { leerEnlace().then(setCompartido) }, [])
@@ -418,7 +421,7 @@ function PasoCaptura({ pos, n, neums, onFlancoDe, onDotDe, onFlanco, onBanda, on
         ? <button className="rv-boton" onClick={onSiguiente}>{t('repSeguir')}</button>
         : hecho.flanco && hecho.banda
         ? <Procesando>{t('siguienteNeum')}</Procesando>
-        : <button className="rv-boton" onClick={onSiguiente}>{t('saltarNeum')}</button>}
+        : <button className="rv-boton" onClick={onSiguiente}>{t(hecho.flanco ? 'seguirSinDibujo' : 'saltarNeum')}</button>}
     </Barra>
   </>
 }
@@ -445,6 +448,9 @@ function PasoRevision({ neums, cambiar, onOk, onFlancoDe, onDotDe }: { neums: Ne
           {t('copiarMedida')} ({medidaTexto(modelo)})</button>}
       {/* T-167 "Tarjeta": car from above in the middle, one card per tyre in its own corner (name, mm, state,
           the three zones); the worst tyre's card is solid in its state colour. Tapping a card opens its editor. */}
+      {/* T-203: no depth at all (phone without Face ID) → the four empty "Falta" cards only filled the screen;
+          the warning above says what is missing and each row's pencil still types the mm */}
+      {POSICIONES.some(p => neums[p].prof || neums[p].procProf === 'pend') && <>
       <div className="rv-resultado">
         {POSICIONES.map(p => {
           const n = neums[p]
@@ -459,6 +465,7 @@ function PasoRevision({ neums, cambiar, onOk, onFlancoDe, onDotDe }: { neums: Ne
         </div>
       </div>
       <p className="rv-leyenda-minimo">{t('rayaMinimo')}</p>
+      </>}
       {/* Below: one row per tyre with what was read on the sidewall (size, DOT, confidence) and the pencil. */}
       <div className="rv-filas">
         {POSICIONES.map(p => editando === p
@@ -758,7 +765,7 @@ export function VistaInforme({ x, bajoFecha }: { x: InformeCompartido; bajoFecha
         <div className="rv-entrada-parte filas">{POSICIONES.map(p => {
           const n = inf.neumaticos[p]
           const est = n?.estado ?? undefined
-          const extra = [x.medidas[p], n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} ${t('anyos')}`].filter(Boolean).join(' · ')
+          const extra = [x.medidas[p], n?.edad_anyos != null && edadTexto(n.edad_anyos)].filter(Boolean).join(' · ')
           return (
             <div className="rv-informe-fila" key={p}>
               <span className="rv-informe-punto" data-estado={est}>{est ? <Icono n={ICONO_ESTADO[est]} t="s" /> : '—'}</span>
@@ -772,7 +779,8 @@ export function VistaInforme({ x, bajoFecha }: { x: InformeCompartido; bajoFecha
         <div className="rv-entrada-parte">
           <dl className="rv-datos">
             <div><dt>{t('matricula')}</dt><dd className="rv-codigo">{x.matricula || '—'}</dd></div>
-            <div><dt>{fecha}</dt><dd>{t('revisionEn')} {Math.floor(x.seg / 60)} min {x.seg % 60} s</dd></div>
+            {/* D-046: no stopwatch → the review time is not shown either; only the date */}
+            <div><dt>{t('fechaInforme')}</dt><dd>{fecha}</dd></div>
             <div><dt className="rv-capital">{t('dibujo')}</dt><dd>{revisados} / 4</dd></div>
           </dl>
           {recs.length > 0 && <div className="rv-recomendacion">
