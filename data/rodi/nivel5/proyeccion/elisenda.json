@@ -2,7 +2,7 @@
  "video": "elisenda.mp4",
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "unidades": "m",
- "malla": "placeholder_two_boxes",
+ "malla": "data/rodi/nivel5/modelo3d/elisenda/malla.glb",
  "medidas_m": {
   "largo": 4.2,
   "ancho": 2.704,
@@ -877,14 +877,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    2.1,
-    0.448,
-    0.603
+    1.83,
+    0.248,
+    0.406
    ],
    "normal": [
-    1.0,
+    0.9,
     0.0,
-    0.0
+    -0.436
    ]
   },
   {
@@ -904,14 +904,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    1.578,
-    1.153,
-    0.989
+    1.291,
+    0.701,
+    0.646
    ],
    "normal": [
     0.0,
-    0.0,
-    1.0
+    1.0,
+    0.0
    ]
   },
   {
@@ -931,14 +931,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -1.564,
-    0.581,
-    0.989
+    -1.548,
+    0.559,
+    0.973
    ],
    "normal": [
     0.0,
-    0.0,
-    1.0
+    0.978,
+    0.208
    ]
   },
   {
@@ -958,14 +958,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -2.1,
-    0.212,
-    0.92
+    -2.053,
+    0.202,
+    0.892
    ],
    "normal": [
-    -1.0,
+    -0.865,
     0.0,
-    0.0
+    0.502
    ]
   },
   {
@@ -985,14 +985,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -2.1,
-    -0.348,
-    0.915
+    -2.056,
+    -0.331,
+    0.888
    ],
    "normal": [
-    -1.0,
+    -0.865,
     0.0,
-    0.0
+    0.502
    ]
   },
   {
@@ -1012,14 +1012,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -2.047,
-    -0.974,
-    0.989
+    -1.733,
+    -0.593,
+    0.728
    ],
    "normal": [
     0.0,
-    0.0,
-    1.0
+    -1.0,
+    0.0
    ]
   },
   {
@@ -1039,14 +1039,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -0.889,
-    -1.149,
-    1.191
+    -1.129,
+    -0.577,
+    0.885
    ],
    "normal": [
     0.0,
-    -1.0,
-    0.0
+    -0.978,
+    0.208
    ]
   },
   {
@@ -1064,16 +1064,16 @@
    "punto_2d_origen": "centro_imagen",
    "metodo": "rayo_camara",
    "rayos": 3,
-   "rayos_coherentes": 3,
+   "rayos_coherentes": 2,
    "xyz": [
-    2.052,
-    -0.839,
-    0.989
+    1.705,
+    -0.593,
+    0.583
    ],
    "normal": [
     0.0,
-    0.0,
-    1.0
+    -1.0,
+    0.0
    ]
   }
  ]

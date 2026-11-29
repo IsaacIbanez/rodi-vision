@@ -2,7 +2,7 @@
  "video": "sergi.mp4",
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "unidades": "m",
- "malla": "placeholder_two_boxes",
+ "malla": "data/rodi/nivel5/modelo3d/sergi/malla.glb",
  "medidas_m": {
   "largo": 4.2,
   "ancho": 1.771,
@@ -877,14 +877,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    0.254,
-    0.886,
-    0.657
+    0.373,
+    0.625,
+    0.565
    ],
    "normal": [
-    0.0,
-    1.0,
-    0.0
+    -0.262,
+    0.965,
+    -0.002
    ]
   },
   {
@@ -904,14 +904,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    2.1,
-    -0.182,
-    0.624
+    1.85,
+    -0.159,
+    0.519
    ],
    "normal": [
-    0.894,
+    0.923,
     0.0,
-    0.447
+    -0.385
    ]
   },
   {
@@ -931,14 +931,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -0.788,
-    -0.787,
-    0.753
+    -0.79,
+    -0.748,
+    0.739
    ],
    "normal": [
     0.0,
-    0.0,
-    1.0
+    -1.0,
+    0.0
    ]
   },
   {
@@ -958,14 +958,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -1.564,
-    -0.674,
-    0.753
+    -1.537,
+    -0.633,
+    0.738
    ],
    "normal": [
     0.0,
-    0.0,
-    1.0
+    -1.0,
+    0.0
    ]
   }
  ]

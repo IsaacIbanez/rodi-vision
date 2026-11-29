@@ -10,8 +10,8 @@ Needs `data/cache/modelo3d/<v>/vggt.npz` (Track A VGGT run, not in git) and the 
 
 ## Mesh input (agreed format)
 GLB stored like `reconstruccion.glb`: glTF Y-up, i.e. the contract frame (+X front, +Y car's left, +Z up) with a
-−90° rotation about X. Any scale / offset: the mesh bounding box is fitted to the car length (4.2 m), width and
-height measured by VGGT, wheels on z = 0. Only the **front must face +X** (glTF +X).
+−90° rotation about X. Any scale / offset: the mesh is scaled uniformly to the car length (4.2 m), centred on the
+footprint, wheels on z = 0 (VGGT width/height are too noisy to stretch it). Only the **front must face +X** (glTF +X).
 
 ## Output `data/rodi/nivel5/proyeccion/<v>.json`
 - `camaras[]`: per VGGT frame `t`, `centro` (contract frame, m), `R` (camera-from-contract rotation: rows = camera

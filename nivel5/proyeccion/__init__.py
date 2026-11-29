@@ -160,10 +160,12 @@ def cargar_glb(path: Path) -> np.ndarray:
 
 
 def ajustar(tris: np.ndarray, largo: float, ancho: float, alto: float) -> np.ndarray:
-    """Fit the mesh's bounding box to the car measured by VGGT: centred on the footprint, wheels on z = 0."""
+    """Scale the mesh to the car length measured by VGGT, centred on the footprint, wheels on z = 0."""
     p = tris.reshape(-1, 3)
     lo, hi = p.min(0), p.max(0)
-    s = np.array([largo, ancho, alto]) / np.maximum(hi - lo, 1e-9)
+    # uniform scale from the length only: VGGT's width / height are noisy (elisenda measured 2.7 m wide) and a
+    # stretched mesh looks wrong; n3data's body-type mesh already has the right proportions
+    s = largo / max(hi[0] - lo[0], 1e-9)
     c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
     return (tris - c) * s
 
