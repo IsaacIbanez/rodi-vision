@@ -65,3 +65,31 @@ is reached, the worst is borderline, the mean needs term 1, which needs per-groo
 Capture-side list handed to the install-candidate build (T-200, `rodidepth/3`): every gate, count and timeout in
 the link; raw depth as before; per view: tilt, distance, gravity and one colour frame (to locate grooves and
 wear-indicator bars later); the link values used (`config`); hardware id. Everything else is server-side.
+
+### Can a correction be fitted on these tyres? Leave-one-tyre-out (T-182 C, 09:00)
+Per tyre, mean over its scans (the scan taken from below at 24 cm left out: the capture gate refuses it now):
+
+| tyre | scans | raw reading | groove width | gain applied now | caliper | gain it would need | error now |
+|---|---|---|---|---|---|---|---|
+| R01 | 6 | 3.96 | 10.1 mm | 1.18 | 5.5 | 1.39 | −0.83 |
+| R02 | 1 | 2.63 | 6.7 mm | 1.78 | 4.6 | 1.75 | +0.09 |
+| R03 | 2 | 4.55 | 9.5 mm | 1.18 | 4.6 | 1.01 | +0.77 |
+
+- **The width model is right where it matters most.** R02 has narrow grooves and the sensor reads 2.63 mm of a
+  4.6 mm groove; the gain from the simulated width curve (1.78) lands within 0.1 mm. Without it the error would
+  be −1.97.
+- **Width does not explain R01 against R03**: the same width (10.1 and 9.5 mm), the same gain, and one reads
+  0.83 low and the other 0.77 high. That is not noise (R01: six scans, sd 0.12). What is left is the shape of the
+  groove the width does not describe (wall slope, floor radius, a slit at the bottom) or the caliper value of R01
+  (term 5). This corrects the wording of term 1 above: the mixing depends on the groove's width AND shape.
+- **Nothing fitted on three tyres survives being tested on the one left out.** One gain fitted on two tyres and
+  applied to the third: R01 −0.76, R02 −1.51, R03 +2.22 (mean |error| 1.50, worst 2.22) against 0.56 and 0.83 with
+  the present rule (simulated width curve, never below 1.18). So no new constant is fitted today, and none should
+  be until there are more tyres with caliper truth per groove (HUMANOS T31 b): with three points any formula with
+  one free number can be made to look good on the tyres it was fitted on.
+- What does improve the number today is on the capture side and is being measured, not assumed: the near-vs-far
+  experiment (HUMANOS T35) and, from the same scans, 5 against 7 views and a stricter frontal limit.
+
+"Scan again" (T-182 D): when the views disagree by more than 0.6 mm, the phone was beyond 26 cm, the tread was
+seen more than 30° from the side or no groove is found, the answer carries `repetir` and `repetir_motivo`, the
+reason is the first of `avisos` and the confidence is capped at 0.2. None of the ten real scans is refused.
