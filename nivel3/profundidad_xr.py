@@ -533,9 +533,11 @@ def truedepth_factor(fwhm: float) -> float:
     return float(np.interp(fwhm, w, k))
 
 
-def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
+def _match_frames(per: list[list[dict]], max_shift: float = 15.0, share: float = 0.75) -> list[list[dict]]:
     """Same groove across frames. u is relative to each frame's own plane, so frames are shifted against each
-    other by a few mm (more if the phone moved): find the shift to the reference frame, then nearest groove."""
+    other by a few mm (more if the phone moved): find the shift to the reference frame, then nearest groove.
+    The views of a guided scan are further apart than the frames of one burst: wider `max_shift`, and a groove at
+    the edge of the tread may be missing in some views (`share` of the frames it must be in)."""
     counts = [len(f) for f in per]
     most = max(counts)
     ref = np.array([g["u_mm"] for g in per[counts.index(most)]])  # the frame that sees the most candidates
@@ -545,7 +547,7 @@ def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
             continue
         uu = np.array([g["u_mm"] for g in f])
         best = (-1, -1e9, 0.0)
-        for sh in np.arange(-15.0, 15.01, 0.5):
+        for sh in np.arange(-max_shift, max_shift + 0.01, 0.5):
             dmin = np.abs(uu[:, None] + sh - ref[None, :]).min(axis=1)
             score = (int((dmin < 2.5).sum()), -float(dmin[dmin < 2.5].sum()))
             if score > best[:2]:
@@ -556,7 +558,7 @@ def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
                 groups[k].append(g)
     # a real groove is there in (almost) every frame; the shoulder blocks give a shallow dip in some frames only
     # (test5: 0.9 mm at the shoulder in 4 of 8 frames → reported as a 1.4 mm "groove" before this rule)
-    return [g for g in groups if len(g) >= max(2, int(np.ceil(0.75 * sum(1 for f in per if f))))]
+    return [g for g in groups if len(g) >= max(2, int(np.ceil(share * sum(1 for f in per if f))))]
 
 
 def truedepth_repeatability(sd_frames: float, n: int) -> float:
@@ -575,9 +577,21 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     corrected for the sensor's smoothing (`truedepth_factor`: ~1 for wide grooves, large for narrow ones). Any
     number of grooves: interior = first, exterior = last, centro = the shallowest of the ones in between; all of
     them in `estrias`, each with its scatter between frames and the angle it was seen at. `calibracion` carries the
-    repeatability and the total uncertainty (1 sigma) the confidence is built from."""
+    repeatability and the total uncertainty (1 sigma) the confidence is built from.
+    Guided multi-view scan (D-044, T-187): frames tagged `vista` by RodiDepth come from several views taken in one
+    go. Each view is measured on its own (median of its frames), grooves are matched across views and the answer
+    of a groove is the mean of its views without the outliers; the scatter BETWEEN VIEWS is what the repeatability
+    is built from (`vistas`, `dispersion_mm`)."""
     frames = len(caps)
-    pick = sorted({int(round(i)) for i in np.linspace(0, frames - 1, min(frames, TRUEDEPTH_MAX_FRAMES))})
+    view_of = truedepth_views(caps)
+    if view_of:  # a few frames of every view (they repeat each other), every view counted once
+        pick = []
+        for v in sorted(set(view_of.values())):
+            mine = [i for i in range(frames) if view_of[i] == v]
+            pick += [mine[int(round(k))] for k in np.linspace(0, len(mine) - 1, min(len(mine), TRUEDEPTH_VIEW_FRAMES))]
+        pick = sorted(set(pick))
+    else:
+        pick = sorted({int(round(i)) for i in np.linspace(0, frames - 1, min(frames, TRUEDEPTH_MAX_FRAMES))})
     per, shown, warnings = [], {}, []
 
     def measure(indices):
@@ -600,9 +614,12 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
 
     # one frame in three first; the rest only if the frames differ (phone moving = new views worth measuring):
     # the frames of a still burst repeat each other to 0.1 mm
-    measure(pick[::3])
-    groups = _match_frames(per) if any(per) else []
-    if len(pick) > len(pick[::3]):
+    measure(pick if view_of else pick[::3])
+    if view_of:
+        groups = _match_frames(per, max_shift=25.0, share=0.5) if any(per) else []
+    else:
+        groups = _match_frames(per) if any(per) else []
+    if not view_of and len(pick) > len(pick[::3]):
         scatter = [float(np.std([q["peak_mm"] for q in g])) for g in groups if len(g) >= 3]
         if not scatter or float(np.median(scatter)) >= 0.12:
             measure([i for k, i in enumerate(pick) if k % 3])
@@ -612,14 +629,32 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     factor = truedepth_factor(width) if corregir and width > 0 else 1.0
     gs = []
     for g in groups:
-        vals = factor * np.array([q["peak_mm"] for q in g])
+        if view_of:  # one sample per view: the median of its frames
+            by_view: dict = {}
+            for q in g:
+                by_view.setdefault(view_of[q["frame"]], []).append(q["peak_mm"])
+            samples = np.array([float(np.median(v)) for v in by_view.values()])
+        else:
+            samples = np.array([q["peak_mm"] for q in g])
+        vals = factor * samples
         med = float(np.median(vals))
         sd = 1.4826 * float(np.median(np.abs(vals - med))) if len(vals) >= 3 else float(np.ptp(vals)) / 2
-        gs.append({"depth": med, "peak": float(np.median([q["peak_mm"] for q in g])),
-                   "fwhm": float(np.median([q["fwhm_mm"] for q in g])), "spread": float(np.ptp(vals)), "n": len(g),
-                   "sd": sd, "rep": truedepth_repeatability(sd, len(g)),
+        if view_of:  # mean of the views that agree (a view that saw the groove badly is left out)
+            keep = np.abs(vals - med) <= max(0.6, 3.0 * sd) if len(vals) >= 4 else np.ones(len(vals), bool)
+            med = float(vals[keep].mean())
+            sd = float(np.std(vals[keep], ddof=1)) if keep.sum() >= 2 else TRUEDEPTH_VIEW_SD
+            vals = vals[keep]
+        gs.append({"depth": med, "peak": med / factor if view_of else float(np.median([q["peak_mm"] for q in g])),
+                   "fwhm": float(np.median([q["fwhm_mm"] for q in g])), "spread": float(np.ptp(vals)), "n": len(vals),
+                   "sd": sd, "rep": truedepth_repeatability(sd, len(vals)),
                    "dist": float(np.median([q["dist_mm"] for q in g])), "angle": float(np.median([q["angle"] for q in g])),
                    "members": {q["frame"]: q for q in g}})
+    pooled = 0.0
+    if view_of and gs:
+        # the scatter between 3-5 views of ONE groove is a poor estimate of itself: pool the grooves
+        pooled = float(np.sqrt(np.mean([q["sd"] ** 2 for q in gs])))
+        for q in gs:
+            q["rep"] = truedepth_repeatability(pooled, q["n"])
     if not exterior_right:
         gs = gs[::-1]
     final = {z: None for z in ZONES}
@@ -646,7 +681,8 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     penalty = 0.0
     if max(q["sd"] for q in used) > 0.6:  # robust scatter between frames (the range grows with the number of frames)
         conf -= 0.3
-        warnings.append("Las capturas no coinciden (más de 1 mm entre ellas): repite el escaneo.")
+        warnings.append(("Las vistas" if view_of else "Las capturas")
+                        + " no coinciden (más de 1 mm entre ellas): repite el escaneo.")
     if len(gs) > 3:
         warnings.append(f"El neumático tiene {len(gs)} estrías: «centro» es la más gastada de las centrales.")
     # capture geometry (T-182): the reading is only as good as the view of each groove
@@ -661,12 +697,20 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
         warnings.append(f"La estría {z_side} se ha visto de lado ({abs(side['angle']):.0f}°) y puede leerse algo menos "
                         "profunda: centra el móvil sobre la banda y repite para afinar.")
     rep = max(q["rep"] for q in used)
+    n_views = len({view_of[f[0]["frame"]] for f in per if f}) if view_of else 0
+    if view_of and n_views < 3:
+        warnings.append(f"Solo {n_views} vista(s) válida(s): mueve o inclina un poco el móvil entre pitido y pitido "
+                        "para que el escaneo tome más.")
     out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2), "origen": "auto", "avisos": warnings,
            "metodo_usado": "tof", "capturas_validas": len([f for f in per if f]), "frames": frames,
            "explicacion": explain(final, len([f for f in per if f]), sensor="Face ID del iPhone"),
+           **({"vistas": n_views, "vistas_dispersion_mm": round(pooled, 2)} if view_of else {}),
            "estrias": [{"profundidad_mm": round(q["depth"], 1), "lectura_mm": round(q["peak"], 1),
                         "ancho_mm": round(q["fwhm"], 1), "dispersion_mm": round(q["sd"], 2),
                         "angulo_grados": round(q["angle"], 1)} for q in gs]}
+    if view_of:
+        out["explicacion"] = out["explicacion"].replace(
+            f"{out['capturas_validas']} captura(s), mediana", f"{n_views} vistas distintas en un solo escaneo, media")
     if corregir:
         out["calibracion"] = {"sensor": "truedepth", "modelo": "simulacion", "neumaticos": TRUEDEPTH_TYRES,
                               "ancho_mm": round(width, 1), "factor": round(factor, 2), "lectura_mm": raw,
@@ -689,6 +733,18 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     except Exception:  # noqa: BLE001 — the picture is a bonus; never break the measurement
         out["anotada"] = None
     return out
+
+
+TRUEDEPTH_VIEW_FRAMES = 4   # frames measured per view of a guided scan (the frames of one view repeat each other)
+
+
+def truedepth_views(caps: list[dict]) -> dict:
+    """{frame index: view} when the burst is a guided multi-view scan of tof-ios (every frame tagged `vista`, at
+    least two views); {} for a plain burst."""
+    tags = [c.get("vista") for c in caps]
+    if any(t is None for t in tags) or len(set(tags)) < 2:
+        return {}
+    return {i: int(t) for i, t in enumerate(tags)}
 
 
 def combinar_medidas(medidas: list[dict]) -> dict:

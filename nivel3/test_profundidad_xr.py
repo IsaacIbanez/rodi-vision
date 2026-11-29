@@ -362,3 +362,35 @@ def test_no_wear_indicator_in_view_gives_no_gain():
     r = x._truedepth_twi(_tread_map_with_bars(0.0, noise_mm=0.05), 30.0)
     assert r["gain"] is None and r["depth_mm"] is None
     assert x._truedepth_twi(np.full((360, 520), np.nan), 30.0)["gain"] is None
+
+
+def _guided_scan(depths, frames=10, speckle_mm=1.3):
+    """Guided multi-view scan as tof-ios saves it (D-044): one short burst per view, the phone tilted and slid a
+    little between views, every frame tagged with its view."""
+    caps = []
+    for k, depth in enumerate(depths):
+        view = _tyre_burst(depth, tilt=-8 + 4 * k, yaw=(-2, 3, 0, -3, 2)[k % 5], blur_mm=2.25, speckle_mm=speckle_mm,
+                           frames=frames, seed=70 + k, shift=(0.0, 12.0 * k))
+        caps += [{**c, "vista": k} for c in view]
+    return caps
+
+
+def test_guided_multi_view_scan_measures_every_view_and_is_more_repeatable():
+    one = x.medir_truedepth(_tyre_burst(4.6, blur_mm=2.25, speckle_mm=1.3, frames=10, seed=70))
+    r = x.medir_truedepth(_guided_scan([4.6] * 5))
+    vals = [g["profundidad_mm"] for g in r["estrias"]]
+    assert r["vistas"] == 5 and "vistas" not in one
+    assert r["capturas_validas"] == 5 * x.TRUEDEPTH_VIEW_FRAMES and len(vals) == 3
+    assert r["calibracion"]["repetibilidad_mm"] < one["calibracion"]["repetibilidad_mm"]
+    assert abs(float(np.mean(vals)) - 4.6 * 1.18 / 1.09) <= 0.4, vals
+    assert not any("vista(s)" in a or "no coinciden" in a for a in r["avisos"])
+
+
+def test_guided_scan_leaves_out_the_view_that_disagrees_and_asks_for_more_views_when_few():
+    good = x.medir_truedepth(_guided_scan([4.6] * 5, speckle_mm=0.4))
+    odd = x.medir_truedepth(_guided_scan([4.6, 4.6, 6.8, 4.6, 4.6], speckle_mm=0.4))
+    for a, b in zip(good["estrias"], odd["estrias"]):
+        assert abs(a["profundidad_mm"] - b["profundidad_mm"]) <= 0.3, (good["estrias"], odd["estrias"])
+    few = x.medir_truedepth(_guided_scan([4.6, 4.6]))
+    assert few["vistas"] == 2 and any("vista(s)" in a for a in few["avisos"])
+    assert x.truedepth_views(_tyre_burst(4.6, frames=3)) == {}
