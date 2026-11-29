@@ -1,6 +1,7 @@
 // Ficha de entrada del taller (N5): silueta del coche desde arriba con los daños numerados,
 // como el slide 9 de Rodi. Las fotos de cada daño se sacan en el móvil del propio vídeo
 // (fotograma en `timestamp_s`), sin pedir nada más al backend.
+import { Component, lazy, Suspense, useState, type ReactNode } from 'react'
 import type { Dano } from './types'
 import { nombrePieza, t } from './i18n'
 import { Icono } from './ui'
@@ -51,7 +52,7 @@ function posiciones(danos: DanoFicha[]): [number, number][] {
   return usadas
 }
 
-export function Coche({ danos }: { danos: DanoFicha[] }) {
+function Coche2D({ danos }: { danos: DanoFicha[] }) {
   const pos = posiciones(danos)
   return (
     <svg className="rv-coche" viewBox="-24 -22 348 208" role="img" aria-label={t('ficha')}>
@@ -75,6 +76,31 @@ export function Coche({ danos }: { danos: DanoFicha[] }) {
       })}
     </svg>
   )
+}
+
+// T-157: optional 3D view (generic car body with the damages pinned), loaded on demand so three.js is not in the
+// first bundle. The 2D sheet stays the default and the fallback (no WebGL, chunk fails to load, render error).
+const Ficha3D = lazy(() => import('./ficha3d'))
+const hayWebGL = (() => { let v: boolean | undefined; return () => v ??= (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })() })()
+class Respaldo extends Component<{ fallback: ReactNode; children: ReactNode }, { fallo: boolean }> {
+  state = { fallo: false }
+  static getDerivedStateFromError() { return { fallo: true } }
+  render() { return this.state.fallo ? this.props.fallback : this.props.children }
+}
+
+export function Coche({ danos }: { danos: DanoFicha[] }) {
+  const [vista, setVista] = useState<'2d' | '3d'>('2d')
+  const plano = <Coche2D danos={danos} />
+  if (!hayWebGL()) return plano
+  return <>
+    <div className="rv-segmentos no-print" role="group" aria-label={t('vista3d')}>
+      <button aria-pressed={vista === '2d'} onClick={() => setVista('2d')}>{t('vista2d')}</button>
+      <button aria-pressed={vista === '3d'} onClick={() => setVista('3d')}>{t('vista3d')}</button>
+    </div>
+    {vista === '3d'
+      ? <Respaldo fallback={plano}><Suspense fallback={plano}><Ficha3D danos={danos} /></Suspense></Respaldo>
+      : plano}
+  </>
 }
 
 /** Fotograma del vídeo en el segundo `t` como JPEG pequeño (data URL). */

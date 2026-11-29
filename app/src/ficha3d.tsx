@@ -1,0 +1,178 @@
+// T-157: 3D view of the damage sheet — a generic car body you can rotate, with each damage as a pin on its part.
+// Port of nivel5/modelo3d/visor.html. Same geometry and pin rule as nivel5/modelo3d (Python, T-154): the car is
+// built here from the damage list itself, so it works for every source (backend answer, ?demo=1, damages added by
+// hand, a shared report) and offline. Model axes: +X front, +Y car's left, +Z up (rotated −90° about X for three.js).
+// Loaded with import() from ficha.tsx: three.js stays out of the first bundle. It is a generic body, not a scan.
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import type { DanoFicha } from './ficha'
+import { nombrePieza, t } from './i18n'
+
+type Mat = 'carroceria' | 'plastico' | 'faro' | 'piloto' | 'cristal'
+type Caja = [number, number, number, number, number, number, Mat, [number, number, number] | null]
+const COLOR: Record<Mat | 'neumatico', [number, number]> = {   // [colour, opacity]
+  carroceria: [0xcfd3da, 1], plastico: [0x2e2f33, 1], faro: [0xf2f2d9, 1], piloto: [0xbf1a1a, 1], cristal: [0x5a7389, 0.85], neumatico: [0x141414, 1],
+}
+// Generated from nivel5/modelo3d/__init__.py BOXES (keep both in sync).
+const CAJAS: Record<string, Caja> = {
+  carroceria: [-1.95, 1.95, -0.8, 0.8, 0.25, 0.8, 'carroceria', null],
+  habitaculo: [-1.4, 0.9, -0.7, 0.7, 0.95, 1.38, 'plastico', null],
+  parachoques_delantero: [1.95, 2.15, -0.86, 0.86, 0.22, 0.58, 'carroceria', [1, 0, 0]],
+  rejilla: [2.0, 2.12, -0.38, 0.38, 0.58, 0.78, 'plastico', [1, 0, 0]],
+  faro_delantero_izquierdo: [1.97, 2.11, 0.42, 0.8, 0.66, 0.8, 'faro', [1, 0, 0]],
+  faro_delantero_derecho: [1.97, 2.11, -0.8, -0.42, 0.66, 0.8, 'faro', [1, 0, 0]],
+  capo: [0.95, 1.97, -0.8, 0.8, 0.8, 0.95, 'carroceria', [0, 0, 1]],
+  aleta_delantera_izquierda: [1.0, 1.95, 0.8, 0.9, 0.25, 0.95, 'carroceria', [0, 1, 0]],
+  aleta_delantera_derecha: [1.0, 1.95, -0.9, -0.8, 0.25, 0.95, 'carroceria', [0, -1, 0]],
+  puerta_delantera_izquierda: [0.0, 1.0, 0.8, 0.9, 0.25, 0.95, 'carroceria', [0, 1, 0]],
+  puerta_delantera_derecha: [0.0, 1.0, -0.9, -0.8, 0.25, 0.95, 'carroceria', [0, -1, 0]],
+  puerta_trasera_izquierda: [-1.0, 0.0, 0.8, 0.9, 0.25, 0.95, 'carroceria', [0, 1, 0]],
+  puerta_trasera_derecha: [-1.0, 0.0, -0.9, -0.8, 0.25, 0.95, 'carroceria', [0, -1, 0]],
+  aleta_trasera_izquierda: [-1.95, -1.0, 0.8, 0.9, 0.25, 0.95, 'carroceria', [0, 1, 0]],
+  aleta_trasera_derecha: [-1.95, -1.0, -0.9, -0.8, 0.25, 0.95, 'carroceria', [0, -1, 0]],
+  estribo_izquierdo: [-1.0, 1.0, 0.84, 0.93, 0.16, 0.25, 'plastico', [0, 1, 0]],
+  estribo_derecho: [-1.0, 1.0, -0.93, -0.84, 0.16, 0.25, 'plastico', [0, -1, 0]],
+  parachoques_trasero: [-2.15, -1.95, -0.86, 0.86, 0.22, 0.58, 'carroceria', [-1, 0, 0]],
+  maletero: [-2.1, -1.95, -0.8, 0.8, 0.58, 0.95, 'carroceria', [-1, 0, 0]],
+  piloto_trasero_izquierdo: [-2.13, -2.0, 0.42, 0.8, 0.74, 0.88, 'piloto', [-1, 0, 0]],
+  piloto_trasero_derecho: [-2.13, -2.0, -0.8, -0.42, 0.74, 0.88, 'piloto', [-1, 0, 0]],
+  parabrisas: [0.62, 0.95, -0.68, 0.68, 0.95, 1.36, 'cristal', [1, 0, 0]],
+  luna_trasera: [-1.45, -1.15, -0.68, 0.68, 0.95, 1.33, 'cristal', [-1, 0, 0]],
+  techo: [-1.2, 0.65, -0.72, 0.72, 1.36, 1.44, 'carroceria', [0, 0, 1]],
+  cristal_delantero_izquierdo: [0.0, 0.62, 0.7, 0.74, 1.0, 1.33, 'cristal', [0, 1, 0]],
+  cristal_delantero_derecho: [0.0, 0.62, -0.74, -0.7, 1.0, 1.33, 'cristal', [0, -1, 0]],
+  cristal_trasero_izquierdo: [-1.15, 0.0, 0.7, 0.74, 1.0, 1.33, 'cristal', [0, 1, 0]],
+  cristal_trasero_derecho: [-1.15, 0.0, -0.74, -0.7, 1.0, 1.33, 'cristal', [0, -1, 0]],
+  retrovisor_izquierdo: [0.72, 0.9, 0.9, 1.06, 0.95, 1.06, 'carroceria', [0, 1, 0]],
+  retrovisor_derecho: [0.72, 0.9, -1.06, -0.9, 0.95, 1.06, 'carroceria', [0, -1, 0]],
+}
+const RUEDA_R = 0.32, RUEDA_W = 0.22
+const RUEDAS: Record<string, [number, number, number]> = {   // x, y centre, outward sign of y
+  llanta_delantera_izquierda: [1.3, 0.8, 1], llanta_delantera_derecha: [1.3, -0.8, -1],
+  llanta_trasera_izquierda: [-1.3, 0.8, 1], llanta_trasera_derecha: [-1.3, -0.8, -1],
+}
+const SINONIMOS: [string, string][] = [['paragolpes', 'parachoques'], ['guardabarros', 'aleta'], ['espejo', 'retrovisor'],
+  ['luna_delantera', 'parabrisas'], ['porton', 'maletero'], ['ventanilla', 'cristal'], ['rueda', 'llanta'], ['talonera', 'estribo']]
+const CENTRO_LADO: Record<string, [V3, V3]> = {
+  izquierda: [[0, 0.9, 0.6], [0, 1, 0]], derecha: [[0, -0.9, 0.6], [0, -1, 0]],
+  delante: [[2.15, 0, 0.45], [1, 0, 0]], detras: [[-2.15, 0, 0.45], [-1, 0, 0]],
+}
+type V3 = [number, number, number]
+
+/** Point (model axes) and outward normal where a damage on `pieza` is pinned — same rule as nivel5.modelo3d.anchor. */
+export function ancla(pieza = '', lado?: string): [V3, V3] {
+  let p = pieza.trim().toLowerCase().replace(/ /g, '_')
+  for (const [a, b] of SINONIMOS) p = p.replace(a, b)
+  const r = RUEDAS[p]
+  if (r) return [[r[0], r[1] + r[2] * RUEDA_W / 2, RUEDA_R], [0, r[2], 0]]
+  const c = CAJAS[p]
+  if (c && c[7]) {
+    const [x0, x1, y0, y1, z0, z1, , n] = c
+    const lo = [x0, y0, z0], hi = [x1, y1, z1]
+    const pt = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] as V3
+    n!.forEach((v, k) => { if (v) pt[k] = v > 0 ? hi[k] : lo[k] })
+    return [pt, [...n!] as V3]
+  }
+  const [a, b] = CENTRO_LADO[lado ?? ''] ?? [[-0.25, 0, 1.44], [0, 0, 1]]
+  return [[...a] as V3, [...b] as V3]   // copies: the caller shifts the point
+}
+
+const COLOR_GRAV: Record<string, number> = { grave: 0xd62828, media: 0xf77f00, leve: 0xf2c200 }
+
+export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
+  const lienzo = useRef<HTMLCanvasElement>(null)
+  const [sel, setSel] = useState<DanoFicha>()
+
+  useEffect(() => {
+    const canvas = lienzo.current!
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color(0xf2f4f7)
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
+    camera.position.set(4.4, 2.8, 4.4)
+    const controls = new OrbitControls(camera, canvas)
+    controls.target.set(0, 0.6, 0); controls.minDistance = 3; controls.maxDistance = 12; controls.maxPolarAngle = Math.PI * 0.49
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 2.2))
+    const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(4, 8, 5); scene.add(sol)
+    const suelo = new THREE.Mesh(new THREE.CircleGeometry(4.5, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
+    suelo.rotation.x = -Math.PI / 2; scene.add(suelo)
+
+    const coche = new THREE.Group(); coche.rotation.x = -Math.PI / 2; scene.add(coche)   // Z-up model → Y-up scene
+    const danadas = new Set(danos.map(d => d.pieza ?? ''))
+    const material = (m: Mat | 'neumatico', pieza: string) => {
+      const [c, op] = COLOR[m]
+      return new THREE.MeshStandardMaterial({ color: c, transparent: op < 1, opacity: op, roughness: 0.6, metalness: 0.1,
+        emissive: danadas.has(pieza) ? 0x662200 : 0x000000, emissiveIntensity: 0.35 })
+    }
+    for (const [nombre, [x0, x1, y0, y1, z0, z1, m]] of Object.entries(CAJAS)) {
+      const caja = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), material(m, nombre))
+      caja.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); coche.add(caja)
+    }
+    for (const [nombre, [x, y]] of Object.entries(RUEDAS)) {
+      const rueda = new THREE.Mesh(new THREE.CylinderGeometry(RUEDA_R, RUEDA_R, RUEDA_W, 24), material('neumatico', nombre))
+      rueda.position.set(x, y, RUEDA_R); coche.add(rueda)   // CylinderGeometry is along Y = across the car
+    }
+    // Pins: several on the same part are spread 12 cm along the face (same as the Python builder)
+    const golpeables: THREE.Object3D[] = []
+    const vistos: Record<string, number> = {}
+    for (const d of danos) {
+      const [pt, n] = ancla(d.pieza, d.lado)
+      const k = vistos[d.pieza ?? ''] = (vistos[d.pieza ?? ''] ?? -1) + 1
+      if (k) { const eje = Math.abs(n[0]) < 0.5 && Math.abs(n[2]) < 0.5 ? 0 : Math.abs(n[2]) > 0.5 ? 0 : 1; pt[eje] += 0.12 * Math.ceil(k / 2) * (k % 2 ? 1 : -1) }
+      const normal = new THREE.Vector3(...n)
+      const color = COLOR_GRAV[d.gravedad ?? ''] ?? 0x3a86ff
+      const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 }))
+      cabeza.position.set(...pt).addScaledVector(normal, 0.2)
+      const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0x333333 }))
+      palo.position.set(...pt).addScaledVector(normal, 0.1)
+      palo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)
+      const zona = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), new THREE.MeshBasicMaterial({ visible: false }))   // finger-sized
+      zona.position.copy(cabeza.position); zona.userData = d
+      coche.add(cabeza, palo, zona); golpeables.push(zona)
+    }
+
+    // Render on demand only (no loop): battery and heat on stage. Hidden/off-screen → nothing is drawn.
+    let pendiente = false
+    const pintar = () => { if (pendiente) return; pendiente = true; requestAnimationFrame(() => { pendiente = false; renderer.render(scene, camera) }) }
+    const ajustar = () => {
+      const w = canvas.clientWidth || 300, h = canvas.clientHeight || 220
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); pintar()
+    }
+    controls.addEventListener('change', pintar)
+    const ro = new ResizeObserver(ajustar); ro.observe(canvas); ajustar()
+
+    const ray = new THREE.Raycaster(), ptr = new THREE.Vector2()
+    let abajo: [number, number] | null = null
+    const down = (e: PointerEvent) => { abajo = [e.clientX, e.clientY] }
+    const up = (e: PointerEvent) => {
+      if (!abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 8) return   // a drag, not a tap
+      const r = canvas.getBoundingClientRect()
+      ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      ray.setFromCamera(ptr, camera)
+      setSel(ray.intersectObjects(golpeables)[0]?.object.userData as DanoFicha | undefined)
+    }
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointerup', up)
+    return () => {
+      ro.disconnect(); controls.dispose(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up)
+      scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })
+      renderer.dispose()
+    }
+  }, [danos])
+
+  return (
+    <div className="rv-ficha3d">
+      <canvas ref={lienzo} style={{ width: '100%', height: 260, display: 'block', borderRadius: 12, touchAction: 'none' }} />
+      <p className="rv-ayuda">{danos.length ? t('toca3d') : t('sinDanos')} · {t('generico3d')}</p>
+      {sel && <div className="rv-aviso" onClick={() => setSel(undefined)}>
+        <div className="rv-aviso-cuerpo">
+          {sel.miniatura && <img className="rv-previa" src={sel.miniatura} alt="" />}
+          <p><b>{sel.id}. {nombrePieza(sel.pieza)}</b>{sel.gravedad && ` · ${t(sel.gravedad as 'leve')}`}</p>
+          <p>{sel.descripcion}</p>
+        </div>
+      </div>}
+    </div>
+  )
+}
