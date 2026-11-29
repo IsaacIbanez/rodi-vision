@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 04:33
-- **Latido:** 2026-11-29 04:33 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** T-187 guided Face ID scan (tof), T-186 projection (n3), T-189 damages on mesh (n3data), T-185 DOT (asked app; n12 silent since 03:59). Done: T-183, T-178, T-188. Checkpoint 07:00, T-120 run 2 ~09:00.
+- **Actualizado:** 2026-11-29 04:37
+- **Latido:** 2026-11-29 04:37 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** n12 out of usage until 05:50: its tasks open to tof (T-185 DOT, T-165; T-120 stays n12). tof: T-187 guided Face ID scan + T-185. n3: T-186. n3data: T-189. Checkpoint 07:00, T-120 run 2 ~09:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
