@@ -41,6 +41,10 @@ valid size** came out, the answer may add `repetir: true`, `motivo_repetir` (`de
 sin_texto`) and `altura_texto_px` (estimated height of the code, when the whole wheel is in frame); `avisos[0]` is
 then the retake instruction for the receptionist. Never set when the size was read, nor on an engine failure
 (quota / network). Consumers: the app asks for a closer photo at that wheel (T-151); graders can ignore them.
+**D-040 addendum (T-165, Level 2 local fallback; optional, additive):** with the D-039 default (local OCR + cheap
+model on every photo) the answer may add `respaldo_local` (`sin_clave | tiempo | sin_respuesta`) when the model
+could not be used and the local reading is the answer; `motor_usado` is then `"local"` and `avisos` carries a
+Spanish warning. Absent when the model answered. Consumers must tolerate it missing.
 
 ## Nivel 3 — profundidad
 ```json

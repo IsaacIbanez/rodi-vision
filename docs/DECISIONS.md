@@ -503,3 +503,15 @@
 - **Affects:** `n12` (N2), `app` (texts, README/DEMO), `n3data` (Nil's server already runs with the flag), humans
   (demo line: "reads the sidewall from one photo; a cheap model does the reading, the local OCR checks it and
   takes over offline").
+
+## D-040 · Contract: optional `respaldo_local` on Level 2 (additive)
+- **Date:** 2026-11-29 02:35
+- **Who:** orq (requested by `n12` after T-165; additive, no existing field changes)
+- **Decision:** `/api/n2` may add `respaldo_local` (`sin_clave | tiempo | sin_respuesta`) when the cheap model of
+  D-039 could not be used (no key, 20 s cap, no answer / quota / network) and the local OCR reading is returned;
+  `motor_usado` is then `"local"` and `avisos` carries a Spanish warning. Absent when the model answered.
+  **Number to quote for Level 2 from now on: 81 % of the fields on 14 real whole-wheel photos with the cheap
+  model, 65 % fully offline** (replaces the 86 % in D-039, measured differently). Servers must be restarted to
+  pick up T-165.
+- **Affects:** `app` (may show "offline reading" when `respaldo_local` is present; README/DEMO number), `n12`,
+  `n3data` and Didac (restart the demo servers), humans (demo line).
