@@ -18,3 +18,24 @@
 **No decir:** "100 %", "82 %", "81 %" ni "59 %" en el N2 (se dice 94 % / 65 %, D-049; si preguntan, el DOT es lo más difícil: 7 de 10) · "0,3 mm", "0,5 mm", "precisión submilimétrica" o "se equivoca hacia el lado seguro" en Face ID (frase fija D-051), ni cifras de neumáticos que no hemos medido · "escaneo 3D de este coche"
 para el coche similar ni para la carrocería genérica (la forma es de un coche del mismo tipo; el color y la posición de los daños sí salen del vídeo) · "nuestro modelo" para VGGT (es de Meta, de investigación) · que la IA decide el semáforo
 (lo deciden las reglas) · la foto del testigo de desgaste (ya no está en la app, D-047) · "código abierto" o "libre de usar" (el proyecto es propietario, D-045).
+
+## Preguntas del jurado (T-211) — respuesta honesta en 2 líneas, con la cifra y su fuente
+> Para los humanos. Si una cifra no está aquí, se dice "no lo hemos medido". Cifras al cierre (run 2, 08:41-08:52).
+
+| # | Pregunta probable | Respuesta (≤ 2 líneas) | Fuente |
+|---|---|---|---|
+| 1 | ¿Vuestro script funciona sin internet? | Sí: los 5 niveles devuelven un JSON válido sin clave (0 errores en el ensayo 2). El N2 baja de 94 % a 65 % de los campos y el N5 dice "no disponible" en vez de inventar daños. | D-049, D-032, `eval/DRY_RUN.md` run 2 |
+| 2 | ¿Qué precisión tiene la lectura del flanco? | 94 % de los campos (75/80) en 14 fotos reales de rueda entera con el modelo barato, 10 de 14 perfectas; 65 % solo con el OCR del portátil. | D-049, `eval/DRY_RUN.md` |
+| 3 | ¿Por qué falla el DOT? | Es el campo débil (7/10): letras pequeñas en relieve negro sobre negro y a menudo en la otra cara. Si duda, la app pide una foto de cerca del DOT en vez de adivinar. | D-049, T-185 |
+| 4 | ¿Qué precisión tiene la profundidad? | "El escaneo Face ID se repite a ±0,2 mm; contra el pie de rey quedó a menos de 1 mm en las tres ruedas que medimos (0,6 mm de media), y la app enseña el ±." Orientativa. | D-051 |
+| 5 | ¿Por qué no 0,5 mm o mejor? | El sensor mezcla el fondo de la estría con sus paredes: queda un sesgo por neumático (−0,85 / +0,10 / +0,78 mm) que depende del ancho. Quitarlo pide pie de rey por estría en más ruedas, no más código. | D-051, `nivel3/README.md` |
+| 6 | ¿Y la foto del testigo de desgaste? | Era el método por foto (proporción con los 1,6 mm del testigo). No era bastante fiable y la quitamos de la app; el corrector y `/api/n3` aún la aceptan. | D-047 |
+| 7 | ¿El coche 3D es un escaneo de ese coche? | No: es un coche del mismo tipo a su medida y con su color medido en el vídeo. Lo real son los daños: cada pin es una detección de verdad, proyectada desde la cámara que la vio. | D-043, D-052 |
+| 8 | ¿Cuántos falsos positivos tiene el N5? | En los 5 vídeos de Rodi, 21 de 25 marcas son daños reales o plausibles (84 %) y encontramos los 9 daños claramente visibles; acertamos el lado en 19 de 20. | `eval/DRY_RUN.md` run 2, `data/rodi/nivel5/auditoria/README.md` |
+| 9 | ¿Cómo sabéis si un daño "ya estaba"? | Se compara la vuelta de entrada con la de salida. Con nuestro coche, dos vueltas de noche sin cambios: 0 daños "nuevos" falsos; lo dudoso sale como "a revisar", no como nuevo. | T-197 |
+| 10 | ¿Cuánto cuesta por coche y qué modelos usáis? | Gemini Flash-Lite (modelo barato): unos 0,0006 € por foto de flanco; el vídeo va en la capa gratuita y no lo hemos medido en €. El resto (N1, N4, OCR) es local y gratis. | README "Services we use", D-039 |
+| 11 | ¿Qué pasa con la privacidad de los vídeos? | Solo sale del portátil la rueda recortada (N2) y el vídeo con sus fotogramas (N5); el vídeo se borra de Google al acabar la llamada. Sin clave no sale nada y todo sigue funcionando en local. | T-147, README |
+| 12 | ¿Cuánto tarda una recepción? | El recepcionista ≈ 1 min de fotos para las 4 ruedas (medido con Didac). Cada flanco se lee en ~10 s en segundo plano y el vídeo en ~45 s en frío. | `docs/IDEAS.md`, D-049, README N5 |
+| 13 | ¿Qué NO está hecho? | La app integrada del iPhone sin probar aún en un móvil real, la vuelta de día de nuestro coche y medir la profundidad en más ruedas. | D-050, HUMANOS T31/T34 |
+| 14 | ¿De quién es el proyecto? | Nuestro: licencia propietaria, todos los derechos reservados; el jurado puede ejecutarlo para evaluar. Los datos de Rodi son de Rodi y no salen del repo privado. | D-045, D-011, `LICENSE` |
+| 15 | ¿Qué haríais después? | Una sola app de iPhone para toda la recepción, el escaneo guiado medido con pie de rey y conectar las fichas al sistema del taller. | D-050, D-044 |

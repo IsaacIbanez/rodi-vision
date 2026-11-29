@@ -31,7 +31,7 @@
 |---|---|---|
 | **Didac** | Recepcionista | Lleva el móvil y hace la recepción en directo (pantalla del móvil proyectada). |
 | **Isaac** | Narrador | Presenta el problema, explica qué pasa por detrás (N1/N2/N4) y cierra. |
-| **Nil** | Experto N3 | Hace el bloque N3 de 60 s (`nivel3/protocolo/ENSAYO_DEMO.md` §B): foto del testigo de desgaste de la rueda gastada (y Face ID si el equipo de Isaac lo tiene listo), a cámara. |
+| **Nil** | Experto N3 | Hace el bloque N3 de 60 s: escaneo Face ID guiado de la rueda gastada, a cámara (sección «Live Face ID scan» abajo). La foto del testigo ya no está en la app (D-047). |
 
 ## Material (comprobar 15 min antes)
 - **Móvil de la demo**: Android, app abierta en catalán por la URL del túnel, brillo al máximo, sin notificaciones.
@@ -43,9 +43,8 @@
   (local) o `... smoke.ps1 -Url https://xxxx.trycloudflare.com` desde cualquier portátil → debe decir **VERDICT OK**
   (WARN si el N5 dice `no_disponible`: falta importar el paquete de caché en ese servidor).
 - **Servidor de reserva**: el portátil de Nil, https://month-featuring-clause-dual.trycloudflare.com (comprobar `/api/salud`).
-- **3 ruedas del stand de Rodi** (nueva / media / gastada, ensayo en `ENSAYO_DEMO.md` §A). N3 = foto del testigo de
-  desgaste. **[HUECO Face ID]** iPhone de Isaac con la app RodiDepth (`tof-ios/`) solo si `tof` publica el veredicto de
-  calibración antes de la demo; si no, no se enseña. Si en el stand hay profundímetro, sirve para comparar en voz alta.
+- **3 ruedas del stand de Rodi** (nueva / media / gastada, ensayo en `ENSAYO_DEMO.md` §A). N3 = escaneo Face ID
+  con el iPhone de Isaac y RodiDepth (HUMANOS T33; sección «Live Face ID scan»); sin él, los mm se escriben en Revisió. Si en el stand hay profundímetro, sirve para comparar en voz alta.
 - Un flanco con la **medida legible** (mejor con luz lateral; nada de flash).
 - Para la vuelta 360°: **un coche real** (vuelta de 20-40 s con luz de día; con el coche mojado u oscuro detecta
   peor). Reserva: los vídeos de Rodi con daños claramente visibles (`sergi.mp4`, `elisenda.mp4`) en el móvil.
@@ -133,6 +132,10 @@ en cada arranque): generarlo con el túnel de la demo.
 | **N5 sin cuota de Gemini** | **Paquete de caché** (T-128): tras clonar e instalar, `py -3 -m nivel5.cache_demo import` y `py -3 -m nivel5.cache_demo check` (debe decir ALL OK). Los 5 vídeos de Rodi (angel/bea/elisenda/jordi/sergi) responden en ~10 s, sin clave, con los daños auditados. Un vídeo NUEVO (la vuelta en directo) sí necesita cuota: si está agotada, enseñar `elisenda.mp4` o `jordi.mp4`. Si `check` dice STALE, re-exportar en el portátil de Nil (`py -3 -m nivel5.cache_demo export`). Detalle: `data/rodi/nivel5/cache_demo/README.md`. |
 | **Vista 3D** (no carga, va lenta o el móvil no tiene WebGL) | Se queda en «Pla» (vista desde arriba con los daños numerados); si hace falta el 3D, enseñar las capturas `docs/img/n5_3d_jordi.png`, `n5_3d_sergi.png`, `n5_3d_elisenda.png`. Solo los 3 vídeos de Rodi con daños tienen coche similar (bea y angel salen sin daños en nuestra detección). |
 | **Face ID guiado** (no arranca, no termina o no da vistas) | En RodiDepth, interruptor **Single burst** (o `&modo=simple` en el enlace): la ráfaga única de antes. Si tampoco, escribir los mm en Revisió. |
+| **3D tras la vuelta 360°** (D-052: no carga, va lento, error de WebGL) | Sale solo la ficha 2D (automático tras un error o 3 s sin modelo); si molesta, añadir **`?v3d=0`** a la URL y recargar. Los daños son los mismos en 2D. |
+| **El escaneo dice «repeteix l'escaneig»** | Decir "prefiere pedirlo otra vez antes que adivinar", tocar **Escaneig 3D** otra vez con el móvil de frente y más cerca; si vuelve a fallar, escribir los mm en **Revisió**. |
+| **App integrada del iPhone** (D-050: la vista web no carga o el escaneo no vuelve a la rueda) | Abrir la misma URL en **Safari**: el flujo es el mismo y el botón Escaneig 3D abre **RodiDepth** por el enlace `rodidepth://` (el flujo anterior). |
+| **Vista JSON** (T-210: el botón «{ } JSON» no abre o no comparte) | Copiar desde la hoja o enseñar los JSON del corrector en el portátil: `python -m eval.corregir --nivel N --entrada … --salida out/` (un JSON por elemento, `eval/README.md`). |
 | Todo | **Vídeo de reserva** de la demo completa (⏳, lo graba Didac; fuera de git). |
 
 ## Preguntas probables (respuesta corta)
@@ -144,21 +147,13 @@ en cada arranque): generarlo con el túnel de la demo.
 - **¿Por qué dos motores?** → Rodi: "les mola el OCR local, pero los modelos baratos también sirven". Local =
   privacidad, sin internet, 0 €; barato = robustez con reflejos. `auto` combina y vota; un parser de reglas (N1)
   descarta lecturas imposibles (semana 60, fecha futura, medida no plausible).
-- **¿Qué error tenéis en el N3?** → testigo de desgaste: proporción con un patrón conocido (1,6 mm), local; la cifra
-  con ruedas reales sale del ensayo en el stand (`ENSAYO_DEMO.md` §A). **[HUECO Face ID]** (`tof`, 01:35, final; **no decir "0,3 mm" ni "se equivoca hacia el lado seguro"**):
-  3 ruedas, 30 estrías contra pie de rey → encuentra todas las estrías, error de ±1 mm aprox. (peor −1,5 mm).
-  ~~Frase antigua ±1 mm~~ → **D-051**: "repetido, ±0,2 mm; contra el pie de rey, a menos de 1 mm en las tres ruedas medidas (0,6 mm de media)".
-  Cómo se enseña: en nuestra app, N3 → **"Escaneig 3D (Face ID)" abre directamente la app RodiDepth** del iPhone →
-  **escaneo guiado multivista** (D-044, por defecto): con la pantalla hacia la rueda, la app guía solo con sonido y
-  vibración, toma ráfagas cortas cuando la vista es buena (17-23 cm, quieto) y distinta de las anteriores, y acaba sola
-  con 4-6 vistas (~10 s); cada vista se mide aparte y se combinan (mediana, descarta las que no cuadran); la respuesta
-  trae `vistas` y `vistas_dispersion_mm`. Límite honesto: aún sin medir contra el pie de rey con el modo guiado (fila
-  T33 de HUMANOS); la cifra ±1 mm es de la ráfaga única. Interruptor **Single burst** = modo anterior → "Enviat ✓" → el resultado sale solo en nuestra app (*orientativa*, lectura bruta y
-  corregida). Respaldo: "o tria un fitxer d'escaneig" con el `.json.zz`. Hace falta la IPA nueva instalada (HUMANOS).
+- **¿Qué error tenéis en el N3?** → (D-051, literal) "El escaneo Face ID se repite a ±0,2 mm; contra el pie de rey quedó
+  a menos de 1 mm en las tres ruedas que medimos (0,6 mm de media), y la app enseña el ± junto al número." No decir 0,3 /
+  0,5 mm ni "submilimétrico". Lo que queda es un sesgo por neumático que depende del ancho de la estría: hace falta
+  pie de rey por estría en más ruedas, no más código. Cómo se enseña: sección «Live Face ID scan» (abajo).
 - **¿Y el 3D / LiDAR?** → probamos el sensor ToF de un Android vía web: ARCore entrega la profundidad suavizada
-  (~2 mm de error frente al pie de rey, 5,5 mm reales), así que lo descartamos con datos (D-035). Ahora: Face ID del
-  iPhone (luz estructurada). Mientras, foto del testigo de desgaste (1,6 mm): proporción, local, sin accesorios; si
-  no se puede medir, la app pide repetir y no inventa.
+  (~2 mm de error frente al pie de rey), así que lo descartamos con datos (D-035). Ahora: Face ID del iPhone (luz
+  estructurada). La foto del testigo de desgaste ya no está en la app (D-047); sin escaneo, los mm se escriben en Revisió.
 - **¿Qué IA usáis?** → reglas y plantillas en el portátil (N1, N3, N4); Gemini **Flash-Lite** lee la foto del flanco
   (N2, D-039; el OCR local RapidOCR la comprueba y sigue solo sin red) y el vídeo (N5; el vídeo se borra de Google al
   acabar, T-147); en el N3, solo como último recurso y nunca como profundidad (T-127). Rodi autorizó usar APIs externas (D-011).
@@ -168,7 +163,7 @@ en cada arranque): generarlo con el túnel de la demo.
   (D-017): N1-N4 en 2-15 s, el vídeo 360° ~45 s en frío.
 - **¿Y los daños de carrocería?** → con los 5 vídeos de Rodi y una verdad auditada (`data/rodi/nivel5/auditoria/`):
   **9/9 de los daños claramente visibles** (otra pasada dio 8/9: decir "8-9 de 9"), 20/27 contando los ambiguos,
-  21/28 de lo que marcamos es real o plausible, lado **19/20** (las fichas de Rodi de `sergi` y `bea` tenían izquierda/derecha cambiadas: lo comprobamos fotograma a fotograma). Ojo: solo 9 de los 29 daños de las fichas se ven a simple vista en esos vídeos. Límites:
+  21/25 de lo que marcamos es real o plausible (84 %, ensayo 2), lado **19/20** (las fichas de Rodi de `sergi` y `bea` tenían izquierda/derecha cambiadas: lo comprobamos fotograma a fotograma). Ojo: solo 9 de los 29 daños de las fichas se ven a simple vista en esos vídeos. Límites:
   coche mojado u oscuro. Por eso la ficha es editable y el recepcionista confirma.
 - **¿Dónde se guardan las fichas?** → prototipo: en el navegador del móvil del taller; en producción, en su sistema de gestión.
 
