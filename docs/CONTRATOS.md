@@ -36,6 +36,11 @@ Cada uno responde el JSON del nivel correspondiente.
   "confianza": 0.93, "origen": "auto", "avisos": []
 }
 ```
+**D-037 addendum (T-150, Level 2 retake signal; optional, additive):** when a sidewall photo was read but **no
+valid size** came out, the answer may add `repetir: true`, `motivo_repetir` (`demasiado_lejos | borrosa | oscura |
+sin_texto`) and `altura_texto_px` (estimated height of the code, when the whole wheel is in frame); `avisos[0]` is
+then the retake instruction for the receptionist. Never set when the size was read, nor on an engine failure
+(quota / network). Consumers: the app asks for a closer photo at that wheel (T-151); graders can ignore them.
 
 ## Nivel 3 — profundidad
 ```json
@@ -50,8 +55,10 @@ Cada uno responde el JSON del nivel correspondiente.
 `explicacion` y `anotada` son opcionales (D-013).
 **D-024 (testigo):** si llega la foto `testigo`, la respuesta añade `testigo_mm` (profundidad por proporción con el TWI de 1,6 mm) y `dibujo_util_mm` (lo que queda sobre el testigo); si discrepa > 1 mm de la estría correspondiente, aviso de comprobación cruzada. Sin foto de testigo, todo igual.
 **D-037 (Face ID / TrueDepth scan, D-035; optional, additive):** when `/api/n3` receives the scan file (`escaneo`),
-the answer keeps the same shape and may add `metodo_usado`, `calibracion` (`{lectura_mm, factor, ancho_mm}`: raw
-sensor reading and the correction applied) and `estrias` (`[{profundidad_mm, lectura_mm, ancho_mm}]`, EVERY groove
+the answer keeps the same shape and may add `metodo_usado`, `calibracion` (since tof's 01:08 change:
+`{sensor, modelo, neumaticos, ancho_mm, factor, lectura_mm}` — raw sensor reading and the correction applied, now
+derived from a simulated sensor instead of tyre labels; every key optional, `w0_mm`/`ganancia` no longer sent) and
+`estrias` (`[{profundidad_mm, lectura_mm, ancho_mm}]`, EVERY groove
 found; with 4+ grooves `centro` is the shallowest of the middle ones). While the calibration rests on few tyres the
 result carries the "orientativa" warning and `confianza` ≤ 0.5.
 **D-037 addendum (T-127, AI estimate on the wear-indicator path; optional, additive):** when the local method finds

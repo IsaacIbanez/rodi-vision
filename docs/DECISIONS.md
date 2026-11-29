@@ -478,3 +478,7 @@
   a wear-indicator photo. It is never a depth: `profundidad_mm` stays null, no colour, no Level 4 verdict from it.
   Written under the Level 3 section of `docs/CONTRATOS.md` (D-037 addendum). Note: this addendum belongs to D-037,
   not to D-038 above.
+- **Addendum 2026-11-29 01:12 (orq, D-037; requested by `n3data` T-150 and `tof` 01:08):** Level 2 may return the
+  optional retake signal `repetir` / `motivo_repetir` / `altura_texto_px` when no valid size was read; the Level 3
+  Face ID `calibracion` block is now `{sensor, modelo, neumaticos, ancho_mm, factor, lectura_mm}` (all optional).
+  Both written in `docs/CONTRATOS.md`. Additive: nothing existing changes.
