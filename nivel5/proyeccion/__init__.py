@@ -241,9 +241,54 @@ def soltar_en_malla(p: np.ndarray, tris: np.ndarray, n_dir: int = 64) -> tuple[n
     return None if best is None else (best[1], best[2])
 
 
+def encaje(pieza: str, p: np.ndarray, L: float, W: float, H: float) -> float:
+    """1 when a point lies where the named part is on a car (coarse regions in the contract frame), else 0."""
+    x, y, z = p[0] / L, abs(p[1]) / W, p[2] / H  # x in [-0.5, 0.5], y in [0, 0.5], z in [0, 1]
+    pz = str(pieza or "")
+    reglas = [
+        (("llanta", "rueda", "neumatico", "tapacubos"), z < 0.42 and 0.18 < abs(x) < 0.42 and y > 0.3),
+        (("parachoques",), abs(x) > 0.38 and z < 0.55),
+        (("techo",), z > 0.8),
+        (("capo",), x > 0.18 and z > 0.5 and y < 0.4),
+        (("maletero", "porton"), x < -0.25 and z > 0.4),
+        (("faro_delantero", "rejilla", "matricula_delantera"), x > 0.4 and 0.25 < z < 0.7),
+        (("piloto_trasero", "matricula_trasera"), x < -0.4 and 0.25 < z < 0.75),
+        (("puerta", "maneta", "ventanilla"), abs(x) < 0.3 and 0.25 < z < 0.85 and y > 0.35),
+        (("aleta",), abs(x) > 0.22 and 0.25 < z < 0.75 and y > 0.3),
+        (("retrovisor",), 0.0 < x < 0.25 and 0.5 < z < 0.85 and y > 0.35),
+        (("estribo", "talonera", "bajo"), abs(x) < 0.3 and z < 0.35 and y > 0.35),
+        (("parabrisas",), 0.05 < x < 0.3 and z > 0.65),
+        (("luna_trasera",), -0.4 < x < -0.15 and z > 0.65),
+    ]
+    for claves, ok in reglas:
+        if any(pz.startswith(c) for c in claves):
+            return 1.0 if ok else 0.0
+    return 0.5  # unknown part: no preference
+
+
+def buscar_en_cuadro(d: dict, c, R, K, tris, L, W, H, lado_img: int = 518, n: int = 9, frac: float = 0.7):
+    """No 2D point in the detection: try a grid of rays over the central part of the frame and keep the hit that
+    lies on the detected part (closest to the image centre among those). (hit, normal, coherent) or None."""
+    mejor = None
+    for gy in np.linspace(-frac / 2, frac / 2, n):
+        for gx in np.linspace(-frac / 2, frac / 2, n):
+            o, dr = rayo(c, R, K, (0.5 + gx) * lado_img, (0.5 + gy) * lado_img)
+            dist, k = intersecar(o, dr, tris)
+            if k < 0:
+                continue
+            p = o + dist * dr
+            ok = coherente(d, p, L)
+            score = encaje(d.get("pieza"), p, L, W, H) + (1.0 if ok else 0.0) - 0.6 * float(np.hypot(gx, gy))
+            if mejor is None or score > mejor[0]:
+                mejor = (score, p, _normal(tris[k], dr), ok)
+    return None if mejor is None else mejor[1:]
+
+
 def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: tuple[int, int], largo: float,
-              pines_pieza: dict | None = None, lado_img: int = 518) -> list[dict]:
+              pines_pieza: dict | None = None, lado_img: int = 518, por_pieza: bool = True) -> list[dict]:
     out = []
+    ext = tris.reshape(-1, 3)
+    W, H = float(np.ptp(ext[:, 1])), float(ext[:, 2].max())
     pines_pieza = pines_pieza or {}
     for i, d in enumerate(danos, 1):
         did = d.get("id", i)
@@ -253,6 +298,11 @@ def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: t
         hits = []
         for t in [x for x in tiempos if x is not None]:
             c, R, K = pose_en(cams, float(t))
+            if origen2d == "centro_imagen" and por_pieza:
+                h = buscar_en_cuadro(d, c, R, K, tris, largo, W, H, lado_img)
+                if h is not None:
+                    hits.append((h[0], h[1], float(t), h[2]))
+                continue
             o, dr = rayo(c, R, K, u, v)
             dist, k = intersecar(o, dr, tris)
             if k >= 0:
@@ -262,6 +312,8 @@ def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: t
         rec = {"id": did, "pieza": d.get("pieza"), "lado": d.get("lado"), "tipo": d.get("tipo"),
                "gravedad": d.get("gravedad"), "descripcion": d.get("descripcion") or d.get("zona") or "",
                "t": d.get("timestamp_s"), "punto_2d": [round(xn, 3), round(yn, 3)], "punto_2d_origen": origen2d}
+        if origen2d == "centro_imagen" and por_pieza:
+            rec["punto_2d_origen"] = "busqueda_por_pieza"  # ray picked inside the frame where the part is
         if buenos:
             p = np.median([h[0] for h in buenos], axis=0)
             n = np.mean([h[1] for h in buenos], axis=0)

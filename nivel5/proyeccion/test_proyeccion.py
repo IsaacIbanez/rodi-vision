@@ -18,7 +18,7 @@ def _cam_front(t=0.0, x=6.0):
 def test_ray_hits_the_front_face():
     tris = malla_provisional(4.2, 1.75, 1.45)
     d = {"id": 1, "pieza": "parachoques_delantero", "lado": "centro", "timestamp_s": 0.0}
-    r = proyectar([d], [_cam_front()], tris, (518, 518), 4.2)[0]
+    r = proyectar([d], [_cam_front()], tris, (518, 518), 4.2, por_pieza=False)[0]
     assert r["metodo"] == "rayo_camara" and r["punto_2d_origen"] == "centro_imagen"
     assert abs(r["xyz"][0] - 2.1) < 1e-6 and abs(r["xyz"][1]) < 1e-6
     assert r["normal"][0] > 0.99  # facing the camera
@@ -68,3 +68,14 @@ def test_glb_loader_converts_y_up(tmp_path):
     p.write_bytes(data)
     t = cargar_glb(p)
     assert t.shape == (1, 3, 3) and np.allclose(t[0, 2], [0, 0, 1])  # glTF +Y → contract +Z
+
+
+def test_part_search_puts_a_wheel_damage_low():
+    tris = malla_provisional(4.2, 1.75, 1.45)
+    # camera on the car's left side (+Y) looking at the car (−Y), image-down = −Z, aimed at the front door
+    cam = {"t": 0.0, "centro": [0.6, 4.0, 0.8], "R": [[-1, 0, 0], [0, 0, -1], [0, -1, 0]], "K": [[300.0, 0, 259], [0, 300.0, 259], [0, 0, 1]]}
+    d = {"id": 1, "pieza": "llanta_delantera_izquierda", "lado": "izquierda", "timestamp_s": 0.0}
+    centro = proyectar([d], [cam], tris, (518, 518), 4.2, por_pieza=False)[0]
+    r = proyectar([d], [cam], tris, (518, 518), 4.2)[0]
+    assert r["punto_2d_origen"] == "busqueda_por_pieza"
+    assert r["xyz"][2] < 0.42 * 1.45 < centro["xyz"][2] and r["xyz"][0] > 0.18 * 4.2 and r["xyz"][1] > 0.8
