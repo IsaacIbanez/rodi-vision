@@ -88,7 +88,8 @@ both headlights hazy). Score: `py -3 nivel5/protocolo/puntuar_propio.py`.
 | xsara, cheap model | found / truth (entry · exit) | correct / detections | "new" at the exit (must be 0) |
 |---|---|---|---|
 | before | 5/9 · 0/9 | 3/16 · 0/9 | 8 |
-| after | **8/9 · 7/9** | **8/12 · 6/11** | **1, flagged `sin_confirmar`** (0 confirmed) |
+| after causes 1-4 | 8/9 · 7/9 | 8/12 · 6/11 | 1, flagged `sin_confirmar` (0 confirmed) |
+| + rim check (5) | **8/9 · 7/9** | **8/10 · 6/10** | **0** |
 
 What was wrong, in the order it was found:
 1. **Batch answers as a list.** On these videos the model answers every frame batch as a LIST of objects (one per
@@ -112,9 +113,16 @@ What was wrong, in the order it was found:
    hidden). A strip of tape painted on a door of the exit video is reported as new. Needs both videos' frames in
    the server's cache and the model; without them `comparar` behaves exactly as before.
 
+5. **Rim scuffs nobody can see.** `llanta_rascada` was the most repeated invention: wheels seen from far, dark
+   or blurred (3 on this car at night; 3 of the 4 rim reports on elisenda were "not discernible" in the audit).
+   They now get a second look like dents do, with their own question — are the marks on the rim edge clearly
+   visible in this frame? (`postproceso.PROMPT_CHECK_RIM`, one cheap call, cached; no key or no frame → kept).
+   It rejects those 6 and keeps the only real one (elisenda's front-right rim, a close-up).
+
 Rodi's five videos on the demo cache bundle, old code vs new: strict 9/9, lenient 20/27, sides right 19/20 —
-identical; one duplicate less on jordi (the same missing hubcap reported on both sides). `cache_demo check`: ALL OK.
-Still missed: the dent on the front-right wing (both videos; the model never reports it) and the rear-right peel
-in the darker video. Still invented: rim-edge scuffs on plastic hubcaps (4 of the 9 wrong detections), a door and a
-sill scrape. Fresh model answers on Rodi's undamaged cars (angel, bea) also show rim scuffs (6 detections each
-with an empty cache) — the demo cache hides it; a rim-scuff check like the dent check is the next thing to do.
+identical; correct detections 20/27 → 20/24 (one duplicate less on jordi — the same missing hubcap reported on
+both sides — and the three rims of elisenda). `cache_demo check`: ALL OK on a cache that has the four rim answers;
+the bundle in git was exported before them, so a demo server asks them live (with a key) or keeps the rims (without).
+Still missed: the dent on the front-right wing (both videos on my runs; found once in a run with another key) and
+the rear-right peel in the darker video. Still invented: a door and a sill scrape, a grille "break".
+All of this is tuned on two NIGHT videos; the daylight lap of the same car (HUMANOS T34) is scored next.
