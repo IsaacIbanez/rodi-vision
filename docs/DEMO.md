@@ -193,8 +193,8 @@ similar") → report (ca/es) → comparison link end to end. **0 app console err
 Fixed during the pass (app): the wheel bar said "skip this tyre" after the sidewall was read → "next tyre (no
 depth)"; review showed four empty "Falta" depth cards on phones without Face ID → hidden; report still showed
 "revisió en 3 min 10 s" (stopwatch removed, D-046) → only the date; "1 anys"/"0 anys" → "1 any"/"menys d'1 any".
-Seen, not app: the report summary says "Hem revisat 0 dels seus 4 pneumàtics… punts a atendre amb prioritat" when no
-tyre has depth (N4 text); N2 warnings and N5 damage descriptions come in Spanish on the Catalan screens.
+Also fixed (N4): with no depth at all the report summary said "Hem revisat 0 dels seus 4 pneumàtics" → "El dibuix no
+s'ha mesurat a la recepció: el mecànic el mesura al taller". Seen, not app: N2 warnings and N5 damage descriptions come in Spanish on the Catalan screens.
 
 ## Ensayo cronometrado (T-094, 2026-11-28 ~21:30)
 Contra el servidor de demo (portátil de Didac, `main` al día, 5 niveles reales, `rapidocr` 3.10), con las mismas
