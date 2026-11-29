@@ -523,3 +523,12 @@
   14 real whole-wheel photos: default local + cheap model 66/80 = **82 %**, local alone 47/80 = **59 %**. These
   replace the 81 % / 65 % of D-040 everywhere (README, DEMO.md, PITCH.md, deck). Source: docs/ROBUSTEZ.md.
 - **Affects:** `app` (docs, T-184), `n12` (deck), humans (pitch).
+
+## D-042 · Corrects D-041: Level 2 number to quote is 82 % with the cheap model, 65 % fully offline
+- **Date:** 2026-11-29 04:05
+- **Who:** orq (n12's T-181 correction, measured with the shipped code)
+- **Decision:** The offline figure of D-041 (59 %) is withdrawn. At full resolution the local OCR got worse
+  (48/80 vs 52/80), so the local leg keeps its 2000/1600 px crop and only the model gets the full-res crop.
+  Final: default local + cheap model 66/80 = **82 %** (8/14 perfect, 11.1 s/photo); fully offline 52/80 = **65 %**.
+  Quote: "82 % with the cheap model, 65 % offline". Never quote 59 % or 81 %.
+- **Affects:** `app` (docs, T-184), `n12` (deck), humans (pitch).
