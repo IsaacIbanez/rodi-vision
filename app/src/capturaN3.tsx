@@ -82,8 +82,8 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
             <button className="rv-boton" onClick={() => { localStorage.setItem('rodi-guiaN3', '1'); setVerGuia(false) }}>{t('n3Entendido')}</button>
           </div>
         : <button className="rv-boton enlace" onClick={() => setVerGuia(true)}><Icono n="info" t="s" />{t('n3VerGuia')}</button>}
+      {!hecha && <p className="rv-ayuda">{t('n3QueEstria')}</p>}
       {!hecha && <div className="lados" role="radiogroup" aria-label={t('n3QueEstria')}>
-        <span className="rv-ayuda">{t('n3QueEstria')}</span>
         {ZONAS.map(z => <button key={z} className={z === estria ? 'activo' : ''} aria-pressed={z === estria}
           onClick={() => setEstria(z)}>{t(z)}</button>)}
       </div>}

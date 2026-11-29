@@ -424,3 +424,12 @@ label.rv-boton { flex-direction: row; }
 .rv-coche-dano.peor text { fill: var(--tinta); }
 .rv-coche-dano.ya circle { fill: var(--tinta-suave); }
 .rv-captura.vertical small { text-transform: none; }
+
+/* T-167 sweep: on narrow phones (360 px) the timer capsule broke into two lines; keep it on one and tighten. */
+.rv-crono { white-space: nowrap; flex-wrap: nowrap; align-items: center; }
+@media (max-width: 380px) {
+  .rv-cabecera { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .rv-marca { font-size: 17px; }
+  .rv-crono { gap: 4px; padding: 6px 10px; font-size: 16px; }
+  .rv-crono small { font-size: 12px; }
+}
