@@ -1,4 +1,4 @@
-"""Track A, attempt 2 (T-154): VGGT feed-forward multi-view reconstruction on CPU.
+"""Track A, attempt 2 (T-154): VGGT feed-forward multi-view reconstruction (CPU ~9 min; NVIDIA GPU: seconds).
 
     py -m nivel5.modelo3d.reconstruccion.vggt_cpu jordi [--n 20]
 
@@ -75,17 +75,23 @@ def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
     if not todas:
         raise SystemExit(f"no frames in {work / 'frames'}: run `py -m nivel5.modelo3d.reconstruccion {video} --solo-frames`")
     sel = [todas[int(i)] for i in np.linspace(0, len(todas) - 1, min(n, len(todas)))]
+    # NVIDIA GPU if there is one (seconds instead of ~9 min on CPU), half precision there; CPU float32 otherwise.
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dtype = (torch.bfloat16 if dev == "cuda" and torch.cuda.get_device_capability()[0] >= 8 else torch.float16)         if dev == "cuda" else torch.float32
     t0 = time.time()
-    model = VGGT.from_pretrained(os.environ.get("RODI_VGGT_CKPT", "facebook/VGGT-1B-Commercial")).eval()
+    model = VGGT.from_pretrained(os.environ.get("RODI_VGGT_CKPT", "facebook/VGGT-1B-Commercial")).eval().to(dev)
     t_load = time.time() - t0
     images = load_and_preprocess_images([str(p) for p in sel])  # (S, 3, H, W), 518 px wide
     t0 = time.time()
-    with torch.no_grad():
-        imgs = images[None]
+    with torch.no_grad(), torch.autocast(device_type=dev, dtype=dtype, enabled=dev == "cuda"):
+        imgs = images[None].to(dev)
         tokens, ps_idx = model.aggregator(imgs)
         pose_enc = model.camera_head(tokens)[-1]
         extr, intr = pose_encoding_to_extri_intri(pose_enc, imgs.shape[-2:])
         depth, depth_conf = model.depth_head(tokens, imgs, ps_idx)
+    if dev == "cuda":
+        torch.cuda.synchronize()
+    extr, intr, depth, depth_conf = (x.float().cpu() for x in (extr, intr, depth, depth_conf))
     t_inf = time.time() - t0
     pts = unproject_depth_map_to_point_map(depth.squeeze(0), extr.squeeze(0), intr.squeeze(0))  # (S, H, W, 3)
     conf = depth_conf.squeeze(0).numpy()
@@ -102,7 +108,7 @@ def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
                         hw=np.array(images.shape[-2:]))
     _ply(work / "vggt_nube.ply", xyz, rgb)
     _vistas(xyz, rgb, cams, work / "vggt_vistas.png")
-    stats = {"frames": len(sel), "puntos": int(len(xyz)), "t_carga_s": round(t_load), "t_inferencia_s": round(t_inf),
+    stats = {"dispositivo": dev, "frames": len(sel), "puntos": int(len(xyz)), "t_carga_s": round(t_load), "t_inferencia_s": round(t_inf),
              "conf_percentil": conf_pct}
     (work / "vggt.json").write_text(json.dumps(stats, indent=1), encoding="utf-8")
     return stats
