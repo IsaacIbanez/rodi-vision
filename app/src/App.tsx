@@ -3,7 +3,7 @@ import * as api from './api'
 import { estadoPorMm, minMm } from './reglas'
 import { POSICIONES, ZONAS } from './types'
 import { idioma, nombrePos, setIdioma, t, type Idioma } from './i18n'
-import type { DatosNeumatico, Informe, Posicion, Profundidad, Vehiculo, Zona } from './types'
+import type { DatosNeumatico, Estado as TEstado, Informe, Posicion, Profundidad, Vehiculo, Zona } from './types'
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
@@ -16,6 +16,7 @@ import { MedidaN3 } from './medidaN3'
 import { borrarSesion, cargar, guardar } from './sesion'
 import { lanzarN5, olvidarN5, useFusionN5, useSegundos, type TrabajoN5 } from './fondoN5'
 import { Aviso, Barra, Cabecera, Estado, Icono, Pasos, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
+import { Visor, puedeVisor, type DatosVisor } from './visor'
 import './styles.css'
 
 // Flujo rápido (< 3 min): una pantalla por neumático con las dos fotos; la IA trabaja en
@@ -57,7 +58,7 @@ export default function App() {
   useEffect(() => { leerEnlace().then(setCompartido) }, [])
   if (compartido === undefined) return null
   if (compartido) return (
-    <div className="app rv">
+    <div className="app rv rv-lavado">
       <header className="rv-cabecera"><span className="rv-marca"><b>RODI</b> VISION</span></header>
       <VistaInforme x={compartido} />
       <section className="rv-seccion rv-fija no-print">
@@ -177,7 +178,7 @@ function Asistente() {
   const recepcion = !modoSalida && !modoN3 && !ajustes
 
   return (
-    <div className="app rv">
+    <div className="app rv rv-lavado" data-lavado={recepcion && paso.k === 'revision' ? peorDe(neums)?.estado : undefined}>
       <Cabecera seg={seg} mock={api.MOCK}
         textos={{ inicio: t('irInicio'), reiniciar: t('reiniciar'), ajustes: t('ajustes') }}
         onInicio={() => { setPaso({ k: 'inicio' }); setModoSalida(false); setModoN3(false); setAjustes(false) }}
@@ -199,8 +200,10 @@ function Asistente() {
           </label>
           <Aviso tipo="info" icono="sensor">{t('n3Preparar')}</Aviso>
           <div className="rv-separador">{t('o')}</div>
-          <button className="rv-boton fila" onClick={() => setModoSalida(true)}><Icono n="coche" /><span>{t('irSalida')}</span><Icono n="chevron" t="s" /></button>
-          <button className="rv-boton fila" onClick={() => setModoN3(true)}><Icono n="regla" /><span>{t('irN3')}</span><Icono n="chevron" t="s" /></button>
+          <div className="rv-opciones">
+            <button className="rv-boton fila" onClick={() => setModoSalida(true)}><Icono n="coche" /><span>{t('irSalida')}</span><Icono n="chevron" t="s" /></button>
+            <button className="rv-boton fila" onClick={() => setModoN3(true)}><Icono n="regla" /><span>{t('irN3')}</span><Icono n="chevron" t="s" /></button>
+          </div>
         </section>
         <Barra><button className="rv-boton principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}<Icono n="flecha" /></button></Barra>
       </>}
@@ -214,6 +217,17 @@ function Asistente() {
 }
 
 const estadoNeum = (n: Neum) => estadoPorMm(minMm(n.prof))
+const GRAVEDAD: TEstado[] = ['ilegal', 'cambiar', 'planificar', 'correcto']
+/** The worst tyre (lowest mm) when it is not "correcto": it colours the wash and gets the solid card. */
+function peorDe(neums: Neums): { pos: Posicion; estado: TEstado } | undefined {
+  const xs = POSICIONES.map(p => ({ pos: p, mm: minMm(neums[p].prof), estado: estadoNeum(neums[p]) }))
+    .filter((x): x is { pos: Posicion; mm: number; estado: TEstado } => x.mm != null && x.estado != null)
+  const peor = xs.sort((a, b) => a.mm - b.mm)[0]
+  return peor && peor.estado !== 'correcto' ? peor : undefined
+}
+const datosVisor = (pos: Posicion, consejo: string, nota?: string): DatosVisor => ({
+  titulo: nombrePos(pos), sub: t('ruedaDe').replace('{n}', String(POSICIONES.indexOf(pos) + 1)), consejo, nota, paso: POSICIONES.indexOf(pos),
+})
 
 // T-151: the sidewall photo gave no size and Level 2 asks for a retake (T-150). A manual entry closes it.
 const pideRepetir = (n: Neum) => n.procDatos !== 'pend' && !!n.datos?.repetir && n.datos.origen !== 'manual' && !medidaTexto(n.datos)
@@ -229,7 +243,8 @@ function AvisosRepetir({ neums, posiciones, onFlanco }: { neums: Neums; posicion
   return <>{lista.map(p =>
     <Aviso key={p} tipo="error" icono="camara">
       <p><b>{p} · {nombrePos(p)}</b>: {textoRepetir(neums[p])}</p>
-      <Foto className="rv-boton secundario" texto={<><Icono n="camara" />{t('repetirFlanco')}</>} onFoto={f => onFlanco(p, f)} />
+      <Foto className="rv-boton secundario" texto={<><Icono n="camara" />{t('repetirFlanco')}</>} onFoto={f => onFlanco(p, f)}
+        visor={datosVisor(p, t('visorFlanco'), t('ayudaFlancoCorta'))} />
       <p className="rv-ayuda">{t('repManual')}</p>
     </Aviso>)}</>
 }
@@ -278,21 +293,29 @@ export function Avisos({ a }: { a: string[] }) {
   return a.length ? <ul className="rv-notas">{a.map(x => <li key={x}><Icono n="alerta" t="s" /><span>{x}</span></li>)}</ul> : null
 }
 /** Botón que abre la cámara. Comprueba la calidad de la foto en el móvil antes de darla por buena. */
-export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro' }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string }) {
+export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro', visor }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string; visor?: DatosVisor }) {
   const [revision, setRevision] = useState<{ f: File; c?: Calidad }>()
+  const [abierto, setAbierto] = useState(false)
+  const nativa = useRef<HTMLInputElement>(null)
+  const conVisor = !!visor && !video && puedeVisor()
   const elegir = async (f: File) => {
     if (video) return onFoto(f)
     setRevision({ f })
     const c = await analizarSeguro(f)
     if (c.ok) { setRevision(undefined); onFoto(f) } else setRevision({ f, c })
   }
-  const entrada = (txt: React.ReactNode, cls: string) => (
-    <label className={cls}>{txt}
-      {/* D-022: fotos y vídeo se hacen siempre con la cámara trasera; no se ofrece la galería. */}
-      <input type="file" accept={video ? 'video/*' : 'image/*'} capture="environment" hidden
-        onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
-    </label>
-  )
+  {/* D-022: fotos y vídeo se hacen siempre con la cámara trasera; no se ofrece la galería. */}
+  const campo = <input ref={nativa} type="file" accept={video ? 'video/*' : 'image/*'} capture="environment" hidden
+    onChange={e => { const f = e.target.files?.[0]; if (f) elegir(f); e.target.value = '' }} />
+  // With the in-app viewfinder the button opens it; the hidden native input is its fallback (one tap inside).
+  const entrada = (txt: React.ReactNode, cls: string) => conVisor
+    ? <>
+        <button type="button" className={cls} onClick={() => setAbierto(true)}>{txt}</button>
+        {campo}
+        {abierto && <Visor datos={visor!} onCerrar={() => setAbierto(false)}
+          onFoto={f => { setAbierto(false); elegir(f) }} onNativa={() => { setAbierto(false); nativa.current?.click() }} />}
+      </>
+    : <label className={cls}>{txt}{campo}</label>
   if (revision && !revision.c) return <p className="rv-ancha"><Procesando>{t('analizando')}</Procesando></p>
   if (revision?.c?.problema) return (
     <div className="rv-aviso grande rv-ancha">
@@ -325,11 +348,15 @@ function PasoCaptura({ pos, n, neums, onFlancoDe, onFlanco, onBanda, onSiguiente
     return () => clearTimeout(tm)
   }, [hecho.flanco, hecho.banda, pideRepetir(n)])
   const leido = n.datos ? medidaTexto(n.datos) : ''
+  // Stable component for CapturaN3 (a new function on every render would remount it and lose its state)
+  const FotoBanda = useRef((p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) =>
+    <Foto {...p} visor={datosVisor(pos, t('visorTestigo'), t('n3Cerca'))} />).current
   return <>
     <section className="rv-seccion">
       <span className="rv-etiqueta">{pos} · {POSICIONES.indexOf(pos) + 1}/4</span>
       <h2 className="rv-titulo">{nombrePos(pos)}</h2>
       <Foto className={'rv-captura ' + (hecho.flanco ? 'ok' : 'toca')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
+        visor={datosVisor(pos, t('visorFlanco'), t('ayudaFlancoCorta'))}
         texto={<>
           <span className="rv-captura-num"><Icono n={hecho.flanco ? 'check' : 'camara'} /></span>
           <span>{t('fotoFlanco')}
@@ -342,7 +369,7 @@ function PasoCaptura({ pos, n, neums, onFlancoDe, onFlanco, onBanda, onSiguiente
       <h3 className="rv-subtitulo">{t('dibujoTitulo')}</h3>
       {hecho.banda
         ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
-        : <CapturaN3 Foto={Foto} destacar={hecho.flanco} rueda={pos} onFotos={(fs, testigo, estria, escaneo, apoyado) => { onBanda(fs, testigo, estria, escaneo, apoyado); setHecho(h => ({ ...h, banda: true })) }} />}
+        : <CapturaN3 Foto={FotoBanda} destacar={hecho.flanco} rueda={pos} onFotos={(fs, testigo, estria, escaneo, apoyado) => { onBanda(fs, testigo, estria, escaneo, apoyado); setHecho(h => ({ ...h, banda: true })) }} />}
     </section>
     <Barra>
       {hecho.flanco && hecho.banda && pideRepetir(n)

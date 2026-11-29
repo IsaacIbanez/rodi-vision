@@ -51,19 +51,21 @@ export function Escala({ mm }: { mm: number }) {
 
 /** Las tres zonas (interior · centro · exterior) con su surco en sección. Enmarca la peor si la
  *  diferencia con la mejor supera 1,5 mm (desgaste irregular). */
-export function Zonas({ mm, compacta }: { mm: Record<Zona, number | null>; compacta?: boolean }) {
+export function Zonas({ mm, compacta, lado }: { mm: Record<Zona, number | null>; compacta?: boolean; lado?: 'izquierda' | 'derecha' }) {
   const v = ZONAS.map(z => mm[z]).filter((x): x is number => x != null)
   const min = Math.min(...v), max = Math.max(...v)
+  // `lado`: the zones in the order they sit on the car seen from above (outside edge towards the outside).
+  const orden: Zona[] = lado === 'izquierda' ? ['exterior', 'centro', 'interior'] : lado === 'derecha' ? ['interior', 'centro', 'exterior'] : ZONAS
   return (
     <div className={'rv-zonas' + (compacta ? ' compacta' : '')}>
-      {ZONAS.map(z => {
+      {orden.map(z => {
         const x = mm[z]
         const peor = x != null && v.length > 1 && x === min && max - min > 1.5
         return (
           <div key={z} className={'rv-zona' + (peor ? ' peor' : '')} data-estado={estadoPorMm(x) ?? undefined}>
             <div className="rv-surco">{x != null && <i style={{ height: Math.round((Math.min(x, 8) / 8) * 100) + '%' }} />}</div>
             <b>{x != null ? mmTexto(x) : '–'}</b>
-            <span>{t(z)}</span>
+            <span title={t(z)}>{compacta ? t(z).slice(0, 3) : t(z)}</span>
           </div>
         )
       })}

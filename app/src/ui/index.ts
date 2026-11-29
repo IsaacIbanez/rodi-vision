@@ -2,3 +2,4 @@
 export { Icono, type NombreIcono } from './Icono'
 export { Estado, Semaforo, Escala, Zonas, ICONO_ESTADO, mmTexto } from './Semaforo'
 export { Cabecera, Pasos, Aviso, Procesando, Barra, type FasePaso } from './Estructura'
+export { Planta, Esquina, Puntos } from './Resultado'

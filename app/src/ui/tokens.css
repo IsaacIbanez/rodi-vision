@@ -8,7 +8,7 @@
   --tinta-suave: #5f6167;
   --sobre-oscuro: #ffffff;
   --sobre-oscuro-suave: #c9cacd;
-  --fondo: #f4f3ee;
+  --fondo: #fbfaf6;
   --superficie: #ffffff;
   --superficie-hundida: #eae8e1;
   --borde: #d5d2c8;
@@ -23,6 +23,29 @@
   --info: #23408e;
   --info-suave: #e3ebff;
   --sombra-barra: 0 -1px 0 #d5d2c8, 0 -8px 24px rgba(31,32,35,0.08);
+  /* --- Lenguaje «Tarjeta» (2026-11-29, docs/DISENO.md): lavado superior, tarjetas con sombra, cápsulas --- */
+  --filete: #eceae4;                       /* filete fino de las fichas en rejilla y de las filas */
+  --ilegal-tinta: #a81c18;                 /* texto del mismo tono sobre -suave (AA) */
+  --cambiar-tinta: #a8440a;
+  --correcto-tinta: #14653a;
+  --planificar-suave: var(--amarillo-suave);
+  --amarillo-lavado: #ffe96b;              /* arranque del lavado neutro */
+  --ilegal-lavado: #f7bdb8;
+  --cambiar-lavado: #ffcfab;
+  --correcto-lavado: #bfe6cd;
+  --lavado-neutro: linear-gradient(180deg, var(--amarillo-lavado) 0, var(--amarillo-suave) 120px, var(--fondo) 300px);
+  --lavado-ilegal: linear-gradient(180deg, var(--ilegal-lavado) 0, var(--ilegal-suave) 130px, var(--fondo) 320px);
+  --lavado-cambiar: linear-gradient(180deg, var(--cambiar-lavado) 0, var(--cambiar-suave) 130px, var(--fondo) 320px);
+  --lavado-planificar: var(--lavado-neutro);
+  --lavado-correcto: linear-gradient(180deg, var(--correcto-lavado) 0, var(--correcto-suave) 130px, var(--fondo) 320px);
+  --sombra-tarjeta: 0 6px 20px rgba(31, 32, 35, 0.07);
+  --sombra-tarjeta-lg: 0 10px 30px rgba(31, 32, 35, 0.09);
+  --sombra-capsula: 0 8px 28px rgba(31, 32, 35, 0.12);
+  --capsula-clara: rgba(255, 255, 255, 0.88);   /* acción flotante sobre el fondo */
+  --circulo-claro: rgba(255, 255, 255, 0.8);    /* volver, cerrar, ajustes */
+  --capsula-oscura: rgba(20, 20, 20, 0.72);     /* controles sobre la cámara */
+  --circulo-oscuro: rgba(255, 255, 255, 0.18);
+  --desenfoque: blur(18px);
 }
 :root {
   --space-1: 4px;
@@ -37,6 +60,10 @@
   --radio-md: 14px;
   --radio-lg: 20px;
   --radio-pill: 999px;
+  --radio-tarjeta: 22px;
+  --radio-tarjeta-lg: 28px;
+  --pildora: 64px;
+  --circulo: 48px;
   --font-sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Fira Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }

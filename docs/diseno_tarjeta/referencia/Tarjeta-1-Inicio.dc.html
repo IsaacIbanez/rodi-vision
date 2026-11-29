@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tarjeta 1 Nueva inspección</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700;800;900&amp;family=Fira+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 412px; height: 892px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: linear-gradient(180deg, #FFE96B 0px, #FFF4B8 120px, #FBFAF6 300px); color: #141414; font-family: 'Fira Sans', system-ui, sans-serif">
+
+  <div style="height: 64px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; justify-content: space-between">
+    <span style="font-size: 22px; line-height: 1; font-weight: 900; letter-spacing: 0.01em">RODI</span>
+    <span style="height: 40px; padding: 0 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.7); display: flex; align-items: center; font-size: 15px; font-weight: 600">Marc Vidal · Lleida</span>
+  </div>
+
+  <div style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 900; letter-spacing: -0.02em; text-align: center">Nueva inspección</h1>
+
+    <div style="padding: 18px 18px 8px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 10px 30px rgba(20, 20, 20, 0.08); display: flex; flex-direction: column; align-items: stretch; gap: 8px">
+      <label for="tarjeta1-matricula" style="font-size: 15px; line-height: 1; font-weight: 500; color: #6B6B6B; text-align: center">Matrícula</label>
+      <input id="tarjeta1-matricula" type="text" value="4821 LKM" autocomplete="off" style="height: 64px; box-sizing: border-box; border: 0; padding: 0; background: transparent; text-align: center; font: 700 46px/1 'Fira Mono', ui-monospace, monospace; letter-spacing: 0.02em; color: #141414; width: 100%">
+      <button type="button" style="height: 60px; border: 0; border-top: 1px solid #ECEAE4; background: transparent; color: #141414; display: flex; align-items: center; justify-content: center; gap: 10px; font: 600 18px/1 'Fira Sans', system-ui, sans-serif">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V6a2 2 0 0 1 2-2h2"/><path d="M17 4h2a2 2 0 0 1 2 2v2"/><path d="M21 16v2a2 2 0 0 1-2 2h-2"/><path d="M7 20H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+        <span>Escanear matrícula</span>
+      </button>
+    </div>
+
+    <button type="button" style="height: 72px; border: 0; border-radius: 36px; background: #141414; color: #FFFFFF; padding: 0 8px 0 28px; display: flex; align-items: center; justify-content: space-between; font: 700 21px/1 'Fira Sans', system-ui, sans-serif">
+      <span>Empezar inspección</span>
+      <span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 50%; background: #F6D000; color: #141414; display: flex; align-items: center; justify-content: center">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </span>
+    </button>
+  </div>
+
+  <div style="flex: 1; padding: 28px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: baseline; gap: 8px">
+      <h2 style="margin: 0; font-size: 22px; line-height: 1; font-weight: 800; letter-spacing: -0.01em">Hoy</h2>
+      <span style="font-size: 18px; line-height: 1; font-weight: 500; color: #8A8A8A">4 inspecciones</span>
+    </div>
+
+    <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button type="button" style="border: 1px solid #ECEAE4; border-radius: 22px; background: #FFFFFF; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; color: #141414; font-family: inherit">
+        <span style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 700 20px/1 'Fira Mono', ui-monospace, monospace">7390 MBN</span>
+          <span style="font-size: 15px; line-height: 1; color: #6B6B6B">Renault Clio · 10:12</span>
+        </span>
+        <span style="height: 34px; padding: 0 12px 0 9px; border-radius: 17px; background: #E4F4EA; color: #18794A; display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <span>Correcto</span>
+        </span>
+      </button>
+
+      <button type="button" style="border: 1px solid #ECEAE4; border-radius: 22px; background: #FFFFFF; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; color: #141414; font-family: inherit">
+        <span style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 700 20px/1 'Fira Mono', ui-monospace, monospace">2156 KTR</span>
+          <span style="font-size: 15px; line-height: 1; color: #6B6B6B">VW Golf · 09:35</span>
+        </span>
+        <span style="height: 34px; padding: 0 12px 0 9px; border-radius: 17px; background: #FFEBDA; color: #B04A08; display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L2.5 20h19L12 4z"/><path d="M12 10v4.5"/><path d="M12 17.4v.2"/></svg>
+          <span>Vigilar</span>
+        </span>
+      </button>
+
+      <button type="button" style="border: 1px solid #ECEAE4; border-radius: 22px; background: #FFFFFF; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; color: #141414; font-family: inherit">
+        <span style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 700 20px/1 'Fira Mono', ui-monospace, monospace">9043 JHD</span>
+          <span style="font-size: 15px; line-height: 1; color: #6B6B6B">Peugeot 308 · 08:50</span>
+        </span>
+        <span style="height: 34px; padding: 0 12px 0 9px; border-radius: 17px; background: #C8241F; color: #FFFFFF; display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+          <span>Sustituir</span>
+        </span>
+      </button>
+
+      <button type="button" style="border: 1px solid #ECEAE4; border-radius: 22px; background: #FFFFFF; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; color: #141414; font-family: inherit">
+        <span style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 700 20px/1 'Fira Mono', ui-monospace, monospace">0612 LZP</span>
+          <span style="font-size: 15px; line-height: 1; color: #6B6B6B">Toyota Corolla · 08:15</span>
+        </span>
+        <span style="height: 34px; padding: 0 12px 0 9px; border-radius: 17px; background: #E4F4EA; color: #18794A; display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <span>Correcto</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":892}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
