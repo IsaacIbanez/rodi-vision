@@ -178,10 +178,25 @@ export function nuevoTokenEscaneo(): string {
   return r.replace(/[^A-Za-z0-9-]/g, '').slice(0, 32)
 }
 
+/** RodiDepth is tuned WITHOUT reinstalling it (D-048.3: only a few installs are left): every gate, count and
+ *  timeout of the scan can be set in the link — names and defaults in tof-ios/Sources/Config.swift (min, max,
+ *  paso, vistas, fotogramas, pausa, total, quieto, modo, volver…). `RODIDEPTH_AJUSTES` ships with the web build;
+ *  `localStorage.rodidepth` (e.g. "vistas=4&paso=2.5") overrides it on one phone without a deploy. */
+export const RODIDEPTH_AJUSTES = ''
+
 /** Link that opens RodiDepth on the iPhone: it captures the wheel and POSTs the .json.zz to this server's drop box. */
 export function enlaceRodiDepth(token: string, rueda: string): string {
   const origen = BASE || location.origin
-  return `rodidepth://capturar?rueda=${encodeURIComponent(rueda)}&subir=${encodeURIComponent(`${origen}/api/escaneo/${token}`)}`
+  const ajustes = new URLSearchParams(RODIDEPTH_AJUSTES)
+  try {
+    new URLSearchParams(localStorage.getItem('rodidepth') ?? '').forEach((v, k) => ajustes.set(k, v))
+  } catch { /* storage blocked: the build's values */ }
+  const lang = document.documentElement.lang
+  if (!ajustes.has('idioma') && (lang === 'ca' || lang === 'es')) ajustes.set('idioma', lang)
+  ajustes.delete('rueda')
+  ajustes.delete('subir')
+  const extra = ajustes.toString()
+  return `rodidepth://capturar?rueda=${encodeURIComponent(rueda)}&subir=${encodeURIComponent(`${origen}/api/escaneo/${token}`)}${extra ? `&${extra}` : ''}`
 }
 
 const ESPERA_ESCANEO_MS = 5 * 60_000   // the mechanic captures (~10 s) and comes back to Safari

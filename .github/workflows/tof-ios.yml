@@ -1,6 +1,11 @@
 # Builds the unsigned iOS capture app (tof-ios/) on a GitHub macOS runner — nobody in the team has a Mac.
 # Runs ONLY when tof-ios/ changes or when started by hand (macOS minutes count 10x). Output: artifact RodiDepth-ipa,
 # to be signed + installed from Windows with Sideloadly / AltStore (free Apple ID).
+# D-048: only 5 installs are left, so a build is an install candidate only when BOTH jobs are green:
+#   build  = the IPA;
+#   checks = the link parser and the capture gate run on the recorded scans of data/propio/nivel3/tof/ (no phone),
+#            and the app run in the iOS Simulator with a recorded depth frame as the camera: one screenshot per
+#            screen and state, artifact RodiDepth-screens.
 name: tof-ios
 on:
   workflow_dispatch:
@@ -26,7 +31,7 @@ jobs:
           xcodebuild -project RodiDepth.xcodeproj -target RodiDepth -configuration Release -sdk iphoneos \
             SYMROOT="$PWD/out" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
             | tee build.log | grep -E "error|warning: unre|BUILD|\*\*" || true
-          test -d out/Release-iphoneos/RodiDepth.app || { tail -60 build.log; exit 1; }
+          test -d out/Release-iphoneos/RodiDepth.app || { grep -n "error" build.log | head -40; tail -60 build.log; exit 1; }
           mkdir Payload
           cp -R out/Release-iphoneos/RodiDepth.app Payload/
           zip -qr RodiDepth.ipa Payload
@@ -40,3 +45,73 @@ jobs:
         with:
           name: build-log
           path: tof-ios/build.log
+
+  checks:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Link parser + capture gate on the recorded scans (no phone)
+        working-directory: tof-ios
+        run: |
+          set -eo pipefail
+          T=../data/propio/nivel3/tof
+          python3 Tests/fixtures.py fixtures $T/R01_DI_td_r3.json.zz $T/R01_DI_td_r7.json.zz $T/R03_C_td_r1.json.zz \
+            $T/R03_C_td_r2.json.zz $T/R01_DI_td_r1.json.zz $T/R02_NEW_td_r1.json.zz
+          swiftc -O Sources/Config.swift Sources/Gating.swift Tests/main.swift -o gate-tests
+          ./gate-tests fixtures | tee gate-tests.log
+      - name: Build for the simulator (mock depth source = a recorded frame)
+        working-directory: tof-ios
+        run: |
+          set -o pipefail
+          python3 Tests/fixtures.py --mock Resources/mock.bin ../data/propio/nivel3/tof/R01_DI_td_r3.json.zz
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -project RodiDepth.xcodeproj -target RodiDepth -configuration Debug -sdk iphonesimulator \
+            SYMROOT="$PWD/sim" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+            | tee sim.log | grep -E "error|BUILD|\*\*" || true
+          test -d sim/Debug-iphonesimulator/RodiDepth.app || { grep -n "error" sim.log | head -40; tail -60 sim.log; exit 1; }
+          test -f sim/Debug-iphonesimulator/RodiDepth.app/mock.bin || { echo "mock.bin is not in the bundle"; exit 1; }
+      - name: Screenshots of every screen (iOS Simulator)
+        working-directory: tof-ios
+        run: |
+          set -eo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          rows = [(k, x) for k, v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          rows.sort(key=lambda r: ([int(p) for p in r[0].split('iOS-')[-1].split('-') if p.isdigit()], 'Pro' not in r[1]['name']))
+          print(rows[-1][1]['udid'])")
+          xcrun simctl list devices available | grep "$UDID" || true
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" sim/Debug-iphonesimulator/RodiDepth.app
+          mkdir -p shots
+          shot() {   # shot <file> <seconds> <launch arguments…>
+            local name=$1 wait=$2; shift 2
+            xcrun simctl launch "$UDID" cat.rodi.depth "$@"
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
+            xcrun simctl terminate "$UDID" cat.rodi.depth || true
+            sleep 1
+          }
+          shot warmup 20 -mock manual -idioma ca
+          rm -f shots/warmup.png
+          shot 1_manual_ca 8 -mock manual -idioma ca
+          shot 2_scan_ca 12 -mock scan -idioma ca
+          shot 2_scan_es 12 -mock scan -idioma es
+          shot 3_uploading_ca 5 -mock uploading -idioma ca
+          shot 4_done_ca 5 -mock done -idioma ca
+          shot 4_done_es 5 -mock done -idioma es
+          shot 5_error_ca 5 -mock error -idioma ca
+          shot 6_nodepth_ca 5 -mock nodepth -idioma ca
+          shot 7_denied_ca 5 -mock denied -idioma ca
+          ls -l shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RodiDepth-screens
+          path: |
+            tof-ios/shots
+            tof-ios/gate-tests.log
+            tof-ios/sim.log

@@ -414,3 +414,32 @@ def test_guided_scan_file_as_rodidepth_saves_it_is_measured_by_views(tmp_path):
     assert r["vistas"] == 4 and r["capturas_validas"] == 4 * x.TRUEDEPTH_VIEW_FRAMES and r["frames"] == 24
     assert len(r["estrias"]) == 3 and "4 vistas distintas" in r["explicacion"]
     assert r["metodo_usado"] == "tof" and r["calibracion"]["repetibilidad_mm"] <= 0.3
+
+
+def test_rodidepth_3_file_with_config_photos_and_gravity_is_measured_the_same(tmp_path):
+    """The install-candidate build (T-200, rodidepth/3) adds what the server may want later without a reinstall:
+    `config` (the link values used), one colour JPEG per view (`fotos`), gravity per view, the hardware id. They
+    are optional extras: the measurement is the one of the same scan without them."""
+    import base64
+    import json
+    import zlib
+    caps = _guided_scan([4.6] * 5, frames=6)
+    cam = dict(caps[0]["camara"], machine="iPhone14,7")
+    maps = [{"mapa": {"t": 40.0 * i, **{k: v for k, v in c.items() if k != "camara"}}} for i, c in enumerate(caps)]
+    views = [{"inclinacion_x": -8.0 + 4 * k, "inclinacion_y": 0.0, "distancia_mm": 190.0} for k in range(5)]
+    plain = {"dispositivo": "iPhone iOS 18.1 rodidepth/2", "etiqueta": {"neumatico": "DI", "rueda": "-", "nota": ""},
+             "camara": caps[0]["camara"], "capturas": maps, "vistas": views}
+    new = {"dispositivo": "iPhone iOS 18.1 rodidepth/3 iPhone14,7",
+           "etiqueta": {"neumatico": "DI", "rueda": "DI", "nota": ""}, "camara": cam, "capturas": maps,
+           "config": {"modo": "guiado", "min": 165.0, "max": 230.0, "paso": 3.0, "vistas": 5, "fotogramas": 6, "foto": 1},
+           "vistas": [dict(v, gravedad=[0.02, -0.98, -0.17]) for v in views],
+           "fotos": [{"vista": k, "jpeg_b64": base64.b64encode(bytes([255, 216, 255, 217])).decode()} for k in range(5)]}
+    out = []
+    for name, doc in (("old", plain), ("new", new)):
+        z = zlib.compressobj(6, zlib.DEFLATED, -15)
+        path = tmp_path / f"DI_td_{name}.json.zz"
+        path.write_bytes(z.compress(json.dumps(doc).encode()) + z.flush())
+        out.append(x.medir_archivo(path))
+    old, r = out
+    assert r["vistas"] == 5 and r["frames"] == 30 and r["metodo_usado"] == "tof"
+    assert [g["profundidad_mm"] for g in r["estrias"]] == [g["profundidad_mm"] for g in old["estrias"]]

@@ -8,13 +8,18 @@ targets:
   RodiDepth:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources:
+      - path: Sources
+      # mock.bin (one recorded depth frame) is generated only for the simulator build that takes the screenshots
+      - path: Resources
+        optional: true
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: Rodi Depth
         NSCameraUsageDescription: Measures tyre tread depth with the TrueDepth camera.
         UILaunchScreen: {}
+        UIUserInterfaceStyle: Light
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIFileSharingEnabled: true
@@ -29,8 +34,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cat.rodi.depth
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "3.0"
+        CURRENT_PROJECT_VERSION: "3"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: "NO"
