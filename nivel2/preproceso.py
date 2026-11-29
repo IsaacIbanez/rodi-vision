@@ -133,6 +133,31 @@ def realzar(ruta: str | Path, lado_max: int = 2000) -> Optional[Path]:
     return out
 
 
+def teselas_foto(ruta: str | Path, nx: int = 3, ny: int = 2, solape: float = 0.25, escala: float = 1.5) -> list[Path]:
+    """T-185: the whole photo at full resolution cut into nx × ny overlapping pieces, enlarged ×`escala`. No wheel
+    detection: on the photos where the tyre crop or the Hough circle is wrong (the circle lands on the rim or on
+    the wheel arch) the size is still inside one piece, big enough to read. [] if the photo is small (< 2000 px:
+    nothing to gain) or unreadable."""
+    path = Path(ruta)
+    img = _load(path)
+    if img is None:
+        return []
+    cv2, _ = _cv()
+    h, w = img.shape[:2]
+    if max(h, w) < 2000:
+        return []
+    tw, th = int(w / (nx - (nx - 1) * solape)), int(h / (ny - (ny - 1) * solape))
+    out = []
+    for j in range(ny):
+        for i in range(nx):
+            x0, y0 = min(int(i * tw * (1 - solape)), w - tw), min(int(j * th * (1 - solape)), h - th)
+            piece = cv2.resize(img[y0:y0 + th, x0:x0 + tw], None, fx=escala, fy=escala, interpolation=cv2.INTER_CUBIC)
+            target = _target(path, f"trozo{nx}x{ny}_{j}{i}")
+            cv2.imwrite(str(target), piece, [cv2.IMWRITE_JPEG_QUALITY, 92])
+            out.append(target)
+    return out
+
+
 def teselas_dot(ruta: str | Path, n: int = 5, solape: float = 0.5, escala: float = 2.0) -> list[Path]:
     """T-185: the sidewall ring of a whole-wheel photo, unwrapped at the photo's FULL resolution and cut into `n`
     overlapping tiles (each one 360/n · (1 + solape) degrees), enlarged ×`escala`, text upright (outer edge on top).

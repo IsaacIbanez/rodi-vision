@@ -60,6 +60,12 @@ Busca SOLO el código DOT: las letras "DOT", después 2 o 3 grupos de letras y n
 Lee los 4 dígitos de la fecha uno a uno (0/8/6/9, 1/7, 2/7, 3/8, 4/1/0 se confunden en la goma). Si los grupos intermedios no se leen pero la fecha sí, da la fecha. Si en ninguna franja hay código DOT o sus 4 dígitos finales no se ven, devuelve null: no inventes ni supongas.
 Devuelve solo JSON: {"dot_completo": str|null, "dot_fecha": str|null, "franja": int|null, "seguro": true|false}"""
 
+# T-185: size + service second pass. The images are overlapping pieces of the whole full-resolution photo
+# (preproceso.teselas_foto): no wheel detection involved, so it also works when the crop or the circle is wrong.
+PROMPT_TESELAS = f"""Las imágenes son trozos que se solapan (de izquierda a derecha y de arriba abajo) de UNA foto de una rueda de coche, ampliados. El texto grabado en el flanco del neumático (negro sobre negro, en relieve) sigue la curva de la rueda: puede estar girado o invertido.
+Transcribe EXACTAMENTE los códigos grabados en la goma: la MEDIDA (ej. 205/55 R16), el índice de carga y código de velocidad que la siguen (ej. 91V) y el código DOT. Comprueba cada dígito (0/8, 1/7, 3/8, 5/6 se confunden). No inventes ni completes nada que no se lea: es mejor null que un valor supuesto.
+{_FORMAT}"""
+
 FIELDS = ("ancho_mm", "perfil_pct", "construccion", "llanta_pulgadas", "indice_carga",
           "carga_kg", "codigo_velocidad", "velocidad_kmh", "dot")
 # Fields voted together (if the size matches, its parts match).
@@ -273,6 +279,7 @@ def _llm_reads(path: Path, provider: str, model: Optional[str],
 # on full-resolution tiles of the sidewall: ONE more call with the 5 tiles as 5 images (5 calls in parallel ran into
 # the requests-per-minute limit and past the time cap). RODI_N2_DOT=0 switches it off.
 DOT_PASS = os.getenv("RODI_N2_DOT", "1") == "1"
+DOT_PASS_MAX_AGE = 12  # years
 _MSG_DOT = {  # user-facing (Spanish, D-028)
     "no_encontrado": "No se ve la fecha DOT en esta foto (puede estar en la otra cara del neumático): haz una foto "
                      "de cerca del código DOT o introdúcela a mano",
@@ -303,10 +310,50 @@ def _dot_read(path: Path, model: Optional[str]) -> tuple[Optional[tuple[dict, di
     return ((read, parsed) if parsed.get("dot") else None), 1
 
 
-def _compose(reads: list, local_only: bool, dot_override: Optional[tuple[dict, dict]] = None) -> dict:
-    """Votes between reads and builds the contract response (without engine or cost). `dot_override` = the DOT-only
-    read of the full-resolution tiles (T-185): it decides the date when the normal reads did not settle it."""
+def _tile_read(path: Path, model: Optional[str]) -> tuple[Optional[tuple[dict, dict]], int]:
+    """Size + service read of the whole photo cut into enlarged pieces -> ((read, parsed) or None, calls made).
+    Its DOT is dropped on purpose: at this scale it repeats the misread of the normal reads (0920 for 0924) and
+    would wrongly "confirm" it; the DOT has its own pass (`_dot_read`). Never raises."""
+    try:
+        tiles = preproceso.teselas_foto(path)
+    except Exception:  # noqa: BLE001
+        tiles = []
+    if not tiles:
+        return None, 0
+    try:
+        r = _with_timeout(lambda: llm.pedir_json(PROMPT_TESELAS, imagenes=tiles, proveedor="gemini", modelo=model),
+                          LLM_TIMEOUT_S)
+    except Exception:  # noqa: BLE001 — no key, quota, timeout, bad answer: no tile pass
+        return None, 1
+    if isinstance(r, list) and r and isinstance(r[0], dict):
+        r = r[0]
+    if not isinstance(r, dict):
+        return None, 1
+    read = {**r, "dot_completo": None, "dot_fecha": None, "dot": None, "pase_teselas": True}
+    parsed = _parse(read)
+    if _group_value(parsed, "medida") is None and _group_value(parsed, "servicio") is None:
+        return None, 1
+    return (read, parsed), 1
+
+
+_UNSETTLED = ("nada", "uno", "empate")
+
+
+def _compose(reads: list, local_only: bool, dot_override: Optional[tuple[dict, dict]] = None,
+             size_override: Optional[tuple[dict, dict]] = None) -> dict:
+    """Votes between reads and builds the contract response (without engine or cost). T-185 second passes on
+    full-resolution tiles decide the groups the normal reads did not settle: `dot_override` the date,
+    `size_override` the size and the load/speed."""
     chosen, agreement = _vote(reads)
+    if size_override is not None:
+        took = False
+        for g in ("medida", "servicio"):
+            v = _group_value(size_override[1], g)
+            if v is not None and agreement[g] in _UNSETTLED:
+                same = any(_group_value(p, g) == v for _, p in reads)
+                chosen[g], agreement[g] = size_override[1], "mayoria" if same else "uno"
+                took = True
+        reads = ([size_override] + reads) if took else reads  # first: its text is the one shown
     if dot_override is not None:
         same = any(_group_value(p, "dot") == _group_value(dot_override[1], "dot") for _, p in reads)
         chosen["dot"], agreement["dot"] = dot_override[1], "mayoria" if same else "uno"
@@ -504,19 +551,46 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         calls += n
         used.append("barato" if cheap else "completo")
 
-    # T-185: DOT-only second pass on full-resolution tiles when the cloud is in use and the date is not settled
-    dot_pass, dot_read = None, None
-    if DOT_PASS and llm_model and calls and reads and _vote(reads)[1]["dot"] in ("nada", "uno", "empate"):
-        dot_read, n = _dot_read(path, llm_model)
-        calls += n
-        dot_pass = {"llamadas": n, "leido": dot_read is not None}
+    # T-185: second passes on full-resolution tiles, when the cloud is in use, for what the normal reads did not
+    # settle: the DOT date (unwrapped sidewall) and the size / load+speed (pieces of the whole photo). One extra
+    # call each, at the same time.
+    dot_pass, dot_read, size_pass, size_read = None, None, None, None
+    if DOT_PASS and llm_model and calls and reads:
+        state = _vote(reads)[1]
+        jobs: dict = {}
+        if state["dot"] in _UNSETTLED:
+            jobs["dot"] = _dot_read
+        if state["medida"] in _UNSETTLED or state["servicio"] in _UNSETTLED:
+            jobs["size"] = _tile_read
+        box: dict = {}
+        threads = [threading.Thread(target=lambda k=k, fn=fn: box.update({k: fn(path, llm_model)}), daemon=True)
+                   for k, fn in jobs.items()]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join(LLM_TIMEOUT_S + 2)
+        if "dot" in jobs:
+            dot_read, n = box.get("dot", (None, 1))
+            calls += n
+            # a date older than DOT_PASS_MAX_AGE that no normal read saw is far more often a misread than a real
+            # 15-year-old tyre: not accepted on the word of the DOT pass alone (the close-up will tell)
+            if dot_read is not None and dot_read[1]["dot"]["edad_anyos"] > DOT_PASS_MAX_AGE and not any(
+                    _group_value(pp, "dot") == _group_value(dot_read[1], "dot") for _, pp in reads):
+                dot_read = None
+            dot_pass = {"llamadas": n, "leido": dot_read is not None}
+        if "size" in jobs:
+            size_read, n = box.get("size", (None, 1))
+            calls += n
+            size_pass = {"llamadas": n, "leido": size_read is not None}
 
     if not reads:
         reason = ", ".join(e for e in errors if e)
         out = _no_read([f"No se pudo leer el flanco ({reason}): repite la foto o "
                         "introduce el código a mano"])
     else:
-        out = _compose(reads, local_only=(used == ["local"]), dot_override=dot_read)
+        out = _compose(reads, local_only=(used == ["local"]), dot_override=dot_read, size_override=size_read)
+        if size_pass is not None:
+            out["pase_teselas"] = size_pass
         if used == ["local", "barato"] and calls == 1:
             out["confirmado"] = True  # the cheap model confirmed the local read
         if dot_pass is not None:
@@ -526,7 +600,7 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
                       else "dudoso" if state == "empate" or (state == "uno" and dot_read is None) else None)
             if motivo:  # say why, so the app can ask for a close-up of the DOT (T-188)
                 out["dot_motivo"] = motivo
-                out["avisos"] = [a for a in out["avisos"] if "fecha DOT" not in a] + [_MSG_DOT[motivo]]
+                out["avisos"] = [a for a in out["avisos"] if "fecha dot" not in a.lower()] + [_MSG_DOT[motivo]]
     if "TimeoutError" in errors and respaldo != "tiempo":
         out["avisos"].append(f"La IA en la nube tarda más de {LLM_TIMEOUT_S:.0f} s (límite de peticiones): "
                              "se usa lo leído hasta ahora; revisa la medida")

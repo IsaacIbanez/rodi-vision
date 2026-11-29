@@ -391,3 +391,53 @@ def test_sidewall_tiles_cover_the_whole_ring_at_full_resolution(tmp_path, monkey
     h, w = cv2.imread(str(ts[0])).shape[:2]
     assert 500 < h < 1000 and 2500 < w < 3600           # ring 0.45 r high ×2, 108° of arc ×2
     assert preproceso.teselas_dot(tmp_path / "nope.jpg") == []
+
+
+def test_size_pass_reads_the_size_the_normal_reads_missed_and_ignores_its_dot(tiles, monkeypatch):
+    """Whole-wheel photo where the crop misses the code: the pieces of the full photo give size and load/speed;
+    the date of that read is NOT used (it has its own pass)."""
+    monkeypatch.setattr(preproceso, "teselas_foto", lambda r: [tiles] * 6)
+    nada = {"medida": None, "servicio": None, "dot_completo": None, "dot_fecha": None, "marcas": []}
+
+    def pedir_json(prompt, imagenes, **k):
+        if prompt == api.PROMPT_TESELAS:
+            assert len(imagenes) == 6
+            return dict(BUENA, dot_fecha="3421")
+        if prompt == api.PROMPT_DOT:
+            return {"dot_completo": None, "dot_fecha": None, "seguro": False}
+        return dict(nada, marca_modelo="RADIAL TUBELESS")
+    monkeypatch.setattr(api.llm, "pedir_json", pedir_json)
+    r = api.leer_flanco(str(tiles), motor="barato")
+    assert (r["ancho_mm"], r["perfil_pct"], r["llanta_pulgadas"], r["indice_carga"], r["codigo_velocidad"]) == (205, 55, 16, 91, "V")
+    assert r["acuerdo"]["medida"] == "uno" and r["acuerdo"]["servicio"] == "uno" and r["pase_teselas"]["leido"] is True
+    assert r["dot"] is None and r["dot_motivo"] == "no_encontrado" and not r.get("repetir")
+    assert r["texto_leido"].startswith("205/55 R16 91V")
+
+
+def test_size_pass_does_not_touch_a_settled_size_and_old_dates_need_a_second_witness(tiles, monkeypatch):
+    monkeypatch.setattr(preproceso, "teselas_foto", lambda r: [tiles] * 6)
+    seen = []
+
+    def pedir_json(prompt, imagenes, **k):
+        seen.append(prompt)
+        if prompt == api.PROMPT_DOT:
+            return {"dot_completo": None, "dot_fecha": "2602", "seguro": True}   # 2002: nobody else saw it
+        return dict(SIN_DOT)
+    monkeypatch.setattr(api.llm, "pedir_json", pedir_json)
+    r = api.leer_flanco(str(tiles), motor="barato")
+    assert api.PROMPT_TESELAS not in seen and "pase_teselas" not in r      # size was unanimous
+    assert r["dot"] is None and r["pase_dot"]["leido"] is False and r["dot_motivo"] == "no_encontrado"
+
+
+def test_photo_pieces_cover_the_photo(tmp_path, monkeypatch):
+    cv2 = pytest.importorskip("cv2")
+    monkeypatch.setattr(preproceso, "DIR", tmp_path / "cache")
+    ruta = tmp_path / "rueda.jpg"
+    cv2.imwrite(str(ruta), np.full((1800, 3200, 3), 90, np.uint8))
+    ts = preproceso.teselas_foto(ruta)
+    assert len(ts) == 6
+    h, w = cv2.imread(str(ts[0])).shape[:2]
+    assert (w, h) == (int(int(3200 / 2.5) * 1.5), int(int(1800 / 1.75) * 1.5))
+    small = tmp_path / "small.jpg"
+    cv2.imwrite(str(small), np.full((600, 800, 3), 90, np.uint8))
+    assert preproceso.teselas_foto(small) == []

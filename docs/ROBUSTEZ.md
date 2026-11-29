@@ -204,3 +204,28 @@ does show the tail of its DOT at the edge of the frame ("…0636 1425"); the pas
 What was tried and dropped: the 4 strips stacked in one image (4/10: the model downsizes it and loses the digit
 again), 5 tiles as 5 parallel calls (same hits, but the requests-per-minute limit pushed them past the 20 s cap),
 CLAHE tiles (same 6/10 alone, more split votes). Numbers vary by ±1 field between runs (model, not code).
+
+### Size not read on whole-wheel photos: second pass on pieces of the full photo (T-185, tof, 2026-11-29 05:35)
+The other 10 lost fields were photos 07 and 09: no size at all. Cause: the wheel detection. On 07 and 09 the Hough
+circle lands on the RIM (and on 06 on the wheel arch), so the tyre crop and the unwrapped strip show spokes, not
+sidewall; a radial brightness profile does not separate rubber from arch or shadow reliably either.
+**Fix (`nivel2/preproceso.teselas_foto` + `nivel2/api._tile_read`):** no detection at all — when the size or the
+load/speed is not settled (nada / uno / empate) and the cloud model is in use, the whole full-resolution photo is
+cut into 3 × 2 overlapping pieces, enlarged ×1.5, and sent in ONE extra call (same prompt format as the normal
+reads). Its size and load/speed decide the unsettled groups (N1-validated like every read); its DOT is dropped on
+purpose (at that scale it repeats the 0920-for-0924 misread and would "confirm" it — the DOT keeps its own pass).
+Alone, that single call reads size + load/speed on 13 of the 14 photos (65/70 fields). Both passes run at the same
+time when both are needed.
+
+| 14 real whole-wheel photos, default `auto`, same day | size (3 fields) | load / speed | DOT | all fields | time · cost |
+|---|---|---|---|---|---|
+| before (`RODI_N2_DOT=0`) | 12/14 each | 11/14 · 12/14 | 6/10 | 65/80 (81 %) | 9.6 s · 0.0006 € |
+| + DOT pass | 12/14 each | 11/14 · 12/14 | 8/10 | 67/80 (84 %) | 9.1 s · 0.0007 € |
+| + DOT pass + size pass | **14/14 each** | **13/14 · 14/14** | **8/10** | **77/80 (96 %)**, 10 photos perfect | 9.0 s · 0.0008 € |
+| `local` (offline), after | — | — | — | 52/80 (65 %), unchanged | 8.0 s · 0 € |
+
+Still wrong: 06 (shot from the side, half under the arch: load index 82 for 86, DOT last digit; flagged `uno` /
+`dudoso`) and the DOT of 14 (`no_encontrado`). A DOT-pass date older than 12 years that no normal read saw is not
+accepted on its own (misread guard). Runs vary by ±1-2 fields (model, not code); 81 nivel2 tests green.
+**Number to quote for Level 2 (proposal to orq, pending one run on the demo laptop): 96 % of fields on 14 real
+whole-wheel photos with the cheap model (was 82 %); 65 % fully offline.**
