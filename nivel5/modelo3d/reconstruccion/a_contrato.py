@@ -60,7 +60,8 @@ def alinear(xyz, cams, dirs, t_frames, danos, largo=4.2):
     dentro = np.linalg.norm(h(xyz) - centro_h, axis=1) < 0.8 * r_cam
     alt = (xyz - cc) @ up
     suelo = np.percentile(alt[dentro], 3)
-    coche = dentro & (alt > suelo + 0.02 * r_cam)
+    techo = suelo + 0.65 * r_cam  # a car is ~1.5 m tall, the phone circles at ~3 m: cuts pillars and ceilings
+    coche = dentro & (alt > suelo + 0.02 * r_cam) & (alt < techo)
     hc = h(xyz[coche]) - centro_h
     _, _, w = np.linalg.svd(hc - hc.mean(0), full_matrices=False)
     eje = w[0]  # long axis on the ground (2D)
@@ -123,6 +124,23 @@ def pines(xyz_car, cams, dirs, t_frames, danos, mask_car) -> list[dict]:
     return out
 
 
+def limpiar(xyz, conf, mask, conf_pct=40.0, vox_frac=1 / 120, min_vecinos=4):
+    """Drops low-confidence points and isolated ones (voxels with < `min_vecinos` points) inside `mask`."""
+    m = mask.copy()
+    if conf is not None and m.any():
+        m &= conf >= np.percentile(conf[m], conf_pct)
+    if m.sum() < 10:
+        return m
+    p = xyz[m]
+    vox = (np.percentile(p[:, 0], 98) - np.percentile(p[:, 0], 2)) * vox_frac
+    key = np.floor(p / max(vox, 1e-9)).astype(np.int64)
+    _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    keep = cnt[inv.ravel()] >= min_vecinos
+    idx = np.where(m)[0]
+    m[idx[~keep]] = False
+    return m
+
+
 def _voxel(xyz, rgb, n_max):
     lo, hi = xyz.min(0), xyz.max(0)
     vox = max(float(np.max(hi - lo)) / 400, 1e-6)
@@ -170,13 +188,14 @@ def write_points_glb(path: Path, xyz: np.ndarray, rgb: np.ndarray) -> int:
 
 
 def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_puntos: int = 150_000,
-          out_dir: Path = OUT) -> dict:
+          out_dir: Path = OUT, conf_pct: float = 40.0) -> dict:
     z = np.load(CACHE / video / "vggt.npz")
     det_path = Path(deteccion) if deteccion else AUDIT / f"{video}_deteccion.json"
     det = json.loads(det_path.read_text(encoding="utf-8")) if det_path.is_file() else {"danos": []}
     danos = det.get("danos", [])
     cams, dirs = _centros(z["extr"])
     xyz, cams_c, dirs_c, coche, info = alinear(z["xyz"], cams, dirs, z["t"], danos, largo)
+    coche = limpiar(xyz, z["conf"] if "conf" in z.files else None, coche, conf_pct)
     rec = pines(xyz, cams_c, dirs_c, z["t"], danos, coche)
     # thumbnails: reuse Track B's helper (same contract, same folder layout)
     from nivel5 import modelo3d as gen
@@ -185,6 +204,9 @@ def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_punt
     by_id = {d.get("id"): d for d in danos}
     for p in rec:
         p["frame"] = gen._thumb(by_id.get(p["id"], {}), vpath, folder / "frames" / f"{p['id']:02d}.jpg")
+    from nivel5.modelo3d.reconstruccion.vggt_cpu import _ply, _vistas
+    _ply(CACHE / video / "coche.ply", xyz[coche].astype(np.float32), z["rgb"][coche])
+    _vistas(xyz[coche], z["rgb"][coche], cams_c, CACHE / video / "coche_vistas.png")
     pts, cols = _voxel(xyz[coche], z["rgb"][coche], max_puntos)
     size = write_points_glb(folder / "reconstruccion.glb", pts, cols)
     doc = {"video": f"{video}.mp4", "origen": "reconstruccion", "unidades": "m", "escala": "normalizada",
@@ -203,8 +225,9 @@ def main(argv=None) -> int:
     ap.add_argument("--deteccion")
     ap.add_argument("--largo", type=float, default=4.2)
     ap.add_argument("--max-puntos", type=int, default=150_000)
+    ap.add_argument("--conf", type=float, default=40.0, help="drop the lowest N %% confidence of the car points")
     a = ap.parse_args(argv)
-    doc = build(a.video, a.deteccion, a.largo, a.max_puntos)
+    doc = build(a.video, a.deteccion, a.largo, a.max_puntos, conf_pct=a.conf)
     print(json.dumps({k: v for k, v in doc.items() if k != "pines"}, ensure_ascii=False))
     print(len(doc["pines"]), "pins")
     return 0

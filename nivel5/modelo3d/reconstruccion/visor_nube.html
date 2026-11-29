@@ -24,7 +24,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const q = new URLSearchParams(location.search);
 const video = q.get('video') || 'jordi';
-const url = q.get('ply') || `../../../data/cache/modelo3d/${video}/vggt_nube.ply`;
+// default: the cleaned car (contract frame, Z up) if it exists; ?bruto=1 = the raw VGGT cloud (camera frame, Y down)
+const bruto = q.get('bruto') === '1';
+const url = q.get('ply') || `../../../data/cache/modelo3d/${video}/${bruto ? 'vggt_nube.ply' : 'coche.ply'}`;
 const info = document.getElementById('info');
 
 function parsePly(buf) {
@@ -60,7 +62,7 @@ geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
 geo.computeBoundingSphere();
 const mat = new THREE.PointsMaterial({ size: 0.004, vertexColors: true, sizeAttenuation: true });
 const pts = new THREE.Points(geo, mat);
-pts.rotation.x = Math.PI;  // VGGT/OpenCV world: y down → flip so the car stands up
+pts.rotation.x = bruto ? Math.PI : -Math.PI / 2;  // raw: OpenCV y-down → flip · cleaned: Z-up → three.js Y-up
 scene.add(pts);
 const c = geo.boundingSphere.center.clone().applyEuler(pts.rotation), r = geo.boundingSphere.radius;
 controls.target.copy(c);
