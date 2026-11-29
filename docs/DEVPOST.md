@@ -1,7 +1,7 @@
 # Devpost submission text (T-204) — ready to paste
 
-> Every number comes from a file in the repo (source in brackets, do not paste the brackets). Numbers follow D-042:
-> if `orq` records a new Level 2 decision after dry run 2, change the Level 2 line here and in the deck together.
+> Every number comes from a file in the repo (source in brackets, do not paste the brackets). Level 2 numbers follow D-049
+> (replaces D-042); change them here, in the deck, the pitch and the README together.
 
 ## Title
 Rodi Vision — the workshop check-in in one minute of phone photos
@@ -24,8 +24,8 @@ ready and the customer takes it on their phone with a QR code.
 - **Level 1 — tyre code:** a rules parser reads codes like `205/55 R16 91V DOT 1221`: 208 of 208 real-world variants
   in 13 families, under a millisecond each, no AI. Impossible values come back empty with a warning. [README N1, T-149]
 - **Level 2 — sidewall photo:** one photo of the whole wheel. A cheap model (Gemini Flash-Lite) reads the cropped wheel
-  and the laptop's own OCR checks it: 82 % of the fields on 14 real whole-wheel photos, and 65 % with no internet at
-  all. If a photo cannot be read, the app asks for a closer one. [D-042, `docs/ROBUSTEZ.md`]
+  and the laptop's own OCR checks it: 94 % of the fields on 14 real whole-wheel photos, and 65 % with no internet at
+  all; the photo is read in the background, about 10 s, while the next wheel is photographed. If a photo cannot be read, the app asks for a closer one. [D-049, `eval/DRY_RUN.md`]
 - **Level 3 — tread depth:** the Face ID (TrueDepth) sensor of the iPhone scans the tread in 3D and finds every
   groove, to about ±1 mm against a caliper (3 tyres, 30 grooves). It is shown as *orientative*. The depth is always
   measured by the sensor, never guessed by the AI. [`data/propio/nivel3/tof/README.md`]
@@ -35,8 +35,9 @@ ready and the customer takes it on their phone with a QR code.
 - **Level 5 — damage from a 360° video:** the model looks at the sharp frames and the whole video and writes a damage
   sheet like Rodi's (part, side, type, severity, second of the video). On Rodi's 5 videos it found 8-9 of the 9 damages
   that are clearly visible, and got the side right in 19 of 20. At delivery a second walk-around is compared with the
-  check-in and the new damages are marked. In 3D, each damage is projected from the camera that saw it onto a car of
-  the same body type, in the real paint colour measured in the video. [`data/rodi/nivel5/auditoria/README.md`, D-043]
+  check-in and the new damages are marked; on our own car at night (two laps, nothing changed) it found 8/9 and
+  7/9 damages and reported 0 false "new" ones, and borderline changes show as "to check". In 3D, each damage is projected from the camera that saw it onto a car of
+  the same body type, in the real paint colour measured in the video. [`data/rodi/nivel5/auditoria/README.md`, T-197, D-043]
 
 It does not make things up: a bad photo is flagged at once and retaken, and if it cannot measure it says so instead of
 inventing a number (85 failure cases tested, no server error). [`docs/ROBUSTEZ.md`, T-127]
@@ -61,7 +62,7 @@ inventing a number (85 failure cases tested, no server error). [`docs/ROBUSTEZ.m
   full resolution, unwrap it into a strip and let two independent readers (local OCR and the model) vote; a field is
   only trusted when they agree or a second pass confirms it.
 - **Latency on a free API tier.** Reads that queued one after the other took 27 s per photo; running the model reads in
-  parallel with the local OCR, without changing any decision, brought it to about 11 s, done in the background while
+  parallel with the local OCR, without changing any decision, brought it to about 10 s on the demo server, done in the background while
   the receptionist photographs the next wheel. [T-194, `docs/ROBUSTEZ.md`]
 - **Measuring depth with a phone.** Photo-only methods were not reliable enough, so Level 3 uses the depth sensor and
   is labelled orientative.

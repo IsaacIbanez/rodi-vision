@@ -86,3 +86,16 @@ Regressions: none in validity or accuracy (no invalid JSON, no error, offline D-
 - N2 latency 27.3 s/photo here vs 11.1 s in T-181: every photo did 4 reads (A+B+C after disagreement), each sending
   the full-res 4000 px crop → T-194.
 - This run is from before T-185's DOT-only second pass (tof, 05:12): run 2 (~09:00) must include it.
+
+## Run 2 — Level 2 first (T-120/T-204, n12, 2026-11-29 07:15-07:58, Isaac's laptop, Python 3.14.3)
+orq asked for the N2 number ahead of the rest of run 2 (nivel2/ frozen: T-185 + T-194 in main). Rest of run 2 at ~09:00.
+
+| Run | Commit | Result | Speed |
+|---|---|---|---|
+| Cheap model (Isaac's key, **cold cache: every call real**, `RODI_N2_PARALELO=1`, one run) | `7a3bbdb` | 14/14 valid, 0 errors, engine `local+barato` 14/14 · **75/80 = 94 %**, 10/14 perfect · width 14/14, profile 14/14, rim 14/14, load index 13/14, speed 13/14, **DOT 7/10** | **18.3 s/photo** (grader: 14 photos one after the other, cold cache, T-185 second passes on unsettled photos; 1/14 hit the 20 s rate-limit cap and kept the local field) |
+| Offline, fresh clone, no key | `f408ddd` / `07a26a8` | 14/14 valid · **52/80 = 65 %**, 4/14 perfect (= run 1.5) | 11.8 / 9.1 s/photo |
+
+Quoted number (D-049, replaces D-042): **"94 % of the fields with the cheap model, 65 % with no internet"**; speed in the
+deck/pitch = "about 10 s per photo on the demo server, read in the background while the next wheel is photographed"
+(T-194, one photo at a time on a warm server); the 18.3 s above is the sequential cold-cache grader run. tof's earlier
+run of the same code gave 77/80 (96 %): the lower, independently repeated figure is the one quoted.
