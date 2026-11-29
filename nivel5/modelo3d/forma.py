@@ -167,53 +167,65 @@ def _normales(pos: np.ndarray, idx: np.ndarray) -> np.ndarray:
     return n.astype(np.float32)
 
 
+NL, NU = 9, 9  # ring points per side: bottom → belt line, belt line → roof (the belt line is always a vertex)
+
+
 def cuerpo(xs, top, half, L, W, H, params):
-    """Lofted closed body. Returns (pos, body_idx, glass_idx, ring function data for pins)."""
+    """Lofted closed body. Each cross-section is a superellipse (|y|^4 + |z|^4 = 1 in its box), narrower above
+    the belt line in the cabin; its vertices are placed so that the belt line is a vertex of every section, so the
+    glass bands (side windows, windscreen, rear window) come out as clean strips."""
     z0 = 0.20 if H > 1.52 else 0.16            # underbody clearance
     ht, xb, xr, xw, xf, hf = params
     belt = max(min(hf, ht) * H, z0 + 0.45 * (H - z0))  # belt line ≈ bonnet height
-    ang = np.linspace(0, 2 * np.pi, N_RING, endpoint=False)
-    pos, rows = [], []
+    n_ring = 2 * (NL + NU)
+    pos, rows, zts = [], [], []
     for x, t, h in zip(xs, top, half):
         zt, hw = max(z0 + 0.25, t * H), h * W / 2
         cabina = zt > belt + 0.12
         zc, hz = (z0 + zt) / 2, (zt - z0) / 2
-        ring = []
-        for a in ang:  # superellipse cross-section, narrower above the belt line in the cabin (tumblehome)
+        vb = float(np.clip((min(belt, zt - 0.03) - zc) / hz, -0.95, 0.95))
+        tb = math.asin(math.copysign(vb * vb, vb))  # angle of the belt line (z = zc + hz*sign(s)*|s|^0.5)
+        thetas = list(np.linspace(-math.pi / 2, tb, NL, endpoint=False)) + list(np.linspace(tb, math.pi / 2, NU, endpoint=False))
+        lado = []
+        for a in thetas:  # right side (y < 0) from the bottom centre up to just below the roof centre
             cy, sz = math.cos(a), math.sin(a)
-            yy = math.copysign(abs(cy) ** 0.5, cy)
-            zz = math.copysign(abs(sz) ** 0.5, sz)
-            z = zc + hz * zz
-            k = 1.0
-            if cabina and z > belt:
-                k = 1.0 - 0.24 * min(1.0, (z - belt) / max(zt - belt, 1e-6))
-            ring.append((x * L, hw * yy * k, z))
+            z = zc + hz * math.copysign(abs(sz) ** 0.5, sz)
+            k = 1.0 - 0.24 * min(1.0, (z - belt) / max(zt - belt, 1e-6)) if cabina and z > belt else 1.0
+            lado.append((-hw * abs(cy) ** 0.5 * k, z))
+        # ring: right side going up (incl. bottom centre), roof centre, left side going down
+        ring = lado + [(0.0, zt)] + [(-y, z) for y, z in reversed(lado[1:])]
         rows.append(len(pos))
-        pos += ring
+        zts.append(zt)
+        pos += [(x * L, y, z) for y, z in ring]
+    n_ring = len(ring)
     pos = np.array(pos, np.float32)
+    up0, up1 = NL, NL + NU          # indices of the upper part on the right side (belt → roof centre)
     body, glass = [], []
     for i in range(N_SLICES - 1):
         a0, a1 = rows[i], rows[i + 1]
-        for j in range(N_RING):
-            j1 = (j + 1) % N_RING
+        xc = (xs[i] + xs[i + 1]) / 2
+        cab = min(zts[i], zts[i + 1]) > belt + 0.12
+        for j in range(n_ring):
+            j1 = (j + 1) % n_ring
             q = [a0 + j, a1 + j, a1 + j1, a0 + j1]
-            zc_ = pos[q, 2].mean()
-            xc = pos[q, 0].mean() / L
-            ycen = abs(pos[q, 1].mean())
-            topx = min(top[i], top[i + 1]) * H
-            sobre = zc_ > belt + 0.04
-            lateral = xb + 0.03 < xc < xf - 0.02 and zc_ < topx - 0.06 and ycen > 0.25 * W
-            lunas = (xw <= xc <= xf or xb <= xc <= xr) and ycen < 0.40 * W and zc_ > belt + 0.06
-            es_cabina = sobre and (lateral or lunas)
-            tri = [q[0], q[2], q[1], q[0], q[3], q[2]]
-            (glass if es_cabina else body).extend(tri)
+            jr = j if j <= up1 else n_ring - j - 1   # mirror the left side onto the right-side index
+            arriba = up0 <= jr < up1
+            techo = jr >= up1 - 3                   # last 3 bands below the roof centre = roof edge / roof
+            vidrio = False
+            if cab and arriba:
+                if xw <= xc <= xf or xb <= xc <= xr:
+                    vidrio = True                   # windscreen / rear window: the whole upper part
+                elif xb < xc < xf and not techo and jr >= up0 + 1:
+                    vidrio = True                   # side windows: strip under the roof edge
+            tri = [q[0], q[1], q[2], q[0], q[2], q[3]]   # outward winding (ring goes right side up, left down)
+            (glass if vidrio else body).extend(tri)
     for r, signo in ((rows[0], -1), (rows[-1], 1)):  # end caps (fan)
         c = len(pos)
-        centro = pos[r: r + N_RING].mean(0)
+        centro = pos[r: r + n_ring].mean(0)
         pos = np.vstack([pos, centro[None]])
-        for j in range(N_RING):
-            j1 = (j + 1) % N_RING
-            body.extend([c, r + j, r + j1] if signo > 0 else [c, r + j1, r + j])
+        for j in range(n_ring):
+            j1 = (j + 1) % n_ring
+            body.extend([c, r + j1, r + j] if signo > 0 else [c, r + j, r + j1])
     return pos, np.array(body, np.uint16), np.array(glass, np.uint16), z0, belt
 
 

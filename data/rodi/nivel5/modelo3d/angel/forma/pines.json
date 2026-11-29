@@ -6,7 +6,7 @@
  "origen": "forma",
  "unidades": "m",
  "modelo": "modelo.glb",
- "modelo_bytes": 155500,
+ "modelo_bytes": 142052,
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "metodo": "T-175: semi-abstract body fitted to the VGGT point cloud (height and width profiles per slice, symmetry-completed), real dimensions of the model, not a scan",
  "dimensiones_m": {
