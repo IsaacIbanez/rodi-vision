@@ -119,6 +119,16 @@ export function Coche({ danos, matricula, revelar }: { danos: DanoFicha[]; matri
   </>
 }
 
+/** T-208: the turning generic car with "analitzant…" while the 360° video is being analysed (no pins). Nothing if
+ *  there is no WebGL, the reveal is off, or anything fails. */
+export function CocheEspera() {
+  const [fallo, setFallo] = useState(false)
+  if (fallo || !hayWebGL() || !conRevelar()) return null
+  return <Respaldo fallback={null}><Suspense fallback={<div style={{ height: 300 }} />}>
+    <Revelar3D danos={[]} espera onFallo={() => setFallo(true)} />
+  </Suspense></Respaldo>
+}
+
 /** Fotograma del vídeo en el segundo `t` como JPEG pequeño (data URL). */
 export async function fotograma(video: File, seg: number, ancho = 320): Promise<string | undefined> {
   const url = URL.createObjectURL(video)

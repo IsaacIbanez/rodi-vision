@@ -7,7 +7,7 @@ import type { DatosNeumatico, Estado as TEstado, Informe, Posicion, Profundidad,
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
-import { Coche, ListaDanos, type DanoFicha } from './ficha'
+import { Coche, CocheEspera, ListaDanos, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
 import { Salida } from './salida'
@@ -669,6 +669,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
       <input ref={nativaVideo} type="file" accept="video/*" capture="environment" hidden
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) video(f) }} />
       {cargando && <Aviso tipo="info"><Procesando>{t('buscando')} {seg} s</Procesando><p className="rv-ayuda">{t('buscandoAyuda')}</p></Aviso>}
+      {cargando && !danos && <CocheEspera />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {avisos.map(a => <Aviso key={a}>{traducirAviso(a)}</Aviso>)}
       {danos && <>

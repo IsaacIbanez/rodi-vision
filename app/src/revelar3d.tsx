@@ -13,10 +13,10 @@ import { cargarIndice, coincide, cocheMalla, txtMalla, type Reconstruccion } fro
 import { idioma, nombrePieza, t, textoDano } from './i18n'
 
 const TXT = {
-  ca: { buscando: 'Escanejant el cotxe…', trobats: (n: number) => `${n} ${n === 1 ? 'punt feble trobat' : 'punts febles trobats'}`,
+  ca: { analitzant: 'Analitzant el vídeo…', buscando: 'Escanejant el cotxe…', trobats: (n: number) => `${n} ${n === 1 ? 'punt feble trobat' : 'punts febles trobats'}`,
     cap: "No s'han detectat danys en aquest vídeo", saltar: 'Toca per saltar', toca: 'Toca un punt per veure la foto',
     similar: 'model similar, no és un escaneig exacte d’aquest cotxe' },
-  es: { buscando: 'Escaneando el coche…', trobats: (n: number) => `${n} ${n === 1 ? 'punto débil encontrado' : 'puntos débiles encontrados'}`,
+  es: { analitzant: 'Analizando el vídeo…', buscando: 'Escaneando el coche…', trobats: (n: number) => `${n} ${n === 1 ? 'punto débil encontrado' : 'puntos débiles encontrados'}`,
     cap: 'No se han detectado daños en este vídeo', saltar: 'Toca para saltar', toca: 'Toca un punto para ver la foto',
     similar: 'modelo similar, no es un escaneo exacto de este coche' },
 }
@@ -25,7 +25,7 @@ const GENERICO: Reconstruccion = { clave: '_base', firma: [], glb: '', pines: ''
 const PESO: Record<string, number> = { grave: 3, media: 2, leve: 1 }
 const quieto = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export default function Revelar3D({ danos, matricula, onFallo }: { danos: DanoFicha[]; matricula?: string; onFallo: () => void }) {
+export default function Revelar3D({ danos, matricula, onFallo, espera }: { danos: DanoFicha[]; matricula?: string; onFallo: () => void; espera?: boolean }) {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const [fase, setFase] = useState<'cargando' | 'barrido' | 'pines' | 'fin'>('cargando')
   const [cuenta, setCuenta] = useState(0)
@@ -65,7 +65,7 @@ export default function Revelar3D({ danos, matricula, onFallo }: { danos: DanoFi
     renderer.setAnimationLoop(now => { const dt = (now - ultimo) / 1000; ultimo = now; if (!listo) { ang += dt * 0.35; orbita(ang) }; renderer.render(scene, camera) })
 
     cargarIndice().then(async l => {
-      const r = l.find(x => x.malla && coincide(x, danos, matricula))
+      const r = espera ? undefined : l.find(x => x.malla && coincide(x, danos, matricula))
       setSimilar(true)
       try { await cocheMalla(scene, r ?? GENERICO, danos, golpeables) } catch (e) {
         if (r) await cocheMalla(scene, GENERICO, danos, golpeables)   // projection assets failed → generic + anchors
@@ -73,7 +73,9 @@ export default function Revelar3D({ danos, matricula, onFallo }: { danos: DanoFi
       }
     }).then(() => {
       if (!vivo) return
-      listo = true; clearTimeout(plazo)
+      clearTimeout(plazo)
+      if (espera) return   // T-208: while the video is analysed the generic car keeps turning (no pins, no result)
+      listo = true
       // pins in walk order, hidden until they drop
       const pines: THREE.Object3D[] = []
       scene.traverse(o => { if (o.userData.pin) pines.push(o) })
@@ -170,11 +172,11 @@ export default function Revelar3D({ danos, matricula, onFallo }: { danos: DanoFi
         {/* app T-208 check: the canvas is dark for light cars and light for dark ones → white text on a dark pill */}
         <div style={{ position: 'absolute', left: 10, top: 10, pointerEvents: 'none', fontWeight: 700, color: '#fff',
           background: 'rgba(20,22,28,.72)', borderRadius: 999, padding: '4px 12px' }} aria-live="polite">
-          {fase === 'cargando' || fase === 'barrido' ? x.buscando
+          {espera ? x.analitzant : fase === 'cargando' || fase === 'barrido' ? x.buscando
             : danos.length ? x.trobats(cuenta) : (fase === 'fin' ? x.cap : x.buscando)}
         </div>
       </div>
-      <p className="rv-ayuda">{[fase === 'fin' ? (danos.length ? x.toca : '') : x.saltar, similar ? x.similar : txtMalla()[1]].filter(Boolean).join(' · ')}</p>
+      {!espera && <p className="rv-ayuda">{[fase === 'fin' ? (danos.length ? x.toca : '') : x.saltar, similar ? x.similar : txtMalla()[1]].filter(Boolean).join(' · ')}</p>}
       {sel && <div className="rv-aviso" onClick={() => setSel(undefined)}>
         <div className="rv-aviso-cuerpo">
           {sel.miniatura && <img className="rv-previa" src={sel.miniatura} alt="" />}
