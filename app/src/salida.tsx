@@ -1,6 +1,6 @@
 // Salida del taller: se busca la ficha de entrada por matrícula, se graba otra vuelta 360° y se
 // marcan los daños nuevos ("este rayón no estaba") y los agravados. Extra del reto de Rodi.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as api from './api'
 import { t, idioma } from './i18n'
 import { Coche, ListaDanos, type DanoFicha } from './ficha'
@@ -23,8 +23,20 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
     const f = leerFicha(m)
     setMatricula(normalizarMatricula(m)); setEntrada(f); setError(f ? undefined : t('sinFicha'))
   }
+  // T-160: "continue without waiting" → the comparison ran before the exit analysis; redo it when the damages arrive
+  const sinEsperarA = useRef<number>()
+  useEffect(() => {
+    if (fase !== 'resultado' || !n5?.listo || !n5.danos || sinEsperarA.current !== n5.inicio) return
+    sinEsperarA.current = undefined
+    const auto = n5.danos.map(d => ({ ...d, miniatura: d.miniatura ?? n5.miniaturas[d.id] }))
+    const manuales = ultimos.current.filter(d => d.pieza === 'otra').map((d, i) => ({ ...d, id: auto.length + i + 1 }))
+    comparar([...auto, ...manuales])
+  }, [n5?.listo, n5?.inicio, fase])
+  const ultimos = useRef<DanoFicha[]>([])
   const comparar = async (despues: DanoFicha[]) => {
     setFase('resultado')
+    ultimos.current = despues
+    if (n5 && !n5.listo) sinEsperarA.current = n5.inicio
     const antes = entrada?.danos ?? []
     let c: Comparacion, local = false
     try {
