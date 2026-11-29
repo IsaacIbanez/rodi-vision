@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 04:03
-- **Latido:** 2026-11-29 04:03 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** D-042 corrects D-041 (N2: 82 % model, 65 % offline). Free: T-184 (app), T-185 (n12), T-178, T-165. In progress: T-182 (tof), T-174 (n3), T-183 (n3data). Checkpoint 07:00, T-120 run 2 ~09:00.
+- **Actualizado:** 2026-11-29 04:13
+- **Latido:** 2026-11-29 04:13 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** D-043 (L5 3D = clean mesh + projected damages): T-183 n3data, T-186 n3. T-184 done (app). Free: T-185 (n12), T-178, T-165. In progress: T-182 (tof), T-174 (n3). Checkpoint 07:00, T-120 run 2 ~09:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
