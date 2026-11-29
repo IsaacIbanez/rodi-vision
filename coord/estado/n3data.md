@@ -1,8 +1,8 @@
 # n3data
 
-- **Updated:** 2026-11-29 02:52
-- **Latido:** 2026-11-29 02:52 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
-- **Now:** libre. Done: T-173 (3D layer switches), T-172, T-169, T-166. Nil's server up: https://month-featuring-clause-dual.trycloudflare.com
+- **Updated:** 2026-11-29 03:02
+- **Latido:** 2026-11-29 03:02 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
+- **Now:** libre. Done: T-176 (Forma view), T-173, T-172. Nil's server up: https://month-featuring-clause-dual.trycloudflare.com
 - **Next:** take the next free task (prio 1 first); N3 protocol updates when n3/n12 settle the 3D scan (D-027/D-029)
 - **Blocked by:** Gemini quota on Nil's free-tier key (Flash-Lite until ~09:30, Flash 20/day) for any new LLM measurement
 - **Need from someone:** nothing (own 360° videos T3 not available for now; Level 5 is measured on Rodi's videos)
