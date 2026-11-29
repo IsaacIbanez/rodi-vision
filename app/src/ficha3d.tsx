@@ -167,7 +167,19 @@ async function cocheReal(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha
     const n = p.normal ?? ([p.xyz[0], p.xyz[1], p.xyz[2] - 0.6] as V3)   // fallback: away from the car's centre
     pin(grupo, golpeables, d, p.xyz, n, escala)
   }
-  return caja
+  return { caja, raiz }
+}
+
+// Layers of a completed reconstruction (n3, T-154): mirrored half and translucent reference body, by node name
+type Capas = { simetria: boolean; carcasa: boolean }
+function aplicarCapas(raiz: THREE.Object3D | undefined, c: Capas) {
+  raiz?.traverse(o => {
+    if (o.name.startsWith('nube_simetria')) o.visible = c.simetria
+    else if (o.name.startsWith('carcasa')) o.visible = c.carcasa
+  })
+}
+const tieneCapa = (raiz: THREE.Object3D | undefined, prefijo: string) => {
+  let si = false; raiz?.traverse(o => { if (o.name.startsWith(prefijo)) si = true }); return si
 }
 
 export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
@@ -177,6 +189,11 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
   const [modo, setModo] = useState<'real' | 'generico'>('real')
   const [cargando, setCargando] = useState(false)
   const [fallo, setFallo] = useState(false)
+  const [capas, setCapas] = useState<Capas>({ simetria: true, carcasa: true })
+  const [hay, setHay] = useState({ simetria: false, carcasa: false })
+  const raizRef = useRef<THREE.Object3D>()
+  const pintarRef = useRef<() => void>()
+  useEffect(() => { aplicarCapas(raizRef.current, capas); pintarRef.current?.() }, [capas])
   useEffect(() => { cargarIndice().then(l => setRecon(l.find(r => coincide(r, danos)))) }, [danos])
   const real = !!recon && modo === 'real' && !fallo
 
@@ -203,12 +220,16 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); pintar()
     }
     controls.addEventListener('change', pintar)
+    pintarRef.current = pintar
     const ro = new ResizeObserver(ajustar); ro.observe(canvas); ajustar()
 
     if (real) {
       setCargando(true)
-      cocheReal(scene, recon!, danos, golpeables).then(caja => {
+      cocheReal(scene, recon!, danos, golpeables).then(({ caja, raiz }) => {
         if (!vivo) return
+        raizRef.current = raiz
+        setHay({ simetria: tieneCapa(raiz, 'nube_simetria'), carcasa: tieneCapa(raiz, 'carcasa') })
+        setCapas(c => { aplicarCapas(raiz, c); return c })
         const c = caja.getCenter(new THREE.Vector3()), r = caja.getSize(new THREE.Vector3()).length()
         controls.target.copy(c); controls.minDistance = r * 0.3; controls.maxDistance = r * 3; controls.maxPolarAngle = Math.PI
         camera.near = r / 500; camera.far = r * 20; camera.updateProjectionMatrix()
@@ -234,6 +255,7 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointerup', up)
     return () => {
       vivo = false
+      raizRef.current = undefined; pintarRef.current = undefined
       ro.disconnect(); controls.dispose(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up)
       scene.traverse(o => {
         const m = o as THREE.Mesh
@@ -248,6 +270,10 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
       {recon && !fallo && <div className="rv-segmentos" role="group" aria-label={t('vista3d')}>
         <button aria-pressed={modo === 'real'} onClick={() => setModo('real')}>{t('real3d')}</button>
         <button aria-pressed={modo === 'generico'} onClick={() => setModo('generico')}>{t('modeloGenerico3d')}</button>
+      </div>}
+      {real && (hay.simetria || hay.carcasa) && <div className="rv-segmentos" role="group" aria-label={t('capas3d')}>
+        {hay.simetria && <button aria-pressed={capas.simetria} onClick={() => setCapas(c => ({ ...c, simetria: !c.simetria }))}>{t('simetria3d')}</button>}
+        {hay.carcasa && <button aria-pressed={capas.carcasa} onClick={() => setCapas(c => ({ ...c, carcasa: !c.carcasa }))}>{t('carcasa3d')}</button>}
       </div>}
       <canvas ref={lienzo} style={{ width: '100%', height: 260, display: 'block', borderRadius: 12, touchAction: 'none' }} />
       <p className="rv-ayuda">{cargando ? t('cargando3d') : danos.length ? t('toca3d') : t('sinDanos')} · {real ? t('recerca3d') : t('generico3d')}</p>
