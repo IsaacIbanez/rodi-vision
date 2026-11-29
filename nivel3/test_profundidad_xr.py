@@ -334,3 +334,31 @@ def test_real_capture_reports_geometry_and_the_side_view_of_r01_r4():
     assert 175 <= cal["distancia_mm"] <= 195 and 0.25 <= cal["repetibilidad_mm"] <= 0.31
     assert any("de lado" in a for a in r["avisos"])  # exterior groove seen at 25°
     assert r["confianza"] == 0.4
+
+
+def _tread_map_with_bars(step_mm, noise_mm=0.25, seed=0):
+    """Synthetic tread map (0.5 mm cells): three grooves 4 mm deep and 8 mm wide along the columns, with a
+    wear-indicator bar 7 mm long that raises their floor by `step_mm` 10 mm off the centre of the picture."""
+    rng = np.random.default_rng(seed)
+    m = np.zeros((360, 520))
+    for row in (110, 180, 250):
+        m[row - 8:row + 9] = 4.0
+        m[row - 8:row + 9, 273:287] -= step_mm
+    m += rng.normal(0.0, noise_mm, m.shape)
+    m[:, :100] = np.nan
+    m[:, 420:] = np.nan
+    return m
+
+
+def test_wear_indicator_row_gives_the_gain_of_the_tyre_without_a_caliper():
+    # the sensor compresses this tyre by 1.6 / 1.3: 4.0 mm read → 4.9 mm real
+    r = x._truedepth_twi(_tread_map_with_bars(1.3), 30.0)
+    assert len(r["grooves"]) == 3 and abs(r["along_mm"] - 10.0) <= 2.0
+    assert abs(r["step_mm"] - 1.3) <= 0.15 and r["z"] >= 3.0
+    assert abs(r["gain"] - 1.6 / 1.3) <= 0.15 and abs(r["depth_mm"] - 4.9) <= 0.6
+
+
+def test_no_wear_indicator_in_view_gives_no_gain():
+    r = x._truedepth_twi(_tread_map_with_bars(0.0, noise_mm=0.05), 30.0)
+    assert r["gain"] is None and r["depth_mm"] is None
+    assert x._truedepth_twi(np.full((360, 520), np.nan), 30.0)["gain"] is None

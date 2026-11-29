@@ -269,7 +269,8 @@ def tread_profile_points(p_mm: np.ndarray, geometry: bool = False):
     far it sinks below the tread surface (mm, perpendicular to it). Surface = RANSAC plane + robust polynomial;
     across = the in-plane direction whose binned profile has the most contrast (grooves run along the other).
     `geometry=True` adds a third value, the frame of the tread in camera coordinates (mm): `normal` (towards the
-    camera), `centre` (u = 0) and `across` (+u) — what `view_geometry` needs."""
+    camera), `centre` (u = 0) and `across` (+u) — what `view_geometry` needs — and `along`, the position of every
+    point kept ALONG the grooves (mm), for a 2D map of the tread (`tread_map`)."""
     dist = float(np.median(-p_mm[:, 2]))
     n, c0 = fit_plane(p_mm, threshold=max(0.8, 0.006 * dist))
     depth = -((p_mm - c0) @ n)  # > 0 below the tread surface
@@ -334,7 +335,8 @@ def tread_profile_points(p_mm: np.ndarray, geometry: bool = False):
     if np.dot(across, [1.0, 0, 0]) < 0:
         across = -across  # +u = right of the depth image
     if geometry:
-        return rel @ across, depth, {"normal": n, "centre": c0, "across": across}
+        return rel @ across, depth, {"normal": n, "centre": c0, "across": across,
+                                     "along": rel @ np.cross(n, across)}
     return rel @ across, depth
 
 
@@ -1257,6 +1259,139 @@ def bench(n: int = 10, captures: int = 5, **kw):
     return e
 
 
+TWI_MM = 1.6          # height of the wear indicators above the groove floor (legal limit)
+TWI_CELL_MM = 0.5     # cell of the tread map
+
+
+def tread_map(caps: list[dict], frames: int = 6) -> np.ndarray:
+    """Depth below the tread surface (mm) on a regular grid: rows = across the tread, columns = along the grooves,
+    `TWI_CELL_MM` per cell, NaN where nothing was seen. Mean of `frames` evenly spaced frames of a STILL burst (each
+    frame is flattened on its own; they agree to 0.1 mm, so no registration)."""
+    half_u, half_v = 90.0, 130.0
+    shape = (int(2 * half_u / TWI_CELL_MM), int(2 * half_v / TWI_CELL_MM))
+    acc, cnt = np.zeros(shape), np.zeros(shape)
+    for i in sorted(set(np.linspace(0, len(caps) - 1, min(frames, len(caps))).round().astype(int).tolist())):
+        try:
+            u, depth, geo = tread_profile_points(points_mm(caps[i]), geometry=True)
+        except (ValueError, np.linalg.LinAlgError):
+            continue
+        iu = np.round((u + half_u) / TWI_CELL_MM).astype(int)
+        iv = np.round((geo["along"] + half_v) / TWI_CELL_MM).astype(int)
+        ok = (iu >= 0) & (iu < shape[0]) & (iv >= 0) & (iv < shape[1])
+        np.add.at(acc, (iu[ok], iv[ok]), depth[ok])
+        np.add.at(cnt, (iu[ok], iv[ok]), 1)
+    # 3 x 3 box: fills the single empty cells that the pixel grid leaves at 0.5 mm
+    pad_a, pad_c = np.pad(acc, 1), np.pad(cnt, 1)
+    acc = sum(pad_a[i:i + shape[0], j:j + shape[1]] for i in range(3) for j in range(3))
+    cnt = sum(pad_c[i:i + shape[0], j:j + shape[1]] for i in range(3) for j in range(3))
+    return np.where(cnt >= 2, acc / np.maximum(cnt, 1), np.nan)
+
+
+def _box(x: np.ndarray, n: int) -> np.ndarray:
+    """Running mean of n samples that ignores NaN."""
+    k = np.ones(n)
+    return np.convolve(np.nan_to_num(x), k, "same") / np.maximum(np.convolve(np.isfinite(x).astype(float), k, "same"), 1e-6)
+
+
+def truedepth_twi(path, window_mm: float = 30.0, frames: int = 6) -> dict:
+    """EXPERIMENTAL (T-182): the wear-indicator row as a built-in 1.6 mm reference. Every main groove has a bar
+    1.6 mm high at the same place along the tread; if the scan sees the floor rise by `step` there, the sensor gain
+    on this tyre is 1.6 / step and the depth is 1.6 · floor / step, with no caliper. The row must be in the centre
+    of the picture (± `window_mm` along the grooves): the floor of a groove wanders by sd 0.4-0.5 mm at the scale
+    of a bar, so a blind search over the whole groove picks noise as often as a bar (IDEAS, 2026-11-29).
+    → {"grooves": [{u_mm, floor_mm, twi_mm, step_mm}], "step_mm", "gain", "depth_mm", "z"}; `z` = how many robust
+    sigmas the joint rise stands out from the rest of the floor (below 3: do not trust it)."""
+    with np.errstate(all="ignore"):
+        return _truedepth_twi(tread_map(load_captures(read_doc(path)), frames), window_mm)
+
+
+def _truedepth_twi(m: np.ndarray, window_mm: float) -> dict:
+    import warnings as _w
+    with _w.catch_warnings(), np.errstate(all="ignore"):
+        _w.simplefilter("ignore", RuntimeWarning)  # all-NaN slices of the map are expected
+        return _twi_from_map(m, window_mm)
+
+
+def _twi_from_map(m: np.ndarray, window_mm: float) -> dict:
+    none ={"grooves": [], "step_mm": None, "gain": None, "depth_mm": None, "z": None}
+    prof = np.nanmedian(m, axis=1)
+    prof[np.isfinite(m).sum(axis=1) < 60] = np.nan
+    rows = [i for i in range(24, len(prof) - 24) if np.isfinite(prof[i]) and prof[i] > 1.2
+            and prof[i] == np.nanmax(prof[i - 10:i + 11])]
+    floors = []
+    for i in rows:  # floor of each groove along it, following the groove in 10 mm steps (it may wander ±3 mm)
+        fl = np.full(m.shape[1], np.nan)
+        for c in range(0, m.shape[1], 20):
+            blk = m[i - 6:i + 7, c:c + 20]
+            if np.isfinite(blk).sum() < 100:
+                continue
+            j = int(np.nanargmax(np.nanmedian(blk, axis=1))) + i - 6
+            fl[c:c + 20] = np.nanmedian(m[j - 2:j + 3, c:c + 20], axis=0)
+        if np.isfinite(fl).sum() >= 120:
+            floors.append((i, fl))
+    if len(floors) < 2:
+        return none
+    bar = int(round(6.0 / TWI_CELL_MM))  # a bar is 5-10 mm long
+    smooth = np.array([_box(fl - np.nanmedian(fl), bar) for _, fl in floors])
+    seen = np.all([np.isfinite(fl) for _, fl in floors], axis=0)
+    joint = np.where(seen, smooth.mean(axis=0), np.nan)
+    cols = np.where(seen)[0]
+    if len(cols) < 80:
+        return none
+    centre = int(np.median(cols))
+    w = int(window_mm / TWI_CELL_MM)
+    lo, hi = max(cols[0] + bar, centre - w), min(cols[-1] - bar, centre + w)
+    if hi - lo < bar:
+        return none
+    k = lo + int(np.nanargmin(joint[lo:hi + 1]))
+    rest = np.r_[joint[cols[0] + bar:max(cols[0] + bar, k - 2 * bar)], joint[k + 2 * bar:cols[-1] - bar]]
+    rest = rest[np.isfinite(rest)]
+    sigma = 1.4826 * float(np.median(np.abs(rest - np.median(rest)))) + 1e-6 if len(rest) > 20 else float("nan")
+    grooves = []
+    for (i, fl), sm in zip(floors, smooth):
+        side = np.r_[fl[max(0, k - 70):max(0, k - 16)], fl[k + 16:k + 70]]  # the floor 8-35 mm either side
+        kk = max(4, k - 8 + int(np.nanargmin(sm[max(0, k - 8):k + 9])))    # its own top within ±4 mm
+        floor, top = float(np.nanmedian(side)), float(np.nanmean(fl[kk - 3:kk + 4]))
+        grooves.append({"u_mm": round(i * TWI_CELL_MM - 90.0, 1), "floor_mm": round(floor, 2),
+                        "twi_mm": round(top, 2), "step_mm": round(floor - top, 2)})
+    step = float(np.median([g["step_mm"] for g in grooves]))
+    floor = float(np.median([g["floor_mm"] for g in grooves]))
+    out = {"grooves": grooves, "step_mm": round(step, 2), "gain": None, "depth_mm": None,
+           "z": round(float((np.median(rest) - joint[k]) / sigma), 1) if np.isfinite(sigma) else None,
+           "along_mm": round((k - centre) * TWI_CELL_MM, 1)}
+    if step > 0.4:  # below that the "bar" is noise and 1.6 / step explodes
+        out["gain"] = round(TWI_MM / step, 2)
+        out["depth_mm"] = round(TWI_MM * floor / step, 1)
+    return out
+
+
+def truedepth_twi_folder(folder, pattern: str = "*_twi*") -> dict:
+    """`truedepth_twi` on every capture of `folder` named `<tyre>_td_twi<N>` (HUMANOS T31d) and the pooled step
+    and gain per tyre (median of the grooves of all its captures)."""
+    out: dict = {}
+    for f in sorted(Path(folder).glob(pattern)):
+        if not f.name.endswith(CAPTURE_EXT):
+            continue
+        r = truedepth_twi(f)
+        tyre = _stem(f.name).split("_td_")[0]
+        out.setdefault(tyre, []).append(r)
+        print(f"{f.name:<28} step {r['step_mm']} mm  gain {r['gain']}  depth {r['depth_mm']}  z {r['z']}  "
+              f"grooves {[(g['floor_mm'], g['twi_mm']) for g in r['grooves']]}")
+    pooled = {}
+    for tyre, rs in out.items():
+        steps = [g["step_mm"] for r in rs if (r["z"] or 0.0) >= 3.0 for g in r["grooves"]]
+        if not steps:
+            pooled[tyre] = {"captures": len(rs), "grooves": 0, "step_mm": None, "gain": None}
+            print(tyre, "no capture shows the wear-indicator row clearly (z < 3): no gain")
+        else:
+            s = float(np.median(steps))
+            pooled[tyre] = {"captures": len(rs), "grooves": len(steps), "step_mm": round(s, 2),
+                            "step_sem_mm": round(float(1.25 * np.std(steps) / np.sqrt(len(steps))), 2),
+                            "gain": round(TWI_MM / s, 2) if s > 0.4 else None}
+            print(tyre, pooled[tyre])
+    return pooled
+
+
 def _stem(name: str) -> str:
     """File name without .json / .json.gz / cloud extension."""
     name = Path(name).name
@@ -1326,6 +1461,8 @@ if __name__ == "__main__":
         truedepth_gain(sys.argv[2])
     elif len(sys.argv) > 2 and sys.argv[1] == "--scans":
         truedepth_scans(sys.argv[2])
+    elif len(sys.argv) > 2 and sys.argv[1] == "--twi":  # [--twi folder pattern], default pattern *_twi*
+        truedepth_twi_folder(sys.argv[2], *sys.argv[3:4])
     elif len(sys.argv) > 1:
         evaluate_folder(sys.argv[1], exterior_right="--exterior-left" not in sys.argv)
     else:
