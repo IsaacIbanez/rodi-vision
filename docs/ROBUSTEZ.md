@@ -200,7 +200,7 @@ close-up (T-188). `pase_dot` = {llamadas, leido}. `RODI_N2_DOT=0` switches it of
 
 Fixed: 05 (0920 → 0924) and 12 (0112 → 0122). Still wrong: 06 (same tyre as 05, last digit 3/8 for 4: reported as
 `dudoso`) and 14 (date oval ~18 px, half hidden by leaves: `no_encontrado`). Photo 08, labelled "DOT not visible",
-does show the tail of its DOT at the edge of the frame ("…0636 1425"); the pass read 1425 in two of three runs.
+does show the tail of its DOT at the edge of the frame ("…0636 1425"); the pass read 1425 in some runs and nothing in others.
 What was tried and dropped: the 4 strips stacked in one image (4/10: the model downsizes it and loses the digit
 again), 5 tiles as 5 parallel calls (same hits, but the requests-per-minute limit pushed them past the 20 s cap),
 CLAHE tiles (same 6/10 alone, more split votes). Numbers vary by ±1 field between runs (model, not code).
