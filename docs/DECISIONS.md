@@ -543,3 +543,19 @@
   the detection, first hit on the mesh, after aligning the mesh to the VGGT frame). Point cloud and pins-by-part
   stay as fallback. Additive: no contract field is removed.
 - **Affects:** `n3data` (mesh, T-183), `n3` (poses + projection, T-186), `app` (viewer, on request).
+
+## D-044 · Level 3 Face ID capture becomes a guided multi-view scan ("enrolment" style), single burst stays as fallback
+- **Date:** 2026-11-29 04:30
+- **Who:** Isaac (idea after his phone test), studied and recorded by orq
+- **Decision:** RodiDepth stops being "one tap = one static burst". The app reads depth continuously and takes
+  short bursts by itself whenever the view is good (distance 17-23 cm, phone steady, enough valid depth pixels) AND
+  different from the views already taken (tilt from CoreMotion and/or a few cm along the grooves). It ends by
+  itself when enough distinct views are in (target 4-6, about 10 s), or on a timeout with what it has. Guidance is
+  by sound and haptics only, because the screen faces the tyre. Each view is measured on its own and the answers
+  are merged robustly (`combinar_medidas`, median + outlier rejection); no 3D fusion / ICP (too risky for the time
+  left, and ARKit gives no pose for the front TrueDepth camera on non-faces).
+  Why: the speckle of one static view does not average out (sd 0.24-0.36 mm per scan, 0.12-0.18 with 3 scans);
+  new views are independent samples, and oblique views along the groove may see the floor that a single frontal
+  view shadows (the R01 bias). The old single-burst capture stays reachable as fallback. Contract: additive only
+  (number of views, per-view spread).
+- **Affects:** `tof` (T-187), `app` (N3 capture screen texts, on request), humans (new IPA to install and try).
