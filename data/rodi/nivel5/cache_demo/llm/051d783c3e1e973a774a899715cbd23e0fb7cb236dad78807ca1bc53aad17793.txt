@@ -1,0 +1,5 @@
+{
+  "real": false,
+  "seguro": 0.9,
+  "motivo": "La imagen no tiene la resolución suficiente para confirmar daños físicos; las marcas visibles parecen ser reflejos, suciedad o polvo de freno."
+}

@@ -1,0 +1,1 @@
+{"real": false, "seguro": 0.9, "motivo": "La imagen es de baja resolución y la llanta está en sombra, lo que impide distinguir si hay daños reales o si son solo reflejos y suciedad."}

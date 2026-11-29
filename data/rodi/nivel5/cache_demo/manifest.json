@@ -1,6 +1,6 @@
 {
- "commit_api": "2b1b516",
- "commit_llm": "6f14497",
+ "commit_api": "bbde172",
+ "commit_llm": "7a518c5",
  "model": "gemini-3.5-flash-lite",
  "opencv": "5.1.0",
  "videos": {
@@ -74,7 +74,8 @@
     "002969.jpg": "83a758e0d0200a1a",
     "003005.jpg": "aef4e23574aeafd1"
    },
-   "damages": 0
+   "damages": 0,
+   "analisis": "completo"
   },
   "bea.mp4": {
    "id": "3e94f19df93f",
@@ -138,11 +139,13 @@
     "002588.jpg": "6950870ba443674e",
     "002646.jpg": "6154632dfd47f056"
    },
-   "damages": 0
+   "damages": 0,
+   "analisis": "completo"
   },
   "elisenda.mp4": {
    "id": "9b3f47b43bfe",
    "hits": [
+    "051d783c3e1e973a774a899715cbd23e0fb7cb236dad78807ca1bc53aad17793",
     "0c0442488021f5290f11e8fe9de171a8a90ef31c489048845581c01f66d34e22",
     "13778a595fd7f0be3df136b879ff65e4cc80f93d13a3c3d533e8bef5c24d9f1e",
     "19a10beb34e4519b04b674b8ddf5b9816c25290f7723bf1c613e347a4c43ef21",
@@ -151,6 +154,7 @@
     "63254d9f034473faf1bbb1234510f72eefff4e70bac3fdab5658cfacd28b9eb5",
     "670e5091dc273219b8050b3fb114bc8844211e5e790b71e91da357e3e8afd11b",
     "6728b9505697636e97868622f3f154342265bbba49c22aad3f9ef66e1b82af2c",
+    "70d4e048e6b4d2deb61eb71270ed6de7c719a513052b08aadf39be41d7548bb6",
     "713285b664877f22740fa46c4296ba7720e7dfda827c2d7e15396de231be07e6",
     "769f7b5f974902e1fba304ac57658ab4e291bff4f3dd7ea42f7392ff49911bb6",
     "7b289a5e9095de9bd962339372734b6a298fe7956ba07840d3518aff2467c419",
@@ -164,6 +168,8 @@
     "a6c2138be8197b79b9f9571868a4fd7b2812d00a780da37a638e2d1404cdd808",
     "b24fad27ac8f00fb4c1d6a24bdc5cd78f9c4a30ce915ed21ad48a54bc0018994",
     "b7b1dcdafbba4d21054de8d1c7c9517ab7e5732aa118795ad57ea9933ccacdf4",
+    "bc5e601eb14d8d5edc9adc401dcb1a1de3f5adca216a329d642641fecffa778e",
+    "d8f7775239a51527e95ec390fc2c243a4664ddccafb052c8714f4bdc8219cd1d",
     "de791dd93392ce79a1974cddeb397202b9c57f412e80f56e55f8e90d2e20c389",
     "fff38145d7251ad9942347c1da072c12ccc1f62bc6cb4a0858d493ee1f69b47a"
    ],
@@ -271,7 +277,8 @@
     "005981.jpg": "bbc16139bc8c01d0",
     "006008.jpg": "6395d192ed9ed97a"
    },
-   "damages": 8
+   "damages": 5,
+   "analisis": "completo"
   },
   "jordi.mp4": {
    "id": "865cbeeaced9",
@@ -428,7 +435,8 @@
     "007433.jpg": "44404d5c4fae52b1",
     "007467.jpg": "5eb8ea1c9fd10635"
    },
-   "damages": 16
+   "damages": 15,
+   "analisis": "completo"
   },
   "sergi.mp4": {
    "id": "6456a12aa918",
@@ -504,7 +512,8 @@
     "003266.jpg": "cdfceef9d0470c96",
     "003308.jpg": "5639eee5e25d93b6"
    },
-   "damages": 4
+   "damages": 4,
+   "analisis": "completo"
   }
  }
 }

@@ -1,0 +1,5 @@
+{
+  "real": true,
+  "seguro": 0.9,
+  "motivo": "Se aprecian claramente daños por roce de bordillo en el borde exterior de la llanta, consistentes con el desgaste típico de un impacto contra un bordillo."
+}
