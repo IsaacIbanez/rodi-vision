@@ -1,21 +1,22 @@
 # tof
 
-- **Actualizado:** 2026-11-29 04:27
-- **Latido:** 2026-11-29 04:27 · piloto activo · rol tof · clon rodi-tof · equipo MSI
-- **Ahora:** T-182 (prio 1, Isaac), second block published: (1) the N3 result screen shows the scan's uncertainty
-  (± mm); (2) RodiDepth guides the capture by distance (waits for 17-23 cm with an audio tick, CI build
-  46219508906, not yet tried on a phone — HUMANOS T32); (3) warnings quote the same 17-23 cm; (4) experimental
-  `python -m nivel3.profundidad_xr --twi <folder>`: the wear-indicator row as a built-in 1.6 mm reference
-  (per-tyre gain without caliper), ready for the T31d captures. Bias unchanged and not algorithmic (R01 -0.85,
-  R03 +0.78, R02 +0.10 mm); spread one groove sd 0.24-0.36 mm per scan, 0.12-0.18 with 3 scans (`combinar_medidas`).
-  Tried and dropped (IDEAS): frame fusion, side-view correction, local rib reference, blind wear-indicator search.
-- **Siguiente:** when HUMANOS T31 arrives: sweep capture (a), caliper on the flat floor (b), wear-indicator captures
-  (d) -> settle the R01/R03 truth, retune the gain floor and the confidence, tell orq.
-- **Bloqueado por:** T-182's bias part waits for ground truth (HUMANOS T31); nothing else.
-- **Necesito de alguien:** Isaac — HUMANOS T31 (captures + caliper) and optionally T32 (new IPA). `app` — button
-  sub-text with the capture distance (message 04:21). Backend owner, only if Isaac wants the 3-scan flow in the
-  demo: combine successive scans of one wheel in /api/escaneo with `nivel3.profundidad_xr.combinar_medidas`.
-- **Ofrezco / ya está listo:** `nivel3.profundidad_xr.medir_archivo` (same N3 contract, + `calibracion.incertidumbre_mm`),
-  `truedepth_gain(folder)`, `medir_nube` (PLY/OBJ/XYZ), `combinar_medidas` (several scans), `--scans` repeatability
-  report, `--twi` wear-indicator gain, `nivel3/calibracion_tof.py`, protocol in `data/propio/nivel3/tof/README.md`,
-  `tof-android/tofcap.apk`, `tof-ios/` (artifact `RodiDepth-ipa`).
+- **Actualizado:** 2026-11-29 04:42
+- **Latido:** 2026-11-29 04:42 · piloto activo · rol tof · clon rodi-tof · equipo MSI
+- **Ahora:** T-187 (prio 1, D-044, Isaac): guided multi-view Face ID scan — first version published end to end.
+  RodiDepth (CI run 46220963026, compiles, NOT yet tried on a phone): takes a 10-frame burst by itself for every
+  view that is well placed (17-23 cm, frontal), steady and new (tread tilt from the depth map, 4 deg apart), beep +
+  haptic per view, ends at 5 views or 6 s without a new one; single burst kept as switch / `&modo=simple` /
+  fallback. Server: `medir_truedepth` measures the views tagged `vista` one by one, matches grooves across views,
+  averages the views that agree; answer adds `vistas`, `vistas_dispersion_mm`. No backend/main.py change needed.
+  50 N3 tests + backend scan tests green. T-182 stays open for the bias (needs ground truth).
+- **Siguiente:** Isaac's guided scans (HUMANOS T33) -> tune the thresholds (4 deg, steadiness, 5 views), before/after
+  numbers per tyre (one burst vs guided scan vs 3 scans), report to orq.
+- **Bloqueado por:** T-187 numbers and T-182 bias both wait for Isaac's captures (HUMANOS T33, T31); nothing else.
+- **Necesito de alguien:** Isaac — HUMANOS T33 (install the IPA, 3 guided scans on R01 and R03 + 1 single burst
+  each), T31 b/d (caliper on the flat floor, wear-indicator captures). Whoever runs a demo backend: pull + restart.
+  `app` — button sub-text for the guided scan (message 04:41).
+- **Ofrezco / ya está listo:** `nivel3.profundidad_xr.medir_archivo` (same N3 contract; + `calibracion.incertidumbre_mm`,
+  `vistas`, `vistas_dispersion_mm`), `combinar_medidas` (several scans), `--scans` repeatability report, `--twi`
+  wear-indicator gain (experimental), `truedepth_gain(folder)`, `medir_nube` (PLY/OBJ/XYZ),
+  `nivel3/calibracion_tof.py`, protocol in `data/propio/nivel3/tof/README.md`, `tof-android/tofcap.apk`,
+  `tof-ios/` (artifact `RodiDepth-ipa`, README explains the guided scan).
