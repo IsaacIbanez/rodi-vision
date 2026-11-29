@@ -32,6 +32,12 @@ requirements.txt` after T-121). **Run 2:** ~09:00 on 2026-11-29 on the final `ma
 
 Offline, every level answered with a valid JSON and a clear warning where it could not work (D-032 ✅).
 
+**N2 like-for-like re-run (01:15, commit e18d262, after n3data's T-132 + n12's T-149, offline, Isaac's laptop):**
+`eval.corregir --nivel 2 --entrada data/propio/nivel2` → **42/80 fields (52 %), 3/14 perfect, 6.1 s/photo** — same
+as run 1. T-132's gain (31 → 38/80) was measured on Nil's laptop; here the local OCR (Python 3.14, rapidocr 3.10 +
+onnxruntime 1.32) already read those fields, so the two laptops converge around 40/80 with local OCR only. The rest
+needs close-ups (5/14 photos unreadable by any OCR) or the cloud confirmation (`RODI_N2_CONFIRM=1`, ~86 % with quota).
+
 ## Findings
 1. **Gemini rate limit makes `auto` = local.** In the online run, 12/14 sidewall photos waited 20 s for the cloud
    and fell back to the local reading ("La IA en la nube tarda más de 20 s (límite de peticiones)…"), so N2 scored
