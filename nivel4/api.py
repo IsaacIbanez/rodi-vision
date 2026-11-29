@@ -57,7 +57,7 @@ TXT: dict[str, dict[str, str]] = {
         "rec_medidas_eje": "Las dos ruedas del eje {eje} tienen medidas distintas ({a} y {b}): deben ser iguales",
         "rec_medidas_ejes": "Medidas distintas delante ({a}) y detrás ({b}): comprobar que es la configuración del fabricante",
         "rec_ok": "Neumáticos en buen estado. Volver a revisar en la próxima visita",
-        "res_revisados": "Hemos revisado {n} de sus 4 neumáticos.",
+        "res_revisados": "Hemos revisado {n} de sus 4 neumáticos.", "res_sin_dibujo": "El dibujo no se ha medido en la recepción: el mecánico lo mide en el taller.",
         "res_ilegal": "Alguno está por debajo del mínimo legal: por su seguridad, no debería circular así.",
         "res_uno": "El {pos} tiene poco dibujo y conviene cambiarlo ya.",
         "res_varios": "{n} tienen poco dibujo y conviene cambiarlos ya.",
@@ -65,7 +65,7 @@ TXT: dict[str, dict[str, str]] = {
         "res_ok": "Están en buen estado.", "res_atender": "Hay puntos que atender con prioridad.",
         "poco_fiable": "Medida poco fiable ({mm} mm): repetir la foto del testigo de desgaste", "rec_repetir": "Repetir la foto del dibujo del neumático {pos}", "res_ademas": "Además: ",
         "orientativa": "Medida orientativa con el sensor de profundidad Face ID (±1 mm aprox.)",
-        "orientativa_cerca": "{mm} mm está cerca del límite de {lim} mm: sin veredicto, confirmar con la foto del testigo de desgaste o en el taller",
+        "orientativa_cerca": "{mm} mm está cerca del límite de {lim} mm: sin veredicto, confirmar en el taller",
         "rec_confirmar": "Confirmar el dibujo del neumático {pos} con la foto del testigo de desgaste o en el taller",
         "res_confirmar": "La medida del {n} es orientativa y está cerca de un límite: la confirmamos antes de recomendar nada.",
         "res_confirmar_pl": "Las medidas de los neumáticos {n} son orientativas y están cerca de un límite: las confirmamos antes de recomendar nada.",
@@ -99,7 +99,7 @@ TXT: dict[str, dict[str, str]] = {
         "rec_medidas_eje": "Les dues rodes de l'eix {eje} tenen mides diferents ({a} i {b}): han de ser iguals",
         "rec_medidas_ejes": "Mides diferents davant ({a}) i darrere ({b}): comprovar que és la configuració del fabricant",
         "rec_ok": "Pneumàtics en bon estat. Tornar a revisar a la propera visita",
-        "res_revisados": "Hem revisat {n} dels seus 4 pneumàtics.",
+        "res_revisados": "Hem revisat {n} dels seus 4 pneumàtics.", "res_sin_dibujo": "El dibuix no s'ha mesurat a la recepció: el mecànic el mesura al taller.",
         "res_ilegal": "N'hi ha algun per sota del mínim legal: per la seva seguretat, no hauria de circular així.",
         "res_uno": "El {pos} té poc dibuix i convé canviar-lo ja.",
         "res_varios": "{n} tenen poc dibuix i convé canviar-los ja.",
@@ -107,7 +107,7 @@ TXT: dict[str, dict[str, str]] = {
         "res_ok": "Estan en bon estat.", "res_atender": "Hi ha punts a atendre amb prioritat.",
         "poco_fiable": "Mesura poc fiable ({mm} mm): repetir la foto del testimoni de desgast", "rec_repetir": "Repetir la foto del dibuix del pneumàtic {pos}", "res_ademas": "A més: ",
         "orientativa": "Mesura orientativa amb el sensor de profunditat Face ID (±1 mm aprox.)",
-        "orientativa_cerca": "{mm} mm és a prop del límit de {lim} mm: sense veredicte, confirmar-ho amb la foto del testimoni de desgast o al taller",
+        "orientativa_cerca": "{mm} mm és a prop del límit de {lim} mm: sense veredicte, confirmar-ho al taller",
         "rec_confirmar": "Confirmar el dibuix del pneumàtic {pos} amb la foto del testimoni de desgast o al taller",
         "res_confirmar": "La mesura del {n} és orientativa i és a prop d'un límit: la confirmem abans de recomanar res.",
         "res_confirmar_pl": "Les mesures dels pneumàtics {n} són orientatives i són a prop d'un límit: les confirmem abans de recomanar res.",
@@ -348,7 +348,8 @@ def _template_summary(out: dict, recs: list[dict], T: dict, to_confirm: Optional
     illegal = [p for p, s in out.items() if s["estado"] == "ilegal"]
     to_plan = [p for p, s in out.items() if s["estado"] == "planificar"]
     measured = [p for p, s in out.items() if s["min_mm"] is not None]
-    parts = [T["res_revisados"].format(n=len(measured))]
+    # T-203: no depth at all (phone without Face ID) → not "we checked 0 of your 4 tyres"
+    parts = [T["res_revisados"].format(n=len(measured)) if measured else T["res_sin_dibujo"]]
     missing = [p for p, s in out.items() if s["min_mm"] is None]
     if missing and measured:  # say which ones were not measured, so "good condition" is not read as all four
         parts.append(T["res_faltan" if len(missing) == 1 else "res_faltan_pl"].format(pos=_pos_list(missing, T)))
