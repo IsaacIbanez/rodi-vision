@@ -6,7 +6,7 @@ respuestas **reales** del backend grabadas antes (`grabado.ts`).
 - **Activar:** abrir la app con `?demo=1` (se queda guardado en el móvil). **Apagar:** `?demo=0`.
 - **Qué hay grabado** (regenerado 2026-11-29, T-142, respuestas reales del backend actual **sin ninguna llamada a la IA**):
   - N2: 4 flancos de Didac (`data/propio/nivel2/didac_01/03/05/10.jpg`), motor `auto` (grabado el 2026-11-28 17:05).
-  - N3: rueda **DI con el escaneo Face ID** (`data/propio/nivel3/tof/R01_DI_td_r1.json.zz`: 5,9 / 4,9 / 5,2 mm,
+  - N3: rueda **DI con el escaneo Face ID** (`data/propio/nivel3/tof/R03_C_td_r1.json.zz`: 4,7 / 5,1 / 4,9 mm frente a 4,6 del pie de rey,
     *orientativa*, con lectura bruta y corregida) y DD/TI/TD con la foto del testigo de desgaste (`nil/F01/F02/F05.jpg`:
     3,5 / 2,9 / 1,8 mm).
   - N4: informe con las plantillas locales, en CA y ES.

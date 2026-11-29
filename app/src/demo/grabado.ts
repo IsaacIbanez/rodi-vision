@@ -330,17 +330,19 @@ export const GRABADO = {
     "t_fin": 59.0
    }
   ],
-  "tiempo_s": 3.5,
-  "_segundos": 3.465
+  "tiempo_s": 3.3,
+  "_segundos": 3.309
  },
  "informe": {
   "ca": {
    "neumaticos": {
     "DI": {
-     "min_mm": 4.9,
+     "min_mm": 4.7,
      "estado": "correcto",
      "edad_anyos": 0.4,
-     "avisos": []
+     "avisos": [
+      "Mesura orientativa amb el sensor de profunditat Face ID (±1 mm aprox.)"
+     ]
     },
     "DD": {
      "min_mm": 3.5,
@@ -402,15 +404,17 @@ export const GRABADO = {
    ],
    "resumen_cliente": "Hem revisat 4 dels seus 4 pneumàtics. 2 tenen poc dibuix i convé canviar-los ja. A més: les dues rodes de l'eix davanter tenen mides diferents (205/55 R16 i 225/50 R17): han de ser iguals; les dues rodes de l'eix posterior tenen mides diferents (185/55 R15 i 225/45 R17): han de ser iguals; mides diferents davant (205/55 R16) i darrere (185/55 R15): comprovar que és la configuració del fabricant. És un diagnòstic ràpid a la recepció: orientatiu, el mecànic ho confirma al taller.",
    "redaccion": "plantilla",
-   "_segundos": 0.003
+   "_segundos": 0.009
   },
   "es": {
    "neumaticos": {
     "DI": {
-     "min_mm": 4.9,
+     "min_mm": 4.7,
      "estado": "correcto",
      "edad_anyos": 0.4,
-     "avisos": []
+     "avisos": [
+      "Medida orientativa con el sensor de profundidad Face ID (±1 mm aprox.)"
+     ]
     },
     "DD": {
      "min_mm": 3.5,
@@ -480,49 +484,49 @@ export const GRABADO = {
    "confianza": 0.5,
    "origen": "auto",
    "avisos": [
-    "Profundidad corregida con la calibración del sensor del iPhone (ajustada con 2 neumáticos): orientativa."
+    "Medida con el sensor de profundidad Face ID del iPhone: orientativa (±1 mm)."
    ],
    "posicion": "DI",
    "profundidad_mm": {
-    "interior": 5.9,
-    "centro": 4.9,
-    "exterior": 5.2
+    "interior": 4.7,
+    "centro": 5.1,
+    "exterior": 4.9
    },
    "metodo_usado": "tof",
    "capturas_validas": 8,
-   "frames": 60,
-   "explicacion": "Medido con el sensor de profundidad Face ID del iPhone (8 captura(s), mediana): la superficie de la banda es un plano y cada estría es lo que se hunde por debajo. Estría más gastada: centro (4,9 mm). Diagnóstico rápido en recepción: orientativo, lo confirma el mecánico.",
+   "frames": 24,
+   "explicacion": "Medido con el sensor de profundidad Face ID del iPhone (8 captura(s), mediana): la superficie de la banda es un plano y cada estría es lo que se hunde por debajo. Estría más gastada: interior (4,7 mm). Diagnóstico rápido en recepción: orientativo, lo confirma el mecánico.",
    "estrias": [
     {
-     "profundidad_mm": 5.9,
-     "lectura_mm": 4.2,
-     "ancho_mm": 11.8
+     "profundidad_mm": 4.7,
+     "lectura_mm": 4.3,
+     "ancho_mm": 10.2
+    },
+    {
+     "profundidad_mm": 5.1,
+     "lectura_mm": 4.6,
+     "ancho_mm": 8.8
     },
     {
      "profundidad_mm": 4.9,
-     "lectura_mm": 3.5,
-     "ancho_mm": 12.2
-    },
-    {
-     "profundidad_mm": 5.2,
-     "lectura_mm": 3.7,
-     "ancho_mm": 7.8
+     "lectura_mm": 4.4,
+     "ancho_mm": 9.5
     }
    ],
    "calibracion": {
     "sensor": "truedepth",
-    "w0_mm": 4.7,
+    "modelo": "simulacion",
     "neumaticos": 2,
-    "ancho_mm": 11.8,
-    "factor": 1.4,
+    "ancho_mm": 9.5,
+    "factor": 1.1,
     "lectura_mm": {
-     "interior": 4.2,
-     "centro": 3.5,
-     "exterior": 3.7
+     "interior": 4.3,
+     "centro": 4.6,
+     "exterior": 4.4
     }
    },
-   "anotada": "demo/n3/tof_71da449d21ed.jpg",
-   "_segundos": 4.42
+   "anotada": "demo/n3/tof_7777fe9a91e9.jpg",
+   "_segundos": 3.15
   },
   "DD": {
    "confianza": 0.78,
@@ -540,7 +544,7 @@ export const GRABADO = {
    "testigo_mm": 3.5,
    "dibujo_util_mm": 1.9,
    "explicacion": "Testigo de desgaste: 3,5 mm de profundidad (1,9 mm por encima del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.",
-   "_segundos": 0.187
+   "_segundos": 0.186
   },
   "TI": {
    "confianza": 0.83,
@@ -558,7 +562,7 @@ export const GRABADO = {
    "testigo_mm": 2.9,
    "dibujo_util_mm": 1.3,
    "explicacion": "Testigo de desgaste: 2,9 mm de profundidad (1,3 mm por encima del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.",
-   "_segundos": 0.142
+   "_segundos": 0.143
   },
   "TD": {
    "confianza": 0.74,
@@ -577,12 +581,12 @@ export const GRABADO = {
    "testigo_mm": 1.8,
    "dibujo_util_mm": 0.2,
    "explicacion": "Testigo de desgaste: 1,8 mm de profundidad (0,2 mm por encima del testigo de 1,6 mm). Diagnóstico rápido en recepción: lo confirma el mecánico.",
-   "_segundos": 0.137
+   "_segundos": 0.139
   }
  },
  "fuentes": {
   "n2": "data/propio/nivel2/didac_01/03/05/10.jpg (motor auto, 2026-11-28 17:05)",
-  "n3": "DI: Face ID scan data/propio/nivel3/tof/R01_DI_td_r1.json.zz · DD/TI/TD: data/propio/nivel3/nil/F01/F02/F05.jpg (wear-indicator path, local)",
+  "n3": "DI: Face ID scan data/propio/nivel3/tof/R03_C_td_r1.json.zz · DD/TI/TD: data/propio/nivel3/nil/F01/F02/F05.jpg (wear-indicator path, local)",
   "n4": "nivel4 local templates, ca + es",
   "n5": "data/rodi/nivel5/elisenda.mp4 from the committed cache bundle (nivel5.cache_demo, D-037 fields)"
  }
