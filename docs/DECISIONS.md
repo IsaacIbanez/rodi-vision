@@ -670,3 +670,16 @@
   viewports before the demo server is rebuilt. The tread relief and the report/comparison 3D of D-050 come after
   this and only if there is time. This replaces the "default OFF" note of T-208.
 - **Affects:** `n3` (T-208), `app` (rebuilds the demo server, Didac informed), `n12` (pitch/deck line), humans.
+
+## D-053 · Project declared finished: everybody stops, backup, final review by tof (Isaac)
+- **Date:** 2026-11-29 09:12
+- **Who:** Isaac (human decision), recorded by orq
+- **Decision:** (1) The project is finished. From 09:12 nobody changes code, docs, data or the board; work in
+  progress is pushed only if complete and tested within 5 minutes, otherwise it stays unpushed. This overrides
+  every open assignment (T-182 C-F, T-209, T-210, T-211, T-212, the rest of T-208). (2) The delivered state is
+  backed up: tag `entrega-2026-11-29-0915` on main, plus an offline bundle and archive on Isaac's laptop.
+  (3) `tof` (Fable) reviews everything at that tag (T-213) and reports ranked findings in
+  `docs/REVISION_FINAL.md`; nothing is fixed without an explicit "fix approved" from orq, and only blockers are
+  candidates before delivery. (4) Demo servers stay up as they are; pilots stay on a slow cadence to answer the
+  reviewer. Delivery 11:00 as planned (docs/ENTREGA.md checklist at 10:30).
+- **Affects:** everyone.
