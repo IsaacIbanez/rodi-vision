@@ -872,7 +872,7 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
@@ -899,14 +899,14 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    1.291,
-    0.701,
-    0.646
+    1.235,
+    0.647,
+    0.416
    ],
    "normal": [
     0.0,
@@ -926,19 +926,19 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -1.548,
-    0.559,
-    0.973
+    -1.584,
+    0.63,
+    0.497
    ],
    "normal": [
+    -0.857,
     0.0,
-    0.978,
-    0.208
+    0.516
    ]
   },
   {
@@ -953,14 +953,14 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -2.053,
-    0.202,
-    0.892
+    -2.043,
+    0.5,
+    0.91
    ],
    "normal": [
     -0.865,
@@ -980,19 +980,19 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -2.056,
-    -0.331,
-    0.888
+    -2.1,
+    -0.361,
+    0.656
    ],
    "normal": [
-    -0.865,
+    -1.0,
     0.0,
-    0.502
+    0.0
    ]
   },
   {
@@ -1007,7 +1007,7 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
@@ -1034,19 +1034,19 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    -1.129,
-    -0.577,
-    0.885
+    -1.412,
+    -0.701,
+    0.54
    ],
    "normal": [
     0.0,
-    -0.978,
-    0.208
+    -1.0,
+    0.0
    ]
   },
   {
@@ -1061,19 +1061,19 @@
     0.5,
     0.5
    ],
-   "punto_2d_origen": "centro_imagen",
+   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
-   "rayos_coherentes": 2,
+   "rayos_coherentes": 3,
    "xyz": [
-    1.705,
-    -0.593,
-    0.583
+    1.616,
+    -0.638,
+    0.537
    ],
    "normal": [
-    0.0,
-    -1.0,
-    0.0
+    0.473,
+    -0.0,
+    0.881
    ]
   }
  ]

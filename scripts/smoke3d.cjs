@@ -64,7 +64,7 @@ async function vista(browser, video, boton, bloquear) {
     const browser = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
     const filas = []
     for (const v of ['jordi', 'sergi', 'elisenda']) {
-      filas.push(await vista(browser, v, null))                 // default view = Model net (T-183)
+      filas.push(await vista(browser, v, null))                 // default view = similar car, dotted (T-183)
       filas.push(await vista(browser, v, 'Reconstrucció real'))
       filas.push(await vista(browser, v, 'Model genèric'))
     }

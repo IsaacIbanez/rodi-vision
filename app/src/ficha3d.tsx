@@ -83,7 +83,7 @@ const COLOR_GRAV: Record<string, number> = { grave: 0xd62828, media: 0xf77f00, l
 // ---------------------------------------------------------------- real reconstruction (T-166, Track A of T-154)
 // public/reconstruccion/indice.json lists the cars with a real 3D reconstruction (research model, demo only):
 // [{clave, firma: ["pieza@segundo", …], glb, pines, licencia}]. The app picks one when the damage list matches it.
-export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; forma?: string; forma_pines?: string; malla?: string; proyeccion?: string; licencia?: string }
+export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; forma?: string; forma_pines?: string; malla?: string; proyeccion?: string; pintura?: number[]; licencia?: string }
 const BASE = `${import.meta.env.BASE_URL}reconstruccion/`
 const firma = (d: DanoFicha) => `${d.pieza}@${Math.round(d.timestamp_s ?? -1)}`
 export function coincide(r: Reconstruccion, danos: DanoFicha[]): boolean {
@@ -188,32 +188,84 @@ async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, dano
 // T-183 / D-043: clean "blueprint" mesh of the body type (Kenney Car Kit, CC0), scaled to the car measured by VGGT,
 // with the damages projected from the video cameras (n3, T-186: proyeccion.json, contract frame, origin = centre of
 // the footprint on the ground). malla.glb: glTF Y-up, front +X, up +Y, car's left −Z, centred, wheels on y = 0.
-const TXT_MALLA = { ca: ['Model net', 'model net del tipus de carrosseria a mida real; danys projectats des de les càmeres del vídeo'],
-  es: ['Modelo limpio', 'modelo limpio del tipo de carrocería a tamaño real; daños proyectados desde las cámaras del vídeo'] }
+const TXT_MALLA = { ca: ['Cotxe similar', 'núvol de punts d’un cotxe similar del mateix tipus; danys projectats des de les càmeres del vídeo'],
+  es: ['Coche similar', 'nube de puntos de un coche similar del mismo tipo; daños proyectados desde las cámaras del vídeo'] }
 const txtMalla = () => (TXT_MALLA as Record<string, string[]>)[idioma()] ?? TXT_MALLA.es
 type Proyeccion = { danos?: (PinDoc & { id?: number; t?: number })[] }
+
+/** Mesh surface → coloured points, area-weighted, colour from the texture at the sampled UV (same as n3's
+ *  nivel5/proyeccion/visor.html "dotted" style), with a slight grain like a scanned cloud. World coordinates. */
+function puntear(mallas: THREE.Mesh[], n: number, pintura?: number[]): THREE.Points {
+  type Tri = { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; uv?: number[][]; tx?: (u: number, v: number) => number[]; base: THREE.Color }
+  const texel = (map?: THREE.Texture | null) => {
+    const img = map?.image as (CanvasImageSource & { width: number; height: number }) | undefined
+    if (!img?.width) return undefined
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height
+    const cx = cv.getContext('2d')!; cx.drawImage(img, 0, 0)
+    const px = cx.getImageData(0, 0, img.width, img.height).data
+    return (u: number, v: number) => {
+      const x = Math.min(img.width - 1, Math.max(0, Math.floor((u - Math.floor(u)) * img.width)))
+      const y = Math.min(img.height - 1, Math.max(0, Math.floor((v - Math.floor(v)) * img.height)))
+      const i = 4 * (y * img.width + x); return [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255]
+    }
+  }
+  const tris: Tri[] = [], cum: number[] = []
+  let acc = 0
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3()
+  for (const m of mallas) {
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry
+    const pos = g.attributes.position, uv = g.attributes.uv
+    const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial
+    const tx = texel(mat.map), base = mat.color ?? new THREE.Color(0xcccccc)
+    for (let i = 0; i + 2 < pos.count; i += 3) {
+      A.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); B.fromBufferAttribute(pos, i + 1).applyMatrix4(m.matrixWorld)
+      C.fromBufferAttribute(pos, i + 2).applyMatrix4(m.matrixWorld)
+      const area = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).length() / 2
+      if (!(area > 0)) continue
+      acc += area; cum.push(acc)
+      tris.push({ a: A.clone(), b: B.clone(), c: C.clone(), uv: uv ? [i, i + 1, i + 2].map(q => [uv.getX(q), uv.getY(q)]) : undefined, tx, base })
+    }
+  }
+  const P = new Float32Array(n * 3), Cc = new Float32Array(n * 3)
+  for (let q = 0; q < n && tris.length; q++) {
+    let lo = 0, hi = cum.length - 1; const r = Math.random() * acc
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid }
+    const t = tris[lo]; let r1 = Math.random(), r2 = Math.random(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2 }
+    const w0 = 1 - r1 - r2
+    P[3 * q] = w0 * t.a.x + r1 * t.b.x + r2 * t.c.x; P[3 * q + 1] = w0 * t.a.y + r1 * t.b.y + r2 * t.c.y; P[3 * q + 2] = w0 * t.a.z + r1 * t.b.z + r2 * t.c.z
+    let c = [t.base.r, t.base.g, t.base.b]
+    if (t.tx && t.uv) {
+      const tc = t.tx(w0 * t.uv[0][0] + r1 * t.uv[1][0] + r2 * t.uv[2][0], w0 * t.uv[0][1] + r1 * t.uv[1][1] + r2 * t.uv[2][1])
+      c = [tc[0] * c[0], tc[1] * c[1], tc[2] * c[2]]
+    }
+    // the kit's toy body colour (the only saturated one) → the real car's paint from the detection
+    if (pintura && Math.max(...c) - Math.min(...c) > 0.25) c = pintura.map(x => Math.min(x, 0.86))
+    const j = 0.92 + 0.16 * Math.random()
+    Cc[3 * q] = Math.min(1, c[0] * j); Cc[3 * q + 1] = Math.min(1, c[1] * j); Cc[3 * q + 2] = Math.min(1, c[2] * j)
+  }
+  const gp = new THREE.BufferGeometry()
+  gp.setAttribute('position', new THREE.BufferAttribute(P, 3)); gp.setAttribute('color', new THREE.BufferAttribute(Cc, 3))
+  const mat = new THREE.PointsMaterial({ vertexColors: true, size: 0.022, sizeAttenuation: true, map: disco(), alphaTest: 0.45 })
+  return new THREE.Points(gp, mat)
+}
 
 async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
   const json = (u?: string) => (u ? fetch(BASE + u).then(x => (x.ok ? x.json() : undefined), () => undefined) : Promise.resolve(undefined))
   const [gltf, proy, pines] = await Promise.all([new GLTFLoader().loadAsync(BASE + r.malla!), json(r.proyeccion) as Promise<Proyeccion | undefined>, json(r.pines)])
   const raiz = gltf.scene
-  const cuerpo = new THREE.MeshStandardMaterial({ color: 0xf5f8fc, roughness: 0.85, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
-  const linea = new THREE.LineBasicMaterial({ color: 0x2563eb })
   const mallas: THREE.Mesh[] = []
   raiz.traverse((o: THREE.Object3D) => { if ((o as THREE.Mesh).isMesh) mallas.push(o as THREE.Mesh) })
-  for (const m of mallas) {
-    m.material = cuerpo
-    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), linea))
-  }
   // same placement n3 used to project the damages (T-186): uniform scale to a 4.2 m length, centred, wheels on the ground
   raiz.updateMatrixWorld(true)
   const b0 = new THREE.Box3().setFromObject(raiz), k = 4.2 / (b0.max.x - b0.min.x)
   raiz.scale.setScalar(k)
   raiz.position.set(-k * (b0.min.x + b0.max.x) / 2, -k * b0.min.y, -k * (b0.min.z + b0.max.z) / 2)
-  const med = { largo: 4.2 }
   scene.add(raiz)
-  const suelo = new THREE.Mesh(new THREE.CircleGeometry(med.largo * 0.75, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
+  raiz.updateMatrixWorld(true)
+  scene.add(puntear(mallas, 120000, r.pintura))   // Nil 04:35: the dotted point-cloud look, on the similar-car mesh
+  for (const m of mallas) m.visible = false
+  const suelo = new THREE.Mesh(new THREE.CircleGeometry(3.15, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
   suelo.rotation.x = -Math.PI / 2; suelo.position.y = -0.002; scene.add(suelo)
   raiz.updateMatrixWorld(true)
   const caja = new THREE.Box3().setFromObject(raiz)

@@ -43,6 +43,11 @@ def publicar(video: str) -> dict:
     if (src / "malla.glb").exists():   # T-183 / D-043: clean base mesh + damages projected by n3 (T-186)
         shutil.copy2(src / "malla.glb", dst / "malla.glb")
         extra["malla"] = f"{video}/malla.glb"
+        from nivel5.modelo3d.forma import COLORES   # body paint from the detected vehicle ("BMW X1 (blanco)")
+        veh = json.loads((AUDIT_DIR / f"{video}_deteccion.json").read_text(encoding="utf-8")).get("vehiculo", "").lower()
+        pintura = next((c for nombre, c in COLORES.items() if nombre in veh), None)
+        if pintura:
+            extra["pintura"] = list(pintura)
         proy = ROOT / "data" / "rodi" / "nivel5" / "proyeccion" / f"{video}.json"
         if proy.exists():
             shutil.copy2(proy, dst / "proyeccion.json")

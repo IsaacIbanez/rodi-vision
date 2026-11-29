@@ -22,6 +22,11 @@
   "glb": "jordi/reconstruccion.glb",
   "pines": "jordi/pines_reconstruccion.json",
   "malla": "jordi/malla.glb",
+  "pintura": [
+   0.16,
+   0.3,
+   0.6
+  ],
   "proyeccion": "jordi/proyeccion.json",
   "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
  },
@@ -36,6 +41,11 @@
   "glb": "sergi/reconstruccion.glb",
   "pines": "sergi/pines_reconstruccion.json",
   "malla": "sergi/malla.glb",
+  "pintura": [
+   0.93,
+   0.93,
+   0.92
+  ],
   "proyeccion": "sergi/proyeccion.json",
   "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
  },
@@ -54,6 +64,11 @@
   "glb": "elisenda/reconstruccion.glb",
   "pines": "elisenda/pines_reconstruccion.json",
   "malla": "elisenda/malla.glb",
+  "pintura": [
+   0.93,
+   0.93,
+   0.92
+  ],
   "proyeccion": "elisenda/proyeccion.json",
   "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
  }
