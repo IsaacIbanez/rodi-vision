@@ -126,7 +126,7 @@ en cada arranque): generarlo con el túnel de la demo.
 ## Preguntas probables (respuesta corta)
 - **¿Qué precisión tiene el N2?** → banco sintético (12 flancos, 8 degradaciones): **local 99 %** de campos
   (2 s/foto, 0 €), **barato 100 %** (7 s, 0,0004 €/foto), **auto 100 %** (0,0003 €/foto; el local basta en 1 de
-  cada 4). **Fotos reales (14 de Didac, rueda entera a ~1 m): auto 86 %, barato 86 %, local 54 %**; con las 3
+  cada 4). **Fotos reales (14 de Didac, rueda entera a ~1 m): auto 86 %, barato 86 %, local 65 %** (local tras T-155, 11/14 con medida válida; las 3 restantes piden repetir la foto de cerca); con las 3
   fotos de validación (no usadas para ajustar) 15/15. Los fallos son fotos donde la medida mide ~30 px: **de cerca
   al texto (30-40 cm) sube**. Cuando la IA dice confianza ≥ 0,85, las lecturas fueron perfectas (6/6).
 - **¿Por qué dos motores?** → Rodi: "les mola el OCR local, pero los modelos baratos también sirven". Local =
