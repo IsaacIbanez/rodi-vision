@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ca">
+<!-- T-154 Track A · quick viewer for the VGGT point cloud (binary PLY: float x,y,z + uchar r,g,b).
+     Serve the repo root and open:
+       py -m http.server 8766 --bind 127.0.0.1      (from the repo root)
+       http://127.0.0.1:8766/nivel5/modelo3d/reconstruccion/visor_nube.html?video=jordi
+     ?ply=<url> overrides the file. Drag = rotate, wheel = zoom, right-drag = pan. three.js r170 vendored (MIT). -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconstrucció 3D (VGGT)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f4f4f4; font: 14px system-ui, sans-serif; }
+  #info { position: absolute; top: 10px; left: 10px; background: #fffc; padding: 8px 12px; border-radius: 8px; }
+  input { vertical-align: middle; }
+</style>
+</head>
+<body>
+<div id="info">Carregant el núvol de punts…</div>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js", "three/addons/": "../vendor/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const q = new URLSearchParams(location.search);
+const video = q.get('video') || 'jordi';
+const url = q.get('ply') || `../../../data/cache/modelo3d/${video}/vggt_nube.ply`;
+const info = document.getElementById('info');
+
+function parsePly(buf) {
+  const bytes = new Uint8Array(buf);
+  const head = new TextDecoder().decode(bytes.subarray(0, 2000));
+  const end = head.indexOf('end_header\n') + 'end_header\n'.length;
+  const n = parseInt(head.match(/element vertex (\d+)/)[1]);
+  const dv = new DataView(buf, end);
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0, o = 0; i < n; i++, o += 15) {
+    pos[3 * i] = dv.getFloat32(o, true); pos[3 * i + 1] = dv.getFloat32(o + 4, true); pos[3 * i + 2] = dv.getFloat32(o + 8, true);
+    col[3 * i] = dv.getUint8(o + 12) / 255; col[3 * i + 1] = dv.getUint8(o + 13) / 255; col[3 * i + 2] = dv.getUint8(o + 14) / 255;
+  }
+  return { pos, col, n };
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4f4f4);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.001, 1000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+const t0 = performance.now();
+const buf = await (await fetch(url)).arrayBuffer();
+const { pos, col, n } = parsePly(buf);
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+geo.computeBoundingSphere();
+const mat = new THREE.PointsMaterial({ size: 0.004, vertexColors: true, sizeAttenuation: true });
+const pts = new THREE.Points(geo, mat);
+pts.rotation.x = Math.PI;  // VGGT/OpenCV world: y down → flip so the car stands up
+scene.add(pts);
+const c = geo.boundingSphere.center.clone().applyEuler(pts.rotation), r = geo.boundingSphere.radius;
+controls.target.copy(c);
+camera.position.copy(c).add(new THREE.Vector3(0, r * 0.4, r * 1.4));
+mat.size = r / 400;
+
+info.innerHTML = `<b>${video}</b> · ${n.toLocaleString('ca')} punts · ${((performance.now() - t0) / 1000).toFixed(1)} s<br>
+  Mida dels punts <input id="s" type="range" min="1" max="20" value="5"> · arrossega per girar, roda per apropar`;
+document.getElementById('s').oninput = e => { mat.size = r / 2000 * e.target.value; };
+mat.size = r / 2000 * 5;
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
