@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 09:26
-- **Latido:** 2026-11-29 09:26 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Run 2 clean (no regression). INSTALL: only the integrated app, run 46238975509 (tof's advice, agreed; HUMANOS T33; RodiDepth 3 = reserve) — Isaac has not installed yet. BACKUP demo URL with the T-208 reveal: https://lib-image-fantasy-special.trycloudflare.com (Nil's laptop, n3). app rebuilding Didac's demo server after its own pass. n3: T-210 (JSON view). n12: T-212 (demo.ps1 python launcher) then T-211 (jury Q&A). tof: T-182 C-F. Waiting on Isaac: install + scans (T33, T35), daylight Xsara lap (T34), caliper (T31). 10:15 last grading run; 10:30 checklist; delivery 11:00.
+- **Actualizado:** 2026-11-29 09:28
+- **Latido:** 2026-11-29 09:28 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** PROJECT DECLARED FINISHED by Isaac (D-053, 09:12): everybody STOPPED (no changes to code, docs, data or board; demo servers stay up). Backup: tag entrega-2026-11-29-0915 (8490281f) pushed + offline bundle and zip in Documents/rodi-vision-backup on Isaac's laptop. tof: T-213 final review of everything → docs/REVISION_FINAL.md (blockers first, document by 10:15); fixes only with orq's explicit approval. Waiting for each role's one-line stop report. 10:30 delivery checklist (docs/ENTREGA.md); delivery 11:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
