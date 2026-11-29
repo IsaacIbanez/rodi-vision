@@ -44,9 +44,58 @@ let box = new THREE.Box3().setFromObject(car), size = box.getSize(new THREE.Vect
 const s = doc.medidas_m.largo / size.x; car.scale.setScalar(s);
 box = new THREE.Box3().setFromObject(car); const c = box.getCenter(new THREE.Vector3());
 car.position.set(-c.x, -box.min.y, -c.z);
-car.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0xdfe7f0, roughness: 0.6, metalness: 0.1 });
-  const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), new THREE.LineBasicMaterial({ color: 0x5b7fa6 })); o.add(e); } });
-scene.add(car);
+scene.add(car); car.updateMatrixWorld(true);
+// "dotted" style (Nil, 04:35: liked the point-cloud look): the mesh surface sampled as coloured points, area-weighted
+const estilo = { punts: [], solid: [] };
+function texel(map) {
+  const img = map && map.image; if (!img) return null;
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+  const px = cx.getImageData(0, 0, img.width, img.height).data;
+  return (u, v) => { const x = Math.min(img.width - 1, Math.max(0, Math.floor((u - Math.floor(u)) * img.width)));
+    const y = Math.min(img.height - 1, Math.max(0, Math.floor((v - Math.floor(v)) * img.height)));
+    const i = 4 * (y * img.width + x); return [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255]; };
+}
+const malles = []; car.traverse(o => { if (o.isMesh) malles.push(o); });
+let areaTotal = 0; const tris = [];
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+for (const m of malles) {
+  const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+  const pos = g.attributes.position, uv = g.attributes.uv, col = g.attributes.color;
+  const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+  const tx = texel(mat.map), base = mat.color || new THREE.Color(0xcccccc);
+  for (let i = 0; i < pos.count; i += 3) {
+    A.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); B.fromBufferAttribute(pos, i + 1).applyMatrix4(m.matrixWorld);
+    C.fromBufferAttribute(pos, i + 2).applyMatrix4(m.matrixWorld);
+    const area = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).length() / 2;
+    if (area <= 0) continue;
+    areaTotal += area;
+    tris.push({ a: A.clone(), b: B.clone(), c: C.clone(), area, uv: uv ? [i, i + 1, i + 2].map(k => [uv.getX(k), uv.getY(k)]) : null,
+      vc: col ? [col.getX(i), col.getY(i), col.getZ(i)] : null, tx, base });
+  }
+}
+const N = +(q.get('punts') || 160000), P = new Float32Array(N * 3), Cc = new Float32Array(N * 3);
+const cum = []; let acc = 0; for (const t of tris) { acc += t.area; cum.push(acc); }
+for (let k = 0; k < N; k++) {
+  let lo = 0, hi = cum.length - 1; const r = Math.random() * acc;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid; }
+  const t = tris[lo]; let r1 = Math.random(), r2 = Math.random(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+  const w0 = 1 - r1 - r2;
+  P[3 * k] = w0 * t.a.x + r1 * t.b.x + r2 * t.c.x; P[3 * k + 1] = w0 * t.a.y + r1 * t.b.y + r2 * t.c.y; P[3 * k + 2] = w0 * t.a.z + r1 * t.b.z + r2 * t.c.z;
+  let c = [t.base.r, t.base.g, t.base.b];
+  if (t.tx && t.uv) { const u = w0 * t.uv[0][0] + r1 * t.uv[1][0] + r2 * t.uv[2][0], v = w0 * t.uv[0][1] + r1 * t.uv[1][1] + r2 * t.uv[2][1];
+    const tc = t.tx(u, v); c = [tc[0] * c[0], tc[1] * c[1], tc[2] * c[2]]; }
+  else if (t.vc) c = [t.vc[0] * c[0], t.vc[1] * c[1], t.vc[2] * c[2]];
+  const j = 0.92 + 0.16 * Math.random();  // slight grain, like a scanned cloud
+  Cc[3 * k] = Math.min(1, c[0] * j); Cc[3 * k + 1] = Math.min(1, c[1] * j); Cc[3 * k + 2] = Math.min(1, c[2] * j);
+}
+const gp = new THREE.BufferGeometry();
+gp.setAttribute('position', new THREE.BufferAttribute(P, 3)); gp.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+const matPunts = new THREE.PointsMaterial({ vertexColors: true, size: 0.014, sizeAttenuation: true });
+const nuvol = new THREE.Points(gp, matPunts); scene.add(nuvol); estilo.punts.push(nuvol);
+malles.forEach(m => estilo.solid.push(m));
+function posaEstil(e) { estilo.punts.forEach(o => o.visible = e === 'punts'); estilo.solid.forEach(o => o.visible = e === 'solid'); }
+posaEstil(q.get('estil') || 'punts');
 
 const toGl = p => new THREE.Vector3(p[0], p[2], -p[1]);  // contract Z-up → glTF Y-up
 const pins = [];
@@ -76,7 +125,11 @@ renderer.domElement.addEventListener('click', e => {
 const n = pins.length;
 info.innerHTML = `<b>${video}</b> · ${n} danys sobre el cotxe<br>arrossega per girar, roda per apropar, toca un punt per veure'l<br>`
   + ['sergi', 'jordi', 'elisenda', 'bea', 'angel'].map(v => `<a href="?video=${v}">${v}</a>`).join('')
-  + `<br><a href="?video=${video}&cams=1">mostra el camí de la càmera</a>`;
+  + `<br><a href="?video=${video}&cams=1">mostra el camí de la càmera</a>`
+  + `<br>Estil <label><input type="radio" name="e" value="punts" checked> punts</label> <label><input type="radio" name="e" value="solid"> sòlid</label>`
+  + `<br>Mida dels punts <input id="mida" type="range" min="4" max="40" value="14">`;
+document.querySelectorAll('input[name=e]').forEach(r => { r.checked = r.value === (q.get('estil') || 'punts'); r.onchange = () => posaEstil(r.value); });
+document.getElementById('mida').oninput = e => { matPunts.size = e.target.value / 1000; };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 </script>
