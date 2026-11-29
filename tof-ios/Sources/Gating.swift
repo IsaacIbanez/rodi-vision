@@ -112,6 +112,7 @@ struct ScanGate {
     private(set) var placed = false
     private(set) var motion = 99.0              // smoothed change of the view per frame; below cfg.steady = steady
     private var armed = false
+    private var anchored = false                // the timeouts count from the first frame fed after arming
     private var multi = false
     private var viewLeft = 0
     private var burstLeft = 0
@@ -127,15 +128,16 @@ struct ScanGate {
         return burstLeft > 0 ? .burst : .waiting
     }
 
-    /// Starts a capture with the current `cfg` at stream time `t` (seconds).
-    mutating func arm(at t: Double) {
+    /// Starts a capture with the current `cfg`. The timeouts count from the first frame fed after this, not from
+    /// now: on a first launch the camera may deliver nothing for a while (permission dialog, cold start), and a
+    /// capture armed meanwhile must not find its timeouts already over when the frames arrive.
+    mutating func arm() {
         views = []
         viewLeft = 0
         burstLeft = 0
         waited = 0
         steadyFrames = 0
-        start = t
-        lastView = t
+        anchored = false
         multi = cfg.guided
         armed = true
     }
@@ -184,6 +186,11 @@ struct ScanGate {
             hint = still ? .ok : .moving
         }
         if !armed { return step }
+        if !anchored {
+            anchored = true
+            start = t
+            lastView = t
+        }
         waited += 1
         if multi {
             let idle = t - lastView

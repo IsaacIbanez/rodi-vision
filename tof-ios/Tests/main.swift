@@ -115,7 +115,7 @@ func run(_ cfg: ScanConfig, seconds: Double, fps: Double = 25.0, warm: Int = 20,
     var out = Outcome()
     var i = 0
     while Double(i) / fps < seconds {
-        if i == warm { gate.arm(at: Double(i) / fps) }
+        if i == warm { gate.arm() }
         let step = gate.feed(frame(i), at: Double(i) / fps)
         if step.record { out.recorded += 1 }
         if step.tag >= 0 {
@@ -201,6 +201,30 @@ func syntheticTests() {
           "single burst: 8 placed frames, then 20 frames (finished at \(burst.finished))")
     let burstFar = run(single, seconds: 12) { _ in stats(300, 0) }
     check(burstFar.recorded == 20 && burstFar.finished > 150, "single burst, badly placed: starts anyway after 6 s")
+
+    // armed while the camera delivers nothing (permission dialog on the first launch), frames arrive 40 s later:
+    // the timeouts must count from the first frame, not from the arming
+    var late = ScanGate()
+    late.cfg = cfg
+    late.arm()
+    var lateRecorded = 0
+    var lateTagged = 0
+    for i in 0..<100 {
+        let step = late.feed(flat, at: 5000.0 + Double(i) / 25.0)
+        if step.record { lateRecorded += 1 }
+        if step.tag >= 0 { lateTagged += 1 }
+    }
+    check(late.views.count == 1 && lateRecorded == cfg.viewFrames && lateTagged == cfg.viewFrames
+          && late.phase == .guided, "armed before the first frame: a guided view, not an instant burst")
+    var lateSingle = ScanGate()
+    lateSingle.cfg = single
+    lateSingle.arm()
+    var early = 0
+    for i in 0..<5 {
+        let step = lateSingle.feed(stats(300, 0), at: 5000.0 + Double(i) / 25.0)
+        if step.record { early += 1 }
+    }
+    check(early == 0 && lateSingle.phase == .waiting, "armed before the first frame, single burst: waits for the distance")
 
     // shaky hand: the tilt jumps 1 degree every frame — not steady, no view
     let shaky = run(cfg, seconds: 5) { i in stats(200, i % 2 == 0 ? 0 : 1) }

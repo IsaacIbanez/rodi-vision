@@ -721,7 +721,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
                 self.gravity = [:]
                 self.photoFor = -1
                 self.gate.cfg = used
-                self.gate.arm(at: self.lastTime)
+                self.gate.arm()
             }
         }
     }

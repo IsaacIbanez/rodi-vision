@@ -14,40 +14,63 @@ changes (or by hand: `gh workflow run tof-ios`). Download it with `gh run downlo
 3. On the iPhone: Settings → General → VPN & Device Management → trust the developer; Settings → Privacy & Security →
    **Developer Mode** → on (reboots).
 
+## One build = one install candidate (D-048)
+Only a few installs are left, so nothing is tried on the phone. A build may be installed only when BOTH jobs of
+`.github/workflows/tof-ios.yml` are green:
+- `build`: the unsigned IPA (artifact `RodiDepth-ipa`);
+- `checks`: (1) `Tests/main.swift`, a command-line program that runs the link parser and the capture gate — the
+  same `Config.swift` / `Gating.swift` the app compiles — on synthetic frames and on the recorded scans of
+  `data/propio/nivel3/tof/` (`Tests/fixtures.py` turns them into raw frames); (2) the app in the iOS Simulator with
+  a recorded depth frame as its camera (`-mock <state>`), one screenshot per screen (artifact `RodiDepth-screens`,
+  copies in `docs/img/rodidepth_*.png`).
+
+## Tuning without reinstalling: everything comes from the link
+`rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token>[&name=value…]` — the compiled values are only
+defaults (`Sources/Config.swift`); the web app adds the overrides (`app/src/api.ts`: `RODIDEPTH_AJUSTES`, or
+`localStorage.rodidepth = "vistas=4&paso=2.5"` on one phone). Values are clamped; junk keeps the default.
+
+| name | default | meaning |
+|---|---|---|
+| `modo` | `guiado` | `guiado` (multi-view) or `simple` (one burst) |
+| `idioma` | phone | `ca`, `es`, `en` |
+| `min`, `max` | 165, 230 | distance window, mm |
+| `valido` | 45 | minimum share of the depth map with depth, % |
+| `paso` | 3 | a view is new when the tread is tilted this many degrees away from every view taken |
+| `abanico` | 12 | views further than this from the first one are not taken |
+| `frontal` | 20 | maximum tilt of the tread against the phone, degrees |
+| `quieto` | 1.5 | steadiness limit (1 = 0.4° or 1.5 mm of change per frame; recorded good scans stay under 1.3, the one that moved is at 3.7-5) |
+| `vistas` | 5 | views of a guided scan |
+| `fotogramas` | 6 | depth frames per view (the server uses 4) |
+| `rafaga` | 60 | frames of a single burst |
+| `cuenta` | 3 | seconds between the link (or the tap) and the start |
+| `espera` | 10 | seconds without a good view before a guided scan falls back to a single burst |
+| `pausa` | 6 | seconds without a new view before a guided scan ends |
+| `total` | 30 | longest guided scan, seconds |
+| `foto` | 1 | also save one colour frame per view |
+| `volver` | — | URL opened by a "back to the reception" button on the "sent" screen (none: the "◀ Safari" hint; iOS gives an app no way to return to the app that opened it) |
+
 ## Use (the screen faces AWAY from you: the camera is on the screen side)
-1. Hold or rest the phone with the screen towards the tread, centred on it, **17-23 cm** away (the tyre captures
-   that measured well were taken at 172-210 mm; TrueDepth still returns 80-90 % valid depth there). The live line
-   turns green and says `distance OK` when it is right.
-2. Type label + note, tap **CAPTURE**. After 3 s the app **waits until the tread is at 17-23 cm** — a short tick
-   every half second means "not yet: too close, too far or not on the tread" — then beeps, records 60 frames (2 s),
-   beeps and vibrates. If the distance is never right it starts anyway after 6 s (T-182).
-3. **Share last file** → send `<label>_td_<time>.json.zz` to the laptop → `data/propio/nivel3/tof/`.
+Opened from the web app (the **"Escaneig 3D"** button of each wheel) the app starts by itself, in the web app's
+look and language:
+1. Hold the phone with the screen towards the tread, **17-23 cm** away, roughly frontal. A short tick every half
+   second = not well placed (too close / too far / not facing the tread / moving).
+2. **Beep + tap of the haptic engine = one view taken** (6 frames, 0.25 s) and one more segment filled on screen.
+   **Tilt the phone a little or slide it 2 cm round the tyre** and hold it for a moment: the next beep comes when
+   the view is steady and at least 3° different from the ones already taken.
+3. It ends by itself — longer sound + vibration — at **5 views**, or 6 s after the last view if no new one comes.
+   If the phone was never well placed for 10 s it falls back to a plain single burst.
+4. The scan is POSTed (field `escaneo`, plus `posicion`); the screen says **"Enviat"**: go back to Safari (◀ top
+   left), the result is already there — the web app polls `GET /api/escaneo/<token>`. "No s'ha pogut enviar" keeps
+   the file and offers to send it again or to share it.
 
-## Guided multi-view scan (default, D-044 / T-187) — like enrolling a fingerprint
-The speckle of ONE view does not average out over its frames (one groove varies ±0.3 mm from one placement of the
-phone to the next), so the app takes several views in one go, by itself:
-1. Tap **CAPTURE** (or come from the web app) and aim the screen at the tread, 17-23 cm away, roughly frontal.
-   A short tick every half second = not well placed (too close / too far / not facing the tread).
-2. **Beep + tap of the haptic engine = one view taken** (a 10-frame burst, 0.3 s). Now **tilt the phone a little
-   or slide it 2 cm round the tyre** and hold it for a moment: the next beep comes when the view is
-   steady and at least 3° different from the ones already taken (the "view" is the tilt of the tread against the
-   phone, read from the depth map itself; views more than 12° away from the first one are not taken).
-3. It ends by itself — double beep + vibration — at **5 views**, or 6 s after the last view if no new one comes
-   (so holding still gives a 1-view scan, as before). If the phone was never well placed for 10 s it falls back
-   to the plain single burst.
-One file is saved / uploaded: every frame carries `vista` (its view) and the document a `vistas` list (tilt and
-distance of each view). `nivel3.profundidad_xr.medir_truedepth` measures each view on its own, matches the grooves
-across views and averages the views that agree; the answer carries `vistas` and `vistas_dispersion_mm`.
-The switch **Guided multi-view | Single burst** above the button (or `&modo=simple` in the link) gives the old
-single burst back.
+Opened by hand (no link) it is the manual capture tool: file label, note, **Guiat | Una ràfega**, **Escanejar**,
+**Compartir l'últim fitxer** → `<label>_td_<time>.json.zz` → `data/propio/nivel3/tof/`. Tapping the figures line
+(`176 mm · 90 % · 25 fps`) shows the technical log.
 
-## Opened from the Rodi Vision web app (no file sharing needed)
-In the web app (N3 / each wheel of the reception) the **"Escaneig 3D (Face ID)"** button opens this app with
-`rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token>`. The app fills the wheel, starts the capture
-after the usual 3 s countdown, POSTs the `.json.zz` to that address (field `escaneo`, plus `posicion`) and shows
-**"Enviat ✓"**; go back to Safari (◀ top left) and the result is already on screen — the web app polls
-`GET /api/escaneo/<token>`. Needs the IPA built after this change (URL scheme `rodidepth` in `project.yml`); with an
-older IPA the button does nothing and the small "o tria un fitxer d'escaneig" link is the fallback.
+Why several views: the speckle of ONE view does not average out over its frames (one groove varies ±0.3 mm from
+one placement of the phone to the next). `nivel3.profundidad_xr.medir_truedepth` measures each view on its own,
+matches the grooves across views and averages the views that agree; the answer carries `vistas` and
+`vistas_dispersion_mm`.
 
 ## File format
 Raw-DEFLATE-compressed JSON (`.json.zz`), same shape as the other capture tools; read by
@@ -55,3 +78,7 @@ Raw-DEFLATE-compressed JSON (`.json.zz`), same shape as the other capture tools;
 `mapa = {t, ancho: 640, alto: 480, raw_to_m: 0.0001, formato: "luminance-alpha" (uint16 LE, 0.1 mm units, 0 = no
 depth), rafaga: true, datos_b64}`; `camara = {intrinsics: [fx, fy, cx, cy, 0], pre_correction_array: [0, 0, W, H],
 pixel_size_mm, accuracy, quality, filtered, native_type, device}`.
+Since `rodidepth/3` (optional extras, ignored by older readers): `config` (the link values used for this capture),
+`vistas[k].gravedad` (gravity in device axes when the view started), `fotos = [{vista, jpeg_b64}]` (one colour
+frame per view, sensor orientation, 640x480), `camara.machine` (hardware id, e.g. `iPhone14,7`). Depth is still
+raw: filtering off, the largest Float32 depth format, no cropping — everything else is improvable on the server.
