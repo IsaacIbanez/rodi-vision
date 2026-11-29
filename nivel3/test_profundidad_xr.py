@@ -262,3 +262,75 @@ def test_truedepth_correction_on_the_simulated_sensor(width, tol):
                                       seed=int(width * 3)))
     vals = [g["profundidad_mm"] for g in r["estrias"]]
     assert len(vals) >= 3 and abs(float(np.mean(vals)) - 4.6) <= tol, (vals, r["calibracion"])
+
+
+# ---------------------------------------------------------------- T-182: repeatability, capture geometry, several scans
+def test_truedepth_repeatability_only_improves_with_new_views():
+    """Frames of a still burst repeat the sensor's static speckle: one view, whatever their number. Frames that
+    differ as much as separate captures do are independent views and average down."""
+    still = x.truedepth_repeatability(0.05, 12)
+    moving = x.truedepth_repeatability(0.30, 12)
+    assert abs(still - x.TRUEDEPTH_VIEW_SD) < 0.01
+    assert abs(moving - x.TRUEDEPTH_VIEW_SD / np.sqrt(12)) < 0.01
+    assert still > x.truedepth_repeatability(0.15, 12) > moving
+    assert x.truedepth_repeatability(1.2, 4) == pytest.approx(0.6)  # never better than the frames' own scatter
+
+
+def test_truedepth_still_burst_needs_few_frames_and_reports_its_uncertainty():
+    """A still burst (identical frames) is measured on a third of the picked frames; the answer carries the
+    repeatability of one view and the total uncertainty with the calibration ambiguity."""
+    r = x.medir_truedepth(_tyre_burst(4.6, tilt=8, yaw=3, blur_mm=2.25, speckle_mm=1.3, frames=12, seed=5))
+    cal = r["calibracion"]
+    assert r["capturas_validas"] == 4 and r["frames"] == 12
+    assert 0.25 <= cal["repetibilidad_mm"] <= 0.31 and 0.8 <= cal["incertidumbre_mm"] <= 0.9
+    assert 170 <= cal["distancia_mm"] <= 215
+    assert all({"dispersion_mm", "angulo_grados"} <= set(g) for g in r["estrias"])
+
+
+def test_truedepth_moving_burst_uses_every_view():
+    """Phone moving along the tread during the burst: every frame is another view of the speckle, all the picked
+    frames are measured and the repeatability beats the one of a still burst."""
+    caps = [_tyre_burst(4.6, tilt=6, yaw=2, blur_mm=2.25, speckle_mm=1.3, frames=1, seed=40 + k, shift=(0.0, 4.0 * k))[0]
+            for k in range(12)]
+    r = x.medir_truedepth(caps)
+    vals = [g["profundidad_mm"] for g in r["estrias"]]
+    assert r["capturas_validas"] == 12 and len(vals) == 3
+    assert r["calibracion"]["repetibilidad_mm"] <= 0.2
+    assert not any("no coinciden" in a for a in r["avisos"])
+    assert abs(float(np.mean(vals)) - 4.6 * 1.18 / 1.09) <= 0.5, vals  # wide grooves: floor 1.18 over the simulated 1.09
+
+
+def test_truedepth_warns_when_a_groove_is_seen_from_the_side_or_from_too_far():
+    frontal = x.medir_truedepth(_tyre_burst(4.6, blur_mm=2.25, frames=3))
+    side = x.medir_truedepth(_tyre_burst(4.6, yaw=24, blur_mm=2.25, frames=3))
+    far = x.medir_truedepth(_tyre_burst(4.6, dist=250.0, blur_mm=2.25, frames=3))
+    assert not any("afinar" in a for a in frontal["avisos"])
+    assert any("de lado" in a for a in side["avisos"]) and side["confianza"] < frontal["confianza"]
+    assert max(abs(g["angulo_grados"]) for g in side["estrias"]) > x.TRUEDEPTH_MAX_ANGLE
+    assert any("acércalo" in a for a in far["avisos"]) and far["confianza"] < frontal["confianza"]
+
+
+def test_several_scans_of_one_tyre_are_averaged_and_more_repeatable():
+    def scan(vals, rep=0.3):
+        return {"profundidad_mm": dict(zip(x.ZONES, vals)), "confianza": 0.5, "origen": "auto", "metodo_usado": "tof",
+                "avisos": ["Medida con el sensor de profundidad Face ID del iPhone: orientativa (±1 mm).",
+                           "El móvil estaba a 24 cm de la banda: acércalo a 18-20 cm y repite para afinar."],
+                "estrias": [], "calibracion": {"sensor": "truedepth", "repetibilidad_mm": rep, "incertidumbre_mm": 0.9}}
+    r = x.combinar_medidas([scan((4.4, 5.0, 4.7)), scan((4.8, 5.2, None)), scan((4.6, 5.4, 4.9))])
+    assert r["profundidad_mm"] == {"interior": 4.6, "centro": 5.2, "exterior": 4.8} and r["escaneos"] == 3
+    assert r["calibracion"]["repetibilidad_mm"] == pytest.approx(0.3 / np.sqrt(3), abs=0.01)
+    assert r["calibracion"]["incertidumbre_mm"] == 0.8 and r["confianza"] == 0.5
+    assert len(r["avisos"]) == 1 and "orientativa" in r["avisos"][0]  # one copy, no per-scan retake hints
+    far = x.combinar_medidas([scan((4.0, 4.0, 4.0)), scan((6.0, 4.1, 4.0))])
+    assert any("no coinciden" in a for a in far["avisos"]) and far["confianza"] < 0.5
+    one = scan((4.0, 4.0, 4.0))
+    assert x.combinar_medidas([one]) is one
+    assert x.combinar_medidas([])["confianza"] == 0.0
+
+
+def test_real_capture_reports_geometry_and_the_side_view_of_r01_r4():
+    r = x.medir_archivo(_capture("R01_DI_td_r4.json.zz"))
+    cal = r["calibracion"]
+    assert 175 <= cal["distancia_mm"] <= 195 and 0.25 <= cal["repetibilidad_mm"] <= 0.31
+    assert any("de lado" in a for a in r["avisos"])  # exterior groove seen at 25°
+    assert r["confianza"] == 0.4

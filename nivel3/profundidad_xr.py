@@ -45,7 +45,17 @@ TRUEDEPTH_K_SIM = ((6.5, 1.78), (7.1, 1.50), (7.5, 1.33), (8.1, 1.17), (8.8, 1.1
 TRUEDEPTH_K_MIN = 1.18
 TRUEDEPTH_K = tuple((w, max(k, TRUEDEPTH_K_MIN)) for w, k in TRUEDEPTH_K_SIM)
 TRUEDEPTH_TYRES = 2  # real tyres whose caliper truth agrees with the result: < 3 → flagged as orientative
-TRUEDEPTH_MAX_FRAMES = 8  # frames measured one by one (the noise is a static pattern: more frames add nothing)
+TRUEDEPTH_MAX_FRAMES = 12  # frames measured one by one, evenly spread over the burst
+# Repeatability of ONE groove in ONE still capture (1 sigma, mm of reading): the same groove of tyre R01 over its 7
+# captures reads with sd 0.19-0.33, R03 over 2 captures the same. It is the sensor's static speckle (1.3 mm at
+# ~10 mm scale) left after the median along ~150 mm of groove; frames of a still burst repeat it (sd between frames
+# 0.08), so more frames of the SAME view add nothing. Only another view averages it down: the phone moving during
+# the burst (frames then differ by 0.2-0.3 mm) or several scans (`combinar_medidas`). T-182, 2026-11-29.
+TRUEDEPTH_VIEW_SD = 0.3
+# Calibration ambiguity (mm): the two wide-groove tyres with caliper truth sit at -0.86 and +0.78 of the agreed gain.
+TRUEDEPTH_CAL_MM = 0.8
+TRUEDEPTH_MAX_ANGLE = 20.0  # degrees across the tread: beyond it a wall hides the floor (simulated: -5 % on a wide groove, -15 % on a narrow one)
+TRUEDEPTH_MAX_DIST = 230.0  # mm: further away the grooves are sampled too coarsely
 
 
 # ---------------------------------------------------------------- input
@@ -254,10 +264,12 @@ def fit_plane(p, threshold, iterations=300, seed=0):
     return n, c0
 
 
-def tread_profile_points(p_mm: np.ndarray):
+def tread_profile_points(p_mm: np.ndarray, geometry: bool = False):
     """(u, depth): for every point kept, its position ACROSS the tread (mm, + = right of the depth image) and how
     far it sinks below the tread surface (mm, perpendicular to it). Surface = RANSAC plane + robust polynomial;
-    across = the in-plane direction whose binned profile has the most contrast (grooves run along the other)."""
+    across = the in-plane direction whose binned profile has the most contrast (grooves run along the other).
+    `geometry=True` adds a third value, the frame of the tread in camera coordinates (mm): `normal` (towards the
+    camera), `centre` (u = 0) and `across` (+u) — what `view_geometry` needs."""
     dist = float(np.median(-p_mm[:, 2]))
     n, c0 = fit_plane(p_mm, threshold=max(0.8, 0.006 * dist))
     depth = -((p_mm - c0) @ n)  # > 0 below the tread surface
@@ -321,7 +333,19 @@ def tread_profile_points(p_mm: np.ndarray):
                 best_var, across = var, dvec
     if np.dot(across, [1.0, 0, 0]) < 0:
         across = -across  # +u = right of the depth image
+    if geometry:
+        return rel @ across, depth, {"normal": n, "centre": c0, "across": across}
     return rel @ across, depth
+
+
+def view_geometry(geo: dict, u_mm: float) -> tuple[float, float]:
+    """How the camera (at the origin) sees the point of the tread at `u_mm` across: (distance in mm, angle in degrees
+    between the view ray and the tread normal, measured ACROSS the tread). 0° = the phone is right in front of that
+    groove; at an angle one wall hides part of the floor and the sensor reads the groove shallower."""
+    pt = geo["centre"] + u_mm * geo["across"]
+    dist = float(np.linalg.norm(pt))
+    view = -pt / dist
+    return dist, float(np.degrees(np.arctan2(view @ geo["across"], view @ geo["normal"])))
 
 
 def grooves(p_mm: np.ndarray, exterior_right: bool = True, bin_mm: float = 1.0, min_depth: float = 1.0):
@@ -533,36 +557,66 @@ def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
     return [g for g in groups if len(g) >= max(2, int(np.ceil(0.75 * sum(1 for f in per if f))))]
 
 
+def truedepth_repeatability(sd_frames: float, n: int) -> float:
+    """1-sigma repeatability (mm) of a groove measured as the median of `n` frames that differ by `sd_frames` between
+    them. Frames that agree (still phone) are ONE view: TRUEDEPTH_VIEW_SD. Frames that differ as much as two separate
+    captures do are independent views and average down as 1/sqrt(n); in between, the independent share is
+    (sd_frames / TRUEDEPTH_VIEW_SD)^2. Never better than the frames' own scatter allows."""
+    share = min(1.0, (sd_frames / TRUEDEPTH_VIEW_SD) ** 2)
+    rep = TRUEDEPTH_VIEW_SD * float(np.sqrt((1.0 - share) + share / max(n, 1)))
+    return max(rep, sd_frames / float(np.sqrt(max(n, 1))))
+
+
 def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: bool = True) -> dict:
-    """iPhone TrueDepth burst (tof-ios). Each frame is measured on its own (no fusing: robust to a phone that moved,
-    and the noise is a static pattern anyway) and the per-groove median over frames is corrected for the sensor's
-    smoothing (`truedepth_factor`: ~1 for wide grooves, large for narrow ones). Any number of grooves: interior = first, exterior = last,
-    centro = the shallowest of the ones in between; all of them in `estrias`."""
+    """iPhone TrueDepth burst (tof-ios). Each frame is measured on its own (no fusing: robust to a phone that moved;
+    fusing the registered frames was tried in T-182 and changes nothing) and the per-groove median over frames is
+    corrected for the sensor's smoothing (`truedepth_factor`: ~1 for wide grooves, large for narrow ones). Any
+    number of grooves: interior = first, exterior = last, centro = the shallowest of the ones in between; all of
+    them in `estrias`, each with its scatter between frames and the angle it was seen at. `calibracion` carries the
+    repeatability and the total uncertainty (1 sigma) the confidence is built from."""
     frames = len(caps)
     pick = sorted({int(round(i)) for i in np.linspace(0, frames - 1, min(frames, TRUEDEPTH_MAX_FRAMES))})
     per, shown, warnings = [], {}, []
-    for i in pick:
-        try:
-            p = points_mm(caps[i])
-            if len(p) < 5000:
-                continue
-            if len(p) > 60000:  # plenty for a profile; 4x faster (the noise is spatially correlated anyway)
-                p = p[np.random.default_rng(0).choice(len(p), 60000, replace=False)]
-            found, prof_info = truedepth_grooves(*tread_profile_points(p))
-            for g in found:
-                g["frame"] = i
-            per.append(found)
-            shown[i] = prof_info
-        except Exception as e:  # noqa: BLE001 — one bad frame must not break the rest
-            warnings.append(f"Captura descartada ({type(e).__name__}).")
+
+    def measure(indices):
+        for i in indices:
+            try:
+                p = points_mm(caps[i])
+                if len(p) < 5000:
+                    continue
+                if len(p) > 60000:  # plenty for a profile; 4x faster (the noise is spatially correlated anyway)
+                    p = p[np.random.default_rng(0).choice(len(p), 60000, replace=False)]
+                u, depth, geo = tread_profile_points(p, geometry=True)
+                found, prof_info = truedepth_grooves(u, depth)
+                for g in found:
+                    g["frame"] = i
+                    g["dist_mm"], g["angle"] = view_geometry(geo, g["u_mm"])
+                per.append(found)
+                shown[i] = prof_info
+            except Exception as e:  # noqa: BLE001 — one bad frame must not break the rest
+                warnings.append(f"Captura descartada ({type(e).__name__}).")
+
+    # one frame in three first; the rest only if the frames differ (phone moving = new views worth measuring):
+    # the frames of a still burst repeat each other to 0.1 mm
+    measure(pick[::3])
     groups = _match_frames(per) if any(per) else []
+    if len(pick) > len(pick[::3]):
+        scatter = [float(np.std([q["peak_mm"] for q in g])) for g in groups if len(g) >= 3]
+        if not scatter or float(np.median(scatter)) >= 0.12:
+            measure([i for k, i in enumerate(pick) if k % 3])
+            per.sort(key=lambda f: f[0]["frame"] if f else -1)
+            groups = _match_frames(per) if any(per) else []
     width = float(np.median([np.median([q["fwhm_mm"] for q in g]) for g in groups])) if groups else 0.0
     factor = truedepth_factor(width) if corregir and width > 0 else 1.0
     gs = []
     for g in groups:
         vals = factor * np.array([q["peak_mm"] for q in g])
-        gs.append({"depth": float(np.median(vals)), "peak": float(np.median([q["peak_mm"] for q in g])),
+        med = float(np.median(vals))
+        sd = 1.4826 * float(np.median(np.abs(vals - med))) if len(vals) >= 3 else float(np.ptp(vals)) / 2
+        gs.append({"depth": med, "peak": float(np.median([q["peak_mm"] for q in g])),
                    "fwhm": float(np.median([q["fwhm_mm"] for q in g])), "spread": float(np.ptp(vals)), "n": len(g),
+                   "sd": sd, "rep": truedepth_repeatability(sd, len(g)),
+                   "dist": float(np.median([q["dist_mm"] for q in g])), "angle": float(np.median([q["angle"] for q in g])),
                    "members": {q["frame"]: q for q in g}})
     if not exterior_right:
         gs = gs[::-1]
@@ -585,20 +639,37 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
                 "avisos": ["El sensor de profundidad no distingue las estrías en estas capturas: pon el móvil de "
                            "frente a la banda, a 18-25 cm, con la banda llenando la pantalla, o usa la foto del "
                            "testigo de desgaste.", *warnings]}
+    used = [q for z, q in chosen.items() if final[z] is not None]
     conf = 0.8 if len(per) >= 3 else 0.6
-    if max(q["spread"] for z, q in chosen.items() if final[z] is not None) > 1.5:
+    penalty = 0.0
+    if max(q["sd"] for q in used) > 0.6:  # robust scatter between frames (the range grows with the number of frames)
         conf -= 0.3
-        warnings.append("Las capturas no coinciden (más de 1,5 mm): repite el escaneo con el móvil apoyado.")
+        warnings.append("Las capturas no coinciden (más de 1 mm entre ellas): repite el escaneo.")
     if len(gs) > 3:
         warnings.append(f"El neumático tiene {len(gs)} estrías: «centro» es la más gastada de las centrales.")
+    # capture geometry (T-182): the reading is only as good as the view of each groove
+    dist = float(np.median([q["dist"] for q in used]))
+    if dist > TRUEDEPTH_MAX_DIST:
+        penalty += 0.1
+        warnings.append(f"El móvil estaba a {dist / 10:.0f} cm de la banda: acércalo a 18-20 cm y repite para afinar.")
+    side = max(used, key=lambda q: abs(q["angle"]))
+    if abs(side["angle"]) > TRUEDEPTH_MAX_ANGLE:
+        penalty += 0.1
+        z_side = next(z for z, q in chosen.items() if q is side)
+        warnings.append(f"La estría {z_side} se ha visto de lado ({abs(side['angle']):.0f}°) y puede leerse algo menos "
+                        "profunda: centra el móvil sobre la banda y repite para afinar.")
+    rep = max(q["rep"] for q in used)
     out = {"profundidad_mm": final, "confianza": round(max(0.1, conf), 2), "origen": "auto", "avisos": warnings,
            "metodo_usado": "tof", "capturas_validas": len([f for f in per if f]), "frames": frames,
            "explicacion": explain(final, len([f for f in per if f]), sensor="Face ID del iPhone"),
            "estrias": [{"profundidad_mm": round(q["depth"], 1), "lectura_mm": round(q["peak"], 1),
-                        "ancho_mm": round(q["fwhm"], 1)} for q in gs]}
+                        "ancho_mm": round(q["fwhm"], 1), "dispersion_mm": round(q["sd"], 2),
+                        "angulo_grados": round(q["angle"], 1)} for q in gs]}
     if corregir:
         out["calibracion"] = {"sensor": "truedepth", "modelo": "simulacion", "neumaticos": TRUEDEPTH_TYRES,
-                              "ancho_mm": round(width, 1), "factor": round(factor, 2), "lectura_mm": raw}
+                              "ancho_mm": round(width, 1), "factor": round(factor, 2), "lectura_mm": raw,
+                              "distancia_mm": round(dist), "repetibilidad_mm": round(rep, 2),
+                              "incertidumbre_mm": round(float(np.hypot(rep, TRUEDEPTH_CAL_MM)), 1)}
         if factor > 1.25:
             out["confianza"] = min(out["confianza"], 0.4)
             out["avisos"].append(f"Estrías estrechas (~{width:.0f} mm): el sensor Face ID las suaviza y la corrección "
@@ -606,6 +677,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
         else:
             out["confianza"] = min(out["confianza"], 0.5)
             out["avisos"].append("Medida con el sensor de profundidad Face ID del iPhone: orientativa (±1 mm).")
+        out["confianza"] = round(max(0.1, out["confianza"] - penalty), 2)
     try:
         zones = [z for z in ZONES if final[z] is not None]
         fr = next(i for i in pick if all(i in chosen[z]["members"] for z in zones))  # a frame with all of them
@@ -614,6 +686,40 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
         out["anotada"] = annotate(caps[fr], info, final, title="Perfil a lo ancho de la banda (Face ID)")
     except Exception:  # noqa: BLE001 — the picture is a bonus; never break the measurement
         out["anotada"] = None
+    return out
+
+
+def combinar_medidas(medidas: list[dict]) -> dict:
+    """Several TrueDepth scans of the SAME tyre (phone lifted and placed again, same side on the right) → one
+    answer: per zone the mean of the scans that measured it. Each scan is another view of the sensor's static
+    speckle, so the repeatability improves as 1/sqrt(scans) (measured on the 7 captures of tyre R01, see
+    `truedepth_scans`). The calibration uncertainty does not average out."""
+    ok = [m for m in medidas if any(v is not None for v in (m.get("profundidad_mm") or {}).values())]
+    if not ok:
+        return medidas[0] if medidas else {"profundidad_mm": {z: None for z in ZONES}, "confianza": 0.0,
+                                           "origen": "auto", "avisos": ["Sin escaneos."], "metodo_usado": "tof"}
+    if len(ok) == 1:
+        return ok[0]
+    out = {k: v for k, v in ok[0].items() if k != "estrias"}
+    final, spread = {}, []
+    for z in ZONES:
+        vals = [m["profundidad_mm"][z] for m in ok if m["profundidad_mm"].get(z) is not None]
+        final[z] = round(float(np.mean(vals)), 1) if len(vals) > len(ok) / 2 else None
+        if final[z] is not None and len(vals) >= 2:
+            spread.append(float(np.ptp(vals)))
+    out["profundidad_mm"] = final
+    out["escaneos"] = len(ok)
+    out["avisos"] = list(dict.fromkeys(a for m in ok for a in m.get("avisos", []) if "repite para afinar" not in a))
+    out["confianza"] = min(m.get("confianza", 0.0) for m in ok)
+    if spread and max(spread) > 1.5:
+        out["avisos"].append("Los escaneos no coinciden (más de 1,5 mm): repítelos sobre el mismo tramo de banda.")
+        out["confianza"] = round(max(0.1, out["confianza"] - 0.2), 2)
+    cals = [m["calibracion"] for m in ok if m.get("calibracion")]
+    if cals:
+        rep = float(np.sqrt(np.mean([c.get("repetibilidad_mm", TRUEDEPTH_VIEW_SD) ** 2 for c in cals]) / len(cals)))
+        out["calibracion"] = {**cals[0], "repetibilidad_mm": round(rep, 2),
+                              "incertidumbre_mm": round(float(np.hypot(rep, TRUEDEPTH_CAL_MM)), 1)}
+    out["explicacion"] = explain(final, len(ok), sensor="Face ID del iPhone").replace("captura(s)", "escaneo(s)")
     return out
 
 
@@ -1002,6 +1108,46 @@ def truedepth_gain(folder) -> dict:
     return out
 
 
+def truedepth_scans(folder, k: int = 3) -> dict:
+    """What several scans of the same tyre buy (T-182): for every tyre of `folder` with at least `k` TrueDepth
+    captures, the scatter of one groove between single scans against the scatter between the means of `k` scans
+    (`combinar_medidas`, every combination). Grooves are matched by position; a capture taken from the other side
+    (its narrowest groove at the other end) is turned round first. Truth is not needed: this is repeatability."""
+    from itertools import combinations
+    folder = Path(folder)
+    by_tyre: dict = {}
+    for f in sorted(folder.iterdir()):
+        if not f.name.endswith(CAPTURE_EXT):
+            continue
+        caps = load_captures(f)
+        if not (is_truedepth(caps) and is_burst(caps)):
+            continue
+        r = medir_truedepth(caps)
+        gs = r.get("estrias") or []
+        if len(gs) != 3 or any(v is None for v in r["profundidad_mm"].values()):
+            continue
+        by_tyre.setdefault(_stem(f.name).split("_")[0], []).append(r)
+    out = {}
+    for tyre, rs in by_tyre.items():
+        if len(rs) < k:
+            continue
+        narrow = [int(np.argmin([g["ancho_mm"] for g in r["estrias"]])) for r in rs]
+        side = 0 if narrow.count(0) >= narrow.count(2) else 2
+        for r, nw in zip(rs, narrow):
+            if nw == 2 - side and nw != 1:  # seen from the other side: interior <-> exterior
+                p = r["profundidad_mm"]
+                p["interior"], p["exterior"] = p["exterior"], p["interior"]
+        one = np.array([[r["profundidad_mm"][z] for z in ZONES] for r in rs])
+        many = np.array([[combinar_medidas(list(c))["profundidad_mm"][z] for z in ZONES] for c in combinations(rs, k)])
+        out[tyre] = {"scans": len(rs), "one_scan_sd_mm": [round(float(v), 2) for v in one.std(axis=0)],
+                     f"{k}_scans_sd_mm": [round(float(v), 2) for v in many.std(axis=0)],
+                     "one_scan_range_mm": [round(float(v), 1) for v in np.ptp(one, axis=0)],
+                     f"{k}_scans_range_mm": [round(float(v), 1) for v in np.ptp(many, axis=0)],
+                     "tyre_mean_sd_mm": [round(float(one.mean(axis=1).std()), 2), round(float(many.mean(axis=1).std()), 2)]}
+        print(tyre, out[tyre])
+    return out
+
+
 def synthetic_cloud(depths=(6.0, 4.5, 3.0), seed=0, noise_mm=0.3, n=150_000, metres=True, sipes=True,
                     tilt_deg=12.0) -> np.ndarray:
     """Tread patch of a tyre as a 3D scan would see it: cylinder (radius 310 mm) with a crowned profile, three
@@ -1178,6 +1324,8 @@ if __name__ == "__main__":
     import sys
     if len(sys.argv) > 2 and sys.argv[1] == "--gain":
         truedepth_gain(sys.argv[2])
+    elif len(sys.argv) > 2 and sys.argv[1] == "--scans":
+        truedepth_scans(sys.argv[2])
     elif len(sys.argv) > 1:
         evaluate_folder(sys.argv[1], exterior_right="--exterior-left" not in sys.argv)
     else:
