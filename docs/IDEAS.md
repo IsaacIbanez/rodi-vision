@@ -364,3 +364,7 @@
   (`185R14C 102/100R` → perfil null + warning); flotation inches (`31x10.50R15LT` → 267 mm, perfil null);
   old `HR15`/`VR15` → speed from the size; impossible width/profile/rim (999, 57, R31) → **null + warning**
   instead of a confident wrong value. N2 local on the 14 real photos unchanged (42/80), no regression.
+- (orq, 2026-11-29 01:10) The 3D car model idea above is now **T-154**, assigned by Isaac to Nil's Claudes
+  (`n3`/`n3data`): Track A real reconstruction from the video (90-min time-box, go/no-go), Track B generic car body
+  with the real damages pinned (guaranteed); common contract `modelo.glb` + `pines.json` + a standalone three.js
+  check viewer. Frontend integration is a follow-up task once the hand-over arrives.
