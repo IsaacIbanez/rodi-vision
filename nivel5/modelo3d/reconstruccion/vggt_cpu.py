@@ -62,6 +62,30 @@ def _vistas(xyz: np.ndarray, rgb: np.ndarray, cams: np.ndarray, out: Path) -> No
     cv2.imwrite(str(out), np.hstack(paneles))
 
 
+def _por_angulo(work: Path, todas: list[Path], n: int) -> list[Path] | None:
+    """If the classic SfM pass ran (data/cache/modelo3d/<video>/sparse), pick `n` frames evenly spread by ANGLE
+    around the car (the video lingers on some parts; even time spacing leaves gaps). None if not available."""
+    try:
+        import pycolmap
+        recs = [pycolmap.Reconstruction(str(d)) for d in sorted((work / "sparse").glob("*")) if d.is_dir()]
+        rec = max(recs, key=lambda r: r.num_reg_images())
+        cams = {im.name: im.projection_center() for im in rec.images.values() if im.has_pose}
+    except Exception:  # noqa: BLE001
+        return None
+    nombres = [p.name for p in todas if p.name in cams]
+    if len(nombres) < n:
+        return None
+    C = np.array([cams[k] for k in nombres])
+    c = C.mean(0)
+    _, _, vt = np.linalg.svd(C - c)
+    ang = np.arctan2((C - c) @ vt[1], (C - c) @ vt[0])
+    orden = np.argsort(ang)
+    objetivo = np.linspace(-np.pi, np.pi, n, endpoint=False) + np.pi / n
+    elegidos = sorted({int(orden[np.argmin(np.abs(np.angle(np.exp(1j * (ang[orden] - a)))))]) for a in objetivo})
+    por_nombre = {p.name: p for p in todas}
+    return [por_nombre[nombres[i]] for i in elegidos]
+
+
 def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
     import torch
     sys.path.insert(0, str(VGGT_DIR))
@@ -74,7 +98,7 @@ def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
     todas = sorted((work / "frames").glob("*.jpg"))
     if not todas:
         raise SystemExit(f"no frames in {work / 'frames'}: run `py -m nivel5.modelo3d.reconstruccion {video} --solo-frames`")
-    sel = [todas[int(i)] for i in np.linspace(0, len(todas) - 1, min(n, len(todas)))]
+    sel = _por_angulo(work, todas, n) or [todas[int(i)] for i in np.linspace(0, len(todas) - 1, min(n, len(todas)))]
     # NVIDIA GPU if there is one (seconds instead of ~9 min on CPU), half precision there; CPU float32 otherwise.
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = (torch.bfloat16 if dev == "cuda" and torch.cuda.get_device_capability()[0] >= 8 else torch.float16)         if dev == "cuda" else torch.float32

@@ -209,6 +209,7 @@ def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_punt
     _vistas(xyz[coche], z["rgb"][coche], cams_c, CACHE / video / "coche_vistas.png")
     pts, cols = _voxel(xyz[coche], z["rgb"][coche], max_puntos)
     size = write_points_glb(folder / "reconstruccion.glb", pts, cols)
+    _ply(folder / "reconstruccion.ply", pts.astype(np.float32), cols)  # same points, for visor_nube.html (in git)
     doc = {"video": f"{video}.mp4", "origen": "reconstruccion", "unidades": "m", "escala": "normalizada",
            "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
            "modelo": "reconstruccion.glb", "modelo_bytes": size, "puntos": int(len(pts)),

@@ -26,7 +26,9 @@ const q = new URLSearchParams(location.search);
 const video = q.get('video') || 'jordi';
 // default: the cleaned car (contract frame, Z up) if it exists; ?bruto=1 = the raw VGGT cloud (camera frame, Y down)
 const bruto = q.get('bruto') === '1';
-const url = q.get('ply') || `../../../data/cache/modelo3d/${video}/${bruto ? 'vggt_nube.ply' : 'coche.ply'}`;
+// default: the cleaned car committed in the repo (data/rodi/nivel5/modelo3d/<video>/reconstruccion.ply)
+const url = q.get('ply') || (bruto ? `../../../data/cache/modelo3d/${video}/vggt_nube.ply`
+                                   : `../../../data/rodi/nivel5/modelo3d/${video}/reconstruccion.ply`);
 const info = document.getElementById('info');
 
 function parsePly(buf) {
