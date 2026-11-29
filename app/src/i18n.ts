@@ -64,7 +64,7 @@ const ES = {
   vueltaSalida: 'Vuelta de salida', comparar: 'Comparar con la entrada', comparando: 'Comparando…',
   entradaDel: 'Entrada:', salidaDel: 'salida:', danoNuevo1: 'daño nuevo: revisar con el cliente', danoNuevoN: 'daños nuevos: revisar con el cliente',
   agravadosN: 'daños han empeorado', sinNuevos: 'Sin daños nuevos respecto a la entrada',
-  marcaNuevo: 'NUEVO', marcaAgravado: 'PEOR', marcaConfirmar: 'POR CONFIRMAR', marcaRevisar: 'REVISAR', aRevisarN: 'a revisar: parecen algo más marcados que en la entrada, mirarlo con el cliente', porConfirmarN: 'por confirmar: la zona no se ve bien en la entrada, mirarlo con el cliente', marcaYa: 'ya estaba', comparadoLocal: 'Comparado en el móvil (por pieza y lado).',
+  marcaNuevo: 'NUEVO', marcaAgravado: 'PEOR', marcaConfirmar: 'POR CONFIRMAR', tornarEscanejar: 'Volver a escanear', n3RepetirEscaneo: 'El escaneo no es lo bastante bueno: repítelo.', marcaRevisar: 'REVISAR', aRevisarN: 'a revisar: parecen algo más marcados que en la entrada, mirarlo con el cliente', porConfirmarN: 'por confirmar: la zona no se ve bien en la entrada, mirarlo con el cliente', marcaYa: 'ya estaba', comparadoLocal: 'Comparado en el móvil (por pieza y lado).',
   consejoGrabar: 'Empieza mirando el FRONTAL y da una vuelta completa a ritmo constante (20-40 s).',
   ayudaCaptura: 'Flanco y 3 fotos del dibujo; pasa solo al siguiente. La lectura se hace mientras sigues.',
   ayudaFlancoCorta: 'Toda la rueda en la foto, con la medida a la vista. Sin flash', ayudaBandaCorta: 'Dibujo, de frente',
@@ -150,7 +150,7 @@ const CA: Record<Clave, string> = {
   vueltaSalida: 'Volta de sortida', comparar: "Comparar amb l'entrada", comparando: 'Comparant…',
   entradaDel: 'Entrada:', salidaDel: 'sortida:', danoNuevo1: 'dany nou: revisar-ho amb el client', danoNuevoN: 'danys nous: revisar-ho amb el client',
   agravadosN: 'danys han empitjorat', sinNuevos: "Sense danys nous respecte a l'entrada",
-  marcaNuevo: 'NOU', marcaAgravado: 'PITJOR', marcaConfirmar: 'PER CONFIRMAR', marcaRevisar: 'REVISAR', aRevisarN: "a revisar: semblen una mica més marcats que a l'entrada, mirar-ho amb el client", porConfirmarN: "per confirmar: la zona no es veu bé a l'entrada, mirar-ho amb el client", marcaYa: 'ja hi era', comparadoLocal: 'Comparat al mòbil (per peça i costat).',
+  marcaNuevo: 'NOU', marcaAgravado: 'PITJOR', marcaConfirmar: 'PER CONFIRMAR', tornarEscanejar: 'Tornar a escanejar', n3RepetirEscaneo: "L'escaneig no és prou bo: repeteix-lo.", marcaRevisar: 'REVISAR', aRevisarN: "a revisar: semblen una mica més marcats que a l'entrada, mirar-ho amb el client", porConfirmarN: "per confirmar: la zona no es veu bé a l'entrada, mirar-ho amb el client", marcaYa: 'ja hi era', comparadoLocal: 'Comparat al mòbil (per peça i costat).',
   consejoGrabar: 'Comença mirant el FRONTAL i fes una volta completa a ritme constant (20-40 s).',
   ayudaCaptura: 'Flanc i 3 fotos del dibuix; passa sol al següent. La lectura es fa mentre continues.',
   ayudaFlancoCorta: 'Tota la roda a la foto, amb la mida a la vista. Sense flaix', ayudaBandaCorta: 'Dibuix, de cara',
@@ -243,6 +243,10 @@ const AVISOS_CA: [RegExp, string][] = [
   [/^No se han detectado daños: revisa el vídeo por si acaso$/, "No s'han detectat danys: revisa el vídeo per si de cas"],
   [/^Vídeo muy corto: da la vuelta completa al coche \(20-60 s\)$/, 'Vídeo molt curt: fes la volta completa al cotxe (20-60 s)'],
   [/^No se pudo leer la matrícula ni el recorrido del vídeo; los daños sí se han analizado\.$/, "No s'ha pogut llegir la matrícula ni el recorregut del vídeo; els danys sí que s'han analitzat."],
+  [/^El sensor de profundidad no distingue las estrías en estas capturas.*$/, "El sensor de profunditat no distingeix les estries en aquestes captures: posa el mòbil de cara a la banda, a 17-23 cm, amb la banda omplint la pantalla, i repeteix l'escaneig."],
+  [/^Las (vistas|capturas) no coinciden \(más de 1 mm entre ellas\): repite el escaneo\.$/, "Les captures no coincideixen (més d'1 mm entre elles): repeteix l'escaneig."],
+  [/^El móvil estaba demasiado lejos de la banda \((\d+) cm\): acércalo a 17-23 cm y repite el escaneo\.$/, "El mòbil era massa lluny de la banda ($1 cm): apropa'l a 17-23 cm i repeteix l'escaneig."],
+  [/^La banda se ha visto muy de lado \((\d+)°\): pon el móvil de frente a las estrías y repite el escaneo\.$/, "La banda s'ha vist molt de costat ($1°): posa el mòbil de cara a les estries i repeteix l'escaneig."],
   [/^entrada: (.*)$/, 'entrada: $1'], [/^salida: (.*)$/, 'sortida: $1'],
 ]
 /** A backend warning in the screen's language (Catalan: known patterns translated, the rest as it came). */

@@ -36,6 +36,7 @@ export interface Neum {
   procDatos?: Proc; procProf?: Proc
   procDot?: Proc | 'sin'   // T-188: second close-up photo of the DOT only
   fotoFlanco?: string; fotosBanda: number
+  repetirEscaneo?: string   // T-182 D: the Face ID scan was not good enough → its reason, no number shown
 }
 type Neums = Record<Posicion, Neum>
 const neumsVacios = (): Neums => ({ DI: { fotosBanda: 0 }, DD: { fotosBanda: 0 }, TI: { fotosBanda: 0 }, TD: { fotosBanda: 0 } })
@@ -175,7 +176,13 @@ function Asistente() {
     fotosBanda[pos] = fs
     cambiar(pos, { fotosBanda: fs.length, procProf: 'pend' })
     api.medir(fs, pos, testigo ?? fs[0], estria, escaneo, apoyado).then(
-      r => { if (vigente(clave, n)) cambiar(pos, { prof: r, procProf: 'ok' }) },
+      r => {
+        if (!vigente(clave, n)) return
+        // T-182 D (tof): `repetir` = not a measurement → keep no depth, show the reason and "scan again"
+        const rr = r as typeof r & { repetir?: boolean; repetir_motivo?: string }
+        if (rr.repetir) cambiar(pos, { prof: undefined, procProf: 'ok', repetirEscaneo: rr.repetir_motivo || rr.avisos?.[0] || t('n3RepetirEscaneo') })
+        else cambiar(pos, { prof: r, procProf: 'ok', repetirEscaneo: undefined })
+      },
       e => { console.error(e); if (vigente(clave, n)) cambiar(pos, { procProf: 'error' }) })
   }
 
@@ -413,7 +420,10 @@ function PasoCaptura({ pos, n, neums, onFlancoDe, onDotDe, onFlanco, onBanda, on
         </>} />
       <AvisosRepetir neums={neums} posiciones={[pos, ...POSICIONES.filter(p => p !== pos)]} onFlanco={onFlancoDe} />
       <AvisosDot neums={neums} posiciones={[pos]} onDot={onDotDe} />
-      {hecho.banda
+      {hecho.banda && n.repetirEscaneo
+        ? <Aviso tipo="error"><p>{traducirAviso(n.repetirEscaneo)}</p>
+            <button className="rv-boton secundario" onClick={() => setHecho(h => ({ ...h, banda: false }))}>{t('tornarEscanejar')}</button></Aviso>
+        : hecho.banda
         ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
         : hecho.flanco && <CapturaN3 soloFaceId conFichero={info} Foto={FotoBanda} rueda={pos} onFotos={(fs, testigo, estria, escaneo, apoyado) => { onBanda(fs, testigo, estria, escaneo, apoyado); setHecho(h => ({ ...h, banda: true })) }} />}
     </section>
@@ -503,6 +513,7 @@ function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: (
       </div>
       {n.prof && <Anotada p={n.prof} />}
       {(n.procDatos === 'error' || n.procProf === 'error') && <Aviso tipo="error">{t('errorRed')}</Aviso>}
+      {n.repetirEscaneo && <Aviso tipo="error">{traducirAviso(n.repetirEscaneo)}</Aviso>}
       {avisos.map(a => <Aviso key={a}>{traducirAviso(a)}</Aviso>)}
       {n.datos?.motor_usado && <div className="rv-tarjeta-pie">
         <button className="rv-icono-boton" aria-expanded={verMotor} aria-label={t('verMotor')}
