@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as api from './api'
 import { estadoPorMm, minMm } from './reglas'
 import { POSICIONES, ZONAS } from './types'
-import { idioma, nombrePos, setIdioma, t, type Idioma } from './i18n'
+import { idioma, nombrePos, setIdioma, t, textoEstado, type Idioma } from './i18n'
 import type { DatosNeumatico, Estado as TEstado, Informe, Posicion, Profundidad, Vehiculo, Zona } from './types'
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
@@ -15,7 +15,7 @@ import { CapturaN3 } from './capturaN3'
 import { MedidaN3 } from './medidaN3'
 import { borrarSesion, cargar, guardar } from './sesion'
 import { lanzarN5, olvidarN5, useFusionN5, useSegundos, type TrabajoN5 } from './fondoN5'
-import { Aviso, Barra, Cabecera, Esquina, Estado, Icono, Pasos, Planta, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
+import { Aviso, Barra, Cabecera, Esquina, Estado, ICONO_ESTADO, Icono, Pasos, Planta, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
 import { Visor, puedeVisor, type DatosVisor } from './visor'
 import './styles.css'
 
@@ -674,45 +674,65 @@ function PasoInforme({ veh, danos, seg, n5, onNueva, onIdioma }: { veh: Vehiculo
     <section className="rv-seccion rv-fija no-print">
       {qr && <div className="rv-qr rv-qr-grande">
         <img src={qr.img} alt="QR" />
-        <div><b>{t('informeMovil')}</b><p className="rv-ayuda">{t('qrAyuda')}</p>
-          <a href={qr.url} target="_blank" rel="noreferrer">{t('abrirEnlace')}</a></div>
+        <div><b>{t('informeMovil')}</b><p className="rv-ayuda">{t('qrAyuda')}</p></div>
       </div>}
+      <div className="rv-compartir">
+        <button className="rv-compartir-boton" onClick={() => window.print()}><Icono n="imprimir" />{t('imprimir')}</button>
+        {qr && <a className="rv-compartir-boton" href={qr.url} target="_blank" rel="noreferrer"><Icono n="enlace" />{t('abrirEnlace')}</a>}
+      </div>
       {qrFallo && <button className="rv-boton secundario" onClick={() => { setQrFallo(false); generarQr(inf).then(setQr, () => setQrFallo(true)) }}><Icono n="qr" />{t('qr')}</button>}
     </section>
-    <Barra>
-      <div className="rv-botones">
-        <button className="rv-boton" aria-label={t('imprimir')} onClick={() => window.print()}><Icono n="imprimir" /></button>
-        <button className="rv-boton principal" onClick={onNueva}>{t('nueva')}</button>
-      </div>
-    </Barra>
+    <Barra><button className="rv-boton principal" onClick={onNueva}>{t('nueva')}</button></Barra>
   </>
 }
 
 export function VistaInforme({ x, bajoFecha }: { x: InformeCompartido; bajoFecha?: React.ReactNode }) {
   const { inf } = x
   const recs = [...inf.recomendaciones].sort((a, b) => 'abm'.indexOf(a.prioridad[0]) - 'abm'.indexOf(b.prioridad[0]))
+  // T-167 "Tarjeta": the report is one ticket-shaped card in three parts (header · one row per tyre · data).
+  const orden: TEstado[] = ['ilegal', 'cambiar', 'planificar', 'correcto']
+  const estados = POSICIONES.map(p => inf.neumaticos[p]?.estado).filter((e): e is TEstado => !!e)
+  const peor = orden.find(e => estados.includes(e))
+  const fecha = new Date(x.fecha).toLocaleDateString(idioma() === 'ca' ? 'ca-ES' : 'es-ES')
+  const revisados = POSICIONES.filter(p => inf.neumaticos[p]?.min_mm != null).length
   return (
     <section className="rv-seccion informe">
       <span className="rv-etiqueta">{t('informeCliente')}</span>
-      <h2 className="rv-titulo rv-matricula-titulo">{x.matricula || t('sinMatricula')}</h2>
-      <p className="rv-ayuda">{new Date(x.fecha).toLocaleDateString(idioma() === 'ca' ? 'ca-ES' : 'es-ES')} · {t('revisionEn')} {Math.floor(x.seg / 60)} min {x.seg % 60} s</p>
-      {bajoFecha}
-      <p className="rv-resumen">{inf.resumen_cliente}</p>
-      <div className="rv-tarjeta rv-sin-hueco">{POSICIONES.map(p => {
-        const n = inf.neumaticos[p]
-        const extra = [x.medidas[p], n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} ${t('anyos')}`].filter(Boolean).join(' · ')
-        return (
-          <div className="rv-informe-fila" key={p}>
-            <span className="rv-informe-nombre">{nombrePos(p)}</span>
-            <span className="rv-informe-mm">{n?.min_mm != null ? <>{mmTexto(n.min_mm)} <small>mm</small></> : '—'}</span>
-            <span className="rv-informe-extra">{n?.estado && <Estado estado={n.estado} />}{extra && <span>{extra}</span>}</span>
-            {n?.avisos?.length ? <div className="rv-informe-extra"><Avisos a={n.avisos} /></div> : null}
-          </div>)
-      })}</div>
-      {recs.length > 0 && <div className="rv-recomendacion">
-        <span className="rv-recomendacion-cab">{t('recomendacion').replace(':', '')}</span>
-        {recs.map(r => <p key={r.codigo} className={r.prioridad === 'baja' ? 'baja' : undefined}>{r.texto}</p>)}
-      </div>}
+      <article className="rv-entrada-informe">
+        <div className="rv-entrada-parte">
+          <div className="rv-entrada-cab"><b>RODI VISION</b><small>{fecha}</small></div>
+          {peor && <Estado estado={peor} />}
+          <h2 className="rv-titulo rv-matricula-titulo">{x.matricula || t('sinMatricula')}</h2>
+          {bajoFecha}
+          <p className="rv-resumen">{inf.resumen_cliente}</p>
+        </div>
+        <div className="rv-entrada-corte" aria-hidden="true" />
+        <div className="rv-entrada-parte filas">{POSICIONES.map(p => {
+          const n = inf.neumaticos[p]
+          const est = n?.estado ?? undefined
+          const extra = [x.medidas[p], n?.edad_anyos != null && `${Math.floor(n.edad_anyos)} ${t('anyos')}`].filter(Boolean).join(' · ')
+          return (
+            <div className="rv-informe-fila" key={p}>
+              <span className="rv-informe-punto" data-estado={est}>{est ? <Icono n={ICONO_ESTADO[est]} t="s" /> : '—'}</span>
+              <span className="rv-informe-nombre">{nombrePos(p)}</span>
+              <span className="rv-informe-mm" data-estado={est}>{n?.min_mm != null ? <>{mmTexto(n.min_mm)}<small> mm</small></> : '—'}</span>
+              <span className="rv-informe-palabra" data-estado={est}>{[est && textoEstado(est), extra].filter(Boolean).join(' · ')}</span>
+              {n?.avisos?.length ? <div className="rv-informe-extra"><Avisos a={n.avisos} /></div> : null}
+            </div>)
+        })}</div>
+        <div className="rv-entrada-corte" aria-hidden="true" />
+        <div className="rv-entrada-parte">
+          <dl className="rv-datos">
+            <div><dt>{t('matricula')}</dt><dd className="rv-codigo">{x.matricula || '—'}</dd></div>
+            <div><dt>{fecha}</dt><dd>{t('revisionEn')} {Math.floor(x.seg / 60)} min {x.seg % 60} s</dd></div>
+            <div><dt className="rv-capital">{t('dibujo')}</dt><dd>{revisados} / 4</dd></div>
+          </dl>
+          {recs.length > 0 && <div className="rv-recomendacion">
+            <span className="rv-recomendacion-cab">{t('recomendacion').replace(':', '')}</span>
+            {recs.map(r => <p key={r.codigo} className={r.prioridad === 'baja' ? 'baja' : undefined}>{r.texto}</p>)}
+          </div>}
+        </div>
+      </article>
       {x.danos.length > 0 && <>
         <h3 className="rv-subtitulo">{t('ficha')}</h3>
         <Coche danos={x.danos} />
