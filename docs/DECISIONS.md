@@ -581,3 +581,16 @@
   scan (D-029/D-030), and the entry/exit comparison is part of Level 5 — both must stay reachable for the demo's
   Plan B and for the jury (T-199). Docs and demo script must describe this flow, not the old one.
 - **Affects:** `app` (T-199), `n12` (deck), humans (demo script, pitch).
+
+## D-047 · Wear-indicator photo removed from the app; entry/exit comparison stays (Isaac, completes D-046)
+- **Date:** 2026-11-29 06:50
+- **Who:** Isaac (human decision), recorded by orq
+- **Decision:** (1) The wear-indicator photo method ("testigo") does not work well enough for now: remove the
+  feature from the app (no screen, no button, no guide, no mention in the result). Its frontend code is commented
+  out / left unreferenced with a note pointing here, in case we need it later — not deleted. Level 3 in the app =
+  the Face ID depth scan only; a phone without it gets a clear "needs the RodiDepth scan" message, not a photo
+  fallback. (2) The Level 5 entry/exit comparison ("car delivery") is NOT removed: it must be reachable from the app
+  again. (3) The grader path is untouched: `python -m eval.corregir --nivel 3` and `/api/n3` keep accepting what
+  they accept today, so the dry run does not regress; docs stop presenting the photo as a fallback. This replaces
+  the fallback role given to the wear-indicator photo in D-029/D-030/D-031.
+- **Affects:** `app` (T-199), `tof` (N3 docs/answers that mention the fallback), `n12` (deck, T-201), humans (pitch).
