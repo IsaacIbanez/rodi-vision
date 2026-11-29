@@ -99,3 +99,21 @@ Quoted number (D-049, replaces D-042): **"94 % of the fields with the cheap mode
 deck/pitch = "about 10 s per photo on the demo server, read in the background while the next wheel is photographed"
 (T-194, one photo at a time on a warm server); the 18.3 s above is the sequential cold-cache grader run. tof's earlier
 run of the same code gave 77/80 (96 %): the lower, independently repeated figure is the one quoted.
+
+## Run 2 — full (T-120, n12, 2026-11-29 08:41-08:52, Isaac's laptop, Windows 11, Python 3.14.3)
+Offline = fresh clone (short folder, its own `.venv`, `pip install -r requirements.txt`), no key, `fa43b2b`.
+With key = n12's clone, `4538604`, Isaac's Gemini key, **LLM disk cache ON** (quota rule): answers already in the
+cache (from tonight's runs, including other people's runs on the same photos/videos) are reused, so the with-key N2
+score here is an upper bound — the quoted cold-cache figure is the one in "Run 2 — Level 2 first" (D-049).
+
+| Level | Run 1.5 offline / cheap model | Run 2 offline (no key) | Run 2 with key (cache ON) |
+|---|---|---|---|
+| 1 | 17/17 valid | 17/17 valid, 0 errors, 7 real warnings (codes without DOT, junk line, 10-year tyre); 14/14 labelled codes parsed | = offline |
+| 2 | 52/80 (65 %) / 64/80 (80 %) | 14/14 valid · **52/80 (65 %)**, 4/14 perfect (width 11, profile 11, rim 10, load 7, speed 9 of 14; DOT 4/10) · 11.8 s/photo, engine `local` | 14/14 valid · **79/80 (99 %)**, 13/14 perfect (only miss: didac_14 DOT not read) · 9.9 s/photo, `local+barato` 14/14. Cold cache, same code: 75/80 (94 %), 18.3 s/photo |
+| 3 nil / tof | 11/11, 2/2 valid | 11/11, 2/2 valid, 0 errors (wear-indicator path still accepted, D-047; tof captures → null + honest warning) | = offline |
+| 4 | DI cambiar · DD correcto · TI ilegal · TD planificar | same, `redaccion=plantilla` | = offline |
+| 5 | 5/5 valid no_disponible / 9/9 strict, 20/27, 21/28, side 19/20 | 5/5 valid, `analisis=no_disponible (sin_clave)` + D-037 warning, 8-17 s/video | 5/5 valid, `analisis=completo`, plates read 5/5, 5-36 s/video (cache) · `puntuar.py`: **9/9 strict (100 %)**, **20/27 lenient (74 %)**, **21/25 real/plausible detections (84 %, was 21/28 = 75 %: tof's T-197 rim check removed 3 false ones)**, side 19/20 |
+
+**Regressions vs run 1.5: none.** 0 invalid JSON, 0 errors in 10 grader runs; offline (D-032) holds on every level.
+Gains: N2 offline unchanged, N2 with the cheap model 80 % → 94 % cold (T-181/T-185/T-194); N5 precision 75 % → 84 %
+with the same recall. `pytest` on the fresh clone after T-207: 743 passed, 0 failed (`docs/ENTREGA.md`).
