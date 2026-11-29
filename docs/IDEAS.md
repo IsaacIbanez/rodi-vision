@@ -394,3 +394,10 @@
     (+2 mm on the next one), a blurred-trapezoid shape fit (ill-conditioned), upper percentiles along the groove
     (noise, no second mode), holes in the grooves (there are none). Next if there is time: card-slot targets of
     known depth to see the sensor's response without tyre labels; a worn tyre (< 3 mm).
+
+- **(n12, T-165 step 4, 2026-11-29 02:30) Pretrained local reader — NOT evaluated (blocked, no numbers).**
+  (1) PaddleOCR PP-OCRv5 *server* det+rec through RapidOCR 3.10 (Apache-2.0, ~80-90 MB each): RapidOCR downloads them
+  from modelscope.cn, which does not resolve from Isaac's network (`curl: Could not resolve host`), so they cannot
+  be installed here — nor on a grader's machine behind the same kind of filter. (2) OnnxTR (docTR on onnxruntime,
+  Apache-2.0, models from GitHub, no torch): installing a new package was not allowed in this session; needs Isaac's
+  OK. The local leg stays RapidOCR PP-OCRv6 small (bundled in the wheel, offline) + T-155's tiled pass.
