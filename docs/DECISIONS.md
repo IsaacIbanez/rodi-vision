@@ -642,3 +642,4 @@
   1 reserve, 3 kept). Exempt from the 07:00 freeze; the grader path and the browser flow must not change behaviour.
 - **Affects:** `tof` (T-200, T-182), `app` (T-207, web frontend inside a web view), `n3` (3D car view), Isaac
   (installs the candidate, HUMANOS T33).
+- **Correction (orq, 08:08):** the 3D-in-the-flow task named T-207 above is **T-208** (T-207 was taken at the same minute).
