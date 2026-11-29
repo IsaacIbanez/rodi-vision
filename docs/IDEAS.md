@@ -446,3 +446,21 @@
 - What would make it usable: knowing where the row is (the mechanic centres it, HUMANOS T31d) and several views
   (3 captures × 3 grooves → step ±0.15 mm → gain ±10 %, ≈ ±0.5 mm on the depth). Not in the code until those captures
   exist.
+
+### (tof) Face ID guided multi-view scan — how it decides, what is checked and what is not, 2026-11-29 06:15 (T-187, D-044)
+- **What a "view" is:** the tilt of the tread against the phone, from a least-squares plane through the central
+  half of each depth frame (no CoreMotion, no pose): it changes when the phone tilts AND when it slides round the
+  tyre (the tread is a cylinder). Ray-cast check (`_tyre_burst`): slide 10 mm = 2.0°, 20 mm = 4.0°, 30 mm = 6.0°;
+  tilt 5° = 5.5°; a slide ACROSS the tread or a roll does not count (same plane); still phone 0.03° frame to frame.
+- **Rules in RodiDepth:** well placed = 16.5-23 cm, at least 45 % of the map with depth, tread within 20° of
+  frontal; steady = under 0.4° and 1.5 mm per frame (smoothed); new = 3° from every view taken and within 12° of the
+  first; 10 frames per view; ends at 5 views, or 6 s after the last one, or 30 s; never well placed for 10 s →
+  plain single burst. Tick = not placed, beep + haptic = view taken, double beep + vibration = done.
+- **Server:** frames tagged `vista` → each view measured on its own (4 frames), grooves matched across views
+  (shift up to ±25 mm, a groove may miss in half of the views), mean of the views that agree, repeatability from
+  the pooled scatter between views with the same model as before (full gain only if the views really differ by
+  the ~0.3 mm of independent placements). Real captures of R01 regrouped as 3-view scans: two disjoint scans agree
+  to 0.0-0.5 mm per groove (single scans: up to 1.2 mm apart). A file exactly as the phone writes it goes through
+  `/api/escaneo` and comes back with `vistas` (simulated views; 12 s for 4 views including the first-call warm-up).
+- **Not checked:** the app on a real iPhone (compiled in CI only), whether hand-held views inside one scan are as
+  independent as separate placements, and the bias between tyres (needs ground truth, HUMANOS T31).

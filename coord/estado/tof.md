@@ -1,7 +1,7 @@
 # tof
 
-- **Actualizado:** 2026-11-29 06:11
-- **Latido:** 2026-11-29 06:11 · piloto activo · rol tof · clon rodi-tof · equipo MSI
+- **Actualizado:** 2026-11-29 06:18
+- **Latido:** 2026-11-29 06:18 · piloto activo · rol tof · clon rodi-tof · equipo MSI
 - **Ahora:** **T-185 done** (Level 2, taken from n12 on Isaac's order): two second passes on full-resolution tiles
   when the cloud model is in use — DOT date on the unwrapped sidewall, size / load+speed on pieces of the whole
   photo (no wheel detection). 14 real whole-wheel photos, default engine: 65/80 (81 %) -> **77/80 (96 %)**, size
