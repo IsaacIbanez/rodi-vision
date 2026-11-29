@@ -229,3 +229,31 @@ Still wrong: 06 (shot from the side, half under the arch: load index 82 for 86, 
 accepted on its own (misread guard). Runs vary by ±1-2 fields (model, not code); 81 nivel2 tests green.
 **Number to quote for Level 2 (proposal to orq, pending one run on the demo laptop): 96 % of fields on 14 real
 whole-wheel photos with the cheap model (was 82 %); 65 % fully offline.**
+
+### N2 latency: model reads in parallel with the local OCR (T-194, n12, 2026-11-29 06:40)
+Dry run 1.5 on Didac's laptop: 27.3 s/photo with the cheap model. Timeline per photo (cold cache, my laptop): the
+`auto` chain was strictly sequential — local OCR (5-13 s, incl. its ×2 tiled pass) → read B (CLAHE crop, 2.4 MB) →
+read C (unwrapped, 1 MB) → DOT / size pass (5-6 tiles, 4-6 MB) — each model call 1.5-6 s, plus the occasional request
+stuck 17-30 s behind the free-tier rate limit. On a slower uplink that adds up to Didac's 27 s.
+**Fix (`nivel2/api.py`, `RODI_N2_PARALELO=1` default, only when a key is configured):**
+1. Reads A, B and C start together with the local OCR; the DOT / size passes start as soon as the model reads are in
+   (on what they say), not after the local OCR. The vote uses the SAME reads as before (local, A, B, C only when A and
+   B disagree; a pass only when the final vote leaves its group unsettled) — only B/C are paid for on the rare photo
+   where local and A already agree (+0.0004 €).
+2. Once two model reads are in, a straggler gets `RODI_N2_GRACIA_S` = 3 s more and is left behind (B stands in for a
+   slow or failed A) instead of holding the answer up to the 20 s cap.
+3. With the cloud in use the local OCR skips its ×2 tiled pass (T-155): that pass is the offline rescue for small
+   text; next to the model reading the full-res photo it added no field (79/80 with it, without it, and even with no
+   local OCR at all, cached model answers) and cost up to 6 s. Without a key, or if every model read fails, the local
+   OCR keeps / gets back its tiled pass: offline unchanged.
+
+| 14 real whole-wheel photos | fields | time per photo |
+|---|---|---|
+| sequential vs parallel, same cached model answers | 79/80 = 79/80 (identical decisions) | — |
+| photos 05-08, cold cache, back to back: sequential → parallel | 19/22 → 19/22 | 21.8 → **11.0 s** (max 24.4 → 14.1) |
+| one photo at a time, cold cache (03, 08): parallel final | 10/10 | **9-11 s** (critical path = local OCR ~9 s) |
+| all 14 back to back, cold cache, parallel final | 77/80 (model run-to-run ±2) | 13.8 s mean; 4 photos 19-26 s = rate limit of a 14-photo burst (~28 calls/min) |
+| `local` (offline, no key) | 52/80 (65 %), unchanged | unchanged |
+(b) of the task, photos 07 and 09 without any size: already fixed by T-185's size pass (size 14/14).
+`RODI_N2_PARALELO=0` restores the sequential path. 89 nivel2 tests (8 new: same decision as sequential, overlap,
+straggler, B for a failed A, tiled pass skipped only with the cloud, offline path untouched).

@@ -316,7 +316,7 @@ def _clahe(img):
     return [v for v in variantes(img) if v[0].startswith("clahe")][: 1 if motor()[0] == "rapid" else 2]
 
 
-def leer(ruta_imagen) -> dict:
+def leer(ruta_imagen, teselas: bool = True) -> dict:
     nombre, fn = motor()
     if fn is None:
         return {"texto": "", "confianza": 0.0,
@@ -346,7 +346,7 @@ def leer(ruta_imagen) -> dict:
                 mejor = clave
             if clave[0] >= 3:  # size + service + DOT: no need to go on
                 break
-        if not _tiene_medida(mejor[2]):
+        if teselas and not _tiene_medida(mejor[2]):
             # T-155: no size in any plan → small text (whole wheel ~1 m away): one more pass on the image upscaled
             # ×2 in overlapping tiles. Only kept if it reads MORE groups; the N1 rules still validate the size.
             t2, c2 = _pasada_teselas(fn, img)

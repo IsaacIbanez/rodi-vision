@@ -115,7 +115,7 @@ def _fake_ocr(monkeypatch, texto, conf=0.8):
     import types
     import nivel2
     falso = types.ModuleType("nivel2.ocr_local")
-    falso.leer = lambda ruta: {"texto": texto, "confianza": conf, "avisos": []}
+    falso.leer = lambda ruta, **k: {"texto": texto, "confianza": conf, "avisos": []}
     monkeypatch.setitem(sys.modules, "nivel2.ocr_local", falso)
     monkeypatch.setattr(nivel2, "ocr_local", falso, raising=False)
 
@@ -129,6 +129,7 @@ def test_local_provider(photo, monkeypatch):
 
 def test_auto_local_confirmed(photo, monkeypatch):
     monkeypatch.setattr(api, "CONFIRM", True)
+    monkeypatch.setattr(api, "PARALELO", False)  # sequential path (T-194 parallel path: own tests below)
     # T-027: a confident local read is confirmed with 1 cheap call; if they agree, no more calls.
     _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
     ll = _fake_llm(monkeypatch, [BUENA])
@@ -193,8 +194,8 @@ def test_non_image_spends_nothing(tmp_path, monkeypatch):
 def test_auto_drops_local_doubts_when_llm_reads(photo, monkeypatch):
     import nivel2
     _fake_ocr(monkeypatch, "TUBELESS", conf=0.3)
-    nivel2.ocr_local.leer = lambda ruta: {"texto": "TUBELESS", "confianza": 0.3,
-                                         "avisos": ["El OCR local no reconoce medida ni DOT"]}
+    nivel2.ocr_local.leer = lambda ruta, **k: {"texto": "TUBELESS", "confianza": 0.3,
+                                              "avisos": ["El OCR local no reconoce medida ni DOT"]}
     _fake_llm(monkeypatch, [BUENA, BUENA])
     r = api.leer_flanco(str(photo), motor="auto")
     assert r["motor_usado"] == "local+barato"
@@ -265,6 +266,7 @@ def test_auto_local_first_when_confirm_is_off(photo, monkeypatch):
 def test_auto_reads_every_photo_with_the_cheap_model_by_default(photo, monkeypatch):
     # D-039 / T-165: with a key, auto asks the cheap model on every photo; local and model agree → one call, done.
     assert api.CONFIRM is True
+    monkeypatch.setattr(api, "PARALELO", False)
     _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
     ll = _fake_llm(monkeypatch, [BUENA])
     r = api.leer_flanco(str(photo))
@@ -291,8 +293,9 @@ def test_model_image_is_resized_for_the_call(photo, monkeypatch):
     sizes = []
 
     def mira(prompt, imagenes=(), **k):
-        im = cv2.imread(str(imagenes[0]))
-        sizes.append(max(im.shape[:2]))
+        if prompt in (api.PROMPT_A, api.PROMPT_B):  # the unwrapped strip (C) is sent as it is
+            im = cv2.imread(str(imagenes[0]))
+            sizes.append(max(im.shape[:2]))
         return BUENA
     monkeypatch.setattr(api, "LADO_LLM", 64)
     monkeypatch.setattr(api.llm, "pedir_json", mira)
@@ -441,3 +444,135 @@ def test_photo_pieces_cover_the_photo(tmp_path, monkeypatch):
     small = tmp_path / "small.jpg"
     cv2.imwrite(str(small), np.full((600, 800, 3), 90, np.uint8))
     assert preproceso.teselas_foto(small) == []
+
+
+def test_parallel_auto_agreement_uses_local_and_a(photo, monkeypatch):
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: True)  # a key is configured
+    # T-194: A, B and C start with the local OCR; when local and A agree the answer is theirs (B and C paid, unused)
+    assert api.PARALELO is True
+    _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+    prompts = []
+
+    def llm(prompt, imagenes=(), **k):
+        prompts.append(prompt)
+        return BUENA if prompt == api.PROMPT_A else dict(BUENA, medida="205/65 R16")
+    monkeypatch.setattr(api.llm, "pedir_json", llm)
+    r = api.leer_flanco(str(photo))
+    assert set(prompts) >= {api.PROMPT_A, api.PROMPT_B} and r.get("confirmado") is True
+    assert r["perfil_pct"] == 55 and r["acuerdo"]["medida"] == "unanime" and r["motor_usado"] == "local+barato"
+    assert r["coste_estimado_eur"] == api._cost(api.CHEAP_MODEL, len(prompts))
+
+
+def test_parallel_auto_same_decision_as_sequential(photo, monkeypatch):
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: True)  # a key is configured
+    # T-194: on disagreement the parallel path votes on the same reads (local, A, B, C) as the sequential one
+    _fake_ocr(monkeypatch, "225/50 R17 93Y DOT 3423", conf=0.96)
+    b = dict(BUENA, medida="225/50 R17", servicio="98Y")
+    monkeypatch.setattr(api.llm, "pedir_json", lambda prompt, imagenes=(), **k: dict(b))
+    seq = []
+    for par in (False, True):
+        monkeypatch.setattr(api, "PARALELO", par)
+        r = api.leer_flanco(str(photo))
+        seq.append({k: r[k] for k in ("ancho_mm", "indice_carga", "codigo_velocidad", "dot_fecha", "acuerdo")})
+    assert seq[0] == seq[1] and seq[1]["indice_carga"] == 98
+
+
+def test_parallel_auto_does_not_chain_waits(photo, monkeypatch):
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: True)  # a key is configured
+    monkeypatch.setattr(preproceso, "teselas_dot", lambda r: [photo, photo])  # synthetic wheel: fake tiles
+    # T-194: local OCR, A, B, C and the second passes overlap: ~2 call durations, not 5
+    import time as _t
+    import nivel2
+
+    def lento_ocr(ruta, **k):
+        _t.sleep(0.4)
+        return {"texto": "205/55 R16 91V", "confianza": 0.9, "avisos": []}
+    _fake_ocr(monkeypatch, "x")
+    monkeypatch.setattr(nivel2.ocr_local, "leer", lento_ocr)
+
+    def lento(prompt, imagenes=(), **k):
+        _t.sleep(0.4)
+        return dict(BUENA, dot_fecha=None, dot_completo=None) if prompt != api.PROMPT_DOT else {
+            "dot_fecha": "3423", "dot_completo": "DOT 3423", "seguro": True}
+    monkeypatch.setattr(api.llm, "pedir_json", lento)
+    t0 = _t.perf_counter()
+    r = api.leer_flanco(str(photo))
+    assert _t.perf_counter() - t0 < 1.3  # sequential: 0.4 local + 0.4 B + 0.4 C + 0.4 pass = 1.6+
+    assert r["pase_dot"]["leido"] is True and r["dot_fecha"] == "3423"
+
+
+def test_parallel_auto_b_stands_in_when_a_fails(photo, monkeypatch):
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: True)  # a key is configured
+    # T-194: with three calls at once, A may hit the rate limit; B's read is used instead of falling back to local
+    _fake_ocr(monkeypatch, "225/50 R17 93Y", conf=0.96)
+    b = dict(BUENA, medida="225/50 R17", servicio="98Y")
+
+    def llm(prompt, imagenes=(), **k):
+        if prompt == api.PROMPT_A:
+            raise RuntimeError("429")
+        return dict(b)
+    monkeypatch.setattr(api.llm, "pedir_json", llm)
+    r = api.leer_flanco(str(photo))
+    assert r["motor_usado"] == "local+barato" and "respaldo_local" not in r and r["indice_carga"] == 98
+
+
+def test_parallel_auto_skips_the_local_tiled_pass(photo, monkeypatch):
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: True)  # a key is configured
+    # T-194: with the cloud in use the local OCR skips its x2 tiled pass (offline rescue); offline keeps it
+    import nivel2
+    _fake_ocr(monkeypatch, "x")
+    seen = []
+    monkeypatch.setattr(nivel2.ocr_local, "leer",
+                        lambda ruta, teselas=True: seen.append(teselas) or {"texto": "205/55 R16 91V", "confianza": 0.9})
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: BUENA)
+    api.leer_flanco(str(photo))
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: (_ for _ in ()).throw(api.llm.LLMNoDisponible("x")))
+    api.leer_flanco(str(photo), motor="local")
+    assert seen == [False, True]
+
+
+def test_parallel_auto_off_without_key_keeps_offline_path(photo, monkeypatch):
+    # T-194: without a key the local OCR keeps its x2 tiled pass (offline 65 % untouched)
+    import nivel2
+    _fake_ocr(monkeypatch, "x")
+    seen = []
+    monkeypatch.setattr(nivel2.ocr_local, "leer",
+                        lambda ruta, teselas=True: seen.append(teselas) or {"texto": "205/55 R16 91V", "confianza": 0.9})
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: False)
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: (_ for _ in ()).throw(api.llm.LLMNoDisponible("x")))
+    r = api.leer_flanco(str(photo))
+    assert seen == [True] and r["respaldo_local"] == "sin_clave" and r["coste_estimado_eur"] == 0.0
+
+
+def test_parallel_auto_model_fails_local_gets_its_tiles_back(photo, monkeypatch):
+    # T-194: key present but every model read fails (quota) and the quick local read has no size -> tiled pass after all
+    import nivel2
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: True)
+    _fake_ocr(monkeypatch, "x")
+    seen = []
+
+    def ocr(ruta, teselas=True):
+        seen.append(teselas)
+        return {"texto": "205/55 R16 91V" if teselas else "TUBELESS", "confianza": 0.9}
+    monkeypatch.setattr(nivel2.ocr_local, "leer", ocr)
+    monkeypatch.setattr(api.llm, "pedir_json", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("429 quota")))
+    r = api.leer_flanco(str(photo))
+    assert seen == [False, True] and r["ancho_mm"] == 205 and r["respaldo_local"] == "sin_respuesta"
+
+
+def test_parallel_auto_does_not_wait_for_a_straggler(photo, monkeypatch):
+    # T-194: one model request stuck behind the rate limit does not hold the answer: B stands in, no "too slow" warning
+    import time as _t
+    monkeypatch.setattr(api.llm, "disponible", lambda *a: True)
+    monkeypatch.setattr(api, "GRACIA_S", 0.3)
+    _fake_ocr(monkeypatch, "205/55 R16 91V", conf=0.9)
+
+    def llm(prompt, imagenes=(), **k):
+        if prompt == api.PROMPT_A:
+            _t.sleep(3)
+        return dict(BUENA)
+    monkeypatch.setattr(api.llm, "pedir_json", llm)
+    t0 = _t.perf_counter()
+    r = api.leer_flanco(str(photo))
+    assert _t.perf_counter() - t0 < 1.5 and r["ancho_mm"] == 205 and "respaldo_local" not in r
+    assert not any("tarda" in a for a in r["avisos"])

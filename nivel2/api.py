@@ -121,12 +121,12 @@ def _with_timeout(fn, seconds: float):
     return res["v"]
 
 
-def _read(path: Path, prompt: str, provider: str, model: Optional[str]):
+def _read(path: Path, prompt: str, provider: str, model: Optional[str], teselas: bool = True):
     """One read -> (read dict, None) or (None, error name). Never raises."""
     if provider == "local":  # no-API engine (D-010/D-032): OCR on the laptop, by n3
         try:
             from nivel2 import ocr_local
-            r = ocr_local.leer(path)
+            r = ocr_local.leer(path) if teselas else ocr_local.leer(path, teselas=False)
             return {"texto_libre": r.get("texto") or "", "dudas": r.get("avisos") or [],
                     "conf_ocr": r.get("confianza")}, None
         except Exception as e:  # noqa: BLE001
@@ -237,11 +237,11 @@ def _cost(model: Optional[str], calls: int) -> float:
     return round(COST_PER_CALL_EUR[k] * calls, 5)
 
 
-def _local_reads(path: Path) -> tuple[list, list]:
+def _local_reads(path: Path, teselas: bool = True) -> tuple[list, list]:
     """The local OCR already tries its own variants (crop, CLAHE, raking light, polar):
-    a single call with the tyre crop (~2-9 s on CPU)."""
+    a single call with the tyre crop (~2-9 s on CPU). teselas=False skips its x2 tiled pass (T-194)."""
     # local leg: crop at 2000 px (T-155 tuned the OCR passes for it; at full res it read 48/80 instead of 52/80)
-    read, err = _read(preproceso.recortar(path) or path, PROMPT_A, "local", None)
+    read, err = _read(preproceso.recortar(path) or path, PROMPT_A, "local", None, teselas)
     if read is None:
         return [], [err]
     return [(read, _parse(read))], []
@@ -274,6 +274,34 @@ def _llm_reads(path: Path, provider: str, model: Optional[str],
                 reads.append((read, _parse(read)))
     return reads, errors, calls
 
+
+
+# T-194: latency. The sequential `auto` chain was local OCR -> B -> C -> DOT/size pass, each model call uploading a
+# 1-6 MB image: 27 s/photo on Didac's laptop. With RODI_N2_PARALELO=1 (default) reads A, B and C start together with
+# the local OCR, and the second passes start as soon as the model reads are in. The DECISIONS are the same as the
+# sequential path (same reads, same order local, A, B, C, C only used when A and B disagree, a pass only used when the
+# final vote leaves its group unsettled); only B and C are paid for on photos where local and A already agree.
+PARALELO = os.getenv("RODI_N2_PARALELO", "1") == "1"
+GRACIA_S = float(os.getenv("RODI_N2_GRACIA_S", "3"))
+
+
+def _start(fn) -> tuple[threading.Thread, dict]:
+    box: dict = {}
+
+    def run():
+        try:
+            box["v"] = fn()
+        except Exception as e:  # noqa: BLE001
+            box["e"] = e
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return th, box
+
+
+def _need_c(model_reads: list) -> bool:
+    """Same rule as `_llm_reads`: C breaks the tie when only one of A/B read or they disagree."""
+    return len(model_reads) == 1 or (
+        len(model_reads) == 2 and any(a in ("empate", "uno", "nada") for a in _vote(model_reads)[1].values()))
 
 # T-185: when the normal reads do not settle the DOT date ("nada", "uno", "empate"), the cheap model reads it again
 # on full-resolution tiles of the sidewall: ONE more call with the 5 tiles as 5 images (5 calls in parallel ran into
@@ -497,9 +525,85 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         return out
 
     reads, errors, calls, used = [], [], 0, []
+    confirmed = False
     llm_model = None
     respaldo = None  # why the cloud was not used when `auto` wanted it (D-039)
-    if motor == "auto" and CONFIRM:
+    early_passes: dict = {}  # T-194: second passes started before the final vote (parallel path)
+    # no key -> the sequential path (local OCR with its tiled pass, then the labelled local fallback): offline as before
+    if motor == "auto" and CONFIRM and PARALELO and llm.disponible("gemini"):
+        llm_model = modelo or CHEAP_MODEL
+        crop = preproceso.recortar(path, lado_max=LADO_RECORTE) or path
+        enhanced = preproceso.realzar(crop, lado_max=LADO_RECORTE) or crop
+        img_a, img_b = _llm_img(Path(crop)), _llm_img(Path(enhanced))
+        polar = preproceso.desenrollar(path) if desempate else None
+        deadline = time.perf_counter() + LLM_TIMEOUT_S + 2
+        jobs = {"A": _start(lambda: _read(img_a, PROMPT_A, "gemini", llm_model)),
+                "B": _start(lambda: _read(img_b, PROMPT_B, "gemini", llm_model))}
+        if polar:
+            jobs["C"] = _start(lambda: _read(polar, PROMPT_C, "gemini", llm_model))
+        # the local OCR's x2 tiled pass (T-155) is the OFFLINE rescue for small text; with the model reading the
+        # full-res photo it added no field on the 14 real photos (79/80 with or without it) and took up to 6 s
+        local_job = _start(lambda: _local_reads(path, teselas=False))
+
+        # wait for the model reads; once two are in, a straggler (one request stuck behind the rate limit: 17-30 s
+        # seen on the free tier) gets GRACIA_S more and is then left behind ("lenta"; B stands in for a slow A)
+        t_two = None
+        while time.perf_counter() < deadline and any(th.is_alive() for th, _ in jobs.values()):
+            if t_two is None and sum(1 for th, b in jobs.values() if not th.is_alive() and "v" in b
+                                     and b["v"][0] is not None) >= 2:
+                t_two = time.perf_counter()
+            if t_two is not None and time.perf_counter() - t_two > GRACIA_S:
+                break
+            time.sleep(0.05)
+        model = {k: (b.get("v", (None, type(b.get("e")).__name__)) if not th.is_alive()
+                     else (None, "lenta" if t_two is not None else "TimeoutError"))
+                 for k, (th, b) in jobs.items()}
+        # paid for: every call that answered (used or not) and every one still running past the cap
+        calls = sum(1 for r, e in model.values() if r is not None or e in ("TimeoutError", "lenta"))
+        model_ok = [(k, (r, _parse(r))) for k, (r, _) in model.items() if r is not None]
+        # start the second passes now, on what the model reads say, without waiting for the local OCR
+        if DOT_PASS and model_ok:
+            state = _vote([rp for _, rp in model_ok])[1]
+            if state["dot"] in _UNSETTLED:
+                early_passes["dot"] = _start(lambda: _dot_read(path, llm_model))
+            if state["medida"] in _UNSETTLED or state["servicio"] in _UNSETTLED:
+                early_passes["size"] = _start(lambda: _tile_read(path, llm_model))
+        local_job[0].join()
+        r, err = local_job[1].get("v", ([], [type(local_job[1].get("e")).__name__]))
+        reads += r
+        errors += err
+        used.append("local")
+        a_read, a_err = model["A"]
+        if a_read is None and model["B"][0] is not None:  # A slow or failed (rate limit): B stands in for it
+            if a_err != "lenta":
+                errors.append(a_err)
+            a_read, a_err = model.pop("B")
+            model["B"] = (None, None)
+        if a_read is None:
+            errors.append(a_err)
+            respaldo = _RESPALDO.get(a_err or "", "sin_respuesta")
+            llm_model, early_passes, calls = None, {}, 0  # as the sequential path: the fallback costs nothing
+            if not any(_group_value(pp, "medida") for _, pp in reads):  # local alone after all: give it its tiles
+                r, err = _local_reads(path)
+                reads[:] = r
+                errors += err
+        else:
+            used.append("barato")
+            reads.append((a_read, _parse(a_read)))
+            if all(a == "unanime" for a in _vote(reads)[1].values()):
+                confirmed = True
+            else:  # same reads as the sequential path: B, then C only if A and B disagree
+                ab = [(a_read, _parse(a_read))]
+                b_read, b_err = model["B"]
+                if b_read is not None:
+                    ab.append((b_read, _parse(b_read)))
+                elif b_err and b_err != "lenta":
+                    errors.append(b_err)
+                if "C" in model and model["C"][0] is not None and _need_c(ab):
+                    ab.append((model["C"][0], _parse(model["C"][0])))
+                reads += ab[1:]
+        motor = "hecho"
+    elif motor == "auto" and CONFIRM:
         # D-039: the cheap model reads the photo IN PARALLEL with the local OCR (read A, resized crop); if the two
         # agree on every group we are done (2 reads); otherwise reads B (+C) of the model break the tie, A coming
         # from core.llm's cache. Every read is validated by the N1 rules before the vote, so a size that does not
@@ -563,12 +667,19 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         if state["medida"] in _UNSETTLED or state["servicio"] in _UNSETTLED:
             jobs["size"] = _tile_read
         box: dict = {}
-        threads = [threading.Thread(target=lambda k=k, fn=fn: box.update({k: fn(path, llm_model)}), daemon=True)
-                   for k, fn in jobs.items()]
-        for th in threads:
-            th.start()
-        for th in threads:
+        threads = []
+        for k in list(early_passes):  # started early (parallel path): an unneeded one is paid for, not used
+            if k not in jobs:
+                calls += 1
+        for k, fn in jobs.items():
+            if k in early_passes:
+                threads.append((k, early_passes[k]))
+            else:
+                threads.append((k, _start(lambda fn=fn: fn(path, llm_model))))
+        for k, (th, b) in threads:
             th.join(LLM_TIMEOUT_S + 2)
+            if "v" in b:
+                box[k] = b["v"]
         if "dot" in jobs:
             dot_read, n = box.get("dot", (None, 1))
             calls += n
@@ -591,7 +702,7 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         out = _compose(reads, local_only=(used == ["local"]), dot_override=dot_read, size_override=size_read)
         if size_pass is not None:
             out["pase_teselas"] = size_pass
-        if used == ["local", "barato"] and calls == 1:
+        if used == ["local", "barato"] and (calls == 1 or confirmed):
             out["confirmado"] = True  # the cheap model confirmed the local read
         if dot_pass is not None:
             out["pase_dot"] = dot_pass
