@@ -158,7 +158,7 @@ async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, dano
   const [gltf, doc] = await Promise.all([new GLTFLoader().loadAsync(BASE + glb), fetch(BASE + pinesUrl).then(x => x.json())])
   const raiz = gltf.scene
   const ext = (gltf.parser.json.materials?.[0]?.extras ?? {}) as { point_size_m?: number }
-  raiz.traverse(o => {
+  raiz.traverse((o: THREE.Object3D) => {
     const pts = o as THREE.Points
     if (pts.isPoints) {
       const m = pts.material as THREE.PointsMaterial
@@ -201,7 +201,7 @@ async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFich
   const cuerpo = new THREE.MeshStandardMaterial({ color: 0xf5f8fc, roughness: 0.85, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
   const linea = new THREE.LineBasicMaterial({ color: 0x2563eb })
   const mallas: THREE.Mesh[] = []
-  raiz.traverse(o => { if ((o as THREE.Mesh).isMesh) mallas.push(o as THREE.Mesh) })
+  raiz.traverse((o: THREE.Object3D) => { if ((o as THREE.Mesh).isMesh) mallas.push(o as THREE.Mesh) })
   for (const m of mallas) {
     m.material = cuerpo
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), linea))
@@ -231,13 +231,13 @@ async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFich
 // Layers of a completed reconstruction (n3, T-154): mirrored half and translucent reference body, by node name
 type Capas = { simetria: boolean; carcasa: boolean }
 function aplicarCapas(raiz: THREE.Object3D | undefined, c: Capas) {
-  raiz?.traverse(o => {
+  raiz?.traverse((o: THREE.Object3D) => {
     if (o.name.startsWith('nube_simetria')) o.visible = c.simetria
     else if (o.name.startsWith('carcasa')) o.visible = c.carcasa
   })
 }
 const tieneCapa = (raiz: THREE.Object3D | undefined, prefijo: string) => {
-  let si = false; raiz?.traverse(o => { if (o.name.startsWith(prefijo)) si = true }); return si
+  let si = false; raiz?.traverse((o: THREE.Object3D) => { if (o.name.startsWith(prefijo)) si = true }); return si
 }
 
 export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
@@ -326,7 +326,7 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
       vivo = false
       raizRef.current = undefined; pintarRef.current = undefined
       ro.disconnect(); controls.dispose(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up)
-      scene.traverse(o => {
+      scene.traverse((o: THREE.Object3D) => {
         const m = o as THREE.Mesh
         if (m.isMesh || (o as THREE.Points).isPoints) { m.geometry.dispose(); (m.material as THREE.Material).dispose() }
       })
