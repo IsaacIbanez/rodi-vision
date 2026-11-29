@@ -104,5 +104,67 @@
   ],
   "proyeccion": "angel/proyeccion.json",
   "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
+ },
+ {
+  "clave": "xsara_entrada",
+  "firma": [
+   "otro@0",
+   "otro@0",
+   "otro@0",
+   "otro@0",
+   "otro@0",
+   "otro@0",
+   "otro@4",
+   "aleta_delantera_izquierda@10",
+   "aleta_delantera_derecha@11",
+   "faro_delantero_derecho@13",
+   "parachoques_delantero@13",
+   "faro_delantero_izquierdo@15",
+   "rejilla@16",
+   "parachoques_delantero@17",
+   "llanta_delantera_derecha@21",
+   "otro@22",
+   "otro@25",
+   "otro@29",
+   "parachoques_trasero@33"
+  ],
+  "glb": "xsara_entrada/reconstruccion.glb",
+  "pines": "xsara_entrada/pines_reconstruccion.json",
+  "malla": "xsara_entrada/malla.glb",
+  "proyeccion": "xsara_entrada/proyeccion.json",
+  "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu",
+  "matricula": "5024 BXN",
+  "pintura": [
+   0.52,
+   0.53,
+   0.55
+  ]
+ },
+ {
+  "clave": "xsara_salida",
+  "firma": [
+   "otro@0",
+   "otro@4",
+   "otro@8",
+   "otro@11",
+   "otro@11",
+   "otro@15",
+   "otro@18",
+   "otro@18",
+   "faro_delantero_derecho@22",
+   "faro_delantero_izquierdo@22",
+   "otro@26"
+  ],
+  "glb": "xsara_salida/reconstruccion.glb",
+  "pines": "xsara_salida/pines_reconstruccion.json",
+  "malla": "xsara_salida/malla.glb",
+  "proyeccion": "xsara_salida/proyeccion.json",
+  "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu",
+  "matricula": "5024 BXN",
+  "pintura": [
+   0.52,
+   0.53,
+   0.55
+  ]
  }
 ]

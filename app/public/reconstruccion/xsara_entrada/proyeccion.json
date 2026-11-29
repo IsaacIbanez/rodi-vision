@@ -1,0 +1,1383 @@
+{
+ "video": "xsara_entrada.mp4",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "unidades": "m",
+ "malla": "C:/Users/nil/rodi-vision/data/propio/nivel5/xsara/modelo3d/xsara_entrada/malla.glb",
+ "color_real": "#464647",
+ "medidas_m": {
+  "largo": 4.2,
+  "ancho": 2.101,
+  "alto": 1.436
+ },
+ "imagen_vggt_px": [
+  518,
+  518
+ ],
+ "frame_original_px": [
+  720,
+  1280
+ ],
+ "nota": "Cameras: x_cam ∝ R·(p − centro), pixel = K·x_cam on the VGGT image (frame width → 518 px, height centre-cropped). Damages: ray from the camera at the damage time through its 2D point, first mesh hit; metodo 'pieza' = hit was on the wrong side/end for the part, so the part-snapped pin of Track A was dropped onto the mesh instead.",
+ "camaras": [
+  {
+   "t": 0.15,
+   "centro": [
+    -3.736,
+    -0.3559,
+    1.8217
+   ],
+   "R": [
+    [
+     0.110442,
+     -0.99388,
+     -0.00228
+    ],
+    [
+     -0.369601,
+     -0.038941,
+     -0.928374
+    ],
+    [
+     0.922604,
+     0.103374,
+     -0.37164
+    ]
+   ],
+   "K": [
+    [
+     895.934,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     896.605,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 1.65,
+   "centro": [
+    -3.6475,
+    0.4562,
+    1.7552
+   ],
+   "R": [
+    [
+     0.00617,
+     -0.999972,
+     0.004154
+    ],
+    [
+     -0.332113,
+     -0.005968,
+     -0.943221
+    ],
+    [
+     0.94322,
+     0.00444,
+     -0.33214
+    ]
+   ],
+   "K": [
+    [
+     913.977,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     915.405,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 3.45,
+   "centro": [
+    -3.0669,
+    1.5391,
+    1.7315
+   ],
+   "R": [
+    [
+     -0.419312,
+     -0.907294,
+     0.031553
+    ],
+    [
+     -0.298667,
+     0.105043,
+     -0.948559
+    ],
+    [
+     0.857307,
+     -0.407165,
+     -0.315025
+    ]
+   ],
+   "K": [
+    [
+     880.719,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     881.552,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 5.25,
+   "centro": [
+    -2.1705,
+    2.291,
+    1.7077
+   ],
+   "R": [
+    [
+     -0.6976,
+     -0.715124,
+     0.044181
+    ],
+    [
+     -0.300846,
+     0.236393,
+     -0.92391
+    ],
+    [
+     0.650266,
+     -0.657811,
+     -0.38005
+    ]
+   ],
+   "K": [
+    [
+     862.25,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     863.474,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 7.05,
+   "centro": [
+    -1.0878,
+    2.7383,
+    1.7075
+   ],
+   "R": [
+    [
+     -0.873433,
+     -0.485554,
+     0.036779
+    ],
+    [
+     -0.215753,
+     0.318178,
+     -0.923154
+    ],
+    [
+     0.436539,
+     -0.814248,
+     -0.382667
+    ]
+   ],
+   "K": [
+    [
+     895.665,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     896.449,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 8.85,
+   "centro": [
+    0.226,
+    2.9899,
+    1.7138
+   ],
+   "R": [
+    [
+     -0.938465,
+     -0.3373,
+     0.074242
+    ],
+    [
+     -0.196515,
+     0.344725,
+     -0.917903
+    ],
+    [
+     0.284016,
+     -0.876009,
+     -0.389797
+    ]
+   ],
+   "K": [
+    [
+     906.341,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     907.459,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 10.65,
+   "centro": [
+    1.7367,
+    2.7685,
+    1.67
+   ],
+   "R": [
+    [
+     -0.99248,
+     -0.091565,
+     0.081236
+    ],
+    [
+     -0.111895,
+     0.409589,
+     -0.905382
+    ],
+    [
+     0.049627,
+     -0.907663,
+     -0.416755
+    ]
+   ],
+   "K": [
+    [
+     870.205,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     870.679,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 12.45,
+   "centro": [
+    2.9856,
+    2.2836,
+    1.7254
+   ],
+   "R": [
+    [
+     -0.925363,
+     0.370461,
+     0.080382
+    ],
+    [
+     0.09733,
+     0.437123,
+     -0.89412
+    ],
+    [
+     -0.366373,
+     -0.819562,
+     -0.440555
+    ]
+   ],
+   "K": [
+    [
+     872.42,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     873.16,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 14.25,
+   "centro": [
+    3.6924,
+    1.3411,
+    1.7611
+   ],
+   "R": [
+    [
+     -0.656516,
+     0.740329,
+     0.144567
+    ],
+    [
+     0.270879,
+     0.41026,
+     -0.87081
+    ],
+    [
+     -0.703996,
+     -0.532541,
+     -0.469882
+    ]
+   ],
+   "K": [
+    [
+     849.959,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     851.667,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 16.05,
+   "centro": [
+    4.108,
+    0.3491,
+    1.8507
+   ],
+   "R": [
+    [
+     -0.291083,
+     0.951305,
+     0.101433
+    ],
+    [
+     0.409034,
+     0.219596,
+     -0.885702
+    ],
+    [
+     -0.864848,
+     -0.216323,
+     -0.453037
+    ]
+   ],
+   "K": [
+    [
+     838.077,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     834.18,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 17.55,
+   "centro": [
+    3.9572,
+    -0.8843,
+    1.7284
+   ],
+   "R": [
+    [
+     0.174031,
+     0.980434,
+     0.091994
+    ],
+    [
+     0.42544,
+     0.009394,
+     -0.904938
+    ],
+    [
+     -0.888096,
+     0.196625,
+     -0.415481
+    ]
+   ],
+   "K": [
+    [
+     832.503,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     829.215,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 19.35,
+   "centro": [
+    3.5209,
+    -1.7942,
+    1.748
+   ],
+   "R": [
+    [
+     0.558699,
+     0.82892,
+     0.027341
+    ],
+    [
+     0.361207,
+     -0.213517,
+     -0.907711
+    ],
+    [
+     -0.746582,
+     0.517013,
+     -0.418704
+    ]
+   ],
+   "K": [
+    [
+     842.467,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     842.44,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 21.15,
+   "centro": [
+    2.2836,
+    -2.2385,
+    1.8227
+   ],
+   "R": [
+    [
+     0.883277,
+     0.467992,
+     0.028365
+    ],
+    [
+     0.222176,
+     -0.36452,
+     -0.904302
+    ],
+    [
+     -0.412867,
+     0.805052,
+     -0.425949
+    ]
+   ],
+   "K": [
+    [
+     852.919,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     854.587,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 22.95,
+   "centro": [
+    1.0749,
+    -2.2841,
+    1.6303
+   ],
+   "R": [
+    [
+     0.976713,
+     0.21455,
+     -0.000844
+    ],
+    [
+     0.078882,
+     -0.362754,
+     -0.92854
+    ],
+    [
+     -0.199524,
+     0.906851,
+     -0.37123
+    ]
+   ],
+   "K": [
+    [
+     965.113,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     966.934,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 24.75,
+   "centro": [
+    0.358,
+    -2.1839,
+    1.6488
+   ],
+   "R": [
+    [
+     0.977128,
+     0.206986,
+     0.048755
+    ],
+    [
+     0.11852,
+     -0.33973,
+     -0.933025
+    ],
+    [
+     -0.176559,
+     0.917464,
+     -0.356492
+    ]
+   ],
+   "K": [
+    [
+     958.546,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     962.203,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 26.55,
+   "centro": [
+    -0.7264,
+    -1.9061,
+    1.686
+   ],
+   "R": [
+    [
+     0.972058,
+     0.205592,
+     0.113298
+    ],
+    [
+     0.20003,
+     -0.47286,
+     -0.858133
+    ],
+    [
+     -0.122851,
+     0.856817,
+     -0.500771
+    ]
+   ],
+   "K": [
+    [
+     893.901,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     896.638,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 28.35,
+   "centro": [
+    -1.7288,
+    -1.8391,
+    1.7366
+   ],
+   "R": [
+    [
+     0.993449,
+     0.055216,
+     0.100048
+    ],
+    [
+     0.113992,
+     -0.540323,
+     -0.833701
+    ],
+    [
+     0.008024,
+     0.839644,
+     -0.543078
+    ]
+   ],
+   "K": [
+    [
+     922.06,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     919.06,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 30.15,
+   "centro": [
+    -2.8073,
+    -1.3417,
+    1.7101
+   ],
+   "R": [
+    [
+     0.84092,
+     -0.533944,
+     0.088074
+    ],
+    [
+     -0.243391,
+     -0.518529,
+     -0.819688
+    ],
+    [
+     0.483336,
+     0.667856,
+     -0.565999
+    ]
+   ],
+   "K": [
+    [
+     871.36,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     868.2,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 31.95,
+   "centro": [
+    -3.4953,
+    -0.547,
+    1.7421
+   ],
+   "R": [
+    [
+     0.473913,
+     -0.880136,
+     0.02771
+    ],
+    [
+     -0.420032,
+     -0.253602,
+     -0.871355
+    ],
+    [
+     0.773938,
+     0.401307,
+     -0.48987
+    ]
+   ],
+   "K": [
+    [
+     874.409,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     874.545,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "t": 33.75,
+   "centro": [
+    -3.7183,
+    0.288,
+    1.8111
+   ],
+   "R": [
+    [
+     -0.086007,
+     -0.994806,
+     0.054437
+    ],
+    [
+     -0.500021,
+     -0.004159,
+     -0.866003
+    ],
+    [
+     0.861732,
+     -0.101701,
+     -0.497067
+    ]
+   ],
+   "K": [
+    [
+     902.383,
+     0.0,
+     259.0
+    ],
+    [
+     0.0,
+     903.526,
+     259.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  }
+ ],
+ "danos": [
+  {
+   "id": 1,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 0.1,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.826,
+    -0.142,
+    1.052
+   ],
+   "normal": [
+    -0.419,
+    0.0,
+    0.908
+   ]
+  },
+  {
+   "id": 2,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 0.1,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.826,
+    -0.142,
+    1.052
+   ],
+   "normal": [
+    -0.419,
+    0.0,
+    0.908
+   ]
+  },
+  {
+   "id": 3,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 0.1,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.826,
+    -0.142,
+    1.052
+   ],
+   "normal": [
+    -0.419,
+    0.0,
+    0.908
+   ]
+  },
+  {
+   "id": 4,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 0.1,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.826,
+    -0.142,
+    1.052
+   ],
+   "normal": [
+    -0.419,
+    0.0,
+    0.908
+   ]
+  },
+  {
+   "id": 5,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 0.1,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.826,
+    -0.142,
+    1.052
+   ],
+   "normal": [
+    -0.419,
+    0.0,
+    0.908
+   ]
+  },
+  {
+   "id": 6,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 0.1,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.826,
+    -0.142,
+    1.052
+   ],
+   "normal": [
+    -0.419,
+    0.0,
+    0.908
+   ]
+  },
+  {
+   "id": 7,
+   "pieza": "otro",
+   "lado": "izquierda",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 4.0,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.085,
+    0.725,
+    1.012
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "id": 8,
+   "pieza": "aleta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "leve",
+   "descripcion": "Abolladura leve con alteración de pintura",
+   "t": 10.2,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.603,
+    0.797,
+    0.763
+   ],
+   "normal": [
+    0.556,
+    0.0,
+    0.831
+   ]
+  },
+  {
+   "id": 9,
+   "pieza": "aleta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "abolladura",
+   "gravedad": "leve",
+   "descripcion": "Abolladura leve en la aleta delantera derecha",
+   "t": 11.0,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.214,
+    -0.688,
+    0.948
+   ],
+   "normal": [
+    0.233,
+    0.0,
+    0.972
+   ]
+  },
+  {
+   "id": 10,
+   "pieza": "faro_delantero_derecho",
+   "lado": "derecha",
+   "tipo": "optica_opaca",
+   "gravedad": "media",
+   "descripcion": "Faro delantero derecho amarillento y opaco",
+   "t": 12.6,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    2.026,
+    -0.177,
+    0.43
+   ],
+   "normal": [
+    0.917,
+    0.0,
+    0.399
+   ]
+  },
+  {
+   "id": 11,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "Rozadura y rasguño en la esquina del parachoques delantero",
+   "t": 12.6,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.953,
+    0.012,
+    0.514
+   ],
+   "normal": [
+    0.447,
+    0.0,
+    0.894
+   ]
+  },
+  {
+   "id": 12,
+   "pieza": "faro_delantero_izquierdo",
+   "lado": "izquierda",
+   "tipo": "optica_opaca",
+   "gravedad": "leve",
+   "descripcion": "Faro desgastado y opaco por el sol",
+   "t": 15.0,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.937,
+    0.199,
+    0.775
+   ],
+   "normal": [
+    0.233,
+    0.0,
+    0.972
+   ]
+  },
+  {
+   "id": 13,
+   "pieza": "rejilla",
+   "lado": "delante",
+   "tipo": "rotura",
+   "gravedad": "leve",
+   "descripcion": "Logotipo de la rejilla desprendido o dañado",
+   "t": 16.2,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.953,
+    -0.205,
+    0.741
+   ],
+   "normal": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 14,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "golpe",
+   "gravedad": "leve",
+   "descripcion": "Chapa de la matrícula doblada y deformada",
+   "t": 17.0,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.937,
+    -0.454,
+    0.775
+   ],
+   "normal": [
+    0.233,
+    0.0,
+    0.972
+   ]
+  },
+  {
+   "id": 15,
+   "pieza": "llanta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "descripcion": "tapacubos delantero derecho rascado y desgastado",
+   "t": 20.8,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.538,
+    -0.791,
+    0.534
+   ],
+   "normal": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": 16,
+   "pieza": "otro",
+   "lado": "derecha",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 22.1,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.078,
+    -0.644,
+    0.981
+   ],
+   "normal": [
+    0.233,
+    0.0,
+    0.972
+   ]
+  },
+  {
+   "id": 17,
+   "pieza": "otro",
+   "lado": "derecha",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 25.3,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -0.221,
+    -0.719,
+    1.045
+   ],
+   "normal": [
+    0.0,
+    -0.946,
+    0.324
+   ]
+  },
+  {
+   "id": 18,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "descripcion": "",
+   "t": 29.4,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.879,
+    -0.307,
+    0.831
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 19,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "rozadura superficial en la esquina inferior derecha del parachoques",
+   "t": 33.4,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.879,
+    0.123,
+    0.77
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "revision": {
+  "danos": 19,
+  "en_su_zona": 19,
+  "fuera": []
+ }
+}

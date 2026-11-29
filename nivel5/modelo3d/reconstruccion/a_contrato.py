@@ -321,6 +321,8 @@ def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_punt
     from nivel5 import modelo3d as gen
     folder = out_dir / video
     vpath = ROOT / "data" / "rodi" / "nivel5" / f"{video}.mp4"
+    if not vpath.is_file():  # our own videos (T-196: data/propio/nivel5/xsara_entrada.mp4)
+        vpath = ROOT / "data" / "propio" / "nivel5" / f"{video}.mp4"
     by_id = {d.get("id"): d for d in danos}
     for p in rec:
         p["frame"] = gen._thumb(by_id.get(p["id"], {}), vpath, folder / "frames" / f"{p['id']:02d}.jpg")

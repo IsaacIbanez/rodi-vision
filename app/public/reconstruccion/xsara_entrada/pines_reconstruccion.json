@@ -1,0 +1,408 @@
+{
+ "video": "xsara_entrada.mp4",
+ "origen": "reconstruccion",
+ "unidades": "m",
+ "escala": "normalizada",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "modelo": "reconstruccion.glb",
+ "modelo_bytes": 1681524,
+ "puntos": 101307,
+ "completado": {
+  "simetria_puntos": 0,
+  "carcasa_generica": true,
+  "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
+ },
+ "metodo": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu",
+ "alineacion": {
+  "frente_por": "frontal",
+  "escala_m_por_unidad": 4.463168621063232,
+  "largo_m": 4.2,
+  "ancho_m": 2.100921869277954,
+  "alto_m": 1.43608558177948
+ },
+ "analisis": "completo",
+ "matricula": "5024 BXN",
+ "vehiculo": "Citroën Xsara (gris)",
+ "pines": [
+  {
+   "id": 1,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.946,
+    -0.154,
+    1.095
+   ],
+   "normal": [
+    -0.922,
+    -0.104,
+    0.374
+   ],
+   "frame": "frames/01.jpg",
+   "t": 0.1,
+   "descripcion": ""
+  },
+  {
+   "id": 2,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.946,
+    -0.154,
+    1.095
+   ],
+   "normal": [
+    -0.922,
+    -0.104,
+    0.374
+   ],
+   "frame": "frames/02.jpg",
+   "t": 0.1,
+   "descripcion": ""
+  },
+  {
+   "id": 3,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.946,
+    -0.154,
+    1.095
+   ],
+   "normal": [
+    -0.922,
+    -0.104,
+    0.374
+   ],
+   "frame": "frames/03.jpg",
+   "t": 0.1,
+   "descripcion": ""
+  },
+  {
+   "id": 4,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.946,
+    -0.154,
+    1.095
+   ],
+   "normal": [
+    -0.922,
+    -0.104,
+    0.374
+   ],
+   "frame": "frames/04.jpg",
+   "t": 0.1,
+   "descripcion": ""
+  },
+  {
+   "id": 5,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.946,
+    -0.154,
+    1.095
+   ],
+   "normal": [
+    -0.922,
+    -0.104,
+    0.374
+   ],
+   "frame": "frames/05.jpg",
+   "t": 0.1,
+   "descripcion": ""
+  },
+  {
+   "id": 6,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.946,
+    -0.154,
+    1.095
+   ],
+   "normal": [
+    -0.922,
+    -0.104,
+    0.374
+   ],
+   "frame": "frames/06.jpg",
+   "t": 0.1,
+   "descripcion": ""
+  },
+  {
+   "id": 7,
+   "pieza": "otro",
+   "lado": "izquierda",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.699,
+    0.892,
+    1.212
+   ],
+   "normal": [
+    -0.855,
+    0.404,
+    0.325
+   ],
+   "frame": "frames/07.jpg",
+   "t": 4.0,
+   "descripcion": ""
+  },
+  {
+   "id": 8,
+   "pieza": "aleta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "leve",
+   "xyz": [
+    1.83,
+    0.915,
+    0.754
+   ],
+   "normal": [
+    -0.045,
+    0.896,
+    0.442
+   ],
+   "frame": "frames/08.jpg",
+   "t": 10.2,
+   "descripcion": "Abolladura leve con alteración de pintura"
+  },
+  {
+   "id": 9,
+   "pieza": "aleta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "abolladura",
+   "gravedad": "leve",
+   "xyz": [
+    1.83,
+    0.915,
+    0.754
+   ],
+   "normal": [
+    -0.045,
+    0.896,
+    0.442
+   ],
+   "frame": "frames/09.jpg",
+   "t": 11.0,
+   "descripcion": "Abolladura leve en la aleta delantera derecha"
+  },
+  {
+   "id": 10,
+   "pieza": "faro_delantero_derecho",
+   "lado": "derecha",
+   "tipo": "optica_opaca",
+   "gravedad": "media",
+   "xyz": [
+    2.234,
+    0.707,
+    0.917
+   ],
+   "normal": [
+    0.391,
+    0.819,
+    0.42
+   ],
+   "frame": "frames/10.jpg",
+   "t": 12.6,
+   "descripcion": "Faro delantero derecho amarillento y opaco"
+  },
+  {
+   "id": 11,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    2.234,
+    0.707,
+    0.917
+   ],
+   "normal": [
+    0.391,
+    0.819,
+    0.42
+   ],
+   "frame": "frames/11.jpg",
+   "t": 12.6,
+   "descripcion": "Rozadura y rasguño en la esquina del parachoques delantero"
+  },
+  {
+   "id": 12,
+   "pieza": "faro_delantero_izquierdo",
+   "lado": "izquierda",
+   "tipo": "optica_opaca",
+   "gravedad": "leve",
+   "xyz": [
+    2.296,
+    0.488,
+    0.924
+   ],
+   "normal": [
+    0.76,
+    0.464,
+    0.456
+   ],
+   "frame": "frames/12.jpg",
+   "t": 15.0,
+   "descripcion": "Faro desgastado y opaco por el sol"
+  },
+  {
+   "id": 13,
+   "pieza": "rejilla",
+   "lado": "delante",
+   "tipo": "rotura",
+   "gravedad": "leve",
+   "xyz": [
+    0.816,
+    -0.838,
+    0.088
+   ],
+   "normal": [
+    0.84,
+    0.303,
+    0.45
+   ],
+   "frame": "frames/13.jpg",
+   "t": 16.2,
+   "descripcion": "Logotipo de la rejilla desprendido o dañado"
+  },
+  {
+   "id": 14,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "golpe",
+   "gravedad": "leve",
+   "xyz": [
+    2.332,
+    -0.634,
+    0.973
+   ],
+   "normal": [
+    0.898,
+    -0.139,
+    0.418
+   ],
+   "frame": "frames/14.jpg",
+   "t": 17.0,
+   "descripcion": "Chapa de la matrícula doblada y deformada"
+  },
+  {
+   "id": 15,
+   "pieza": "llanta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    1.581,
+    -0.874,
+    1.09
+   ],
+   "normal": [
+    0.413,
+    -0.802,
+    0.431
+   ],
+   "frame": "frames/15.jpg",
+   "t": 20.8,
+   "descripcion": "tapacubos delantero derecho rascado y desgastado"
+  },
+  {
+   "id": 16,
+   "pieza": "otro",
+   "lado": "derecha",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    0.72,
+    -0.664,
+    0.968
+   ],
+   "normal": [
+    0.199,
+    -0.907,
+    0.371
+   ],
+   "frame": "frames/16.jpg",
+   "t": 22.1,
+   "descripcion": ""
+  },
+  {
+   "id": 17,
+   "pieza": "otro",
+   "lado": "derecha",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    0.138,
+    -0.856,
+    1.1
+   ],
+   "normal": [
+    0.151,
+    -0.914,
+    0.377
+   ],
+   "frame": "frames/17.jpg",
+   "t": 25.3,
+   "descripcion": ""
+  },
+  {
+   "id": 18,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -2.04,
+    -0.285,
+    0.816
+   ],
+   "normal": [
+    -0.485,
+    -0.668,
+    0.565
+   ],
+   "frame": "frames/18.jpg",
+   "t": 29.4,
+   "descripcion": ""
+  },
+  {
+   "id": 19,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -2.06,
+    0.093,
+    0.852
+   ],
+   "normal": [
+    -0.861,
+    0.101,
+    0.498
+   ],
+   "frame": "frames/19.jpg",
+   "t": 33.4,
+   "descripcion": "rozadura superficial en la esquina inferior derecha del parachoques"
+  }
+ ]
+}

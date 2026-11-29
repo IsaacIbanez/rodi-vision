@@ -1,0 +1,248 @@
+{
+ "video": "xsara_salida.mp4",
+ "origen": "reconstruccion",
+ "unidades": "m",
+ "escala": "normalizada",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "modelo": "reconstruccion.glb",
+ "modelo_bytes": 2091040,
+ "puntos": 126902,
+ "completado": {
+  "simetria_puntos": 0,
+  "carcasa_generica": true,
+  "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
+ },
+ "metodo": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu",
+ "alineacion": {
+  "frente_por": "frontal",
+  "escala_m_por_unidad": 2.874626874923706,
+  "largo_m": 4.2,
+  "ancho_m": 2.066877603530884,
+  "alto_m": 1.2842298746109009
+ },
+ "analisis": "completo",
+ "matricula": "5024 BXN",
+ "vehiculo": "Citroën Xsara (gris)",
+ "pines": [
+  {
+   "id": 1,
+   "pieza": "otro",
+   "lado": "derecha",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    1.016,
+    0.961,
+    0.849
+   ],
+   "normal": [
+    -0.129,
+    0.876,
+    0.465
+   ],
+   "frame": "frames/01.jpg",
+   "t": 0.2,
+   "descripcion": ""
+  },
+  {
+   "id": 2,
+   "pieza": "otro",
+   "lado": "derecha",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -0.85,
+    0.704,
+    0.88
+   ],
+   "normal": [
+    -0.3,
+    0.878,
+    0.374
+   ],
+   "frame": "frames/02.jpg",
+   "t": 4.0,
+   "descripcion": ""
+  },
+  {
+   "id": 3,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -2.198,
+    0.558,
+    0.958
+   ],
+   "normal": [
+    -0.551,
+    0.738,
+    0.391
+   ],
+   "frame": "frames/03.jpg",
+   "t": 7.6,
+   "descripcion": ""
+  },
+  {
+   "id": 4,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -0.871,
+    0.454,
+    0.076
+   ],
+   "normal": [
+    -0.696,
+    -0.586,
+    0.414
+   ],
+   "frame": "frames/04.jpg",
+   "t": 10.8,
+   "descripcion": ""
+  },
+  {
+   "id": 5,
+   "pieza": "otro",
+   "lado": "detras",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -0.871,
+    0.454,
+    0.076
+   ],
+   "normal": [
+    -0.696,
+    -0.586,
+    0.414
+   ],
+   "frame": "frames/05.jpg",
+   "t": 10.8,
+   "descripcion": ""
+  },
+  {
+   "id": 6,
+   "pieza": "otro",
+   "lado": "izquierda",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    -1.457,
+    -1.059,
+    0.953
+   ],
+   "normal": [
+    -0.243,
+    -0.807,
+    0.538
+   ],
+   "frame": "frames/06.jpg",
+   "t": 14.8,
+   "descripcion": ""
+  },
+  {
+   "id": 7,
+   "pieza": "otro",
+   "lado": "delante",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    1.392,
+    -0.553,
+    0.773
+   ],
+   "normal": [
+    0.142,
+    -0.806,
+    0.574
+   ],
+   "frame": "frames/07.jpg",
+   "t": 18.1,
+   "descripcion": ""
+  },
+  {
+   "id": 8,
+   "pieza": "otro",
+   "lado": "delante",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    1.392,
+    -0.553,
+    0.773
+   ],
+   "normal": [
+    0.142,
+    -0.806,
+    0.574
+   ],
+   "frame": "frames/08.jpg",
+   "t": 18.1,
+   "descripcion": ""
+  },
+  {
+   "id": 9,
+   "pieza": "faro_delantero_derecho",
+   "lado": "derecha",
+   "tipo": "optica_opaca",
+   "gravedad": "media",
+   "xyz": [
+    1.85,
+    0.089,
+    0.68
+   ],
+   "normal": [
+    0.682,
+    -0.437,
+    0.586
+   ],
+   "frame": "frames/09.jpg",
+   "t": 22.0,
+   "descripcion": "faro amarillento y con pérdida de transparencia"
+  },
+  {
+   "id": 10,
+   "pieza": "faro_delantero_izquierdo",
+   "lado": "izquierda",
+   "tipo": "optica_opaca",
+   "gravedad": "media",
+   "xyz": [
+    1.85,
+    0.089,
+    0.68
+   ],
+   "normal": [
+    0.682,
+    -0.437,
+    0.586
+   ],
+   "frame": "frames/10.jpg",
+   "t": 22.0,
+   "descripcion": "faro amarillento y con pérdida de transparencia"
+  },
+  {
+   "id": 11,
+   "pieza": "otro",
+   "lado": "delante",
+   "tipo": "otro",
+   "gravedad": null,
+   "xyz": [
+    1.291,
+    1.007,
+    0.78
+   ],
+   "normal": [
+    0.587,
+    0.608,
+    0.535
+   ],
+   "frame": "frames/11.jpg",
+   "t": 25.5,
+   "descripcion": ""
+  }
+ ]
+}

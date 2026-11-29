@@ -24,6 +24,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const q = new URLSearchParams(location.search);
 const video = q.get('video') || 'sergi';
+const coche = q.get('coche');  // our own videos: ?coche=xsara&video=xsara_entrada (data/propio/nivel5/<coche>/)
+const DIR = coche ? `../../data/propio/nivel5/${coche}/` : null;
 const info = document.getElementById('info'), panel = document.getElementById('dano');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
@@ -35,9 +37,9 @@ scene.add(new THREE.GridHelper(10, 20, 0xb0bccc, 0xd5dde6));
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.01, 200);
 const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
 
-const doc = await fetch(`../../data/rodi/nivel5/proyeccion/${video}.json`).then(r => r.ok ? r.json() : null);
+const doc = await fetch(DIR ? `${DIR}proyeccion/${video}.json` : `../../data/rodi/nivel5/proyeccion/${video}.json`).then(r => r.ok ? r.json() : null);
 if (!doc) { info.textContent = `No hi ha projecció per a ${video}.`; throw new Error('json'); }
-const gltf = await new GLTFLoader().loadAsync(`../../data/rodi/nivel5/modelo3d/${video}/malla.glb`);
+const gltf = await new GLTFLoader().loadAsync(DIR ? `${DIR}modelo3d/${video}/malla.glb` : `../../data/rodi/nivel5/modelo3d/${video}/malla.glb`);
 const car = gltf.scene;
 // same placement as nivel5/proyeccion: uniform scale to the car length, centred on the footprint, wheels on y=0
 let box = new THREE.Box3().setFromObject(car), size = box.getSize(new THREE.Vector3());
@@ -110,13 +112,13 @@ renderer.domElement.addEventListener('click', e => {
   const d = hit.object.userData;
   const metode = { rayo_camara: 'situat amb la càmera del vídeo', pieza: 'situat per peça' }[d.metodo] || d.metodo;
   panel.innerHTML = `<b>${(d.pieza || '').replaceAll('_', ' ')}</b> · ${d.tipo || ''} · ${d.gravedad || ''}<br>${d.descripcion || ''}<br><small>t = ${d.t} s · ${metode}</small>`
-    + `<img src="../../data/rodi/nivel5/modelo3d/${video}/frames/${String(d.id).padStart(2, '0')}.jpg" onerror="this.remove()">`;
+    + `<img src="${DIR ? DIR + 'modelo3d' : '../../data/rodi/nivel5/modelo3d'}/${video}/frames/${String(d.id).padStart(2, '0')}.jpg" onerror="this.remove()">`;
   panel.style.display = 'block';
 });
 const n = pins.length;
 info.innerHTML = `<b>${video}</b> · ${n} danys sobre el cotxe<br>arrossega per girar, roda per apropar, toca un punt per veure'l<br>`
-  + ['sergi', 'jordi', 'elisenda', 'bea', 'angel'].map(v => `<a href="?video=${v}">${v}</a>`).join('')
-  + `<br><a href="?video=${video}&cams=1">mostra el camí de la càmera</a>`
+  + ['sergi', 'jordi', 'elisenda', 'bea', 'angel'].map(v => `<a href="?video=${v}">${v}</a>`).join('') + ['xsara_entrada', 'xsara_salida'].map(v => `<a href="?coche=xsara&video=${v}">${v}</a>`).join('')
+  + `<br><a href="?${coche ? `coche=${coche}&` : ''}video=${video}&cams=1">mostra el camí de la càmera</a>`
   + `<br>Estil <label><input type="radio" name="e" value="punts" checked> punts</label> <label><input type="radio" name="e" value="solid"> sòlid</label>`
   + `<br>Mida dels punts <input id="mida" type="range" min="4" max="50" value="20">`;
 document.querySelectorAll('input[name=e]').forEach(r => { r.checked = r.value === (q.get('estil') || 'punts'); r.onchange = () => posaEstil(r.value); });

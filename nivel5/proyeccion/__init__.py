@@ -338,10 +338,10 @@ def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: t
     return out
 
 
-def color_real(video: str) -> str | None:
+def color_real(video: str, mod3d: Path = MOD3D, audit: Path = AUDIT) -> str | None:
     """Body colour of the real car (hex) from Track A's cleaned VGGT cloud: points on the doors (sides, mid height,
     middle of the length), darkest half (tyres, shadows, glass, shade) and brightest 5 % (reflections) dropped, median RGB."""
-    ply = MOD3D / video / "reconstruccion.ply"
+    ply = mod3d / video / "reconstruccion.ply"
     if not ply.is_file():
         return None
     data = ply.read_bytes()
@@ -358,7 +358,7 @@ def color_real(video: str) -> str | None:
     lo, hi = np.percentile(lum, [50, 95])
     c = c[(lum >= lo) & (lum <= hi)]
     rgb = np.median(c, axis=0) / 255
-    return _hex(_con_nombre(rgb, _nombre_color(video)))
+    return _hex(_con_nombre(rgb, _nombre_color(video, mod3d, audit)))
 
 
 NOMBRES = {"blanco": (0.92, 0.92, 0.91), "gris": (0.55, 0.56, 0.58), "plata": (0.75, 0.76, 0.78),
@@ -372,9 +372,9 @@ def _hex(rgb) -> str:
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
-def _nombre_color(video: str) -> str | None:
+def _nombre_color(video: str, mod3d: Path = MOD3D, audit: Path = AUDIT) -> str | None:
     """Colour word of the car from the detection / Rodi's sheet, e.g. 'Renault Megane I (azul)' → 'azul'."""
-    for f in (MOD3D / video / "pines_reconstruccion.json", AUDIT / f"{video}_deteccion.json"):
+    for f in (mod3d / video / "pines_reconstruccion.json", audit / f"{video}_deteccion.json"):
         if f.is_file():
             veh = str(json.loads(f.read_text(encoding="utf-8")).get("vehiculo") or "").lower()
             for k in NOMBRES:
@@ -421,12 +421,15 @@ def revision(danos: list[dict], tris: np.ndarray, largo: float) -> dict:
     return {"danos": len(danos), "en_su_zona": len(danos) - len(malos), "fuera": malos}
 
 
-def build(video: str, malla: str | None = None, out_dir: Path = OUT) -> dict:
+def build(video: str, malla: str | None = None, out_dir: Path = OUT, audit: Path = AUDIT, mod3d: Path = MOD3D,
+          deteccion: Path | None = None) -> dict:
+    """audit = folder of <video>_deteccion.json, mod3d = folder of <video>/pines_reconstruccion.json (Track A);
+    defaults = Rodi's videos, other folders for our own videos (e.g. data/propio/nivel5/xsara/)."""
     z = np.load(CACHE / video / "vggt.npz")
-    det_path = AUDIT / f"{video}_deteccion.json"
+    det_path = Path(deteccion) if deteccion else audit / f"{video}_deteccion.json"
     det = json.loads(det_path.read_text(encoding="utf-8")) if det_path.is_file() else {"danos": []}
     danos = det.get("danos", [])
-    rec_path = MOD3D / video / "pines_reconstruccion.json"
+    rec_path = mod3d / video / "pines_reconstruccion.json"
     rec = json.loads(rec_path.read_text(encoding="utf-8")) if rec_path.is_file() else {}
     al = rec.get("alineacion") or {}
     A, b, info = transformacion(z, danos, al.get("largo_m", 4.2))
@@ -444,7 +447,7 @@ def build(video: str, malla: str | None = None, out_dir: Path = OUT) -> dict:
             wh = im.size
     pines_pieza = {p["id"]: p["xyz"] for p in rec.get("pines", []) if p.get("xyz")}
     res = proyectar(danos, cams, tris, wh, largo, pines_pieza, int(z["hw"][1]) if "hw" in z.files else 518)
-    doc = {"video": f"{video}.mp4", "ejes": EJES, "unidades": "m", "malla": malla_origen, "color_real": color_real(video),
+    doc = {"video": f"{video}.mp4", "ejes": EJES, "unidades": "m", "malla": malla_origen, "color_real": color_real(video, mod3d, audit),
            "medidas_m": {"largo": round(largo, 3), "ancho": round(ancho, 3), "alto": round(alto, 3)},
            "imagen_vggt_px": [int(x) for x in z["hw"]] if "hw" in z.files else [518, 518],
            "frame_original_px": list(wh),
