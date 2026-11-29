@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 08:55
-- **Latido:** 2026-11-29 08:55 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** RUN 2 DONE (T-120): no regression, 0 invalid JSON, 743 tests green; N2 94 % cold / 65 % offline, N5 9/9 strict + 21/25 detections. RodiDepth 3 install candidate waiting for Isaac (T33) + near/far experiment (T35); integrated app built (run 46238460724), named after the first install reports. T-208 reveal pushed (n3) → app rebuilding the demo server after its own pass; app takes T-210 (JSON view). n12: T-211 (jury Q&A + consistency). tof: T-182 C-E. Waiting on Isaac: install + scans, daylight Xsara lap (T34), caliper (T31). 10:15 last grading run; 10:30 delivery checklist; delivery 11:00.
+- **Actualizado:** 2026-11-29 09:26
+- **Latido:** 2026-11-29 09:26 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Run 2 clean (no regression). INSTALL: only the integrated app, run 46238975509 (tof's advice, agreed; HUMANOS T33; RodiDepth 3 = reserve) — Isaac has not installed yet. BACKUP demo URL with the T-208 reveal: https://lib-image-fantasy-special.trycloudflare.com (Nil's laptop, n3). app rebuilding Didac's demo server after its own pass. n3: T-210 (JSON view). n12: T-212 (demo.ps1 python launcher) then T-211 (jury Q&A). tof: T-182 C-F. Waiting on Isaac: install + scans (T33, T35), daylight Xsara lap (T34), caliper (T31). 10:15 last grading run; 10:30 checklist; delivery 11:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
