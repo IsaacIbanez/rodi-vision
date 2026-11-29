@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 06:44
-- **Latido:** 2026-11-29 06:44 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** D-045 proprietary LICENSE, D-046 cleaner reception (Didac), D-047 wear-indicator photo out, comparison stays. T-199 app (UI + docs), T-201 n12 (deck), T-196 n3 (xsara pipeline + 3D), T-197 tof (xsara truth + tuning), T-198 tof prio 2 (models review). T-194 done (N2 11 s/photo). Freeze 07:00, T-120 run 2 ~09:00.
+- **Actualizado:** 2026-11-29 06:54
+- **Latido:** 2026-11-29 06:54 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** FREEZE 07:00 announced. T-199 done (D-046/D-047 in app + docs). T-203 app (frozen-main restart + full headless pass), T-201 n12 (deck), T-196 n3 (xsara 3D), T-197 tof (xsara: 8/9 and 7/9 found, 3 false new left), T-198 tof prio 2. T-120 run 2 ~09:00. Delivery 11:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
