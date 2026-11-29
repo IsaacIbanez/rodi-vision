@@ -654,3 +654,19 @@
   per groove on more tyres (HUMANOS T31 b), not more code. If a daylight/stage check with the known 4.6 mm step is
   made (T-182 E), its result may be added.
 - **Affects:** `n12` (deck, `docs/PITCH.md`, `docs/DEVPOST.md`, README), `app` (`docs/DEMO.md`), humans (pitch).
+
+## D-052 · The 3D car with its damages is shown right after the 360° scan, as a "scan → found" reveal (Isaac decides over Didac's objection)
+- **Date:** 2026-11-29 08:25
+- **Who:** Isaac (human decision, after Didac's objection to T-208 was put to him), recorded by orq
+- **Decision:** We do add it, and it is ON in the delivered app. Right after the 360° video is analysed, the
+  reception shows the 3D car and the damages appear on it one by one — it must feel like the scan has just found
+  the car's weak points: the dotted car turning, a scan sweep, each pin dropping on its panel with a running count
+  ("3 punts febles trobats"), then tap a pin = its photo, type and severity. Everything shown is what the detection
+  really returned for that video (same damages as the 2D sheet and the report; the animation invents nothing, and
+  the car keeps its "similar model" label, D-043). It must work for ANY video, also one never seen before (generic
+  similar car, pins on the part anchors when there is no projection). Didac's concern (stable app at 11:00) is
+  met by engineering, not by leaving it out: new lazy-loaded files, the 2D sheet as automatic fallback on any
+  WebGL/asset error or after 3 s without a model, `?v3d=0` turns it off, headless check on iPhone and Android
+  viewports before the demo server is rebuilt. The tread relief and the report/comparison 3D of D-050 come after
+  this and only if there is time. This replaces the "default OFF" note of T-208.
+- **Affects:** `n3` (T-208), `app` (rebuilds the demo server, Didac informed), `n12` (pitch/deck line), humans.
