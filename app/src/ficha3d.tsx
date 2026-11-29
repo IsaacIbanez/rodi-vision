@@ -103,7 +103,9 @@ type PinDoc = { id?: number; pieza?: string; t?: number; xyz: V3; normal?: V3 }
 
 function pin(parent: THREE.Object3D, golpeables: THREE.Object3D[], d: DanoFicha, pt: V3, n: V3, escala = 1) {
   const normal = new THREE.Vector3(...n).normalize()
-  const color = COLOR_GRAV[d.gravedad ?? ''] ?? 0x3a86ff
+  // T-208: in the delivery comparison the pin says what changed — grey already there, amber to check, red new
+  const MARCA: Record<string, number> = { ya: 0x9aa3ad, agravado: 0xf2a000, nuevo: 0xd62828 }
+  const color = (d.marca ? MARCA[d.marca] : undefined) ?? COLOR_GRAV[d.gravedad ?? ''] ?? 0x3a86ff
   const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.11 * escala, 20, 14),
     new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 }))
   cabeza.position.set(...pt).addScaledVector(normal, 0.2 * escala)

@@ -112,7 +112,8 @@ export function Coche({ danos, matricula, revelar }: { danos: DanoFicha[]; matri
       <button aria-pressed={vista !== '2d'} onClick={() => setVista(revelar && conRevelar() ? 'revelar' : '3d')}>{t('vista3d')}</button>
     </div>
     {vista === 'revelar'
-      ? <Respaldo fallback={plano}><Suspense fallback={reserva}><Revelar3D danos={danos} matricula={matricula} onFallo={() => setVista('2d')} /></Suspense></Respaldo>
+      ? <><div className="no-print"><Respaldo fallback={plano}><Suspense fallback={reserva}><Revelar3D danos={danos} matricula={matricula} onFallo={() => setVista('2d')} /></Suspense></Respaldo></div>
+        <div className="rv-solo-print">{plano}</div></>
       : vista === '3d'
         ? <Respaldo fallback={plano}><Suspense fallback={plano}><Ficha3D danos={danos} matricula={matricula} /></Suspense></Respaldo>
         : plano}

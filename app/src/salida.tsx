@@ -75,7 +75,7 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
           {nuevos ? `${nuevos} ${t(nuevos === 1 ? 'danoNuevo1' : 'danoNuevoN')}` : agravados ? `${agravados} ${t('agravadosN')}` : porConfirmar ? `${porConfirmar} ${t('porConfirmarN')}` : aRevisar ? `${aRevisar} ${t('aRevisarN')}` : sinAnalisis ? t('n5SinVeredicto') : t('sinNuevos')}
         </div>
         {n5?.analisis === 'parcial' && <Aviso>{t('n5ParcialInforme')}</Aviso>}
-        <Coche danos={resultado.danos} />
+        <Coche danos={resultado.danos} revelar />
         <BotonJson ruta="/api/n5/comparar" />
         <div className="rv-leyenda"><span><i />{t('marcaNuevo')}</span><span><i className="peor" />{t('marcaAgravado')}</span><span><i className="ya" />{t('marcaYa')}</span></div>
         <ListaDanos danos={resultado.danos} />

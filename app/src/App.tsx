@@ -808,7 +808,7 @@ export function VistaInforme({ x, bajoFecha }: { x: InformeCompartido; bajoFecha
       </article>
       {x.danos.length > 0 && <>
         <h3 className="rv-subtitulo">{t('ficha')}</h3>
-        <Coche danos={x.danos} matricula={x.matricula} />
+        <Coche danos={x.danos} matricula={x.matricula} revelar />
         <ListaDanos danos={x.danos} />
       </>}
       <p className="rv-pie">RODI MOTOR SERVICES · {t('pieInforme')}</p>

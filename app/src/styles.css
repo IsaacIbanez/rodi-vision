@@ -35,7 +35,10 @@ button:disabled { opacity: .4; cursor: default; }
 .lados button { min-height: var(--tactil); padding: 4px; border: 0; border-radius: var(--radio-pill); background: transparent; font-weight: 700; font-size: 15px; line-height: 18px; }
 .lados button.activo { background: var(--tinta); color: var(--sobre-oscuro); }
 
+/* T-208: the printed report keeps the 2D sheet when the screen shows the 3D car */
+.rv-solo-print { display: none; }
 @media print {
+  .rv-solo-print { display: block; }
   .rv-cabecera, .rv-pasos, .rv-barra, .no-print { display: none; }
   body, .app { background: #fff; }
   .app { max-width: none; }
