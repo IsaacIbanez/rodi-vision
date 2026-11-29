@@ -82,6 +82,12 @@ the REPORTED depth (after the correction), so a groove looks slightly shallower 
 label with `profundidad_mm`, never with `z_mm`. Absent when it cannot be built or with `RODI_N3_RELIEVE=0`;
 consumers must work without it. About 33 KB.
 
+**D-050 addendum (`repetir`, Face ID scan; optional, additive, T-182 D):** when a Face ID scan is not good enough
+to be shown as a measurement the answer carries `repetir: true` and `repetir_motivo` (user-facing text, same as
+`avisos[0]`), with `confianza` ≤ 0.2. Reasons: views disagree by more than 0.6 mm, phone beyond 26 cm, tread seen
+more than 30° from the side, no groove found. The depths stay in the answer; consumers show the reason with a
+"scan again" action instead of the number (or the number greyed out). Absent = behave as before.
+
 ## Nivel 4 — informe
 Entrada (`vehiculo`):
 ```json
