@@ -643,3 +643,14 @@
 - **Affects:** `tof` (T-200, T-182), `app` (T-207, web frontend inside a web view), `n3` (3D car view), Isaac
   (installs the candidate, HUMANOS T33).
 - **Correction (orq, 08:08):** the 3D-in-the-flow task named T-207 above is **T-208** (T-207 was taken at the same minute).
+
+## D-051 · Level 3 sentence to quote (Face ID scan) — do not promise 0.5 mm
+- **Date:** 2026-11-29 08:15
+- **Who:** orq, on tof's error budget (T-182 A, `nivel3/README.md` last section)
+- **Decision:** What we say about the depth scan, everywhere: **"The Face ID scan repeats to ±0.2 mm; against a
+  caliper it was within 1 mm on the three tyres we measured (0.6 mm on average), and the app shows the ± next to
+  the number."** Not said: 0.5 mm, "sub-millimetre accuracy", any number for tyres we have not measured. The
+  remaining error is a per-tyre bias (−0.85, +0.10, +0.78 mm) that depends on groove width; it needs caliper truth
+  per groove on more tyres (HUMANOS T31 b), not more code. If a daylight/stage check with the known 4.6 mm step is
+  made (T-182 E), its result may be added.
+- **Affects:** `n12` (deck, `docs/PITCH.md`, `docs/DEVPOST.md`, README), `app` (`docs/DEMO.md`), humans (pitch).
