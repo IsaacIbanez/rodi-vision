@@ -129,3 +129,15 @@ When a read happened but no valid size came out, `leer_flanco` now returns `repe
 On Didac's 14 photos (local-only): raised for the 7 without a size — 02, 06, 07, 09, 10, 12, 14, all
 `demasiado_lejos`, estimated code height 19-31 px — and for none of the 7 whose size was read. Cost ~0.1 s, only on
 the photos that raise it.
+
+## Level 1 — real-world code variants (T-149)
+**Level 1 parser stress (n12, T-149, 2026-11-29 01:20) — `nivel1/casos_reales.csv`, 208 real-world codes in 13
+  families, parametrised test `nivel1/test_casos_reales.py` (`python -m nivel1.test_casos_reales` prints the table).**
+  Before → after (right / cases): metric 28/28 → 28 · no spaces 14/22 → 22 · case/spacing 22/22 · ZR 15/15 ·
+  P/LT/C 13/15 → 15 · extras 16/16 · DOT 12/12 · flotation 0/4 → 4 · motorbike 5/5 · OCR noise 14/34 → 34 ·
+  malformed 10/13 → 13 · old notation 2/4 → 4 · catalogue+DOT 18/18 · **total 169/208 (81 %) → 208/208**, < 1 ms/code.
+  Fixes (nivel1/api.py): rim stuck to the load index after a digit (`225/40R1892Y`); OCR letters for digits only
+  inside a plausible size / load index (O/S/I/L/|/B → 0/5/1/1/1/8: `205/5S RI6 9IV`); size without aspect ratio
+  (`185R14C 102/100R` → perfil null + warning); flotation inches (`31x10.50R15LT` → 267 mm, perfil null);
+  old `HR15`/`VR15` → speed from the size; impossible width/profile/rim (999, 57, R31) → **null + warning**
+  instead of a confident wrong value. N2 local on the 14 real photos unchanged (42/80), no regression.

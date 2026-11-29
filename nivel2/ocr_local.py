@@ -211,6 +211,45 @@ def _campos(texto: str) -> int:
         + (p.get("indice_carga") is not None) + (p.get("dot") is not None)
 
 
+def _tiene_medida(texto: str) -> bool:
+    try:
+        from nivel1.api import interpretar
+        from nivel2.postproceso import corregir
+        p = interpretar(corregir(texto or ""))
+    except Exception:  # noqa: BLE001
+        return False
+    return p.get("ancho_mm") is not None and p.get("llanta_pulgadas") is not None
+
+
+TESELA_PX, PASO_PX = 900, 650   # tiles of the ×2 image, ~28 % overlap so no code is cut in every tile
+
+
+def _pasada_teselas(fn, img) -> tuple[str, float]:
+    """T-155 second pass for small text: image ×2 (Lanczos) + CLAHE + unsharp, OCR per overlapping tile.
+    Measured on Didac's whole-wheel photos (code 19-31 px high): 3 of 6 recover a correct size, +4-6 s, and no
+    wrong size on the other 3. Polar unwrapping + upscaling was tried and read a WRONG size once: not used."""
+    cv2, _ = _cv()
+    h0, w0 = img.shape[:2]
+    if max(h0, w0) > 1600:  # bounded cost and RAM (≤ 3200 px after ×2, ~15 tiles), the scale it was measured on
+        e = 1600 / max(h0, w0)
+        img = cv2.resize(img, (int(w0 * e), int(h0 * e)), interpolation=cv2.INTER_AREA)
+    big = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_LANCZOS4)
+    g = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8)).apply(cv2.cvtColor(big, cv2.COLOR_BGR2GRAY))
+    g = cv2.addWeighted(g, 1.6, cv2.GaussianBlur(g, (0, 0), 2), -0.6, 0)
+    big = cv2.cvtColor(g, cv2.COLOR_GRAY2BGR)
+    h, w = big.shape[:2]
+    textos, confs = [], []
+    # The grid starts half a step in: on the wheel crop that leer_flanco passes, the code then falls inside a tile
+    # more often (12/13/14 recovered vs 13 only with the grid at 0; measured, T-155).
+    for y in range(PASO_PX // 2, max(1, h - TESELA_PX // 4), PASO_PX):
+        for x in range(PASO_PX // 2, max(1, w - TESELA_PX // 4), PASO_PX):
+            cajas = fn(big[y:y + TESELA_PX, x:x + TESELA_PX])
+            if cajas:
+                textos.append(_a_texto(cajas))
+                confs.append(sum(c for _, c, _ in cajas) / len(cajas))
+    return normalizar(" ".join(textos)), (sum(confs) / len(confs) if confs else 0.0)
+
+
 def tiras_polares(img, max_ancho: int = 1600):
     """If the whole tyre is visible: outer ring unwrapped (horizontal text, outer edge on top) and cut at the
     GAPS without text, so the DOT and the size are never split. Returns [] if the circle is not found."""
@@ -307,6 +346,13 @@ def leer(ruta_imagen) -> dict:
                 mejor = clave
             if clave[0] >= 3:  # size + service + DOT: no need to go on
                 break
+        if not _tiene_medida(mejor[2]):
+            # T-155: no size in any plan → small text (whole wheel ~1 m away): one more pass on the image upscaled
+            # ×2 in overlapping tiles. Only kept if it reads MORE groups; the N1 rules still validate the size.
+            t2, c2 = _pasada_teselas(fn, img)
+            clave = (_campos(t2), c2, t2, "teselas_x2")
+            if t2 and clave[:2] > mejor[:2]:
+                mejor = clave
         campos, conf, texto, var = mejor
         avisos = [] if texto else ["El OCR local no ha encontrado texto: repite la foto con luz de lado."]
         if texto and campos == 0:

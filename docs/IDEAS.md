@@ -368,3 +368,13 @@
   (`n3`/`n3data`): Track A real reconstruction from the video (90-min time-box, go/no-go), Track B generic car body
   with the real damages pinned (guaranteed); common contract `modelo.glb` + `pines.json` + a standalone three.js
   check viewer. Frontend integration is a follow-up task once the hand-over arrives.
+
+- **(n12, T-155, 2026-11-29 01:45) N2 small text on whole-wheel photos — enabled as a no-size second pass.**
+  Local OCR only, no LLM, Didac's 14 real photos (Isaac's laptop): **42/80 → 52/80 fields (52 → 65 %)**, photos with
+  a valid size 8 → 11, retake prompts 6 → 3; cost only on photos where the first pass found no size: +5-7 s
+  (6 → 11-14 s); synthetic bench unchanged (71/72, 2.1 s/photo). Method (`nivel2/ocr_local._pasada_teselas`): wheel
+  crop ×2 (Lanczos) + CLAHE + unsharp, OCR per 900 px tile with ~28 % overlap, grid starting half a step in; kept
+  only if it reads more N1 groups, and the N1 rules still validate the size. Tried and NOT used: polar unwrapping
+  + ×2/×3 upscaling (recovered 0-1 photos and read a WRONG size once, 224/60 for 225/50); ×3 worse than ×2 (the
+  photos are 1600 px wide: no detail left to recover). The 3 still unreadable (code 19-31 px, whole wheel at
+  ~1 m) need a close-up — the app's retake prompt (T-151) stays the real fix.
