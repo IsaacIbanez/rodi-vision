@@ -130,6 +130,15 @@ export function CocheEspera() {
   </Suspense></Respaldo>
 }
 
+/** T-208 part 1 (D-050): the scanned tread as a 3D relief on the wheel card, only when the scan answer has `relieve`. */
+const Relieve3D = lazy(() => import('./relieve3d'))
+export function Relieve({ relieve }: { relieve: unknown }) {
+  if (!relieve || !hayWebGL() || !conRevelar()) return null
+  return <Respaldo fallback={null}><Suspense fallback={<div style={{ height: 180 }} />}>
+    <Relieve3D relieve={relieve as never} />
+  </Suspense></Respaldo>
+}
+
 /** Fotograma del vídeo en el segundo `t` como JPEG pequeño (data URL). */
 export async function fotograma(video: File, seg: number, ancho = 320): Promise<string | undefined> {
   const url = URL.createObjectURL(video)

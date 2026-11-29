@@ -7,7 +7,7 @@ import type { DatosNeumatico, Estado as TEstado, Informe, Posicion, Profundidad,
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
 import { crearEnlace, leerEnlace, type InformeCompartido } from './enlace'
-import { Coche, CocheEspera, ListaDanos, type DanoFicha } from './ficha'
+import { Coche, CocheEspera, ListaDanos, Relieve, type DanoFicha } from './ficha'
 import { Grabadora, puedeGrabar } from './grabadora'
 import { guardarFicha } from './fichas'
 import { Salida } from './salida'
@@ -512,6 +512,7 @@ function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: (
           : n.procProf !== 'pend' && <span className="rv-ayuda">{t('sinDibujo')}</span>}
       </div>
       {n.prof && <Anotada p={n.prof} />}
+      {n.prof && <Relieve relieve={(n.prof as { relieve?: unknown }).relieve} />}
       {(n.procDatos === 'error' || n.procProf === 'error') && <Aviso tipo="error">{t('errorRed')}</Aviso>}
       {n.repetirEscaneo && <Aviso tipo="error">{traducirAviso(n.repetirEscaneo)}</Aviso>}
       {avisos.map(a => <Aviso key={a}>{traducirAviso(a)}</Aviso>)}
