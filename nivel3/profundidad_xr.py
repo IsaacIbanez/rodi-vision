@@ -57,6 +57,11 @@ TRUEDEPTH_VIEW_SD = 0.3
 TRUEDEPTH_CAL_MM = 0.8
 TRUEDEPTH_MAX_ANGLE = 20.0  # degrees across the tread: beyond it a wall hides the floor (simulated: -5 % on a wide groove, -15 % on a narrow one)
 TRUEDEPTH_MAX_DIST = 230.0  # mm: further away the grooves are sampled too coarsely
+# "Scan again" (T-182 D): beyond these the number is not shown as a measurement — the answer carries `repetir`
+# and the reason first in `avisos`. Looser than the warnings above on purpose: a refusal must be rare on good scans.
+TRUEDEPTH_REDO_SD = 0.6      # mm, robust scatter of one groove between frames / views
+TRUEDEPTH_REDO_DIST = 260.0  # mm
+TRUEDEPTH_REDO_ANGLE = 30.0  # degrees
 
 
 # ---------------------------------------------------------------- input
@@ -719,17 +724,19 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
             continue
         final[z], raw[z] = round(q["depth"], 1), round(q["peak"], 1)
     if all(v is None for v in final.values()):
+        why = ("El sensor de profundidad no distingue las estrías en estas capturas: pon el móvil de frente a la "
+               "banda, a 17-23 cm, con la banda llenando la pantalla, y repite el escaneo.")
         return {"profundidad_mm": final, "confianza": 0.0, "origen": "auto", "metodo_usado": "tof", "frames": frames,
-                "avisos": ["El sensor de profundidad no distingue las estrías en estas capturas: pon el móvil de "
-                           "frente a la banda, a 17-23 cm, con la banda llenando la pantalla, o usa la foto del "
-                           "testigo de desgaste.", *warnings]}
+                "repetir": True, "repetir_motivo": why, "avisos": [why, *warnings]}
     used = [q for z, q in chosen.items() if final[z] is not None]
     conf = 0.8 if len(per) >= 3 else 0.6
     penalty = 0.0
-    if max(q["sd"] for q in used) > 0.6:  # robust scatter between frames (the range grows with the number of frames)
+    redo = None   # the reason to scan again, if any (the first one found)
+    if max(q["sd"] for q in used) > TRUEDEPTH_REDO_SD:  # robust scatter (the range grows with the number of frames)
         conf -= 0.3
-        warnings.append(("Las vistas" if view_of else "Las capturas")
-                        + " no coinciden (más de 1 mm entre ellas): repite el escaneo.")
+        redo = (("Las vistas" if view_of else "Las capturas")
+                + " no coinciden (más de 1 mm entre ellas): repite el escaneo.")
+        warnings.append(redo)
     if len(gs) > 3:
         warnings.append(f"El neumático tiene {len(gs)} estrías: «centro» es la más gastada de las centrales.")
     # capture geometry (T-182): the reading is only as good as the view of each groove
@@ -737,8 +744,16 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     if dist > TRUEDEPTH_MAX_DIST:
         penalty += 0.1
         warnings.append(f"El móvil estaba a {dist / 10:.0f} cm de la banda: acércalo a 17-23 cm y repite para afinar.")
+    if dist > TRUEDEPTH_REDO_DIST and redo is None:
+        redo = warnings[-1] = (f"El móvil estaba demasiado lejos de la banda ({dist / 10:.0f} cm): acércalo a "
+                               "17-23 cm y repite el escaneo.")
     side = max(used, key=lambda q: abs(q["angle"]))
-    if abs(side["angle"]) > TRUEDEPTH_MAX_ANGLE:
+    if abs(side["angle"]) > TRUEDEPTH_REDO_ANGLE and redo is None:
+        redo = (f"La banda se ha visto muy de lado ({abs(side['angle']):.0f}°): pon el móvil de frente a las "
+                "estrías y repite el escaneo.")
+        warnings.append(redo)
+        penalty += 0.1
+    elif abs(side["angle"]) > TRUEDEPTH_MAX_ANGLE:
         penalty += 0.1
         z_side = next(z for z, q in chosen.items() if q is side)
         warnings.append(f"La estría {z_side} se ha visto de lado ({abs(side['angle']):.0f}°) y puede leerse algo menos "
@@ -771,6 +786,10 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
             out["confianza"] = min(out["confianza"], 0.5)
             out["avisos"].append("Medida con el sensor de profundidad Face ID del iPhone: orientativa (±1 mm).")
         out["confianza"] = round(max(0.1, out["confianza"] - penalty), 2)
+    if redo:  # T-182 D: not good enough to show as a measurement — the reason goes first
+        out["repetir"], out["repetir_motivo"] = True, redo
+        out["avisos"] = [redo] + [a for a in out["avisos"] if a != redo]
+        out["confianza"] = min(out["confianza"], 0.2)
     try:
         zones = [z for z in ZONES if final[z] is not None]
         fr = next(i for i in pick if all(i in chosen[z]["members"] for z in zones))  # a frame with all of them

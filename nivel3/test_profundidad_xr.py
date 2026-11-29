@@ -468,3 +468,16 @@ def test_relief_of_the_scanned_tread_for_the_3d_view(monkeypatch):
     monkeypatch.setenv("RODI_N3_RELIEVE", "0")
     off = x.medir_truedepth(caps)
     assert "relieve" not in off and off["profundidad_mm"] == r["profundidad_mm"]
+
+
+def test_scan_again_is_asked_with_the_reason_first_and_not_on_good_scans():
+    """T-182 D: a scan that is not good enough answers `repetir` with the reason first in `avisos` and a low
+    confidence, never a confident number; a good scan carries no `repetir` at all."""
+    good = x.medir_truedepth(_guided_scan([4.6] * 5))
+    assert "repetir" not in good and "repetir_motivo" not in good
+    apart = x.medir_truedepth(_guided_scan([3.0, 6.5]))          # two views 3.5 mm apart
+    assert apart["repetir"] is True and apart["avisos"][0] == apart["repetir_motivo"]
+    assert "no coinciden" in apart["repetir_motivo"] and apart["confianza"] <= 0.2
+    far = x.medir_truedepth(x.synthetic_burst((6.0, 4.5, 3.0), frames=6, dist_mm=300.0))
+    assert far.get("repetir") is True and far["avisos"][0] == far["repetir_motivo"]
+    assert "lejos" in far["repetir_motivo"] or "no distingue" in far["repetir_motivo"]
