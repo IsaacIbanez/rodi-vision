@@ -8,7 +8,10 @@ import { useEffect, useRef, useState } from 'react'
 import { t } from './i18n'
 import { Icono, Puntos } from './ui'
 
-export const puedeVisor = () => !!navigator.mediaDevices?.getUserMedia && window.isSecureContext
+// T-181 (Isaac): the photo must be FULL RESOLUTION. Only browsers with ImageCapture (Chrome on Android) can take a
+// full-sensor still from the stream; elsewhere (Safari on iPhone) the viewfinder could only save a video frame, so
+// the native camera (full-resolution photo) is used instead.
+export const puedeVisor = () => !!navigator.mediaDevices?.getUserMedia && window.isSecureContext && 'ImageCapture' in window
 
 export interface DatosVisor { titulo: string; sub?: string; consejo: string; nota?: string; paso?: number; total?: number }
 
@@ -56,8 +59,16 @@ export function Visor({ datos, onFoto, onNativa, onCerrar }: {
     setDisparando(true)
     let blob: Blob | null = null
     try {
-      const IC = (window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => { takePhoto: () => Promise<Blob> } }).ImageCapture
-      if (IC) blob = await new IC(pista).takePhoto()
+      type Rango = { max?: number }
+      type IC_ = { takePhoto: (o?: { imageWidth?: number; imageHeight?: number }) => Promise<Blob>; getPhotoCapabilities?: () => Promise<{ imageWidth?: Rango; imageHeight?: Rango }> }
+      const IC = (window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => IC_ }).ImageCapture
+      if (IC) {
+        const ic = new IC(pista)
+        // ask for the sensor's maximum resolution (the default may be the preview size)
+        const caps = await ic.getPhotoCapabilities?.().catch(() => undefined)
+        const w = caps?.imageWidth?.max, h = caps?.imageHeight?.max
+        blob = await ic.takePhoto(w && h ? { imageWidth: w, imageHeight: h } : undefined).catch(() => ic.takePhoto())
+      }
     } catch { blob = null }
     if (!blob) {
       const c = document.createElement('canvas')

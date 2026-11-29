@@ -162,3 +162,17 @@ size that does not validate never wins. `RODI_N2_CONFIRM=0` = old local-first. W
 within the 20 s cap: the local read is the answer, `motor_usado: "local"` + `respaldo_local` (`sin_clave`, `tiempo`,
 `sin_respuesta`) + a Spanish warning. What leaves the laptop: the cropped sidewall photo (≤ 1024 px), nothing else.
 **Number to quote for Level 2: 81 % of fields on 14 real whole-wheel photos (local + cheap model), 65 % fully offline.**
+
+**T-181 (Isaac, 2026-11-29 03:40): ONE full-resolution photo of the whole wheel.** Didac's photos are 4000×2252
+px, but Level 2 used to cut them three times (wheel crop ≤ 2000 px, local OCR ≤ 1600 px, model copy ≤ 1024 px), so
+the code looked "19-31 px high" (T-155). Now the crop keeps the photo's resolution (`RODI_N2_LADO_RECORTE` 4000),
+the model gets the full-res crop (`RODI_N2_LADO_LLM` 4000) and the local OCR works at 3200 px. Same 14 photos:
+| Engine | before | after |
+|---|---|---|
+| model alone (flash-lite 3.5, 1 read) | 55/80 at 1024 px | **60/80 (75 %)** on the full-res crop |
+| local OCR alone (offline) | 42/80 at 1600 px | **47/80 (59 %)** at 3200 px (+1 s) |
+| `auto` default (local + model, D-039) | 65/80 (81 %), 7 perfect, 13.6 s | **66/80 (82 %), 8 perfect, 12.7 s**, 0.0006 €/photo |
+App: the in-app viewfinder now asks `takePhoto()` for the sensor's maximum resolution; where the browser cannot take
+a full-sensor still (no ImageCapture: Safari on iPhone) the native camera (full-res photo) is used instead of a video
+frame. The sidewall prompt asks for the whole wheel ("Tota la roda a la foto, amb la mida a la vista").
+**Number to quote for Level 2: 82 % of fields on 14 real whole-wheel photos (local + cheap model); 59 % fully offline.**

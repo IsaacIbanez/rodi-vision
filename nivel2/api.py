@@ -185,7 +185,11 @@ AUTO_THRESHOLD = 0.7
 CONFIRM = os.getenv("RODI_N2_CONFIRM", "1") == "1"
 # T-165: image side sent to the model. 1024 px read 55/80 fields vs 53/80 at 1600 px on the 14 real photos with
 # gemini-3.5-flash-lite (fewer tokens, ~2 s per call).
-LADO_LLM = int(os.getenv("RODI_N2_LADO_LLM", "1024"))
+LADO_LLM = int(os.getenv("RODI_N2_LADO_LLM", "4000"))
+# T-181 (Isaac, after testing on his phone): ONE full-resolution photo of the whole wheel. The wheel crop keeps the
+# photo's resolution (it used to be cut to 2000 px, the model's copy to 1024 px): on the 14 real whole-wheel photos
+# (4000 px originals) the model read 60/80 fields on the full-res crop vs 55/80 at 1024 px, same time per call.
+LADO_RECORTE = int(os.getenv("RODI_N2_LADO_RECORTE", "4000"))
 _RESPALDO = {"LLMNoDisponible": "sin_clave", "TimeoutError": "tiempo"}
 _MSG_RESPALDO = {  # user-facing (Spanish, D-028)
     "sin_clave": "Lectura solo local: no hay clave de la IA en la nube",
@@ -224,7 +228,7 @@ def _cost(model: Optional[str], calls: int) -> float:
 def _local_reads(path: Path) -> tuple[list, list]:
     """The local OCR already tries its own variants (crop, CLAHE, raking light, polar):
     a single call with the tyre crop (~2-9 s on CPU)."""
-    read, err = _read(preproceso.recortar(path) or path, PROMPT_A, "local", None)
+    read, err = _read(preproceso.recortar(path, lado_max=LADO_RECORTE) or path, PROMPT_A, "local", None)
     if read is None:
         return [], [err]
     return [(read, _parse(read))], []
@@ -233,8 +237,8 @@ def _local_reads(path: Path) -> tuple[list, list]:
 def _llm_reads(path: Path, provider: str, model: Optional[str],
                tie_break: bool) -> tuple[list, list, int]:
     """Reads A (crop) and B (CLAHE); C (unwrapped) if they disagree. -> (reads, errors, calls)"""
-    crop = preproceso.recortar(path) or path
-    enhanced = preproceso.realzar(crop) or crop
+    crop = preproceso.recortar(path, lado_max=LADO_RECORTE) or path
+    enhanced = preproceso.realzar(crop, lado_max=LADO_RECORTE) or crop
     crop, enhanced = _llm_img(Path(crop)), _llm_img(Path(enhanced))
     reads, errors, calls = [], [], 0
     for img, prompt in ((crop, PROMPT_A), (enhanced, PROMPT_B)):
@@ -405,7 +409,7 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         # from core.llm's cache. Every read is validated by the N1 rules before the vote, so a size that does not
         # validate never wins.
         llm_model = modelo or CHEAP_MODEL
-        crop_llm = _llm_img(Path(preproceso.recortar(path) or path))
+        crop_llm = _llm_img(Path(preproceso.recortar(path, lado_max=LADO_RECORTE) or path))
         box: dict = {}
         hilo = threading.Thread(target=lambda: box.update(r=_read(crop_llm, PROMPT_A, "gemini", llm_model)),
                                 daemon=True)
