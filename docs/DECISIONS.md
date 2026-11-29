@@ -594,3 +594,20 @@
   they accept today, so the dry run does not regress; docs stop presenting the photo as a fallback. This replaces
   the fallback role given to the wear-indicator photo in D-029/D-030/D-031.
 - **Affects:** `app` (T-199), `tof` (N3 docs/answers that mention the fallback), `n12` (deck, T-201), humans (pitch).
+
+## D-048 · RodiDepth scan app gets the web app's look now; only 5 installs left, so one build = one install candidate
+- **Date:** 2026-11-29 07:15
+- **Who:** Isaac (human decision), recorded by orq
+- **Decision:** (1) The RodiDepth iPhone scan app (`tof-ios/`) takes the same visual language as the web app
+  (`docs/DISENO.md`, `app/src/ui/tokens.css`, `app/src/ui/rv.css`) now, not after delivery (changes T-200, exempt
+  from the 07:00 freeze). It stays a separate app opened by the `rodidepth://` link; later everything is migrated
+  into one native iPhone app. (2) **Install budget:** the tool Isaac uses to put the IPA on the iPhone has 5 uses
+  left. No build is installed "to try something". An IPA is an install candidate only when `tof` says so, with
+  everything pending bundled in it (guided scan D-044 + the new look + any fix), checked beforehand without the
+  phone (CI build green, simulator screenshots of every screen, unit tests of the gating logic on recorded scans).
+  Target: 1 install before delivery, 1 in reserve for a blocking bug, 3 kept for the integrated app. (3) Whatever
+  may need tuning after the install (distance window, tilt step, number of views, burst length, timeouts, texts)
+  must be changeable WITHOUT a new install: read from the `rodidepth://` link parameters or from the server answer,
+  with the compiled values as defaults.
+- **Affects:** `tof` (T-200, T-187), `app` (builds the `rodidepth://` link), Isaac (installs only the candidate
+  `tof` names; HUMANOS T33).
