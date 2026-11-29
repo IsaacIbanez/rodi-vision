@@ -191,7 +191,7 @@ async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, dano
 const TXT_MALLA = { ca: ['Model net', 'model net del tipus de carrosseria a mida real; danys projectats des de les càmeres del vídeo'],
   es: ['Modelo limpio', 'modelo limpio del tipo de carrocería a tamaño real; daños proyectados desde las cámaras del vídeo'] }
 const txtMalla = () => (TXT_MALLA as Record<string, string[]>)[idioma()] ?? TXT_MALLA.es
-type Proyeccion = { medidas_m?: { largo: number; ancho: number; alto: number }; danos?: (PinDoc & { id?: number; t?: number })[] }
+type Proyeccion = { danos?: (PinDoc & { id?: number; t?: number })[] }
 
 async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
@@ -206,11 +206,12 @@ async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFich
     m.material = cuerpo
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), linea))
   }
-  // fit the generic body to the measured car (same box n3 used to project the damages)
-  const med = proy?.medidas_m ?? { largo: 4.2, ancho: 1.8, alto: 1.5 }
+  // same placement n3 used to project the damages (T-186): uniform scale to a 4.2 m length, centred, wheels on the ground
   raiz.updateMatrixWorld(true)
-  const tam = new THREE.Box3().setFromObject(raiz).getSize(new THREE.Vector3())
-  raiz.scale.set(med.largo / tam.x, med.alto / tam.y, med.ancho / tam.z)
+  const b0 = new THREE.Box3().setFromObject(raiz), k = 4.2 / (b0.max.x - b0.min.x)
+  raiz.scale.setScalar(k)
+  raiz.position.set(-k * (b0.min.x + b0.max.x) / 2, -k * b0.min.y, -k * (b0.min.z + b0.max.z) / 2)
+  const med = { largo: 4.2 }
   scene.add(raiz)
   const suelo = new THREE.Mesh(new THREE.CircleGeometry(med.largo * 0.75, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
   suelo.rotation.x = -Math.PI / 2; suelo.position.y = -0.002; scene.add(suelo)
