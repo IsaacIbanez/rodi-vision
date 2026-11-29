@@ -30,6 +30,8 @@ COCHES = {
     "sergi": ("suv-luxury", "BMW X1 (SUV)", 4.50, 1.85, 1.64),
     "jordi": ("hatchback-sports", "Renault Megane (compact hatchback)", 4.36, 1.81, 1.45),
     "elisenda": ("suv-luxury", "Toyota Corolla Touring Sports (estate: long roof, lowered)", 4.65, 1.79, 1.46),
+    "bea": ("suv-luxury", "Toyota C-HR (compact crossover)", 4.36, 1.80, 1.55),
+    "angel": ("hatchback-sports", "Renault Clio (small hatchback)", 4.05, 1.73, 1.44),
 }
 
 
