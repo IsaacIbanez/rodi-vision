@@ -80,69 +80,145 @@ export function ancla(pieza = '', lado?: string): [V3, V3] {
 
 const COLOR_GRAV: Record<string, number> = { grave: 0xd62828, media: 0xf77f00, leve: 0xf2c200 }
 
+// ---------------------------------------------------------------- real reconstruction (T-166, Track A of T-154)
+// public/reconstruccion/indice.json lists the cars with a real 3D reconstruction (research model, demo only):
+// [{clave, firma: ["pieza@segundo", …], glb, pines, licencia}]. The app picks one when the damage list matches it.
+export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; licencia?: string }
+const BASE = `${import.meta.env.BASE_URL}reconstruccion/`
+const firma = (d: DanoFicha) => `${d.pieza}@${Math.round(d.timestamp_s ?? -1)}`
+export function coincide(r: Reconstruccion, danos: DanoFicha[]): boolean {
+  const mias = new Set(danos.filter(d => d.pieza && d.pieza !== 'otra' && d.timestamp_s != null).map(firma))
+  if (!mias.size || !r.firma.length) return false
+  const iguales = r.firma.filter(f => mias.has(f)).length
+  return iguales / Math.max(r.firma.length, mias.size) >= 0.8
+}
+let indice: Promise<Reconstruccion[]> | undefined
+const cargarIndice = () => indice ??= fetch(BASE + 'indice.json').then(r => (r.ok ? r.json() : []), () => [])
+  .then(x => (Array.isArray(x) ? x : []) as Reconstruccion[], () => [])
+
+type PinDoc = { id?: number; pieza?: string; t?: number; xyz: V3; normal?: V3 }
+
+function pin(parent: THREE.Object3D, golpeables: THREE.Object3D[], d: DanoFicha, pt: V3, n: V3, escala = 1) {
+  const normal = new THREE.Vector3(...n).normalize()
+  const color = COLOR_GRAV[d.gravedad ?? ''] ?? 0x3a86ff
+  const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.11 * escala, 20, 14),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 }))
+  cabeza.position.set(...pt).addScaledVector(normal, 0.2 * escala)
+  const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * escala, 0.014 * escala, 0.2 * escala, 8),
+    new THREE.MeshStandardMaterial({ color: 0x333333 }))
+  palo.position.set(...pt).addScaledVector(normal, 0.1 * escala)
+  palo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)
+  const zona = new THREE.Mesh(new THREE.SphereGeometry(0.24 * escala, 8, 6), new THREE.MeshBasicMaterial({ visible: false }))   // finger-sized
+  zona.position.copy(cabeza.position); zona.userData = d
+  parent.add(cabeza, palo, zona); golpeables.push(zona)
+}
+
+function cocheGenerico(scene: THREE.Scene, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
+  const coche = new THREE.Group(); coche.rotation.x = -Math.PI / 2; scene.add(coche)   // Z-up model → Y-up scene
+  const danadas = new Set(danos.map(d => d.pieza ?? ''))
+  const material = (m: Mat | 'neumatico', pieza: string) => {
+    const [c, op] = COLOR[m]
+    return new THREE.MeshStandardMaterial({ color: c, transparent: op < 1, opacity: op, roughness: 0.6, metalness: 0.1,
+      emissive: danadas.has(pieza) ? 0x662200 : 0x000000, emissiveIntensity: 0.35 })
+  }
+  for (const [nombre, [x0, x1, y0, y1, z0, z1, m]] of Object.entries(CAJAS)) {
+    const caja = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), material(m, nombre))
+    caja.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); coche.add(caja)
+  }
+  for (const [nombre, [x, y]] of Object.entries(RUEDAS)) {
+    const rueda = new THREE.Mesh(new THREE.CylinderGeometry(RUEDA_R, RUEDA_R, RUEDA_W, 24), material('neumatico', nombre))
+    rueda.position.set(x, y, RUEDA_R); coche.add(rueda)   // CylinderGeometry is along Y = across the car
+  }
+  // Pins: several on the same part are spread 12 cm along the face (same as the Python builder)
+  const vistos: Record<string, number> = {}
+  for (const d of danos) {
+    const [pt, n] = ancla(d.pieza, d.lado)
+    const k = vistos[d.pieza ?? ''] = (vistos[d.pieza ?? ''] ?? -1) + 1
+    if (k) { const eje = Math.abs(n[2]) > 0.5 || (Math.abs(n[0]) < 0.5 && Math.abs(n[2]) < 0.5) ? 0 : 1; pt[eje] += 0.12 * Math.ceil(k / 2) * (k % 2 ? 1 : -1) }
+    pin(coche, golpeables, d, pt, n)
+  }
+}
+
+/** Points glTF of the research reconstruction + its pins (same frame as the glTF scene). Returns its bounding box. */
+async function cocheReal(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
+  const [gltf, doc] = await Promise.all([new GLTFLoader().loadAsync(BASE + r.glb), fetch(BASE + r.pines).then(x => x.json())])
+  const raiz = gltf.scene
+  const ext = (gltf.parser.json.materials?.[0]?.extras ?? {}) as { point_size_m?: number }
+  raiz.traverse(o => {
+    const pts = o as THREE.Points
+    if (pts.isPoints) {
+      const m = pts.material as THREE.PointsMaterial
+      m.size = ext.point_size_m ?? 0.02; m.sizeAttenuation = true; m.vertexColors = !!pts.geometry.getAttribute('color'); m.needsUpdate = true
+    }
+  })
+  scene.add(raiz)
+  raiz.updateMatrixWorld(true)
+  const caja = new THREE.Box3().setFromObject(raiz)
+  const centro = caja.getCenter(new THREE.Vector3())
+  const escala = Math.max(0.3, caja.getSize(new THREE.Vector3()).length() / 5)   // pins sized to the cloud
+  const lista: PinDoc[] = Array.isArray(doc) ? doc : doc.pines ?? []
+  for (const p of lista) {
+    // the phone's damage (thumbnail, description) for this pin: same part, nearest second
+    const d = danos.filter(x => x.pieza === p.pieza)
+      .sort((a, b) => Math.abs((a.timestamp_s ?? 0) - (p.t ?? 0)) - Math.abs((b.timestamp_s ?? 0) - (p.t ?? 0)))[0]
+      ?? ({ id: p.id ?? 0, pieza: p.pieza, lado: 'delante', descripcion: '' } as unknown as DanoFicha)
+    const n = p.normal ?? (new THREE.Vector3(...p.xyz).sub(centro).normalize().toArray() as V3)
+    pin(scene, golpeables, d, p.xyz, n, escala)
+  }
+  return caja
+}
+
 export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const [sel, setSel] = useState<DanoFicha>()
+  const [recon, setRecon] = useState<Reconstruccion>()
+  const [modo, setModo] = useState<'real' | 'generico'>('real')
+  const [cargando, setCargando] = useState(false)
+  const [fallo, setFallo] = useState(false)
+  useEffect(() => { cargarIndice().then(l => setRecon(l.find(r => coincide(r, danos)))) }, [danos])
+  const real = !!recon && modo === 'real' && !fallo
 
   useEffect(() => {
     const canvas = lienzo.current!
+    let vivo = true
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0xf2f4f7)
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 1000)
     camera.position.set(4.4, 2.8, 4.4)
     const controls = new OrbitControls(camera, canvas)
     controls.target.set(0, 0.6, 0); controls.minDistance = 3; controls.maxDistance = 12; controls.maxPolarAngle = Math.PI * 0.49
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 2.2))
     const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(4, 8, 5); scene.add(sol)
-    const suelo = new THREE.Mesh(new THREE.CircleGeometry(4.5, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
-    suelo.rotation.x = -Math.PI / 2; scene.add(suelo)
-
-    const coche = new THREE.Group(); coche.rotation.x = -Math.PI / 2; scene.add(coche)   // Z-up model → Y-up scene
-    const danadas = new Set(danos.map(d => d.pieza ?? ''))
-    const material = (m: Mat | 'neumatico', pieza: string) => {
-      const [c, op] = COLOR[m]
-      return new THREE.MeshStandardMaterial({ color: c, transparent: op < 1, opacity: op, roughness: 0.6, metalness: 0.1,
-        emissive: danadas.has(pieza) ? 0x662200 : 0x000000, emissiveIntensity: 0.35 })
-    }
-    for (const [nombre, [x0, x1, y0, y1, z0, z1, m]] of Object.entries(CAJAS)) {
-      const caja = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), material(m, nombre))
-      caja.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); coche.add(caja)
-    }
-    for (const [nombre, [x, y]] of Object.entries(RUEDAS)) {
-      const rueda = new THREE.Mesh(new THREE.CylinderGeometry(RUEDA_R, RUEDA_R, RUEDA_W, 24), material('neumatico', nombre))
-      rueda.position.set(x, y, RUEDA_R); coche.add(rueda)   // CylinderGeometry is along Y = across the car
-    }
-    // Pins: several on the same part are spread 12 cm along the face (same as the Python builder)
     const golpeables: THREE.Object3D[] = []
-    const vistos: Record<string, number> = {}
-    for (const d of danos) {
-      const [pt, n] = ancla(d.pieza, d.lado)
-      const k = vistos[d.pieza ?? ''] = (vistos[d.pieza ?? ''] ?? -1) + 1
-      if (k) { const eje = Math.abs(n[0]) < 0.5 && Math.abs(n[2]) < 0.5 ? 0 : Math.abs(n[2]) > 0.5 ? 0 : 1; pt[eje] += 0.12 * Math.ceil(k / 2) * (k % 2 ? 1 : -1) }
-      const normal = new THREE.Vector3(...n)
-      const color = COLOR_GRAV[d.gravedad ?? ''] ?? 0x3a86ff
-      const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 }))
-      cabeza.position.set(...pt).addScaledVector(normal, 0.2)
-      const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0x333333 }))
-      palo.position.set(...pt).addScaledVector(normal, 0.1)
-      palo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)
-      const zona = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), new THREE.MeshBasicMaterial({ visible: false }))   // finger-sized
-      zona.position.copy(cabeza.position); zona.userData = d
-      coche.add(cabeza, palo, zona); golpeables.push(zona)
-    }
 
     // Render on demand only (no loop): battery and heat on stage. Hidden/off-screen → nothing is drawn.
     let pendiente = false
-    const pintar = () => { if (pendiente) return; pendiente = true; requestAnimationFrame(() => { pendiente = false; renderer.render(scene, camera) }) }
+    const pintar = () => { if (pendiente) return; pendiente = true; requestAnimationFrame(() => { pendiente = false; if (vivo) renderer.render(scene, camera) }) }
     const ajustar = () => {
       const w = canvas.clientWidth || 300, h = canvas.clientHeight || 220
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); pintar()
     }
     controls.addEventListener('change', pintar)
     const ro = new ResizeObserver(ajustar); ro.observe(canvas); ajustar()
+
+    if (real) {
+      setCargando(true)
+      cocheReal(scene, recon!, danos, golpeables).then(caja => {
+        if (!vivo) return
+        const c = caja.getCenter(new THREE.Vector3()), r = caja.getSize(new THREE.Vector3()).length()
+        controls.target.copy(c); controls.minDistance = r * 0.3; controls.maxDistance = r * 3; controls.maxPolarAngle = Math.PI
+        camera.near = r / 500; camera.far = r * 20; camera.updateProjectionMatrix()
+        camera.position.copy(c).add(new THREE.Vector3(r * 0.6, r * 0.4, r * 0.6)); controls.update()
+        setCargando(false); pintar()
+      }, e => { console.error(e); if (vivo) { setCargando(false); setFallo(true) } })   // → generic body
+    } else {
+      const suelo = new THREE.Mesh(new THREE.CircleGeometry(4.5, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
+      suelo.rotation.x = -Math.PI / 2; scene.add(suelo)
+      cocheGenerico(scene, danos, golpeables)
+    }
 
     const ray = new THREE.Raycaster(), ptr = new THREE.Vector2()
     let abajo: [number, number] | null = null
@@ -156,16 +232,24 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
     }
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointerup', up)
     return () => {
+      vivo = false
       ro.disconnect(); controls.dispose(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up)
-      scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })
+      scene.traverse(o => {
+        const m = o as THREE.Mesh
+        if (m.isMesh || (o as THREE.Points).isPoints) { m.geometry.dispose(); (m.material as THREE.Material).dispose() }
+      })
       renderer.dispose()
     }
-  }, [danos])
+  }, [danos, real, recon])
 
   return (
     <div className="rv-ficha3d">
+      {recon && !fallo && <div className="rv-segmentos" role="group" aria-label={t('vista3d')}>
+        <button aria-pressed={modo === 'real'} onClick={() => setModo('real')}>{t('real3d')}</button>
+        <button aria-pressed={modo === 'generico'} onClick={() => setModo('generico')}>{t('modeloGenerico3d')}</button>
+      </div>}
       <canvas ref={lienzo} style={{ width: '100%', height: 260, display: 'block', borderRadius: 12, touchAction: 'none' }} />
-      <p className="rv-ayuda">{danos.length ? t('toca3d') : t('sinDanos')} · {t('generico3d')}</p>
+      <p className="rv-ayuda">{cargando ? t('cargando3d') : danos.length ? t('toca3d') : t('sinDanos')} · {real ? t('recerca3d') : t('generico3d')}</p>
       {sel && <div className="rv-aviso" onClick={() => setSel(undefined)}>
         <div className="rv-aviso-cuerpo">
           {sel.miniatura && <img className="rv-previa" src={sel.miniatura} alt="" />}
