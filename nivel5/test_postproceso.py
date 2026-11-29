@@ -74,3 +74,25 @@ def test_check_uses_a_cached_answer_without_key(monkeypatch, tmp_path):
     monkeypatch.setattr(llm, "pedir_json", lambda *a, **k: {"real": False, "motivo": "reflejo"})
     out = pp.limpiar([d("puerta_delantera_izquierda", 7, "abolladura", frame="frames/v/a.jpg")], frames_dir=tmp_path)
     assert out == []
+
+
+def test_rim_scuff_gets_its_own_second_look(monkeypatch, tmp_path):
+    """T-197: a rim scuff the second look cannot see is dropped; one it sees stays; no frame → kept as it was."""
+    from core import llm
+    (tmp_path / "v").mkdir()
+    for n in ("far.jpg", "close.jpg"):
+        (tmp_path / "v" / n).write_bytes(b"x")
+    asked = []
+
+    def fake(prompt, imagenes=None, **k):
+        asked.append(prompt)
+        return {"real": "close" in imagenes[0], "motivo": "m"}
+
+    monkeypatch.setattr(llm, "pedir_json", fake)
+    monkeypatch.delenv("RODI_N5_SIN_VERIFICAR", raising=False)
+    dets = [d("llanta_trasera_izquierda", 4, "llanta_rascada", frame="frames/v/far.jpg"),
+            d("llanta_delantera_derecha", 48, "llanta_rascada", frame="frames/v/close.jpg"),
+            d("llanta_trasera_derecha", 29, "llanta_rascada")]
+    out = pp.limpiar(dets, frames_dir=tmp_path)
+    assert [x["pieza"] for x in out] == ["llanta_delantera_derecha", "llanta_trasera_derecha"]
+    assert len(asked) == 2 and all("tapacubos" in a for a in asked)   # the rim question, not the dent one

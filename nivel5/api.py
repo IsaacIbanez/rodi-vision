@@ -729,7 +729,7 @@ def _detectar(ruta_video: str, proveedor: str, modelo: Optional[str], guardar_fr
 
 
 def _precalentar_verificacion(danos: list[dict]) -> None:
-    """T-114: limpiar() checks each dent/knock with one model call, one after another. Run the same calls first in
+    """T-114: limpiar() checks each dent/knock/rim scuff with one model call, one after another. Run the same calls first in
     parallel (identical prompt + frame → limpiar() then reads them from the LLM cache). Never raises."""
     try:
         from nivel5 import postproceso as pp
@@ -739,7 +739,7 @@ def _precalentar_verificacion(danos: list[dict]) -> None:
         for d in danos:
             c = dict(d)
             c["pieza"] = pp.canonical(c.get("pieza"))
-            if c.get("tipo") in pp.CHECK_TYPES and pp._frame_path(c, DIR_FRAMES) is not None:
+            if c.get("tipo") in pp.VERIFIED_TYPES and pp._frame_path(c, DIR_FRAMES) is not None:
                 candidatos.append(c)
         if len(candidatos) < 2:
             return

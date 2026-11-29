@@ -7,6 +7,9 @@ The audit of Rodi's videos (data/rodi/nivel5/auditoria/, T-103/T-107) showed whe
 3. **Reflections / water**: dents and knocks read from reflections or drops on glossy paint (all 5 true false
    positives). Each dent/knock gets a second look at its frame: one cheap Flash-Lite call (D-021), cached by
    `core.llm`; local first (D-032): if there is no key or no frame, the detection is kept as it was.
+4. **Rim scuffs nobody can see** (T-197): `llanta_rascada` read on a wheel that is far, dark or blurred (3 of the
+   4 rim reports on elisenda were "not discernible" in the audit; 3 more on Isaac's street car at night). Same
+   second look with its own question: are the marks on the rim edge clearly visible in this frame?
 
 Pure function, does not touch `nivel5/api.py`. Hook (one line at the end of `detectar`):
     from nivel5.postproceso import limpiar;  resultado["danos"] = limpiar(resultado["danos"])
@@ -21,6 +24,8 @@ FRAMES_DIR = Path(__file__).resolve().parents[1] / "data" / "cache" / "nivel5"  
 DUP_SECONDS = 3.0
 DUP_SECONDS_MISSING_PART = 6.0   # a missing hubcap/cap is seen for several seconds while walking past
 CHECK_TYPES = ("abolladura", "golpe")
+RIM_TYPES = ("llanta_rascada",)
+VERIFIED_TYPES = CHECK_TYPES + RIM_TYPES   # every type that gets a second look at its frame
 SYNONYMS = (("paragolpes", "parachoques"), ("guardabarros", "aleta"), ("espejo", "retrovisor"),
             ("luna_delantera", "parabrisas"), ("porton", "maletero"), ("ventanilla", "cristal"),
             ("rueda", "llanta"), ("talonera", "estribo"), ("tapa_maletero", "maletero"))
@@ -36,6 +41,13 @@ PROMPT_CHECK = (
     "«{tipo}» ({descripcion}). ¿Hay una DEFORMACIÓN REAL de la chapa (abolladura, golpe, pieza hundida o rota)? "
     "Responde que NO si solo son reflejos del entorno en la pintura, gotas de agua, suciedad, sombras, la forma "
     "o el diseño de la carrocería, o si la pieza no se ve bien. Responde SOLO JSON: "
+    '{{"real": true|false, "seguro": 0-1, "motivo": "texto corto"}}')
+PROMPT_CHECK_RIM = (
+    "Eres perito de un taller. En esta foto de un coche, mira la rueda «{pieza}». Alguien ha marcado ahí "
+    "«llanta rascada» ({descripcion}). ¿Se VEN con claridad rozaduras, arañazos o mordiscos de bordillo en el "
+    "borde de la llanta o del tapacubos? Responde que NO si la rueda se ve de lejos, oscura o borrosa y no se "
+    "distinguen marcas concretas, o si solo son suciedad, polvo de freno, reflejos, sombras o el diseño de la "
+    "llanta o del tapacubos. Responde SOLO JSON: "
     '{{"real": true|false, "seguro": 0-1, "motivo": "texto corto"}}')
 
 
@@ -116,7 +128,7 @@ def _frame_path(d: dict, frames_dir: Path) -> Optional[Path]:
 
 
 def _looks_real(d: dict, frames_dir: Path) -> Optional[bool]:
-    """Second look at the frame of a dent/knock. None = could not check (kept)."""
+    """Second look at the frame of a dent/knock or of a rim scuff. None = could not check (kept)."""
     if os.environ.get("RODI_N5_SIN_VERIFICAR") == "1":
         return None
     frame = _frame_path(d, frames_dir)
@@ -126,8 +138,9 @@ def _looks_real(d: dict, frames_dir: Path) -> Optional[bool]:
         # No key check here: a cached answer (demo bundle, T-128) works without a key; without key and
         # without cache, pedir_json raises at once → None (the detection is kept).
         from core import llm
-        r = llm.pedir_json(PROMPT_CHECK.format(pieza=d["pieza"].replace("_", " "), tipo=d.get("tipo"),
-                                               descripcion=d.get("descripcion") or "sin descripción"),
+        prompt = PROMPT_CHECK_RIM if d.get("tipo") in RIM_TYPES else PROMPT_CHECK
+        r = llm.pedir_json(prompt.format(pieza=d["pieza"].replace("_", " "), tipo=d.get("tipo"),
+                                         descripcion=d.get("descripcion") or "sin descripción"),
                            imagenes=[str(frame)])
         if isinstance(r, dict) and isinstance(r.get("real"), bool):
             d["verificacion"] = r.get("motivo") or ""
@@ -138,7 +151,8 @@ def _looks_real(d: dict, frames_dir: Path) -> Optional[bool]:
 
 
 def limpiar(danos: list[dict], frames_dir: Path | str = FRAMES_DIR, verificar: bool = True) -> list[dict]:
-    """Canonical names → duplicate merge → reflection/water check of dents and knocks. Never raises."""
+    """Canonical names → duplicate merge → second look at dents, knocks (reflection / water?) and rim scuffs
+    (clearly visible?). Never raises."""
     frames_dir = Path(frames_dir)
     items = []
     for d in danos or []:
@@ -159,9 +173,9 @@ def limpiar(danos: list[dict], frames_dir: Path | str = FRAMES_DIR, verificar: b
     out = []
     for d in merged:
         alt = d.pop("alternativa", None)
-        if verificar and d.get("tipo") in CHECK_TYPES and _looks_real(d, frames_dir) is False:
+        if verificar and d.get("tipo") in VERIFIED_TYPES and _looks_real(d, frames_dir) is False:
             if not alt:
-                continue  # reflection / water / design, not a deformation
+                continue  # reflection / water / design, not a deformation — or rim marks nobody can see
             # T-197: the dent was not real, but a scrape / paint damage of the same part had been merged into it
             d.update({k: v for k, v in alt.items() if v is not None})
         out.append(d)
