@@ -485,3 +485,21 @@
 - **Addendum 2026-11-29 01:24 (orq, D-037; requested by `n3data` T-156):** Level 5 may return the optional root
   field `modelo3d` `{glb, pines, origen}` (3D car model + damage pins, Isaac's idea, T-154). Written in
   `docs/CONTRATOS.md`. Additive.
+
+## D-039 · Level 2: one photo per wheel, read by a cheap API model from the image alone (pretrained models allowed)
+- **Date:** 2026-11-29 01:55
+- **Who:** Isaac
+- **Decision:** Level 2 does not ask the receptionist for extra or closer photos as its main answer to the
+  whole-wheel problem. It keeps **one sidewall photo per wheel, as before**, and by default sends it to a **cheap
+  API model that can read the code from the image alone** (today: Gemini Flash-Lite, the path that gave 86 % of
+  fields on our 14 real photos vs 65 % local-only); the local OCR still runs first and stays as the answer when
+  there is no key, no quota or no network, and is used to cross-check the model. **Pretrained models may be used**
+  wherever they do it better or cheaper (a stronger pretrained OCR / text detector locally, or another cheap
+  vision model through an API). The two-photo capture (T-163 / T-164) is cancelled; the retake prompt of
+  T-150/T-151 stays as a safety net. This **changes D-032 for Level 2 only**: local-first becomes
+  "local + cheap model by default, local alone as fallback"; every other level keeps D-032. It also answers
+  HUMANOS T27 (yes). What the README must then say: which model, when it is called, what leaves the laptop
+  (the sidewall photo) and what it costs per photo.
+- **Affects:** `n12` (N2), `app` (texts, README/DEMO), `n3data` (Nil's server already runs with the flag), humans
+  (demo line: "reads the sidewall from one photo; a cheap model does the reading, the local OCR checks it and
+  takes over offline").
