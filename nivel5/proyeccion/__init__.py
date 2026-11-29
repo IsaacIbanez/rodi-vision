@@ -62,9 +62,30 @@ def camaras(z, A: np.ndarray, b: np.ndarray) -> list[dict]:
     return out
 
 
-def _quat(R: np.ndarray) -> np.ndarray:
-    from scipy.spatial.transform import Rotation
-    return Rotation.from_matrix(R).as_quat()
+def _slerp(R0: np.ndarray, R1: np.ndarray, a: float) -> np.ndarray:
+    """Rotation a of the way from R0 to R1 (numpy only, T-207: no scipy on a grader's fresh install)."""
+    D = np.asarray(R0).T @ np.asarray(R1)
+    ang = np.arccos(np.clip((np.trace(D) - 1) / 2, -1.0, 1.0))
+    if ang < 1e-9:
+        return np.asarray(R0, float)
+    w = np.array([D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1]])
+    nw = np.linalg.norm(w)
+    if nw < 1e-9:  # ~180°: axis from the symmetric part
+        k = np.sqrt(np.maximum((np.diag(D) + 1) / 2, 0))
+        k /= np.linalg.norm(k) or 1
+    else:
+        k = w / nw
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    t = a * ang
+    return np.asarray(R0) @ (np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K)
+
+
+def _rot_quat(q) -> np.ndarray:
+    """glTF quaternion [x, y, z, w] → 3x3 matrix."""
+    x, y, z, w = np.asarray(q, float) / (np.linalg.norm(q) or 1)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
 def pose_en(cams: list[dict], t: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -76,8 +97,7 @@ def pose_en(cams: list[dict], t: float) -> tuple[np.ndarray, np.ndarray, np.ndar
     i = int(np.searchsorted(ts, t)) - 1
     a = (t - ts[i]) / max(ts[i + 1] - ts[i], 1e-9)
     c0, c1 = cams[i], cams[i + 1]
-    from scipy.spatial.transform import Rotation, Slerp
-    rot = Slerp([0, 1], Rotation.from_matrix([c0["R"], c1["R"]]))([a]).as_matrix()[0]
+    rot = _slerp(np.array(c0["R"]), np.array(c1["R"]), a)
     lerp = lambda u, v: (1 - a) * np.array(u) + a * np.array(v)  # noqa: E731
     return lerp(c0["centro"], c1["centro"]), rot, lerp(c0["K"], c1["K"])
 
@@ -109,9 +129,8 @@ def rayo(centro, R, K, u: float, v: float) -> tuple[np.ndarray, np.ndarray]:
 def _trs(n: dict) -> np.ndarray:
     if "matrix" in n:
         return np.array(n["matrix"], float).reshape(4, 4).T
-    from scipy.spatial.transform import Rotation
     m = np.eye(4)
-    m[:3, :3] = Rotation.from_quat(n.get("rotation", [0, 0, 0, 1])).as_matrix() * np.array(n.get("scale", [1, 1, 1]))
+    m[:3, :3] = _rot_quat(n.get("rotation", [0, 0, 0, 1])) * np.array(n.get("scale", [1, 1, 1]))
     m[:3, 3] = n.get("translation", [0, 0, 0])
     return m
 
