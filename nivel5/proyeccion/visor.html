@@ -7,7 +7,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Danys sobre el cotxe (3D)</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #eef2f6; font: 14px system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #d9dfe6; font: 14px system-ui, sans-serif; }
   #info, #dano { position: absolute; left: 10px; background: #fffe; padding: 8px 12px; border-radius: 8px; max-width: 340px; }
   #info { top: 10px; } #dano { bottom: 10px; display: none; }
   #dano img { width: 320px; display: block; border-radius: 6px; margin-top: 6px; }
@@ -28,7 +28,7 @@ const info = document.getElementById('info'), panel = document.getElementById('d
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef2f6);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd9dfe6);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2));
 const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(4, 8, 5); scene.add(sol);
 scene.add(new THREE.GridHelper(10, 20, 0xb0bccc, 0xd5dde6));
@@ -50,6 +50,7 @@ const estilo = { punts: [], solid: [] };
 const malles = []; car.traverse(o => { if (o.isMesh) malles.push(o); });
 let areaTotal = 0; const tris = [];
 const LUZ = new THREE.Vector3(0.4, 0.8, 0.45).normalize();
+const COLOR = new THREE.Color(doc.color_real || '#33455c'); COLOR.convertSRGBToLinear(); COLOR.convertLinearToSRGB();
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 for (const m of malles) {
   const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
@@ -60,7 +61,7 @@ for (const m of malles) {
     const area = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).length() / 2;
     if (area <= 0) continue;
     const nrm = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).normalize();
-    const luz = 0.55 + 0.75 * Math.abs(nrm.dot(LUZ));
+    const luz = 0.6 + 0.5 * Math.abs(nrm.dot(LUZ));
     areaTotal += area;
     tris.push({ a: A.clone(), b: B.clone(), c: C.clone(), area, luz });
   }
@@ -73,8 +74,8 @@ for (let k = 0; k < N; k++) {
   const t = tris[lo]; let r1 = Math.random(), r2 = Math.random(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
   const w0 = 1 - r1 - r2;
   P[3 * k] = w0 * t.a.x + r1 * t.b.x + r2 * t.c.x; P[3 * k + 1] = w0 * t.a.y + r1 * t.b.y + r2 * t.c.y; P[3 * k + 2] = w0 * t.a.z + r1 * t.b.z + r2 * t.c.z;
-  // one colour for the whole body (Nil, 04:36: part colours meant nothing), shaded by the face normal for volume
-  const c = [0.20 * t.luz, 0.27 * t.luz, 0.36 * t.luz];
+  // the REAL car colour (proyeccion.json color_real, from the VGGT cloud + the colour in the sheet), shaded by the normal
+  const c = [COLOR.r * t.luz, COLOR.g * t.luz, COLOR.b * t.luz];
   const j = 0.94 + 0.12 * Math.random();
   Cc[3 * k] = Math.min(1, c[0] * j); Cc[3 * k + 1] = Math.min(1, c[1] * j); Cc[3 * k + 2] = Math.min(1, c[2] * j);
 }
@@ -82,7 +83,7 @@ const gp = new THREE.BufferGeometry();
 gp.setAttribute('position', new THREE.BufferAttribute(P, 3)); gp.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
 const matPunts = new THREE.PointsMaterial({ vertexColors: true, size: 0.02, sizeAttenuation: true, transparent: false, opacity: 1 });
 const nuvol = new THREE.Points(gp, matPunts); scene.add(nuvol); estilo.punts.push(nuvol);
-const matSolid = new THREE.MeshStandardMaterial({ color: 0x45607e, roughness: 0.55, metalness: 0.1 });
+const matSolid = new THREE.MeshStandardMaterial({ color: doc.color_real || 0x45607e, roughness: 0.55, metalness: 0.1 });
 malles.forEach(m => { m.material = matSolid; estilo.solid.push(m); });
 function posaEstil(e) { estilo.punts.forEach(o => o.visible = e === 'punts'); estilo.solid.forEach(o => o.visible = e === 'solid'); }
 posaEstil(q.get('estil') || 'punts');

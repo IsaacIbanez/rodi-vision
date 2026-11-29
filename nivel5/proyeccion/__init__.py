@@ -333,6 +333,70 @@ def proyectar(danos: list[dict], cams: list[dict], tris: np.ndarray, frame_wh: t
     return out
 
 
+def color_real(video: str) -> str | None:
+    """Body colour of the real car (hex) from Track A's cleaned VGGT cloud: points on the doors (sides, mid height,
+    middle of the length), darkest half (tyres, shadows, glass, shade) and brightest 5 % (reflections) dropped, median RGB."""
+    ply = MOD3D / video / "reconstruccion.ply"
+    if not ply.is_file():
+        return None
+    data = ply.read_bytes()
+    end = data.index(b"end_header\n") + len(b"end_header\n")
+    n = int(data[:end].split(b"element vertex ")[1].split(b"\n")[0])
+    rec = np.frombuffer(data, np.dtype([("p", "<f4", 3), ("c", "u1", 3)]), count=n, offset=end)
+    p, c = rec["p"].astype(np.float64), rec["c"].astype(np.float64)
+    L, W, H = np.ptp(p[:, 0]), np.ptp(p[:, 1]), np.percentile(p[:, 2], 98)
+    m = (np.abs(p[:, 0]) < 0.3 * L) & (np.abs(p[:, 1]) > 0.25 * W) & (p[:, 2] > 0.3 * H) & (p[:, 2] < 0.62 * H)
+    if m.sum() < 200:
+        m = np.ones(n, bool)
+    c = c[m]
+    lum = c @ np.array([0.299, 0.587, 0.114])
+    lo, hi = np.percentile(lum, [50, 95])
+    c = c[(lum >= lo) & (lum <= hi)]
+    rgb = np.median(c, axis=0) / 255
+    return _hex(_con_nombre(rgb, _nombre_color(video)))
+
+
+NOMBRES = {"blanco": (0.92, 0.92, 0.91), "gris": (0.55, 0.56, 0.58), "plata": (0.75, 0.76, 0.78),
+           "negro": (0.12, 0.12, 0.13), "azul": (0.16, 0.27, 0.52), "rojo": (0.62, 0.12, 0.12),
+           "verde": (0.18, 0.40, 0.25), "amarillo": (0.90, 0.75, 0.15), "naranja": (0.90, 0.45, 0.12),
+           "marron": (0.40, 0.28, 0.18), "beige": (0.80, 0.74, 0.62)}
+
+
+def _hex(rgb) -> str:
+    r, g, b = (int(round(255 * min(max(x, 0), 1))) for x in rgb)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def _nombre_color(video: str) -> str | None:
+    """Colour word of the car from the detection / Rodi's sheet, e.g. 'Renault Megane I (azul)' → 'azul'."""
+    for f in (MOD3D / video / "pines_reconstruccion.json", AUDIT / f"{video}_deteccion.json"):
+        if f.is_file():
+            veh = str(json.loads(f.read_text(encoding="utf-8")).get("vehiculo") or "").lower()
+            for k in NOMBRES:
+                if k in veh.replace("ó", "o").replace("ó", "o"):
+                    return k
+    return None
+
+
+def _con_nombre(rgb: np.ndarray, nombre: str | None) -> np.ndarray:
+    """The cloud colour is the car's real tint but phone exposure greys whites and VGGT's weak clouds can drift in
+    hue; when the colour word disagrees, keep the cloud's brightness and take the hue from the word (whites lifted)."""
+    if nombre is None:
+        return rgb
+    ref = np.array(NOMBRES[nombre])
+    lum = float(rgb @ [0.299, 0.587, 0.114])
+    if nombre in ("blanco", "plata", "beige"):
+        return 0.5 * rgb / max(lum, 1e-6) * max(lum, 0.82) + 0.5 * ref  # lift a greyed white
+    if nombre in ("gris", "negro"):
+        return 0.7 * np.full(3, lum) + 0.3 * ref * (lum / max(float(ref @ [0.299, 0.587, 0.114]), 1e-6))
+    sat = float(rgb.max() - rgb.min())
+    ref_sat = float(ref.max() - ref.min())
+    mismo_tono = (sat < 0.08 and ref_sat < 0.08) or (sat >= 0.08 and int(np.argmax(rgb)) == int(np.argmax(ref)))
+    if mismo_tono:
+        return rgb
+    return ref * (lum / max(float(ref @ [0.299, 0.587, 0.114]), 1e-6))
+
+
 def build(video: str, malla: str | None = None, out_dir: Path = OUT) -> dict:
     z = np.load(CACHE / video / "vggt.npz")
     det_path = AUDIT / f"{video}_deteccion.json"
@@ -356,7 +420,7 @@ def build(video: str, malla: str | None = None, out_dir: Path = OUT) -> dict:
             wh = im.size
     pines_pieza = {p["id"]: p["xyz"] for p in rec.get("pines", []) if p.get("xyz")}
     res = proyectar(danos, cams, tris, wh, largo, pines_pieza, int(z["hw"][1]) if "hw" in z.files else 518)
-    doc = {"video": f"{video}.mp4", "ejes": EJES, "unidades": "m", "malla": malla_origen,
+    doc = {"video": f"{video}.mp4", "ejes": EJES, "unidades": "m", "malla": malla_origen, "color_real": color_real(video),
            "medidas_m": {"largo": round(largo, 3), "ancho": round(ancho, 3), "alto": round(alto, 3)},
            "imagen_vggt_px": [int(x) for x in z["hw"]] if "hw" in z.files else [518, 518],
            "frame_original_px": list(wh),
