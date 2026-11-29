@@ -17,6 +17,7 @@ import { borrarSesion, cargar, guardar } from './sesion'
 import { lanzarN5, olvidarN5, trabajoN5, useFusionN5, useSegundos, type TrabajoN5 } from './fondoN5'
 import { Aviso, Barra, Cabecera, Esquina, Estado, ICONO_ESTADO, Icono, Pasos, Planta, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
 import { Visor, puedeVisor, type DatosVisor } from './visor'
+import { BotonJson, SeccionJson } from './jsonVista'
 import './styles.css'
 
 // Flujo rápido (< 3 min): una pantalla por neumático con las dos fotos; la IA trabaja en
@@ -508,6 +509,7 @@ function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: (
           onClick={e => { e.stopPropagation(); setVerMotor(v => !v) }}><Icono n="info" /></button>
       </div>}
       {verMotor && n.datos?.motor_usado && <div className="rv-linea"><MotorInsignia d={n.datos} /></div>}
+      {(n.datos || n.prof) && <div className="rv-linea no-print" onClick={e => e.stopPropagation()}>{n.datos && <BotonJson datos={n.datos} titulo={`${pos} · ${idioma() === 'ca' ? 'flanc' : 'flanco'} (N2)`} />}{n.prof && <BotonJson datos={n.prof} titulo={`${pos} · ${idioma() === 'ca' ? 'profunditat' : 'profundidad'} (N3)`} />}</div>}
     </article>
   )
 }
@@ -661,6 +663,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
       {danos && <>
         <h3 className="rv-subtitulo">{t('ficha')}{tr?.analisis === 'parcial' && <> <span className="rv-chip media">{t('n5Parcial')}</span></>}</h3>
         <Coche danos={lista} matricula={tr?.matricula} revelar />
+        <BotonJson ruta="/api/n5" />
         {lista.length === 0 && tr?.analisis !== 'no_disponible' && <p className="rv-ayuda">{t('sinDanos')}</p>}
       </>}
       <ListaDanos danos={lista} onBorrar={id => setDanos(lista.filter(x => x.id !== id))} />
@@ -726,6 +729,8 @@ function PasoInforme({ veh, danos, seg, n5, onNueva, onIdioma }: { veh: Vehiculo
     {n5 && !n5.listo && <section className="rv-seccion no-print"><Aviso tipo="info"><Procesando>{t('buscando')} {segN5} s</Procesando><p className="rv-ayuda">{t('buscandoInforme')}</p></Aviso></section>}
     {n5?.listo && (n5.error || n5.analisis === 'no_disponible') && <section className="rv-seccion no-print"><Aviso tipo="error">{t('errVideoInforme')}</Aviso></section>}
     {n5?.listo && n5.analisis === 'parcial' && <section className="rv-seccion no-print"><Aviso>{t('n5ParcialInforme')}</Aviso></section>}
+    <section className="rv-seccion no-print"><BotonJson datos={inf} titulo={idioma() === 'ca' ? 'Informe (N4)' : 'Informe (N4)'} /></section>
+    <SeccionJson extra={{ vehiculo: veh, danos_360: danos }} />
     <section className="rv-seccion rv-fija no-print">
       {qr && <div className="rv-qr rv-qr-grande">
         <img src={qr.img} alt="QR" />

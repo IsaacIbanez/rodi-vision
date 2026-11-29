@@ -6,6 +6,7 @@
 import type { DatosNeumatico, Dano, Informe, Posicion, Profundidad, RespuestaN5, Vehiculo, Zona } from './types'
 import { estadoPorMm, minMm } from './reglas'
 import * as demo from './demo'   // offline plan B (T-019): ?demo=1
+import { anotar } from './jsonVista'   // T-210: every server answer is kept for the JSON sheets
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
 export const MOCK = import.meta.env.VITE_MOCK === '1'
@@ -21,7 +22,9 @@ async function enviar<T>(ruta: string, init: RequestInit, ms: number): Promise<T
   catch (e) { throw new Error((e as Error).name === 'TimeoutError' ? 'timeout' : 'red') }
   if (r.status === 413) throw new Error('grande')
   if (!r.ok) throw new Error(`http ${r.status}`)
-  return r.json()
+  const datos = await r.json()
+  anotar(ruta, datos)
+  return datos
 }
 const postJson = <T>(ruta: string, body: unknown) =>
   enviar<T>(ruta, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, TIEMPO.json)
@@ -44,7 +47,7 @@ async function postTrabajo<T>(ruta: string, fd: FormData, subidaMs: number): Pro
   if (r.status === 413) throw new Error('grande')
   if (!r.ok) throw new Error(`http ${r.status}`)
   const primera = await r.json() as T & Trabajo<T>
-  if (r.status !== 202 || !primera.id) return primera   // a server without jobs answered directly
+  if (r.status !== 202 || !primera.id) { anotar(ruta, primera); return primera }   // a server without jobs answered directly
   const fin = Date.now() + ESPERA_TRABAJO_MS
   let fallos = 0
   while (Date.now() < fin) {
@@ -60,7 +63,7 @@ async function postTrabajo<T>(ruta: string, fd: FormData, subidaMs: number): Pro
       if ((e as Error).message === 'red' || ++fallos >= 8) throw new Error('red')  // ~12 s without the server
       continue
     }
-    if (j.estado === 'hecho' && j.resultado) return j.resultado
+    if (j.estado === 'hecho' && j.resultado) { anotar(ruta, j.resultado); return j.resultado }
     if (j.estado === 'error') throw new Error(`http ${j.codigo ?? 500}`)
   }
   throw new Error('timeout')
@@ -221,7 +224,7 @@ async function esperarEscaneo(token: string): Promise<ProfundidadTestigo> {
       if (!g.ok) throw new Error(`http ${g.status}`)
       const j = await g.json() as Trabajo<ProfundidadTestigo> & { estado: string }
       fallos = 0
-      if (j.estado === 'hecho' && j.resultado) return j.resultado
+      if (j.estado === 'hecho' && j.resultado) { anotar('/api/escaneo', j.resultado); return j.resultado }
       if (j.estado === 'error') throw new Error(`http ${j.codigo ?? 500}`)
     } catch (e) {
       if ((e as Error).message.startsWith('http')) throw e

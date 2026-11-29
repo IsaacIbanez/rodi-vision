@@ -8,6 +8,7 @@ import { compararLocal, leerFicha, listarFichas, marcar, normalizarMatricula, ty
 import { Avisos, PasoVideo, textoError } from './App'
 import { useTrabajoN5 } from './fondoN5'
 import { Aviso, Barra, Icono, Procesando } from './ui'
+import { BotonJson } from './jsonVista'
 
 export function Salida({ onSalir }: { onSalir: () => void }) {
   const [matricula, setMatricula] = useState('')
@@ -75,6 +76,7 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
         </div>
         {n5?.analisis === 'parcial' && <Aviso>{t('n5ParcialInforme')}</Aviso>}
         <Coche danos={resultado.danos} />
+        <BotonJson ruta="/api/n5/comparar" />
         <div className="rv-leyenda"><span><i />{t('marcaNuevo')}</span><span><i className="peor" />{t('marcaAgravado')}</span><span><i className="ya" />{t('marcaYa')}</span></div>
         <ListaDanos danos={resultado.danos} />
         <Avisos a={resultado.avisos} />
