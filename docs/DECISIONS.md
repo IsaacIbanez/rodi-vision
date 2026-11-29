@@ -624,3 +624,21 @@
   18 s/photo). The weak field is the DOT (7/10): say so if asked. 82 % (D-042) is no longer quoted.
 - **Affects:** `n12` (deck slide 4, `docs/PITCH.md`, `docs/DEVPOST.md`, README — T-204), `app` (`docs/DEMO.md`),
   humans (pitch).
+
+## D-050 · One installable iPhone app now: reception flow + Face ID scan + 3D views inside it (Isaac; extends D-048)
+- **Date:** 2026-11-29 08:05
+- **Who:** Isaac (human decision), recorded by orq
+- **Decision:** (1) The single install candidate of D-048 is the **integrated app**, not only the scan screen: the
+  web reception flow runs inside the app (web view on the server URL), and the "3D scan" button opens the native
+  guided Face ID scan in the same app (the `rodidepth://` link is intercepted inside the web view) and returns to
+  the same wheel — no Safari, no app switching. The same build keeps answering `rodidepth://` links from Safari,
+  so the current flow stays as the fallback if the web view misbehaves. (2) The server URL (the tunnel changes on
+  every restart) is set without reinstalling: asked on first start, changeable in a settings sheet, and by a
+  `rodidepth://servidor?url=…` link. (3) **3D inside the flow, with the web look, through the web frontend** (so it
+  also works in a browser): the scanned tread as a 3D relief on each wheel's result, and the car with its damages
+  as the main view of the report and of the delivery comparison. New optional field in the `/api/escaneo` answer
+  for the relief (`relieve`: small height map in mm, see T-207); nothing else in the contracts changes.
+  (4) Order: `tof` finishes T-182 A+B first, then builds this (T-200). Install budget unchanged (5 uses: 1 now,
+  1 reserve, 3 kept). Exempt from the 07:00 freeze; the grader path and the browser flow must not change behaviour.
+- **Affects:** `tof` (T-200, T-182), `app` (T-207, web frontend inside a web view), `n3` (3D car view), Isaac
+  (installs the candidate, HUMANOS T33).
