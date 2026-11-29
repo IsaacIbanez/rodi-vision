@@ -197,34 +197,48 @@ const txtMalla = () => (TXT_MALLA as Record<string, string[]>)[idioma()] ?? TXT_
 type Proyeccion = { color_real?: string; danos?: (PinDoc & { id?: number; t?: number })[] }
 
 /** Mesh surface → points, area-weighted (n3's nivel5/proyeccion/visor.html "dotted" style). Nil 04:35-04:36: one colour
- *  for the whole car — the REAL paint (proyeccion.json color_real) — shaded by |face normal · light| 0.6..1.1, opaque.
- *  World coordinates. */
+ *  for the whole car — the REAL paint (proyeccion.json color_real) — opaque. Nil 07:05: round the curves and fewer
+ *  points → smooth vertex normals (face normals summed over vertices sharing a position, 2 mm grid) + Phong tessellation
+ *  of every sample, shaded by the interpolated normal |n · light| 0.6..1.1. World coordinates. */
 function puntear(mallas: THREE.Mesh[], n: number, pintura: THREE.Color): THREE.Points {
-  const tris: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; luz: number }[] = [], cum: number[] = []
+  const PHONG = 0.75
+  const tris: { v: THREE.Vector3[]; ks: string[]; n?: THREE.Vector3[] }[] = [], cum: number[] = []
+  const acum = new Map<string, THREE.Vector3>()
+  const clau = (v: THREE.Vector3) => `${Math.round(v.x * 500)},${Math.round(v.y * 500)},${Math.round(v.z * 500)}`
   let acc = 0
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3()
   const L = new THREE.Vector3(0.45, 0.8, 0.4).normalize()
   for (const m of mallas) {
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry
     const pos = g.attributes.position
     for (let i = 0; i + 2 < pos.count; i += 3) {
-      A.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); B.fromBufferAttribute(pos, i + 1).applyMatrix4(m.matrixWorld)
-      C.fromBufferAttribute(pos, i + 2).applyMatrix4(m.matrixWorld)
-      N.subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A))
-      const area = N.length() / 2
+      const v = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(pos, i + k).applyMatrix4(m.matrixWorld))
+      const fn = new THREE.Vector3().subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[2], v[0]))
+      const area = fn.length() / 2
       if (!(area > 0)) continue
+      const ks = v.map(clau)
+      for (const k of ks) { const x = acum.get(k); if (x) x.add(fn); else acum.set(k, fn.clone()) }
       acc += area; cum.push(acc)
-      tris.push({ a: A.clone(), b: B.clone(), c: C.clone(), luz: 0.6 + 0.5 * Math.abs(N.normalize().dot(L)) })
+      tris.push({ v, ks })
     }
   }
+  for (const t of tris) t.n = t.ks.map(k => acum.get(k)!.clone().normalize())
   const P = new Float32Array(n * 3), Cc = new Float32Array(n * 3)
+  const p = new THREE.Vector3(), ps = new THREE.Vector3(), pr = new THREE.Vector3(), nn = new THREE.Vector3()
   for (let q = 0; q < n && tris.length; q++) {
     let lo = 0, hi = cum.length - 1; const r = Math.random() * acc
     while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid }
     const t = tris[lo]; let r1 = Math.random(), r2 = Math.random(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2 }
-    const w0 = 1 - r1 - r2
-    P[3 * q] = w0 * t.a.x + r1 * t.b.x + r2 * t.c.x; P[3 * q + 1] = w0 * t.a.y + r1 * t.b.y + r2 * t.c.y; P[3 * q + 2] = w0 * t.a.z + r1 * t.b.z + r2 * t.c.z
-    const k = t.luz * (0.95 + 0.1 * Math.random())   // slight grain, like a scanned cloud
+    const w = [1 - r1 - r2, r1, r2]
+    p.set(0, 0, 0); for (let i = 0; i < 3; i++) p.addScaledVector(t.v[i], w[i])
+    ps.set(0, 0, 0); nn.set(0, 0, 0)
+    for (let i = 0; i < 3; i++) {   // p projected on the tangent plane of corner i
+      const d = pr.copy(p).sub(t.v[i]).dot(t.n![i])
+      pr.copy(p).addScaledVector(t.n![i], -d)
+      ps.addScaledVector(pr, w[i]); nn.addScaledVector(t.n![i], w[i])
+    }
+    p.multiplyScalar(1 - PHONG).addScaledVector(ps, PHONG); nn.normalize()
+    P[3 * q] = p.x; P[3 * q + 1] = p.y; P[3 * q + 2] = p.z
+    const k = (0.6 + 0.5 * Math.abs(nn.dot(L))) * (0.95 + 0.1 * Math.random())   // slight grain, like a scanned cloud
     Cc[3 * q] = Math.min(1, pintura.r * k); Cc[3 * q + 1] = Math.min(1, pintura.g * k); Cc[3 * q + 2] = Math.min(1, pintura.b * k)
   }
   const gp = new THREE.BufferGeometry()
@@ -249,7 +263,7 @@ async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFich
   // paint: n3's colour measured on the doors of the VGGT cloud > the sheet's colour word > slate blue
   const pintura = new THREE.Color(0x334455)
   if (proy?.color_real) pintura.set(proy.color_real); else if (r.pintura) pintura.setRGB(r.pintura[0], r.pintura[1], r.pintura[2], THREE.SRGBColorSpace)
-  scene.add(puntear(mallas, 240000, pintura))
+  scene.add(puntear(mallas, 90000, pintura))   // Nil 07:05: lower density
   const clara = pintura.getHSL({ h: 0, s: 0, l: 0 }).l > 0.45   // light paint → dark backdrop, dark paint → light one
   scene.background = new THREE.Color(clara ? 0x252b34 : 0xeef1f5)   // Nil 04:35: the dotted point-cloud look, on the similar-car mesh
   for (const m of mallas) m.visible = false
