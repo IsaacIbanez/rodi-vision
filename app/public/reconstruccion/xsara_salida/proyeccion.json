@@ -863,11 +863,11 @@
  "danos": [
   {
    "id": 1,
-   "pieza": "otro",
-   "lado": "derecha",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
+   "pieza": "aleta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "descripcion": "abolladura leve en la chapa de la aleta",
    "t": 0.2,
    "punto_2d": [
     0.5,
@@ -878,9 +878,36 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    1.29,
-    0.074,
-    0.93
+    1.014,
+    0.857,
+    0.795
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "id": 2,
+   "pieza": "capo",
+   "lado": "delante",
+   "tipo": "pintura",
+   "gravedad": "leve",
+   "descripcion": "desconchado o falta de barniz en la pintura",
+   "t": 0.2,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    1.075,
+    0.573,
+    0.981
    ],
    "normal": [
     0.233,
@@ -889,39 +916,66 @@
    ]
   },
   {
-   "id": 2,
-   "pieza": "otro",
-   "lado": "derecha",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
+   "id": 3,
+   "pieza": "puerta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "rayada horizontal en la moldura protectora",
    "t": 4.0,
    "punto_2d": [
     0.5,
     0.5
    ],
    "punto_2d_origen": "busqueda_por_pieza",
-   "metodo": "pieza",
+   "metodo": "rayo_camara",
    "rayos": 3,
-   "rayos_coherentes": 0,
+   "rayos_coherentes": 3,
    "xyz": [
-    -0.848,
+    -0.717,
     0.725,
-    0.878
+    0.864
    ],
    "normal": [
-    -0.0,
+    0.0,
     1.0,
     0.0
    ]
   },
   {
-   "id": 3,
-   "pieza": "otro",
+   "id": 4,
+   "pieza": "aleta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "pintura",
+   "gravedad": "media",
+   "descripcion": "desconchado o pérdida de barniz en la pintura",
+   "t": 5.4,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.264,
+    0.725,
+    0.923
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "id": 5,
+   "pieza": "parachoques_trasero",
    "lado": "detras",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "rozadura superficial en la esquina inferior",
    "t": 7.6,
    "punto_2d": [
     0.5,
@@ -933,62 +987,8 @@
    "rayos_coherentes": 3,
    "xyz": [
     -1.879,
-    0.093,
-    0.84
-   ],
-   "normal": [
-    -1.0,
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "id": 4,
-   "pieza": "otro",
-   "lado": "detras",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
-   "t": 10.8,
-   "punto_2d": [
-    0.5,
-    0.5
-   ],
-   "punto_2d_origen": "busqueda_por_pieza",
-   "metodo": "rayo_camara",
-   "rayos": 3,
-   "rayos_coherentes": 3,
-   "xyz": [
-    -1.879,
-    -0.528,
-    0.726
-   ],
-   "normal": [
-    -1.0,
-    0.0,
-    0.0
-   ]
-  },
-  {
-   "id": 5,
-   "pieza": "otro",
-   "lado": "detras",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
-   "t": 10.8,
-   "punto_2d": [
-    0.5,
-    0.5
-   ],
-   "punto_2d_origen": "busqueda_por_pieza",
-   "metodo": "rayo_camara",
-   "rayos": 3,
-   "rayos_coherentes": 3,
-   "xyz": [
-    -1.879,
-    -0.528,
-    0.726
+    0.094,
+    0.71
    ],
    "normal": [
     -1.0,
@@ -998,66 +998,66 @@
   },
   {
    "id": 6,
-   "pieza": "otro",
-   "lado": "izquierda",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "pintura",
+   "gravedad": "media",
+   "descripcion": "desconchado de pintura en la parte inferior",
+   "t": 10.8,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 3,
+   "xyz": [
+    -1.879,
+    -0.528,
+    0.726
+   ],
+   "normal": [
+    -0.894,
+    -0.447,
+    0.0
+   ]
+  },
+  {
+   "id": 7,
+   "pieza": "puerta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "rayón superficial en la chapa",
    "t": 14.8,
    "punto_2d": [
     0.5,
     0.5
    ],
    "punto_2d_origen": "busqueda_por_pieza",
-   "metodo": "pieza",
-   "rayos": 3,
-   "rayos_coherentes": 0,
-   "xyz": [
-    -1.299,
-    -0.845,
-    0.87
-   ],
-   "normal": [
-    -0.114,
-    0.0,
-    0.993
-   ]
-  },
-  {
-   "id": 7,
-   "pieza": "otro",
-   "lado": "delante",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
-   "t": 18.1,
-   "punto_2d": [
-    0.5,
-    0.5
-   ],
-   "punto_2d_origen": "busqueda_por_pieza",
    "metodo": "rayo_camara",
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    1.076,
-    -0.852,
-    0.867
+    -0.882,
+    -0.857,
+    0.818
    ],
    "normal": [
-    -0.34,
     0.0,
-    0.941
+    -1.0,
+    0.0
    ]
   },
   {
    "id": 8,
-   "pieza": "otro",
-   "lado": "delante",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
-   "t": 18.1,
+   "pieza": "llanta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "descripcion": "rozaduras en el borde de la llanta",
+   "t": 17.3,
    "punto_2d": [
     0.5,
     0.5
@@ -1067,14 +1067,14 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    1.076,
-    -0.852,
-    0.867
+    0.79,
+    -0.857,
+    0.547
    ],
    "normal": [
-    -0.34,
     0.0,
-    0.941
+    -1.0,
+    0.0
    ]
   },
   {
@@ -1083,7 +1083,34 @@
    "lado": "derecha",
    "tipo": "optica_opaca",
    "gravedad": "media",
-   "descripcion": "faro amarillento y con pérdida de transparencia",
+   "descripcion": "faro amarillento y opaco",
+   "t": 20.3,
+   "punto_2d": [
+    0.5,
+    0.5
+   ],
+   "punto_2d_origen": "busqueda_por_pieza",
+   "metodo": "rayo_camara",
+   "rayos": 3,
+   "rayos_coherentes": 2,
+   "xyz": [
+    1.784,
+    -0.312,
+    0.811
+   ],
+   "normal": [
+    0.233,
+    0.0,
+    0.972
+   ]
+  },
+  {
+   "id": 10,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "rozadura superficial en la esquina del parachoques",
    "t": 22.0,
    "punto_2d": [
     0.5,
@@ -1094,18 +1121,18 @@
    "rayos": 3,
    "rayos_coherentes": 3,
    "xyz": [
-    2.026,
-    -0.152,
-    0.501
+    1.937,
+    0.19,
+    0.742
    ],
    "normal": [
-    1.0,
-    0.0,
-    0.0
+    0.662,
+    0.537,
+    0.522
    ]
   },
   {
-   "id": 10,
+   "id": 11,
    "pieza": "faro_delantero_izquierdo",
    "lado": "izquierda",
    "tipo": "optica_opaca",
@@ -1130,59 +1157,11 @@
     0.0,
     0.0
    ]
-  },
-  {
-   "id": 11,
-   "pieza": "otro",
-   "lado": "delante",
-   "tipo": "otro",
-   "gravedad": null,
-   "descripcion": "",
-   "t": 25.5,
-   "punto_2d": [
-    0.5,
-    0.5
-   ],
-   "punto_2d_origen": "busqueda_por_pieza",
-   "metodo": "rayo_camara",
-   "rayos": 3,
-   "rayos_coherentes": 3,
-   "xyz": [
-    1.268,
-    0.791,
-    0.662
-   ],
-   "normal": [
-    0.0,
-    1.0,
-    0.0
-   ]
   }
  ],
  "revision": {
   "danos": 11,
-  "en_su_zona": 9,
-  "fuera": [
-   {
-    "id": 2,
-    "pieza": "otro",
-    "motivo": "lado_o_extremo",
-    "xyz": [
-     -0.848,
-     0.725,
-     0.878
-    ]
-   },
-   {
-    "id": 6,
-    "pieza": "otro",
-    "motivo": "lado_o_extremo",
-    "xyz": [
-     -1.299,
-     -0.845,
-     0.87
-    ]
-   }
-  ]
+  "en_su_zona": 11,
+  "fuera": []
  }
 }
