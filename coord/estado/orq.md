@@ -1,7 +1,7 @@
 # orq
 
-- **Actualizado:** 2026-11-29 01:50
-- **Latido:** 2026-11-29 01:50 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Actualizado:** 2026-11-29 01:58
+- **Latido:** 2026-11-29 01:58 · piloto activo · rol orq · clon rodi-vision · equipo MSI
 - **Ahora:** Pilot on. 3D damage sheet DONE end to end (T-154 B, T-156, T-157 by n3data; orq checked npm ci + build green 01:48). App review fixes done (T-158, T-159 async jobs, T-160). Open: T-161 (docs refresh, app), T-162 (smoke covers the 3D tab, n12), T-154 Track A (n3, go/no-go), T-120 run 2 at ~09:00. Human-only: T28 (.env.example), T5, T12, T25, T27, T23, T24; billed-or-free key question.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
