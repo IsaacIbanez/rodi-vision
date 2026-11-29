@@ -717,7 +717,7 @@ function PasoInforme({ veh, danos, seg, n5, onNueva, onIdioma }: { veh: Vehiculo
   const datos = (i: Informe): InformeCompartido => ({
     matricula: veh.matricula, fecha: fechaEntrada, seg,
     medidas: Object.fromEntries(POSICIONES.map(p => [p, veh.neumaticos[p]?.datos ? medidaTexto(veh.neumaticos[p]!.datos!) : ''])),
-    inf: i, danos: danos.map(({ id, lado, descripcion, pieza, gravedad, miniatura, timestamp_s }) => ({ id, lado, descripcion, pieza, gravedad, miniatura, timestamp_s })),   // timestamp_s: the 3D view picks the car by pieza@second
+    inf: i, danos: danos.map(({ id, lado, descripcion, pieza, tipo, gravedad, miniatura, timestamp_s }) => ({ id, lado, descripcion, pieza, tipo, gravedad, miniatura, timestamp_s })),   // timestamp_s: the 3D view picks the car by pieza@second
   })
   const generarQr = async (i: Informe) => {
     const url = await crearEnlace(datos(i))

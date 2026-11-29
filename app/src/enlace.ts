@@ -8,7 +8,7 @@ export interface InformeCompartido {
   seg: number                      // duration of the inspection
   medidas: Record<string, string>  // position → "205/55 R16 91V"
   inf: Informe
-  danos: (Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Pick<Dano, 'pieza' | 'gravedad'>> & { miniatura?: string })[]
+  danos: (Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Pick<Dano, 'pieza' | 'tipo' | 'gravedad'>> & { miniatura?: string })[]
 }
 
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
