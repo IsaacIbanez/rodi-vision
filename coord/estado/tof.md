@@ -1,7 +1,7 @@
 # tof
 
 - **Actualizado:** 2026-11-29 09:48
-- **Latido:** 2026-11-29 09:48 · piloto activo · rol tof · clon rodi-tof · equipo MSI
+- **Latido:** 2026-11-29 10:09 · piloto activo · rol tof · clon rodi-tof · equipo MSI
 - **Ahora:** STOPPED (D-053). **T-213 final review done**: docs/REVISION_FINAL.md — five blockers (B1 the
   grader skips Face ID `.json.zz` scans; B2 the demo tunnel address is dead since ~09:38; B3 "works offline"
   as written; B4 the 3D car restarts twice a second in the wait and on the report; B5 "the app shows the ±"),
