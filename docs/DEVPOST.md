@@ -27,8 +27,9 @@ ready and the customer takes it on their phone with a QR code.
   and the laptop's own OCR checks it: 94 % of the fields on 14 real whole-wheel photos, and 65 % with no internet at
   all; the photo is read in the background, about 10 s, while the next wheel is photographed. If a photo cannot be read, the app asks for a closer one. [D-049, `eval/DRY_RUN.md`]
 - **Level 3 — tread depth:** the Face ID (TrueDepth) sensor of the iPhone scans the tread in 3D and finds every
-  groove, to about ±1 mm against a caliper (3 tyres, 30 grooves). It is shown as *orientative*. The depth is always
-  measured by the sensor, never guessed by the AI. [`data/propio/nivel3/tof/README.md`]
+  groove. The scan repeats to ±0.2 mm; against a caliper it was within 1 mm on the three tyres we measured (0.6 mm on
+  average), and the app shows the ± next to the number. It is shown as *orientative*. The depth is always
+  measured by the sensor, never guessed by the AI. [D-051, `nivel3/README.md`]
 - **Level 4 — customer report:** Rodi's own rules decide the traffic light (legal limit, DOT age, axles, wear pattern);
   the text comes from Catalan and Spanish templates. An orientative reading close to a legal limit gives no verdict:
   it asks for a confirmation. [README N4, T-141]

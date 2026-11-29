@@ -122,13 +122,13 @@
       <tr><td>N2</td><td class="que">Llegir el flanc d'una foto</td>
         <td>Una foto per roda: un model barat la llegeix, l'OCR local la comprova i continua sol sense internet · 14 fotos reals: <span class="gran">94 %</span> dels camps amb el model barat, 65 % només local (11/14 amb mida vàlida)</td></tr>
       <tr><td>N3</td><td class="que">Profunditat del dibuix</td>
-        <td>Sensor Face ID de l'iPhone (escaneig 3D de la banda): troba totes les estries; profunditat a ±1 mm aprox. (3 pneumàtics, 30 estries amb peu de rei; pitjor −1,5 mm), orientatiu</td></tr>
+        <td>Sensor Face ID de l'iPhone (escaneig 3D de la banda): troba totes les estries; l'escaneig es repeteix a ±0,2 mm i, contra el peu de rei, va quedar dins d'1 mm als tres pneumàtics mesurats (0,6 mm de mitjana); l'app mostra el ± al costat del número · orientatiu</td></tr>
       <tr><td>N4</td><td class="que">Informe per al client</td>
         <td>Regles de Rodi (semàfor, DOT &gt; 10 anys, eixos) + plantilles ca/es · la IA només redacta, i és opcional · sense veredicte amb una lectura orientativa a prop de 1,6 / 3 mm</td></tr>
       <tr><td>N5</td><td class="que">Danys en el vídeo 360°</td>
         <td>Vídeos de Rodi: <span class="gran">8-9 de 9</span> danys clarament visibles trobats · 20/27 amb els ambigus · 21/28 detectats reals o plausibles · costat 19/20 (2 fitxes de Rodi tenien esquerra/dreta canviats) · el nostre cotxe (Xsara, de nit): 8/9 i 7/9 trobats, 0 danys «nous» falsos entre dos vídeos del mateix cotxe · vista 3D: cotxe similar amb els danys projectats des del vídeo</td></tr>
     </table>
-    <div class="font"><span>Fonts: <code>nivel1/casos_reales.csv</code>, <code>docs/ROBUSTEZ.md</code> (N1) · D-049, <code>eval/DRY_RUN.md</code> (N2) · <code>data/propio/nivel3/tof/README.md</code> (N3) · D-043 (3D) · T-197 (Xsara) · <code>data/rodi/nivel5/auditoria/README.md</code> (N5)</span><span>4</span></div>
+    <div class="font"><span>Fonts: <code>nivel1/casos_reales.csv</code>, <code>docs/ROBUSTEZ.md</code> (N1) · D-049, <code>eval/DRY_RUN.md</code> (N2) · D-051, <code>nivel3/README.md</code> (N3) · D-043 (3D) · T-197 (Xsara) · <code>data/rodi/nivel5/auditoria/README.md</code> (N5)</span><span>4</span></div>
   </section>
 
   <!-- 5 · Local primer -->
@@ -181,9 +181,9 @@
     <span class="etiqueta">Què faríem després</span>
     <h2>Següents passos</h2>
     <ul class="punts">
-      <li>Calibrar el sensor Face ID amb objectius de profunditat coneguda (sembla saturar cap a 4-4,5 mm) <span class="pendent">PENDENT</span></li>
+      <li>Mesurar més pneumàtics amb peu de rei estria per estria: l'error que queda és un biaix de cada pneumàtic que depèn de l'amplada de l'estria <span class="pendent">PENDENT</span></li>
       <li>Escaneig Face ID guiat amb diverses vistes (com registrar una empremta) i error mesurat amb les rodes de l'estand de Rodi <span class="pendent">PENDENT</span></li>
-      <li>Vídeos d'entrada i sortida propis per mesurar la comparació de danys</li>
+      <li>Una sola app d'iPhone per a tota la recepció: el flux, l'escaneig Face ID i les vistes 3D a dins <span class="pendent">PENDENT</span></li>
       <li>Integrar les fitxes amb el sistema de gestió del taller (avui es guarden al mòbil)</li>
     </ul>
     <p class="cita" style="margin-top:auto">Gràcies. Preguntes?</p>
