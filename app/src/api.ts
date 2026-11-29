@@ -184,6 +184,16 @@ export function nuevoTokenEscaneo(): string {
  *  `localStorage.rodidepth` (e.g. "vistas=4&paso=2.5") overrides it on one phone without a deploy. */
 export const RODIDEPTH_AJUSTES = ''
 
+// One phone, no deploy: opening the app as  https://<server>/?rodidepth=min%3D140%26max%3D185  stores those values
+// for the next scans of this browser (they stay until  ?rodidepth=  with nothing clears them).
+try {
+  const pedido = new URLSearchParams(location.search).get('rodidepth')
+  if (pedido !== null) {
+    if (pedido.trim()) localStorage.setItem('rodidepth', pedido.trim())
+    else localStorage.removeItem('rodidepth')
+  }
+} catch { /* storage blocked: the build's values */ }
+
 /** Link that opens RodiDepth on the iPhone: it captures the wheel and POSTs the .json.zz to this server's drop box. */
 export function enlaceRodiDepth(token: string, rueda: string): string {
   const origen = BASE || location.origin
