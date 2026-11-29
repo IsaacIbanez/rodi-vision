@@ -22,7 +22,27 @@ Only a few installs are left, so nothing is tried on the phone. A build may be i
   same `Config.swift` / `Gating.swift` the app compiles — on synthetic frames and on the recorded scans of
   `data/propio/nivel3/tof/` (`Tests/fixtures.py` turns them into raw frames); (2) the app in the iOS Simulator with
   a recorded depth frame as its camera (`-mock <state>`), one screenshot per screen (artifact `RodiDepth-screens`,
-  copies in `docs/img/rodidepth_*.png`).
+  copies in `docs/img/rodidepth_*.png`), and the in-app round trip against a stand-in server (below).
+
+## The integrated app (D-050, T-209): reception flow + scan in one app
+Since version 4 the app is a shell (`Sources/Shell.swift`): the Rodi Vision reception — the web app, served by the
+demo server — runs inside it in a web view, and its **"Escaneig 3D"** button opens the native guided scan in the
+same app. The `rodidepth://capturar` link the page navigates to is intercepted, the scan is shown over the page,
+uploads to the drop box of the link, says "Enviat" and closes by itself: the same page is there, still polling for
+the answer. No Safari, no app switching. The ✕ at the top right leaves the scan at any moment.
+- **Server address** (the tunnel changes on every restart, so it is never compiled in): asked on the first start;
+  **shake the phone** to change it; shown again by itself, with the reason, when the page cannot be opened; or
+  open `rodidepth://servidor?url=https%3A%2F%2F<host>` from anywhere. A bare `abc.trycloudflare.com` gets `https`,
+  a LAN address or a port (`192.168.1.20:8000`) gets `http`.
+- **Fallback:** `rodidepth://capturar…` links opened from Safari still work exactly as before (the scan ends on the
+  "Enviat — toca ◀ Safari" screen). **Manual capture** is a button of the server panel.
+- The camera session of the scan only runs while the scan is on screen, so the page can use the camera (photos,
+  the 360 video recorder) the rest of the time; the page is not asked for the camera permission a second time.
+- Checked in CI without a phone: `Tests/mock_server.py` stands in for the server; the simulator app loads its
+  page in the web view, the page opens the scan link, the scan runs on the mock depth source, and the job passes
+  only if the server received a well-formed file (18 frames, 3 views, tags, config) and the page got it back
+  (`docs/img/rodidepth_8_inapp_scan_ca.png`, `rodidepth_9_back_in_reception_ca.png`). NOT checked: the real web
+  app inside the web view on a real phone (camera inputs, the video recorder).
 
 ## Tuning without reinstalling: everything comes from the link
 `rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token>[&name=value…]` — the compiled values are only
