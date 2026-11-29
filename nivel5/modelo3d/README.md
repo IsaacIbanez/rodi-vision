@@ -49,9 +49,25 @@ coloured sparse cloud + 3 orthographic views (`data/rodi/nivel5/modelo3d/_trackA
 | sergi (white BMW X1, glossy) | 111 | 81 | 4 157 | 8 / 32 / 12 s | camera arc OK, almost **no points on the car** (white glossy paint has no texture; points are pillars and other cars) |
 | jordi (old blue Mégane, faded paint) | 250 | 211 | 6 597 | 17 / 17 / 93 s | full loop of the camera, the car's **footprint** shows in the top view, but far too sparse to recognise the car |
 
-Verdict so far: **no-go for classic SfM** on these phone videos (glossy paint, car park, no dense stereo without
-CUDA). Next candidate within the time-box: a learned feed-forward multi-view model (VGGT, `facebook/VGGT-1B-Commercial`
-checkpoint for licence reasons) on ~20 frames, CPU; needs PyTorch CPU + Hugging Face login (pending Nil's OK).
+Verdict: **no-go for classic SfM** on these phone videos (glossy paint, car park, no dense stereo without CUDA).
+
+**Attempt 2 — VGGT (Meta, CVPR 2025), learned feed-forward multi-view reconstruction, CPU → GO.**
+`py -m nivel5.modelo3d.reconstruccion.vggt_cpu jordi --n 20` (code cloned in `data/cache/vggt`, outside git;
+PyTorch 2.15 CPU). 20 frames evenly spread over the walk-around (518 px) → cameras + depth maps → coloured dense
+cloud: **2.7 M points** (top 50 % confidence), load 307 s (first run, incl. the 5 GB download), inference
+**546 s** on the Core Ultra 7 (≈ 7.4 GB RAM). The car is clearly recognisable: roof and windscreen from above,
+wheels with the hubcap from the side, rear lights and the plate "B 7348 TD" from behind
+(`data/rodi/nivel5/modelo3d/_trackA/jordi_vggt_vistas.png`).
+- **Licence:** run with the original `facebook/VGGT-1B` checkpoint (**CC-BY-NC 4.0: non-commercial, hackathon
+  demo only** — Nil's decision 01:45) because access to `facebook/VGGT-1B-Commercial` was still pending review.
+  For any real use, switch to the Commercial checkpoint: `RODI_VGGT_CKPT=facebook/VGGT-1B-Commercial` (same code).
+  VGGT code: VGGT licence (commercial use allowed, no military use).
+- **To the contract:** `py -m nivel5.modelo3d.reconstruccion.a_contrato jordi` → `data/rodi/nivel5/modelo3d/
+  jordi/reconstruccion.glb` (coloured POINTS, voxel-downsampled ≤ 150 k) + `pines_reconstruccion.json`
+  (`origen: "reconstruccion"`, scale normalised to 4.2 m because the reconstruction has no metric scale; each
+  damage pinned on the first surface the camera saw at its timestamp). Kept next to Track B's `modelo.glb` /
+  `pines.json` (not overwritten) so the backend keeps serving the generic model until someone switches.
+- Not real-time: ~10 min per car on this CPU → an offline "after the reception" step, or a GPU server.
 
 ## Tools and licences
 - three.js r170 (`vendor/three.module.min.js`, `vendor/jsm/{loaders/GLTFLoader.js, controls/OrbitControls.js,
