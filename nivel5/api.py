@@ -97,9 +97,13 @@ Si no ves ningún desperfecto: {{{{"vista": ..., "danos": []}}}}."""
 PROMPT_FRAMES = PROMPT_FRAMES.replace("{{", "{").replace("}}", "}")  # JSON braces (the f-string doubled them)
 
 
-def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[float, Path]]:
+def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960,
+               giro: Optional[dict] = None) -> list[tuple[float, Path]]:
     """Sharpest frame of each `cada_s` window, resized to `lado` px, saved in the frame cache.
-    Returns [(t_seconds, jpg_path)]."""
+    Returns [(t_seconds, jpg_path)]. `giro` (a dict) receives `sentido`: which way the camera walks round the car,
+    from the optical flow of the car in the middle of the picture (T-197): +1 = the car slides to the RIGHT of the
+    image (the camera moves to its left: rear → car's left side → front → right side), -1 = the other way round,
+    0 = not clear. Measured on 7 videos: 76-97 % of the frame pairs agree on the sign."""
     cv2 = _cv2()
     if cv2 is None:
         return []
@@ -109,6 +113,7 @@ def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[f
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     out: list[tuple[float, Path]] = []
     ventana, mejor, mejor_n, i = 0, None, -1.0, 0
+    previo, desplazamientos = None, []
     try:
         while True:
             ok, img = cap.read()
@@ -116,6 +121,18 @@ def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[f
                 break
             t = i / fps
             i += 1
+            if giro is not None and i % 3 == 0:
+                try:
+                    h0, w0 = img.shape[:2]
+                    gris = cv2.cvtColor(cv2.resize(img, (160, max(2, int(160 * h0 / w0)))), cv2.COLOR_BGR2GRAY)
+                    if previo is not None and previo.shape == gris.shape:
+                        flujo = cv2.calcOpticalFlowFarneback(previo, gris, None, 0.5, 3, 21, 3, 5, 1.1, 0)
+                        hh, ww = gris.shape
+                        centro = flujo[int(.35 * hh):int(.85 * hh), int(.15 * ww):int(.85 * ww), 0]
+                        desplazamientos.append(float(_mediana(centro)))
+                    previo = gris
+                except Exception:  # noqa: BLE001 — the walk direction is a bonus, never a failure
+                    previo = None
             w = int(t // cada_s)
             if w != ventana and mejor is not None:
                 out.append(mejor)
@@ -134,6 +151,13 @@ def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[f
             out.append(mejor)
     finally:
         cap.release()
+    if giro is not None:
+        a_derecha = sum(1 for d in desplazamientos if d > 0.05)
+        a_izquierda = sum(1 for d in desplazamientos if d < -0.05)
+        claro = len(desplazamientos) >= 20 and max(a_derecha, a_izquierda) >= 0.6 * len(desplazamientos) \
+            and max(a_derecha, a_izquierda) >= 3 * min(a_derecha, a_izquierda)
+        giro.update(sentido=(1 if a_derecha > a_izquierda else -1) if claro else 0,
+                    pares=len(desplazamientos), a_derecha=a_derecha, a_izquierda=a_izquierda)
     res = []
     mejora = os.environ.get("RODI_N5_MEJORA") == "1"  # T-112 opt-in (dark/wet frames); measured: no recall gain, off
     for t, (destino, peq) in out:
@@ -146,6 +170,11 @@ def _muestrear(ruta: Path, cada_s: float = 0.6, lado: int = 960) -> list[tuple[f
             cv2.imwrite(str(destino), peq, [cv2.IMWRITE_JPEG_QUALITY, 85])
         res.append((t, destino))
     return res
+
+
+def _mediana(m) -> float:
+    import numpy as np
+    return float(np.median(m))
 
 
 HILOS = int(os.environ.get("RODI_N5_HILOS", "4"))      # parallel model calls (free tier: keep the per-minute rate low)
@@ -163,7 +192,8 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
                           info: Optional[dict] = None) -> tuple[list[dict], list[str]]:
     """Damages found on sampled sharp frames, batches sent in parallel (T-114). A failed or late batch never fails
     the video: the others are kept and a warning says part of the video was not analysed."""
-    muestras = _muestrear(ruta)
+    giro: dict = {}
+    muestras = _muestrear(ruta, giro=giro)
     lote = lote or LOTE
     grupos = [muestras[k:k + lote] for k in range(0, len(muestras), lote)]
     respuestas: dict[int, object] = {}
@@ -184,7 +214,7 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     if info is not None:  # T-130: lets detectar() tell "analysis unavailable" / "partial" from "no damages"
-        info.update(total=len(grupos), ok=len(respuestas), errores=errores)
+        info.update(total=len(grupos), ok=len(respuestas), errores=errores, giro=giro)
     avisos = []
     if fallidos:
         avisos.append(f"{fallidos} de {len(grupos)} tramos del vídeo no se pudieron analizar: "
@@ -194,40 +224,84 @@ def _danos_por_fotogramas(ruta: Path, proveedor: str, modelo: Optional[str], lot
     for i, grupo in enumerate(grupos):
         if i not in respuestas:
             continue
-        r = respuestas[i]
-        if isinstance(r, list):
-            r = {"danos": r}
-        if not isinstance(r, dict):
-            continue
-        # Car side by geometry, not by the model's left/right (it mirrors them): looking at the car's LEFT side,
-        # its front is on the LEFT of the image; looking at its RIGHT side, the front is on the RIGHT.
-        lado_geo = _enum(r.get("frontal_en_la_imagen"), ("izquierda", "derecha"))
-        lotes.append({"t0": grupo[0][0], "t1": grupo[-1][0], "vista": _enum(r.get("vista"), VISTAS),
-                      "lado_geo": lado_geo})
-        for d in r.get("danos") or []:
-            if not isinstance(d, dict):
-                continue
-            j = int(_num(d.get("fotograma")) or 1) - 1
-            j = min(max(j, 0), len(grupo) - 1)
-            t = grupo[j][0]
-            pieza = _pieza(d.get("pieza"))
-            if lado_geo and PIEZAS.get(pieza) in ("izquierda", "derecha") and PIEZAS[pieza] != lado_geo:
-                pieza = _otro_lado(pieza)
-            danos.append({**d, "pieza": pieza, "timestamp_s": t, "t_ini": t, "t_fin": t, "lado_geometria": lado_geo})
-    _lados_por_tramo(danos, lotes)
+        for k, r in _partes_lote(respuestas[i], len(grupo)):
+            # Car side by geometry, not by the model's left/right (it mirrors them): looking at the car's LEFT
+            # side, its front is on the LEFT of the image; looking at its RIGHT side, the front is on the RIGHT.
+            lado_geo = _enum(r.get("frontal_en_la_imagen"), ("izquierda", "derecha"))
+            t0, t1 = (grupo[0][0], grupo[-1][0]) if k is None else (grupo[k][0], grupo[k][0])
+            lotes.append({"t0": t0, "t1": t1, "vista": _enum(r.get("vista"), VISTAS), "lado_geo": lado_geo})
+            for d in r.get("danos") or []:
+                if not isinstance(d, dict):
+                    continue
+                j = k if k is not None else int(_num(d.get("fotograma")) or 1) - 1
+                j = min(max(j, 0), len(grupo) - 1)
+                t = grupo[j][0]
+                pieza = _pieza(d.get("pieza"))
+                if lado_geo and PIEZAS.get(pieza) in ("izquierda", "derecha") and PIEZAS[pieza] != lado_geo:
+                    pieza = _otro_lado(pieza)
+                danos.append({**d, "pieza": pieza, "timestamp_s": t, "t_ini": t, "t_fin": t,
+                              "lado_geometria": lado_geo})
+    _lados_por_tramo(danos, lotes, giro.get("sentido", 0))
     return danos, avisos
 
 
-def _lados_por_tramo(danos: list[dict], lotes: list[dict]) -> None:
+def _partes_lote(r, n: int) -> list[tuple[Optional[int], dict]]:
+    """A batch answer as [(frame index or None, {"vista", "frontal_en_la_imagen", "danos"})]. The model is asked
+    for ONE object per batch, but on some videos it answers a LIST: one object per frame, or a list with a single
+    object (Isaac's street car, T-197: every batch). Read as a bare list of damages, each of those objects became
+    an empty damage on part "otro" and the real damages inside them were lost."""
+    if isinstance(r, dict):
+        return [(None, r)]
+    if not isinstance(r, list):
+        return []
+    objs = [x for x in r if isinstance(x, dict)]
+    if objs and all(("danos" in x or "vista" in x) and "pieza" not in x for x in objs):
+        por_fotograma = len(objs) == n and n > 1
+        return [(k if por_fotograma else None, x) for k, x in enumerate(objs)]
+    return [(None, {"danos": objs})]  # a bare list of damages
+
+
+# Order of the views for each walking direction (`sentido` of `_muestrear`), as a cycle
+_CICLO = {1: ("trasera", "izquierda", "frontal", "derecha"), -1: ("trasera", "derecha", "frontal", "izquierda")}
+
+
+def _lado_por_giro(tramo: dict, lotes: list[dict], sentido: int) -> Optional[str]:
+    """Side of a lateral stretch from the walking direction and the nearest front/rear view (the model tells
+    front from rear reliably — lights, plate — but mirrors left and right)."""
+    if sentido not in _CICLO:
+        return None
+    ciclo = _CICLO[sentido]
+    mejor = None
+    for b in lotes:
+        if b["vista"] not in ("frontal", "trasera"):
+            continue
+        if b["t1"] <= tramo["t0"]:
+            hueco, paso = tramo["t0"] - b["t1"], 1      # the stretch comes right after this view
+        elif b["t0"] >= tramo["t1"]:
+            hueco, paso = b["t0"] - tramo["t1"], -1     # the stretch comes right before this view
+        else:
+            continue
+        if mejor is None or hueco < mejor[0]:
+            mejor = (hueco, ciclo[(ciclo.index(b["vista"]) + paso) % 4])
+    return mejor[1] if mejor and mejor[0] <= 8.0 else None
+
+
+def _lados_por_tramo(danos: list[dict], lotes: list[dict], sentido: int = 0) -> None:
     """A 360° walk-around has two lateral stretches and they are OPPOSITE sides. Consecutive lateral batches form
-    a stretch; its side = majority of the per-batch geometric answers; if both stretches come out equal, the weaker
-    majority is flipped. Then every damage on a lateral (sided) part takes the side of its stretch."""
+    a stretch; its side = the walking direction + the nearest front/rear view when the direction is clear (T-197),
+    otherwise the majority of the per-batch geometric answers (if both stretches come out equal, the weaker
+    majority is flipped). Then every damage on a lateral (sided) part takes the side of its stretch."""
     tramos: list[dict] = []
+    corte = False  # a front/rear view seen since the last lateral batch: the next lateral batch is the OTHER side
     for b in lotes:
         lateral = (b["vista"] or "").startswith("lateral") or b["lado_geo"] is not None
         if not lateral:
+            corte = corte or (sentido in _CICLO and b["vista"] in ("frontal", "trasera")
+                              and bool(tramos) and b["t0"] >= tramos[-1]["t1"])
             continue
-        if tramos and b["t0"] - tramos[-1]["t1"] <= 4.0:
+        unir = bool(tramos) and b["t0"] - tramos[-1]["t1"] <= 4.0 and not corte
+        corte = False
+        if unir:
             tramos[-1]["t1"] = b["t1"]
             tramos[-1]["votos"].append(b["lado_geo"])
         else:
@@ -236,6 +310,9 @@ def _lados_por_tramo(danos: list[dict], lotes: list[dict]) -> None:
         iz, de = tr["votos"].count("izquierda"), tr["votos"].count("derecha")
         tr["lado"] = "izquierda" if iz > de else "derecha" if de > iz else None
         tr["margen"] = abs(iz - de) / max(iz + de, 1)
+        por_giro = _lado_por_giro(tr, lotes, sentido)
+        if por_giro:
+            tr["lado"], tr["margen"] = por_giro, 2.0  # stronger than any vote
     largos = sorted(tramos, key=lambda tr: -(tr["t1"] - tr["t0"]))[:2]
     if len(largos) == 2 and largos[0]["lado"] and largos[0]["lado"] == largos[1]["lado"]:
         debil = min(largos, key=lambda tr: tr["margen"])
@@ -436,6 +513,12 @@ def _fusionar(danos: list[dict]) -> list[dict]:
             out.append(dict(d, vistas=1))
             continue
         igual["vistas"] += 1
+        # T-197: a dent/knock that absorbs a scrape or paint damage of the same part remembers it — if the
+        # "deformation or reflection?" check of nivel5.postproceso then rejects the dent, the scrape is still real
+        if (igual["tipo"] in ("golpe", "abolladura") and d["tipo"] not in ("golpe", "abolladura", "otro")
+                and "alternativa" not in igual):
+            igual["alternativa"] = {k: d.get(k) for k in ("tipo", "gravedad", "descripcion", "zona", "confianza",
+                                                          "seguridad", "timestamp_s")}
         if _ORDEN_GRAV[d["gravedad"]] > _ORDEN_GRAV[igual["gravedad"]]:
             igual["gravedad"] = d["gravedad"]
         if igual["tipo"] == "otro" and d["tipo"] != "otro":

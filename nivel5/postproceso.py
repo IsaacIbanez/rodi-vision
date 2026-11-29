@@ -97,6 +97,12 @@ def _merge(keep: dict, other: dict) -> dict:
     if _SEVERITY.get(rest.get("gravedad"), -1) > _SEVERITY.get(out.get("gravedad"), -1):
         out["gravedad"] = rest["gravedad"]
     out["vistas"] = int(keep.get("vistas") or 1) + int(other.get("vistas") or 1)
+    if "alternativa" not in out:  # see limpiar(): the surface damage a rejected dent would take with it
+        if rest.get("alternativa"):
+            out["alternativa"] = rest["alternativa"]
+        elif out.get("tipo") in CHECK_TYPES and rest.get("tipo") not in (*CHECK_TYPES, "otro", None):
+            out["alternativa"] = {k: rest.get(k) for k in ("tipo", "gravedad", "descripcion", "zona", "confianza",
+                                                           "seguridad", "timestamp_s")}
     out.setdefault("fusionado_con", []).append(rest["pieza"])
     return out
 
@@ -152,8 +158,12 @@ def limpiar(danos: list[dict], frames_dir: Path | str = FRAMES_DIR, verificar: b
             merged.append(d)
     out = []
     for d in merged:
+        alt = d.pop("alternativa", None)
         if verificar and d.get("tipo") in CHECK_TYPES and _looks_real(d, frames_dir) is False:
-            continue  # reflection / water / design, not a deformation
+            if not alt:
+                continue  # reflection / water / design, not a deformation
+            # T-197: the dent was not real, but a scrape / paint damage of the same part had been merged into it
+            d.update({k: v for k, v in alt.items() if v is not None})
         out.append(d)
     for i, d in enumerate(out, 1):
         d["id"] = i

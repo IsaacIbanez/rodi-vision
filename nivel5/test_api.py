@@ -198,7 +198,7 @@ def test_one_failed_batch_never_fails_the_video(video, monkeypatch):
     monkeypatch.setenv("RODI_N5_MODO", "frames")
     monkeypatch.setenv("RODI_N5_SIN_VERIFICAR", "1")
     muestras = [(i * 0.6, Path(f"f{i}.jpg")) for i in range(12)]  # 2 batches of 6
-    monkeypatch.setattr(api, "_muestrear", lambda ruta: muestras)
+    monkeypatch.setattr(api, "_muestrear", lambda ruta, **k: muestras)
 
     def fake(prompt, imagenes=(), video=None, **k):
         if video is not None:
@@ -228,7 +228,7 @@ def _frames_mode(monkeypatch, n_batches=3):
     monkeypatch.setenv("RODI_N5_MODO", "frames")
     monkeypatch.setenv("RODI_N5_SIN_VERIFICAR", "1")
     muestras = [(i * 0.6, Path(f"f{i}.jpg")) for i in range(6 * n_batches)]
-    monkeypatch.setattr(api, "_muestrear", lambda ruta: muestras)
+    monkeypatch.setattr(api, "_muestrear", lambda ruta, **k: muestras)
 
 
 @pytest.mark.parametrize("error, motivo", [
@@ -300,3 +300,92 @@ def test_frames_dir_does_not_depend_on_cwd():
     api_fresh = importlib.reload(api)
     assert api_fresh.DIR_FRAMES == root / "data" / "cache" / "nivel5"
     assert postproceso.FRAMES_DIR == root / "data" / "cache" / "nivel5"
+
+
+# ---------------------------------------------------------------- T-197: Isaac's street car (night, many damages)
+def test_batch_answer_as_a_list_of_objects_is_read_frame_by_frame():
+    """The model sometimes answers one object per frame (or a list with one object) instead of one per batch: the
+    damages inside must be read, not turned into empty 'otro' damages."""
+    per_frame = [{"vista": "trasera", "frontal_en_la_imagen": None,
+                  "danos": [{"fotograma": 1, "pieza": "parachoques_trasero", "tipo": "rayon"}]},
+                 {"vista": "lateral_izquierdo", "frontal_en_la_imagen": "izquierda", "danos": []},
+                 {"vista": "lateral_izquierdo", "frontal_en_la_imagen": "izquierda",
+                  "danos": [{"fotograma": 1, "pieza": "puerta_trasera_izquierda", "tipo": "rayon"}]}]
+    parts = api._partes_lote(per_frame, 3)
+    assert [k for k, _ in parts] == [0, 1, 2] and parts[2][1]["danos"][0]["pieza"] == "puerta_trasera_izquierda"
+    single = api._partes_lote([{"vista": "lateral_derecho", "danos": [{"fotograma": 4, "pieza": "capo"}]}], 6)
+    assert single[0][0] is None and single[0][1]["danos"][0]["fotograma"] == 4
+    assert api._partes_lote({"vista": "frontal", "danos": []}, 6) == [(None, {"vista": "frontal", "danos": []})]
+    bare = api._partes_lote([{"pieza": "capo", "tipo": "rayon"}], 6)          # a bare list of damages, as before
+    assert bare == [(None, {"danos": [{"pieza": "capo", "tipo": "rayon"}]})]
+    assert api._partes_lote("nonsense", 6) == []
+
+
+def test_side_from_the_walking_direction_beats_the_models_left_and_right():
+    """Rear view, then a lateral stretch the model calls the RIGHT side with the front on the right of the image.
+    The car slides to the right of the picture (camera walking to its left): after the rear comes the LEFT side;
+    after the front, the RIGHT one. Walking the other way round, the opposite."""
+    def lotes():
+        return [{"t0": 0.0, "t1": 3.0, "vista": "trasera", "lado_geo": None},
+                {"t0": 3.5, "t1": 9.0, "vista": "lateral_derecho", "lado_geo": "derecha"},
+                {"t0": 10.0, "t1": 16.0, "vista": "frontal", "lado_geo": None},
+                {"t0": 17.0, "t1": 24.0, "vista": "lateral_derecho", "lado_geo": "derecha"}]
+
+    def danos():
+        return [{"pieza": "aleta_trasera_derecha", "timestamp_s": 5.0}, {"pieza": "puerta_delantera_derecha", "timestamp_s": 20.0},
+                {"pieza": "parachoques_trasero", "timestamp_s": 1.0}]
+    d = danos()
+    api._lados_por_tramo(d, lotes(), 1)
+    assert [x["pieza"] for x in d] == ["aleta_trasera_izquierda", "puerta_delantera_derecha", "parachoques_trasero"]
+    d = danos()
+    api._lados_por_tramo(d, lotes(), -1)
+    assert [x["pieza"] for x in d] == ["aleta_trasera_derecha", "puerta_delantera_izquierda", "parachoques_trasero"]
+    d = danos()
+    api._lados_por_tramo(d, lotes(), 0)       # direction not clear: the old vote (both stretches equal → one flips)
+    assert {x["pieza"] for x in d[:2]} in ({"aleta_trasera_derecha", "puerta_delantera_izquierda"},
+                                           {"aleta_trasera_izquierda", "puerta_delantera_derecha"})
+
+
+def test_two_sides_seen_within_seconds_are_not_one_stretch_when_the_rear_is_in_between():
+    lotes = [{"t0": 0.2, "t1": 6.8, "vista": "lateral_izquierdo", "lado_geo": "izquierda"},
+             {"t0": 7.6, "t1": 10.8, "vista": "trasera", "lado_geo": None},
+             {"t0": 10.8, "t1": 17.4, "vista": "lateral_derecho", "lado_geo": "izquierda"},
+             {"t0": 18.1, "t1": 24.9, "vista": "frontal", "lado_geo": None}]
+    danos = [{"pieza": "aleta_delantera_derecha", "timestamp_s": 0.2}, {"pieza": "puerta_delantera_izquierda", "timestamp_s": 14.8}]
+    api._lados_por_tramo(danos, lotes, -1)    # camera walking to its right: … left side → rear → right side → front
+    assert [x["pieza"] for x in danos] == ["aleta_delantera_izquierda", "puerta_delantera_derecha"]
+
+
+def test_walking_direction_from_the_video(tmp_path):
+    """A textured 'car' sliding to the right of the picture frame after frame → sentido +1; to the left → -1."""
+    cv2 = pytest.importorskip("cv2")
+    import numpy as np
+    rng = np.random.default_rng(0)
+    textura = cv2.GaussianBlur((rng.random((240, 2000)) * 255).astype(np.uint8), (0, 0), 3)
+    for signo in (1, -1):
+        ruta = tmp_path / f"giro{signo}.avi"
+        w = cv2.VideoWriter(str(ruta), cv2.VideoWriter_fourcc(*"MJPG"), 30, (320, 240))
+        for i in range(90):
+            x = 800 - signo * 4 * i
+            w.write(cv2.cvtColor(textura[:, x:x + 320], cv2.COLOR_GRAY2BGR))
+        w.release()
+        giro: dict = {}
+        api._muestrear(ruta, giro=giro)
+        assert giro["sentido"] == signo, giro
+
+
+def test_a_rejected_dent_gives_back_the_scrape_it_had_absorbed(tmp_path, monkeypatch):
+    from nivel5 import postproceso as pp
+    monkeypatch.setattr(pp, "_looks_real", lambda d, frames_dir: False)
+    golpe = {"pieza": "parachoques_delantero", "lado": "delante", "tipo": "golpe", "gravedad": "media", "confianza": 0.9,
+             "timestamp_s": 22.0, "descripcion": "hundimiento central",
+             "alternativa": {"tipo": "rayon", "gravedad": "leve", "descripcion": "rozadura en la esquina", "confianza": 0.9}}
+    solo = {"pieza": "capo", "lado": "delante", "tipo": "abolladura", "confianza": 0.9, "timestamp_s": 5.0}
+    out = pp.limpiar([golpe, solo], frames_dir=tmp_path)
+    assert [(d["pieza"], d["tipo"], d["descripcion"]) for d in out] == [("parachoques_delantero", "rayon", "rozadura en la esquina")]
+    assert "alternativa" not in out[0]
+    fused = api._fusionar([{"pieza": "parachoques_delantero", "tipo": "golpe", "gravedad": "media", "confianza": 0.9,
+                            "timestamp_s": 22.0, "t_ini": 22.0, "t_fin": 22.0, "descripcion": "hundimiento"},
+                           {"pieza": "parachoques_delantero", "tipo": "rayon", "gravedad": "leve", "confianza": 0.8,
+                            "timestamp_s": 22.0, "t_ini": 22.0, "t_fin": 22.0, "descripcion": "rozadura"}])
+    assert len(fused) == 1 and fused[0]["tipo"] == "golpe" and fused[0]["alternativa"]["tipo"] == "rayon"
