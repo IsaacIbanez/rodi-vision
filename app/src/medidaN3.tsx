@@ -20,8 +20,10 @@ function Calibracion({ c }: { c: NonNullable<api.ProfundidadTestigo['calibracion
   const k = typeof c.factor === 'number' ? c.factor : typeof c.ganancia === 'number' ? c.ganancia : undefined
   const lectura = c.lectura_mm && ZONAS.some(z => c.lectura_mm?.[z] != null)
     ? ZONAS.map(z => fmt(c.lectura_mm?.[z])).join(' / ') : undefined
+  // T-182: 1-sigma uncertainty of this scan (repeatability of one view + calibration between tyres), in mm
+  const u = (c as { incertidumbre_mm?: unknown }).incertidumbre_mm
   return <p className="rv-ayuda">
-    <b>{t('n3Orientativa')}</b>
+    <b>{t('n3Orientativa')}{typeof u === 'number' && u > 0 && ` ±${fmt(u)} mm.`}</b>
     {lectura && <>{' '}{t('n3Lectura')}: {lectura} mm → {t('n3Corregida')}{k != null && ` ×${k.toFixed(2).replace('.', ',')}`}</>}
     {typeof c.neumaticos === 'number' && <>{' '}({t('n3CalibradoCon')} {c.neumaticos} {t(c.neumaticos === 1 ? 'n3Neumatico' : 'n3Neumaticos')})</>}
   </p>
