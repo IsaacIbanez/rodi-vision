@@ -1,4 +1,4 @@
-# Final review (T-213, D-053) — `tof`, 2026-11-29 09:31-10:15
+# Final review (T-213, D-053) — `tof`, 2026-11-29 09:31-09:55
 
 Reviewed: `origin/main` as it was at 09:31 (tag `entrega-2026-11-29-0915` + n12's docs commit). Findings only:
 nothing was changed except this file. How it was done: the grader path was RUN on a clean export of the tree
@@ -7,8 +7,10 @@ rest was read by four independent reviewers (backend + web app, the iPhone app, 
 source, delivery + contracts) and every item ranked BLOCKER below was re-checked by hand. Items marked
 UNVERIFIED could not be confirmed in the time.
 
-**Status 09:45: grader path, public numbers, delivery and contracts are in; the backend + web app and the iPhone
-app reviews are still running and will be added below before 10:15.**
+**Verdict: five blockers, none of them deep.** Two are code with small, low-risk fixes (B1 the grader skips Face ID scans; B4 the 3D car
+restarts itself), one is the live demo server being down (B2), two are public sentences that are not true as written
+(B3 "works offline", B5 "the app shows the ±"). Everything else is text, or can be avoided by how the demo is driven.
+No leaked secret, no licence problem, and the grader runs all five levels on a clean machine.
 
 Ranking: **BLOCKER** = the jury's grading, the live demo or a public claim breaks · **SHOULD FIX before 10:30** =
 cheap, low risk, visible · **AFTER** = real, not for today.
@@ -51,6 +53,35 @@ cheap, low risk, visible · **AFTER** = real, not for today.
   no internet (94 % → 65 % of the fields); Level 5 needs the model and says 'not available' offline. Every level
   always returns a valid JSON." **Risk:** none.
 
+### B4 · The 3D car restarts itself about twice a second in two of its three places — code, 2 edits + rebuild
+- **Where:** `app/src/revelar3d.tsx:36-165` builds the whole scene (new WebGL renderer, model, animation from
+  zero) in one effect whose dependencies are `[danos, matricula]` — the identity of the array. `Asistente`
+  re-renders every 500 ms (`app/src/App.tsx:132`, the clock), so a caller that builds a new array on each render
+  restarts the scene on each tick; the 3 s "fall back to the 2D sheet" timer is cleared each time, so the fallback
+  required by D-052 never fires either.
+- **Scenarios (read in the code, NOT observed in a browser — `app` can confirm in ten seconds):**
+  (a) the wait car during the 360° analysis: `app/src/ficha.tsx:129` passes `danos={[]}`, a new array every
+  render — for the whole wait the turning car snaps back to its start every half second;
+  (b) the report page: `app/src/App.tsx:721` builds `danos.map(...)` on every render (used at `:741` → `:812`) —
+  the reveal never gets past the sweep, no pins, the label stays on "Escanejant el cotxe…";
+  (c) the reveal right after the scan (`PasoVideo`, a stable state array) is the one that works; it restarts once
+  per thumbnail that arrives in the first seconds (`app/src/fondoN5.ts:37,70`), then runs.
+  Not affected: the customer's QR report and the delivery comparison.
+- **Fix:** `ficha.tsx:129` a module-level constant for the empty list; `App.tsx:721` the mapped list in
+  `useMemo([danos])`. Sturdier: key the effect on a string of the damages' ids and parts instead of the array.
+- **Risk:** low, but it is a rebuild of the demo server and needs 30 s of watching it move (a screenshot does not
+  show it). **Without code:** open the app with `?v3d=0` (2D sheet everywhere, no reveal).
+
+### B5 · "…and the app shows the ± next to the number" is not true in the reception — text (or 1 line of code)
+- **Where:** the D-051 sentence, quoted in the pitch, the deck and `docs/DEMO.md`.
+- **Why:** `incertidumbre_mm` is rendered only in `app/src/medidaN3.tsx:24-26`, the "measure one tyre" screen
+  that D-046 took out of the visible flow (`setModoN3(true)` is never called). The wheel card of the reception
+  (`app/src/App.tsx:510-526`) shows the confidence chip and the warning "Medida con el sensor de profundidad
+  Face ID del iPhone: orientativa (±1 mm)" — in Spanish also on the Catalan screens (no pattern for it in
+  `app/src/i18n.ts`).
+- **Fix:** say "…and the app labels it as an orientative measure, ±1 mm"; or one line in `TarjetaNeum` that prints
+  `calibracion.incertidumbre_mm` (code + rebuild). **Risk:** none for the text.
+
 ## 2. SHOULD FIX before 10:30 (text unless said otherwise)
 
 | # | Where | What is wrong | Say instead |
@@ -72,6 +103,26 @@ cheap, low risk, visible · **AFTER** = real, not for today.
 | S15 | `docs/ENTREGA.md:20` (D-045, copy without `data/rodi/`) | such a copy still carries Rodi-derived material (`app/public/reconstruccion/{angel,…}`, `docs/img/n5_3d_*.png`), git history has `data/rodi/`, and it breaks the Level 5 example and the no-key cache | give the jury read access to the private repo instead of an export |
 | S16 | `docs/CONTRATOS.md` | lags behind the code, all additive: `seguridad` also `media-alta` / `media-baja` (`nivel5/api.py:412`); Face ID `calibracion.distancia_mm / repetibilidad_mm / incertidumbre_mm`, `estrias[].dispersion_mm / angulo_grados`, `vistas`, `vistas_dispersion_mm`, `capturas_validas`, `frames`; comparar `desaparecidos`; Level 4 `redaccion` | add them as optional (orq's file) |
 
+
+Code items of the same rank (each needs a web rebuild; none is needed if the operator knows the way round):
+
+| # | Where | Scenario | Fix · way round |
+|---|---|---|---|
+| S17 | `app/src/App.tsx:392-396`, `:425-428` | "Tornar a escanejar" is practically unreachable: the wheel auto-advances 700 ms after the scan button is tapped, so a `repetir` answer always arrives after that wheel's screen is gone, and going back bounces forward again | add `\|\| n.repetirEscaneo` to the guard at `:393` · on stage a refused scan shows its reason and "Falta" in the review: type the millimetres there |
+| S18 | `app/src/i18n.ts:213-251` vs `nivel3/profundidad_xr.py:787` (and `:746,759,764,783`) | every good Face ID scan shows a Spanish sentence on the Catalan screens | add the patterns to `AVISOS_CA` · none needed |
+| S19 | `app/src/jsonVista.tsx:43-47,76,116`; `app/src/App.tsx:753-754`; `tof-ios/Sources/Shell.swift:285,356` | inside the iPhone app's web view "Descarregar" / "Tot en un fitxer" (a download of a blob), "Imprimir" and "Obrir enllaç" probably do nothing (UNVERIFIED on a device) | use "Copiar" / "Compartir"; show print and the customer link from Safari |
+
+**The iPhone app (integrated, run 46238975509), read as a stranger's code: no blocker.** A fix costs a build and
+one of the few installs left, so these are rules for whoever holds the phone:
+
+| # | Where | Scenario | Rule on stage |
+|---|---|---|---|
+| U1 | `tof-ios/Sources/App.swift:765-776, 872-885, 420-427, 486-490` | the save / upload completions ignore the capture token: ✕ during "Enviant…", then the next wheel → the old upload finishing closes the new scan (or "Tornar a enviar" posts the old file to the new wheel) | never press ✕ while "Enviant…" is on screen; wait for "Enviat" or the error |
+| U2 | `tof-ios/Sources/Shell.swift:241, 262` vs `:330-351` | a `rodidepth://` link arriving from Safari while a page dialog (`confirm`) is open dismisses the dialog without answering it — WebKit raises an exception (crash) | answer any dialog before leaving the app; do not mix Safari and the app on the same phone during the demo |
+| U3 | `tof-ios/Sources/Shell.swift:72, 192` | shaking the phone may stop opening the server panel after typing in any field (no first responder afterwards) | relaunch the app and shake at once, or open `rodidepth://servidor?url=…` from Safari |
+| U4 | `tof-ios/Sources/Shell.swift:293-297, 311-319` | a dead tunnel that still answers with a Cloudflare error page counts as "loaded": the server panel does not come up by itself (a name that no longer resolves, today's case, does bring it up) | same as U3 |
+| U5 | `tof-ios/project.yml:20-25` | long-press on an image → "Save to Photos" kills the app (no `NSPhotoLibraryAddUsageDescription`) | do not use that menu |
+
 ## 3. AFTER (code is frozen; none of these stops the demo)
 - `eval/corregir.py`: the exit code is 0 even when elements failed or none was found (run: 2 of 5 failing → 0;
   0 elements → 0). A script that checks `$?` cannot tell.
@@ -91,6 +142,21 @@ cheap, low risk, visible · **AFTER** = real, not for today.
 - Guided scan and "one iPhone app" are listed as future in `docs/DEVPOST.md:85-86` and the deck although both are
   built (an under-claim).
 
+- Web app: the scan token lives only in memory (`app/src/capturaN3.tsx:68`, `app/src/api.ts:217`): a page reload
+  while scanning drops the wheel and orphans the uploaded scan; a cancelled scan leaves the wheel "pending" for
+  5 minutes (rescanning works). `app/src/salida.tsx:115` lets the delivery video be recorded with no entry sheet,
+  so every damage comes out "new" — type the plate and use the same browser / app for entry and exit (sheets are
+  per browser). `app/src/fondoN5.ts:27-38`: an exception inside the success handler leaves the spinner forever.
+  The backend builds `modelo3d` per analysis (`backend/main.py:361`) and the app never reads it.
+- `backend/main.py:287` (unreadable scan) still says "usa la foto del testigo de desgaste" (D-047); run: a garbage
+  upload answers all-null with that sentence and no `repetir` flag.
+- iPhone app: `stopRunning()` is called on the delegates' own queue (`tof-ios/Sources/App.swift:150-153`; never
+  run on a device — if it blocked, a second in-app scan would get no frames; the Safari flow never stops the
+  session); no "no frames" watchdog (a failed camera set-up only writes to the hidden log, tap the grey figures
+  line); the colour-frame path has never run on a device (off without an install: open the reception as
+  `<server>/?rodidepth=foto%3D0`); the guiding sounds follow the silent switch (ring on, volume up); the 60-frame
+  fallback burst is ~17 MB against 5-6 MB for a guided scan (`?rodidepth=rafaga%3D24` shrinks it).
+
 ## 4. Checked and fine
 - **Grader path, run on the clean export, fresh virtualenv, no key:** Level 1 (5 lines incl. junk and a blank),
   Level 2 (two real photos + a broken file: local OCR answers, the broken one gets a readable warning), Level 3
@@ -108,3 +174,29 @@ cheap, low risk, visible · **AFTER** = real, not for today.
 - **Contracts:** Level 1 and Level 4 run offline against the contract with odd inputs: 0 exceptions, 0 contract
   problems; Level 5 enums are forced into the documented sets; the Face ID answer keeps `repetir` ⇒ confidence
   ≤ 0.2 and `avisos[0]` = `repetir_motivo`; `relieve` has the documented shape.
+- **Backend, the Face ID hand-over, run in-process on the clean export (no key):** `/api/salud` reports the five
+  levels; a real scan POSTed to `/api/escaneo/<token>` is measured in 5.7 s and the poll returns the depths, the
+  position, `relieve` and the uncertainty; a second upload to the same token replaces the first (scan again
+  works); an unknown token answers "esperando", a bad one 400, no file 422, garbage a valid all-null answer;
+  nothing is left in `data/subidas/`.
+- **Backend by reading:** uploads are kept until their job ends; the shared job and drop-box tables are under one
+  lock and bounded; a failing level gives a JSON 500 for that call only and never takes the reception down;
+  polling loops in the app are bounded (5 and 10 minutes) and ignore stale answers; relative paths and CORS work
+  behind the tunnel; the 90 MB video cap is applied before the upload; `tsc --noEmit` is clean; ca / es keys are
+  complete; `?v3d=0` turns the 3D off; a missing `relieve` / `estrias` is caught by the error boundary.
+- **iPhone app by reading:** session set-up order and locking, depth conversion (row stride, finite and range
+  checks before the cast), array indexing, JSON without NaN, the cold start from a link (either callback order),
+  every `decidePolicyFor` path calling its handler once, the ✕ during the countdown, the guided-to-burst fallback
+  and the first-frame anchoring, memory of a 60-frame save (~150-200 MB), the upload timeout (an idle timeout: a
+  slow upload survives), the Info.plist usage strings, no retain cycle that keeps the camera on. No data race
+  that bites: the capture state is touched on the depth queue only, the configuration on the main thread only.
+- **Checked in CI before the freeze, not on a phone:** the integrated app's build, 65 command-line checks of the
+  link parser and the capture gate, and the in-app round trip against a stand-in server in the simulator.
+
+## 5. What was NOT checked
+- Nothing was observed on a real iPhone: the integrated app has never run on one (Isaac is installing it now).
+- The 3D reveal (B4) was read, not watched in a browser. Which build the demo server serves could not be checked:
+  its address was dead (B2).
+- No run with an API key (grader "with key", Level 2 cloud path, Level 5 on a new video): no model calls were made
+  during the review. The `.env.example` content was not read.
+- The deck was checked as text (`docs/presentacion/index.html`), not as rendered slides.
