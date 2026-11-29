@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- T-154 · standalone check viewer: the car (modelo.glb) + damage pins (pines.json). Hand-over to the frontend.
+     Serve the repo root over HTTP (ES modules do not load from file://):
+         py -3 -m http.server 8765        →  http://localhost:8765/nivel5/modelo3d/visor.html?car=jordi
+     ?base=<url of a folder with modelo.glb + pines.json> overrides the default data folder. three.js r170 is vendored
+     in ./vendor (MIT), so it works offline. -->
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Rodi Vision · danys en 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f2f4f7; font-family: system-ui, sans-serif; overflow: hidden; }
+  #c { width: 100%; height: 100%; display: block; touch-action: none; }
+  #top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; }
+  #top select { font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid #c9ced6; background: #fff; }
+  #top .n { font-size: 14px; color: #4a5160; }
+  #card { position: absolute; left: 10px; right: 10px; bottom: 10px; max-width: 420px; background: #fff;
+          border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 10px; display: none; }
+  #card img { width: 100%; border-radius: 8px; display: block; }
+  #card h3 { margin: 8px 0 2px; font-size: 16px; }
+  #card p { margin: 2px 0; font-size: 14px; color: #39404d; }
+  #card .x { float: right; border: 0; background: none; font-size: 20px; cursor: pointer; }
+  .g { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #fff; }
+  #msg { position: absolute; top: 50%; width: 100%; text-align: center; color: #6b7280; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><select id="car"></select><span class="n" id="n"></span></div>
+<div id="card"><button class="x" id="x">×</button><img id="img" alt=""><h3 id="t"></h3><p id="d"></p><p id="m"></p></div>
+<div id="msg"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const CARS = ['jordi', 'elisenda', 'sergi', 'angel', 'bea'];
+const q = new URLSearchParams(location.search);
+const sel = document.getElementById('car');
+CARS.forEach(c => sel.add(new Option(c, c)));
+sel.value = q.get('car') || 'jordi';
+sel.onchange = () => { q.set('car', sel.value); location.search = q.toString(); };
+const base = q.get('base') || `../../data/rodi/nivel5/modelo3d/${sel.value}/`;
+
+const COLORS = { grave: 0xd62828, media: 0xf77f00, leve: 0xf2c200 };
+const NAMES = s => (s || '').replaceAll('_', ' ');
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf2f4f7);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(5.5, 3.2, 5.5);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.6, 0); controls.enableDamping = true; controls.minDistance = 3; controls.maxDistance = 14;
+controls.maxPolarAngle = Math.PI * 0.49;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 8, 5); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(4.5, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+// Contract axes are Z-up (+X front, +Y car's left); three.js is Y-up: same -90° about X as the GLB root node.
+const pinsRoot = new THREE.Group(); pinsRoot.rotation.x = -Math.PI / 2; scene.add(pinsRoot);
+const pinMeshes = [];
+let parts = {};
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const msg = document.getElementById('msg');
+msg.textContent = 'Carregant…';
+Promise.all([
+  new GLTFLoader().loadAsync(base + 'modelo.glb'),
+  fetch(base + 'pines.json').then(r => r.json()),
+]).then(([gltf, doc]) => {
+  scene.add(gltf.scene);
+  gltf.scene.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); parts[o.name] = o; } });
+  document.getElementById('n').textContent =
+    `${doc.pines.length} danys · ${doc.origen === 'generico' ? 'model genèric' : 'reconstrucció'}`;
+  for (const p of doc.pines) {
+    const color = COLORS[p.gravedad] ?? 0x3a86ff;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14),
+                                new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 }));
+    const n = new THREE.Vector3(...p.normal);
+    head.position.set(...p.xyz).addScaledVector(n, 0.18);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 8),
+                                 new THREE.MeshStandardMaterial({ color: 0x333333 }));
+    stick.position.set(...p.xyz).addScaledVector(n, 0.09);
+    stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    head.userData = p;
+    pinsRoot.add(head, stick); pinMeshes.push(head);
+    const part = parts[p.pieza];
+    if (part) part.material.emissive = new THREE.Color(0x662200), part.material.emissiveIntensity = 0.35;
+  }
+  msg.textContent = doc.pines.length ? '' : 'Cap dany detectat en aquest vídeo';
+}).catch(e => { msg.textContent = 'No es pot carregar el model: ' + e.message; });
+
+const card = document.getElementById('card');
+document.getElementById('x').onclick = () => (card.style.display = 'none');
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+canvas.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;  // a drag, not a tap
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(pinMeshes)[0];
+  if (!hit) return;
+  const p = hit.object.userData;
+  document.getElementById('img').src = p.frame ? base + p.frame : '';
+  document.getElementById('img').style.display = p.frame ? 'block' : 'none';
+  document.getElementById('t').textContent = `${NAMES(p.pieza)} · ${NAMES(p.tipo)}`;
+  document.getElementById('d').textContent = p.descripcion || '';
+  document.getElementById('m').innerHTML =
+    `<span class="g" style="background:#${(COLORS[p.gravedad] ?? 0x3a86ff).toString(16).padStart(6, '0')}">${p.gravedad || '—'}</span>` +
+    (p.t != null ? ` · ${Math.floor(p.t / 60)}:${String(Math.round(p.t % 60)).padStart(2, '0')} del vídeo` : '');
+  card.style.display = 'block';
+});
+
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

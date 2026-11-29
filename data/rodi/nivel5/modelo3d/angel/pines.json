@@ -1,0 +1,12 @@
+{
+ "video": "angel.mp4",
+ "origen": "generico",
+ "unidades": "m",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the wheelbase on the ground",
+ "modelo": "modelo.glb",
+ "modelo_bytes": 59096,
+ "analisis": null,
+ "matricula": "1543 LBN",
+ "vehiculo": "Renault Clio (azul)",
+ "pines": []
+}
