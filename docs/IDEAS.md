@@ -401,3 +401,35 @@
   be installed here — nor on a grader's machine behind the same kind of filter. (2) OnnxTR (docTR on onnxruntime,
   Apache-2.0, models from GitHub, no torch): installing a new package was not allowed in this session; needs Isaac's
   OK. The local leg stays RapidOCR PP-OCRv6 small (bundled in the wheel, offline) + T-155's tiled pass.
+
+- **(tof) Face ID / TrueDepth — what lowers the error and what does not, 2026-11-29 05:00 (T-182).** 10 real captures,
+  3 tyres with caliper truth, same files as the 01:35 verdict. `python -m nivel3.profundidad_xr --gain|--scans data/propio/nivel3/tof`.
+  - **Before → after, one scan (bias / MAE / worst groove, mm):** R01 −0.86 / 0.86 / 1.5 → −0.85 / 0.85 / 1.4 · R03
+    +0.78 / 0.78 / 1.3 → +0.78 / 0.78 / 1.2 · R02 +0.03 / 0.10 / 0.1 → +0.10 / 0.10 / 0.2. **The bias did not move and
+    no algorithm will move it**: it is the disagreement between the two wide-groove tyres' labels and what the sensor
+    sees, not noise.
+  - **Where the spread comes from (measured):** the same groove of R01 over its 7 captures reads with sd 0.24-0.36 mm
+    (range 0.7-1.2); the frames of one still burst agree to 0.08 mm. So the scatter is the sensor's static speckle of
+    ONE view (1.3 mm at ~10 mm scale, what is left after the median along 150 mm of groove), not temporal noise.
+  - **What lowers it: more views.** Mean of 3 scans (`combinar_medidas`, all 35 combinations of R01): one groove sd
+    **0.24-0.36 → 0.12-0.18 mm**, range 0.7-1.2 → 0.5-0.7; tyre mean sd 0.12 → 0.06. Hand-held bursts where the phone
+    moved already show frames differing by 0.2-0.5 mm (new views), so those now use 12 frames instead of 8 and a
+    still burst only 4 (faster). Not yet measured: one long burst (60 frames) while sliding the phone along the
+    tread — expected ±0.1 mm per groove, needs a capture.
+  - **Tried, no gain (kept out):** (1) fusing the registered frames into one clean map (2D, 20 frames: speckle on the
+    ribs 0.94 → 0.53 mm, lateral sipes become visible) or into one profile: readings unchanged within 0.1 mm;
+    (2) correcting grooves seen from the side with a formula fitted on the simulation (loss up to 25 % on a narrow
+    groove at 25°, 4-9 % on a wide one): right in simulation, no less scatter on real captures (sd 0.29 → 0.29), so
+    it is a warning ("seen from the side: centre the phone"), not a correction; (3) distance 18-24 cm: no trend per
+    groove once the angle is accounted for (warning above 23 cm only).
+  - **Evidence on the bias:** in the fused map the widest groove of R01 has a flat floor 8.5 mm wide reading 3.8 mm,
+    with edges that rise in ~1 mm (sensor blur sigma <= 1.4 mm, not the 2.25 assumed): a flat plateau cannot be an
+    attenuated 5.5 mm. The sensor says the flat floor of R01 is ~4.0 mm below the ribs and R03's ~4.6. Either R01's
+    5.5 mm is measured somewhere the sensor does not see (a narrow channel or sipe at the groove bottom that the
+    caliper rod enters) or the sensor compresses depth on that rubber. Settled only by ground truth: a depth gauge on
+    the flat floor (Rodi's stand, T4), a close-up photo of R01's groove bottom, or the card-slot targets.
+  - **New in the answer:** `calibracion.repetibilidad_mm` (0.3 for one still view, down to 0.09 with 12 moving
+    frames), `calibracion.incertidumbre_mm` (repeatability + 0.8 mm of calibration ambiguity), `distancia_mm`, per
+    groove `dispersion_mm` and `angulo_grados`; confidence −0.1 for a side view (> 20°) or > 23 cm.
+  - **Verdict unchanged:** "finds every groove, depth to about ±1 mm, orientative". With 3 scans the random part
+    drops to ±0.15 mm; the ±0.8 mm that remains is calibration and needs truth, not code.
