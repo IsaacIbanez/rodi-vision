@@ -559,3 +559,13 @@
   view shadows (the R01 bias). The old single-burst capture stays reachable as fallback. Contract: additive only
   (number of views, per-view spread).
 - **Affects:** `tof` (T-187), `app` (N3 capture screen texts, on request), humans (new IPA to install and try).
+
+## D-045 · The project is proprietary: LICENSE "all rights reserved", evaluation-only for HackEPS
+- **Date:** 2026-11-29 06:45
+- **Who:** Isaac (the hackathon page says the project stays the team's property), recorded by orq
+- **Decision:** The repo carries a proprietary `LICENSE`: the authors keep all rights; organisers, jury and the
+  challenge company may read/run it only to evaluate it in HackEPS 2026; any other use needs a paid licence or an
+  agreement with the authors. Never add an open-source licence (MIT, Apache, GPL...) or "feel free to use" wording
+  to the repo, the README, Devpost or the deck. Third-party parts keep their licences; `data/rodi/` stays Rodi's.
+  The repo stays private (D-011): for Devpost we give access to the judges or submit a copy without `data/rodi/`.
+- **Affects:** all roles (docs, deck, Devpost text), humans (submission).

@@ -1,0 +1,26 @@
+Rodi Vision — proprietary software. All rights reserved.
+
+Copyright (c) 2026 the Rodi Vision team: Isaac Ibáñez, Nil and Didac (full legal names to be completed
+by the authors). The git history of this repository records the authorship and the dates.
+
+1. Ownership. This repository — source code, documentation, prompts, evaluation scripts, designs and the
+   application built from them (the "Software") — is the exclusive property of its authors. Taking part in
+   HackEPS 2026 and submitting the Software there transfers no ownership and grants no licence other than
+   the one in clause 2.
+
+2. Evaluation licence. The organisers and juries of HackEPS 2026 and the company that proposed the challenge
+   may read, run and test the Software for the sole purpose of evaluating it within HackEPS 2026.
+
+3. Everything else is forbidden without the prior written permission of the authors: using the Software or
+   any part of it in production or in any commercial or internal operation, copying it, modifying it, creating
+   derivative works, distributing it, sublicensing it, or using it to train or build another product.
+   Commercial licences and assignment of the Software are available by agreement with the authors.
+
+4. Third parties. Components, models and assets that are not ours keep their own licences, listed in
+   README.md ("Services we use") and next to each component. The data in data/rodi/ belongs to its owner and
+   is not covered by this licence; it is included only for the evaluation and must not be redistributed.
+
+5. No warranty. The Software is provided "as is", without warranty of any kind. The authors are not liable
+   for any damage arising from its use.
+
+Contact: through the team's HackEPS 2026 / Devpost submission.
