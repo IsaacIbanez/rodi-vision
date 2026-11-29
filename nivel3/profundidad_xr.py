@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -571,6 +572,50 @@ def truedepth_repeatability(sd_frames: float, n: int) -> float:
     return max(rep, sd_frames / float(np.sqrt(max(n, 1))))
 
 
+RELIEF_CELL_MM = 2.0
+RELIEF_SHAPE = (64, 96)   # rows across the tread, columns along the grooves: 128 x 192 mm
+
+
+def tread_relief(u: np.ndarray, depth: np.ndarray, along: np.ndarray, grooves=()) -> dict | None:
+    """The scanned tread as a small height map for the 3D view of the web app (D-050, optional `relieve` of the
+    Level 3 answer): `z_mm[row][column]` = millimetres BELOW the rib surface as the sensor read them in one frame
+    (before the gain; a groove is positive, null = not seen), rows across the tread, columns along the grooves,
+    `celda_mm` per cell. `u0_mm` / `v0_mm` = centre of row 0 / column 0 in the tread frame of that view.
+    `grooves` = [{"u_mm", "profundidad_mm", "zona"}] → `estrias` with the row each groove falls on, so the
+    frontend can label them with the reported depth. None when less than a quarter of the map was seen."""
+    rows, cols = RELIEF_SHAPE
+    c = RELIEF_CELL_MM
+    ok = np.isfinite(u) & np.isfinite(depth) & np.isfinite(along)
+    u, depth, along = u[ok], depth[ok], along[ok]
+    if len(u) < 500:
+        return None
+    u0 = float(np.percentile(u, 2) + np.percentile(u, 98)) / 2 - rows * c / 2      # lower edge of row 0
+    v0 = float(np.percentile(along, 2) + np.percentile(along, 98)) / 2 - cols * c / 2
+    iu, iv = np.floor((u - u0) / c).astype(int), np.floor((along - v0) / c).astype(int)
+    inside = (iu >= 0) & (iu < rows) & (iv >= 0) & (iv < cols)
+    acc, cnt = np.zeros(RELIEF_SHAPE), np.zeros(RELIEF_SHAPE)
+    np.add.at(acc, (iu[inside], iv[inside]), depth[inside])
+    np.add.at(cnt, (iu[inside], iv[inside]), 1)
+    # single empty cells take the mean of their 3 x 3 neighbourhood when at least 3 neighbours were seen
+    pa, pc, ps = np.pad(acc, 1), np.pad(cnt, 1), np.pad((cnt > 0).astype(float), 1)
+    box = lambda m: sum(m[i:i + rows, j:j + cols] for i in range(3) for j in range(3))  # noqa: E731
+    near_acc, near_cnt, near_cells = box(pa), box(pc), box(ps)
+    z = np.where(cnt > 0, acc / np.maximum(cnt, 1), np.where(near_cells >= 3, near_acc / np.maximum(near_cnt, 1), np.nan))
+    seen = float(np.isfinite(z).mean())
+    if seen < 0.25:
+        return None
+    z = np.clip(z, -2.0, 15.0)
+    marks = []
+    for g in grooves:
+        row = int(np.floor((g["u_mm"] - u0) / c))
+        if 0 <= row < rows:
+            marks.append({"fila": row, "u_mm": round(float(g["u_mm"]), 1), "profundidad_mm": g.get("profundidad_mm"),
+                          "zona": g.get("zona")})
+    return {"celda_mm": c, "filas": rows, "columnas": cols, "u0_mm": round(u0 + c / 2, 1), "v0_mm": round(v0 + c / 2, 1),
+            "cobertura": round(seen, 2), "estrias": marks,
+            "z_mm": [[None if not np.isfinite(v) else round(float(v), 1) for v in line] for line in z]}
+
+
 def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: bool = True) -> dict:
     """iPhone TrueDepth burst (tof-ios). Each frame is measured on its own (no fusing: robust to a phone that moved;
     fusing the registered frames was tried in T-182 and changes nothing) and the per-groove median over frames is
@@ -593,6 +638,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     else:
         pick = sorted({int(round(i)) for i in np.linspace(0, frames - 1, min(frames, TRUEDEPTH_MAX_FRAMES))})
     per, shown, warnings = [], {}, []
+    clouds: dict = {}   # frame → (u, depth, along) of the flattened tread, for the optional relief
 
     def measure(indices):
         for i in indices:
@@ -609,6 +655,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
                     g["dist_mm"], g["angle"] = view_geometry(geo, g["u_mm"])
                 per.append(found)
                 shown[i] = prof_info
+                clouds[i] = (u.astype(np.float32), depth.astype(np.float32), np.asarray(geo["along"], np.float32))
             except Exception as e:  # noqa: BLE001 — one bad frame must not break the rest
                 warnings.append(f"Captura descartada ({type(e).__name__}).")
 
@@ -732,6 +779,17 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
         out["anotada"] = annotate(caps[fr], info, final, title="Perfil a lo ancho de la banda (Face ID)")
     except Exception:  # noqa: BLE001 — the picture is a bonus; never break the measurement
         out["anotada"] = None
+    if os.environ.get("RODI_N3_RELIEVE", "1") != "0":   # optional height map for the 3D view (D-050)
+        try:
+            zone_of = {id(q): z for z, q in chosen.items()}
+            best = max(clouds, key=lambda i: sum(i in q["members"] for q in gs))   # the frame that saw most grooves
+            marks = [{"u_mm": q["members"][best]["u_mm"], "profundidad_mm": round(q["depth"], 1),
+                      "zona": zone_of.get(id(q))} for q in gs if best in q["members"]]
+            rel = tread_relief(*clouds[best], grooves=marks)
+            if rel:
+                out["relieve"] = rel
+        except Exception:  # noqa: BLE001 — a bonus for the 3D view; never break the measurement
+            pass
     return out
 
 

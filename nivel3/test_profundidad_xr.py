@@ -443,3 +443,28 @@ def test_rodidepth_3_file_with_config_photos_and_gravity_is_measured_the_same(tm
     old, r = out
     assert r["vistas"] == 5 and r["frames"] == 30 and r["metodo_usado"] == "tof"
     assert [g["profundidad_mm"] for g in r["estrias"]] == [g["profundidad_mm"] for g in old["estrias"]]
+
+
+def test_relief_of_the_scanned_tread_for_the_3d_view(monkeypatch):
+    """D-050: optional `relieve` = small height map (mm below the rib surface, rows across the tread) with the row
+    of every groove; JSON-ready; RODI_N3_RELIEVE=0 switches it off and nothing else changes."""
+    import json
+    caps = _guided_scan([4.6] * 4, frames=6)
+    r = x.medir_truedepth(caps)
+    rel = r["relieve"]
+    rows, cols = x.RELIEF_SHAPE
+    assert rel["filas"] == rows and rel["columnas"] == cols and rel["celda_mm"] == x.RELIEF_CELL_MM
+    assert len(rel["z_mm"]) == rows and all(len(line) == cols for line in rel["z_mm"]) and rel["cobertura"] > 0.25
+    json.dumps(rel)
+    z = np.array([[np.nan if v is None else v for v in line] for line in rel["z_mm"]])
+    assert len(rel["estrias"]) == len(r["estrias"]) == 3
+    with np.errstate(all="ignore"):
+        across = np.nanmedian(z, axis=1)
+    for g in rel["estrias"]:
+        assert g["profundidad_mm"] is not None and g["zona"] in ("interior", "centro", "exterior")
+        assert np.nanmax(across[max(0, g["fila"] - 1):g["fila"] + 2]) > 2.0, (g, across.round(1).tolist())   # a groove
+    ribs = [k for k in range(rows) if np.isfinite(across[k]) and all(abs(k - g["fila"]) > 5 for g in rel["estrias"])]
+    assert ribs and abs(float(np.median(across[ribs]))) < 0.6
+    monkeypatch.setenv("RODI_N3_RELIEVE", "0")
+    off = x.medir_truedepth(caps)
+    assert "relieve" not in off and off["profundidad_mm"] == r["profundidad_mm"]
