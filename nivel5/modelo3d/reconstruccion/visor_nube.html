@@ -77,7 +77,8 @@ if (bruto) {
   controls.target.copy(g.boundingSphere.center.clone().applyEuler(p.rotation));
 } else {
   let gltf;
-  try { gltf = await new GLTFLoader().loadAsync(base + 'reconstruccion.glb'); }
+  const glbUrl = q.get('glb') || base + 'reconstruccion.glb';  // ?glb=<url> = any other model (e.g. a TRELLIS test)
+  try { gltf = await new GLTFLoader().loadAsync(glbUrl); }
   catch (e) { info.innerHTML = `Encara no hi ha reconstrucció per a <b>${video}</b>. Prova <a href="?video=${video}&bruto=1">el núvol en brut</a>.`; throw e; }
   scene.add(gltf.scene);
   gltf.scene.traverse(o => {
@@ -92,7 +93,7 @@ if (bruto) {
     if (capa && (o.isPoints || o.isMesh)) (capas[capa] ||= []).push(o);
   });
   // pins (contract frame Z-up → same −90° about X as the GLB root)
-  const doc = await fetch(base + 'pines_reconstruccion.json').then(r => r.ok ? r.json() : { pines: [] });
+  const doc = q.get('glb') ? { pines: [] } : await fetch(base + 'pines_reconstruccion.json').then(r => r.ok ? r.json() : { pines: [] });
   const grupo = new THREE.Group(); grupo.rotation.x = -Math.PI / 2; scene.add(grupo);
   const geoPin = new THREE.SphereGeometry(0.06, 16, 12);
   for (const p of doc.pines || []) {
