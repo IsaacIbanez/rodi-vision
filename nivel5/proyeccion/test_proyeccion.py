@@ -1,0 +1,70 @@
+"""T-186 tests: synthetic cameras + placeholder mesh, no VGGT, no network."""
+import json
+import struct
+
+import numpy as np
+
+from nivel5.proyeccion import (cargar_glb, intersecar, malla_provisional, pixel, pose_en, proyectar, punto_2d,
+                               soltar_en_malla)
+
+K = [[400.0, 0, 259], [0, 400.0, 259], [0, 0, 1]]
+
+
+def _cam_front(t=0.0, x=6.0):
+    # camera on +X looking back at the car (−X), image-down = −Z
+    return {"t": t, "centro": [x, 0.0, 0.6], "R": [[0, 1, 0], [0, 0, -1], [-1, 0, 0]], "K": K}
+
+
+def test_ray_hits_the_front_face():
+    tris = malla_provisional(4.2, 1.75, 1.45)
+    d = {"id": 1, "pieza": "parachoques_delantero", "lado": "centro", "timestamp_s": 0.0}
+    r = proyectar([d], [_cam_front()], tris, (518, 518), 4.2)[0]
+    assert r["metodo"] == "rayo_camara" and r["punto_2d_origen"] == "centro_imagen"
+    assert abs(r["xyz"][0] - 2.1) < 1e-6 and abs(r["xyz"][1]) < 1e-6
+    assert r["normal"][0] > 0.99  # facing the camera
+
+
+def test_box_2d_moves_the_hit_sideways():
+    tris = malla_provisional()
+    d = {"id": 1, "pieza": "parachoques_delantero", "timestamp_s": 0.0, "box_2d": [450, 600, 550, 660]}  # right of image
+    r = proyectar([d], [_cam_front()], tris, (518, 518), 4.2)[0]
+    assert r["punto_2d_origen"] == "box_2d" and r["xyz"][1] > 0.2  # image right = car's left when facing the front
+
+
+def test_wrong_end_falls_back_to_the_part_pin():
+    tris = malla_provisional()
+    d = {"id": 7, "pieza": "parachoques_trasero", "timestamp_s": 0.0}  # camera sees the FRONT
+    r = proyectar([d], [_cam_front()], tris, (518, 518), 4.2, pines_pieza={7: [-2.3, 0.0, 0.5]})[0]
+    assert r["metodo"] == "pieza" and abs(r["xyz"][0] + 2.1) < 0.05
+
+
+def test_pose_interpolation_and_pixel_mapping():
+    a, b = _cam_front(0.0, 6.0), _cam_front(2.0, 8.0)
+    c, R, _ = pose_en([a, b], 1.0)
+    assert np.allclose(c, [7.0, 0, 0.6]) and np.allclose(R, a["R"])
+    assert pixel(0.5, 0.5, 720, 1280) == (259.0, 259.0)  # portrait frame, centre-cropped
+    assert punto_2d({}) == (0.5, 0.5, "centro_imagen")
+
+
+def test_intersect_miss_and_drop():
+    tris = malla_provisional()
+    assert intersecar(np.array([0, 0, 5.0]), np.array([0, 0, 1.0]), tris)[1] == -1
+    q, n = soltar_en_malla(np.array([0.0, 0.0, 3.0]), tris)
+    assert abs(q[2] - 1.45) < 0.05 and n[2] > 0.9  # roof
+
+
+def test_glb_loader_converts_y_up(tmp_path):
+    v = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], np.float32)  # glTF: y = up
+    binc = v.tobytes()
+    g = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}],
+         "bufferViews": [{"buffer": 0, "byteLength": len(binc)}], "buffers": [{"byteLength": len(binc)}]}
+    js = json.dumps(g).encode()
+    js += b" " * (-len(js) % 4)
+    data = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(binc)) + struct.pack("<II", len(js), 0x4E4F534A) \
+        + js + struct.pack("<II", len(binc), 0x004E4942) + binc
+    p = tmp_path / "m.glb"
+    p.write_bytes(data)
+    t = cargar_glb(p)
+    assert t.shape == (1, 3, 3) and np.allclose(t[0, 2], [0, 0, 1])  # glTF +Y → contract +Z
