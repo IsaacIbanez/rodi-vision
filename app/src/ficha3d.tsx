@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { DanoFicha } from './ficha'
-import { nombrePieza, t } from './i18n'
+import { idioma, nombrePieza, t } from './i18n'
 
 type Mat = 'carroceria' | 'plastico' | 'faro' | 'piloto' | 'cristal'
 type Caja = [number, number, number, number, number, number, Mat, [number, number, number] | null]
@@ -83,7 +83,7 @@ const COLOR_GRAV: Record<string, number> = { grave: 0xd62828, media: 0xf77f00, l
 // ---------------------------------------------------------------- real reconstruction (T-166, Track A of T-154)
 // public/reconstruccion/indice.json lists the cars with a real 3D reconstruction (research model, demo only):
 // [{clave, firma: ["pieza@segundo", …], glb, pines, licencia}]. The app picks one when the damage list matches it.
-export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; forma?: string; forma_pines?: string; licencia?: string }
+export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; forma?: string; forma_pines?: string; malla?: string; proyeccion?: string; licencia?: string }
 const BASE = `${import.meta.env.BASE_URL}reconstruccion/`
 const firma = (d: DanoFicha) => `${d.pieza}@${Math.round(d.timestamp_s ?? -1)}`
 export function coincide(r: Reconstruccion, danos: DanoFicha[]): boolean {
@@ -185,6 +185,48 @@ async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, dano
   return { caja, raiz }
 }
 
+// T-183 / D-043: clean "blueprint" mesh of the body type (Kenney Car Kit, CC0), scaled to the car measured by VGGT,
+// with the damages projected from the video cameras (n3, T-186: proyeccion.json, contract frame, origin = centre of
+// the footprint on the ground). malla.glb: glTF Y-up, front +X, up +Y, car's left −Z, centred, wheels on y = 0.
+const TXT_MALLA = { ca: ['Model net', 'model net del tipus de carrosseria a mida real; danys projectats des de les càmeres del vídeo'],
+  es: ['Modelo limpio', 'modelo limpio del tipo de carrocería a tamaño real; daños proyectados desde las cámaras del vídeo'] }
+const txtMalla = () => (TXT_MALLA as Record<string, string[]>)[idioma()] ?? TXT_MALLA.es
+type Proyeccion = { medidas_m?: { largo: number; ancho: number; alto: number }; danos?: (PinDoc & { id?: number; t?: number })[] }
+
+async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
+  const json = (u?: string) => (u ? fetch(BASE + u).then(x => (x.ok ? x.json() : undefined), () => undefined) : Promise.resolve(undefined))
+  const [gltf, proy, pines] = await Promise.all([new GLTFLoader().loadAsync(BASE + r.malla!), json(r.proyeccion) as Promise<Proyeccion | undefined>, json(r.pines)])
+  const raiz = gltf.scene
+  const cuerpo = new THREE.MeshStandardMaterial({ color: 0xf5f8fc, roughness: 0.85, metalness: 0, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
+  const linea = new THREE.LineBasicMaterial({ color: 0x2563eb })
+  const mallas: THREE.Mesh[] = []
+  raiz.traverse(o => { if ((o as THREE.Mesh).isMesh) mallas.push(o as THREE.Mesh) })
+  for (const m of mallas) {
+    m.material = cuerpo
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), linea))
+  }
+  // fit the generic body to the measured car (same box n3 used to project the damages)
+  const med = proy?.medidas_m ?? { largo: 4.2, ancho: 1.8, alto: 1.5 }
+  raiz.updateMatrixWorld(true)
+  const tam = new THREE.Box3().setFromObject(raiz).getSize(new THREE.Vector3())
+  raiz.scale.set(med.largo / tam.x, med.alto / tam.y, med.ancho / tam.z)
+  scene.add(raiz)
+  const suelo = new THREE.Mesh(new THREE.CircleGeometry(med.largo * 0.75, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
+  suelo.rotation.x = -Math.PI / 2; suelo.position.y = -0.002; scene.add(suelo)
+  raiz.updateMatrixWorld(true)
+  const caja = new THREE.Box3().setFromObject(raiz)
+  const grupo = new THREE.Group(); grupo.rotation.x = -Math.PI / 2; scene.add(grupo)   // contract Z-up → scene Y-up
+  const lista: PinDoc[] = proy?.danos?.filter(p => p.xyz) ?? (Array.isArray(pines) ? pines : pines?.pines ?? [])
+  for (const p of lista) {
+    const d = danos.find(x => x.id === p.id && x.pieza === p.pieza) ?? danos.filter(x => x.pieza === p.pieza)
+      .sort((a, b) => Math.abs((a.timestamp_s ?? 0) - (p.t ?? 0)) - Math.abs((b.timestamp_s ?? 0) - (p.t ?? 0)))[0]
+      ?? ({ id: p.id ?? 0, pieza: p.pieza, lado: 'delante', descripcion: '' } as unknown as DanoFicha)
+    pin(grupo, golpeables, d, p.xyz, p.normal ?? ([p.xyz[0], p.xyz[1], p.xyz[2] - 0.6] as V3))
+  }
+  return caja
+}
+
 // Layers of a completed reconstruction (n3, T-154): mirrored half and translucent reference body, by node name
 type Capas = { simetria: boolean; carcasa: boolean }
 function aplicarCapas(raiz: THREE.Object3D | undefined, c: Capas) {
@@ -201,7 +243,7 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const [sel, setSel] = useState<DanoFicha>()
   const [recon, setRecon] = useState<Reconstruccion>()
-  const [modo, setModo] = useState<'real' | 'forma' | 'generico'>('real')
+  const [modo, setModo] = useState<'malla' | 'real' | 'forma' | 'generico'>('malla')
   const [cargando, setCargando] = useState(false)
   const [fallo, setFallo] = useState(false)
   const [capas, setCapas] = useState<Capas>({ simetria: true, carcasa: false })   // T-179: the cloud alone by default
@@ -210,7 +252,8 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
   const pintarRef = useRef<() => void>()
   useEffect(() => { aplicarCapas(raizRef.current, capas); pintarRef.current?.() }, [capas])
   useEffect(() => { cargarIndice().then(l => setRecon(l.find(r => coincide(r, danos)))) }, [danos])
-  const real = !!recon && (modo === 'real' || (modo === 'forma' && !!recon.forma)) && !fallo
+  const conMalla = !!recon?.malla && modo === 'malla' && !fallo
+  const real = !!recon && (modo === 'real' || (modo === 'malla' && !recon.malla) || (modo === 'forma' && !!recon.forma)) && !fallo
 
   useEffect(() => {
     const canvas = lienzo.current!
@@ -238,7 +281,16 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
     pintarRef.current = pintar
     const ro = new ResizeObserver(ajustar); ro.observe(canvas); ajustar()
 
-    if (real) {
+    if (conMalla) {
+      setCargando(true)
+      cocheMalla(scene, recon!, danos, golpeables).then(caja => {
+        if (!vivo) return
+        const c = caja.getCenter(new THREE.Vector3()), r = caja.getSize(new THREE.Vector3()).length()
+        controls.target.copy(c); controls.minDistance = r * 0.4; controls.maxDistance = r * 3
+        camera.position.copy(c).add(new THREE.Vector3(r * 0.75, r * 0.45, r * 0.75)); controls.update()
+        setCargando(false); pintar()
+      }, e => { console.error(e); if (vivo) { setCargando(false); setFallo(true) } })   // → generic body
+    } else if (real) {
       setCargando(true)
       const conForma = modo === 'forma' && !!recon!.forma
       cocheReal(scene, conForma ? recon!.forma! : recon!.glb, conForma ? recon!.forma_pines ?? recon!.pines : recon!.pines, danos, golpeables).then(({ caja, raiz }) => {
@@ -279,20 +331,21 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
       })
       renderer.dispose()
     }
-  }, [danos, real, recon, modo])
+  }, [danos, real, conMalla, recon, modo])
 
   return (
     <div className="rv-ficha3d">
       {recon && !fallo && <div className="rv-segmentos" role="group" aria-label={t('vista3d')}>
-        <button aria-pressed={modo === 'real'} onClick={() => setModo('real')}>{t('real3d')}</button>
+        {recon.malla && <button aria-pressed={modo === 'malla'} onClick={() => setModo('malla')}>{txtMalla()[0]}</button>}
+        <button aria-pressed={modo === 'real' || (modo === 'malla' && !recon.malla)} onClick={() => setModo('real')}>{t('real3d')}</button>
         <button aria-pressed={modo === 'generico'} onClick={() => setModo('generico')}>{t('modeloGenerico3d')}</button>
       </div>}
-      {real && modo === 'real' && (hay.simetria || hay.carcasa) && <div className="rv-segmentos" role="group" aria-label={t('capas3d')}>
+      {real && modo !== 'forma' && (hay.simetria || hay.carcasa) && <div className="rv-segmentos" role="group" aria-label={t('capas3d')}>
         {hay.simetria && <button aria-pressed={capas.simetria} onClick={() => setCapas(c => ({ ...c, simetria: !c.simetria }))}>{t('simetria3d')}</button>}
         {hay.carcasa && <button aria-pressed={capas.carcasa} onClick={() => setCapas(c => ({ ...c, carcasa: !c.carcasa }))}>{t('carcasa3d')}</button>}
       </div>}
       <canvas ref={lienzo} style={{ width: '100%', height: 260, display: 'block', borderRadius: 12, touchAction: 'none' }} />
-      <p className="rv-ayuda">{cargando ? t('cargando3d') : danos.length ? t('toca3d') : t('sinDanos')} · {modo === 'forma' && real ? t('formaNota3d') : real ? t('recerca3d') : t('generico3d')}</p>
+      <p className="rv-ayuda">{cargando ? t('cargando3d') : danos.length ? t('toca3d') : t('sinDanos')} · {conMalla ? txtMalla()[1] : modo === 'forma' && real ? t('formaNota3d') : real ? t('recerca3d') : t('generico3d')}</p>
       {sel && <div className="rv-aviso" onClick={() => setSel(undefined)}>
         <div className="rv-aviso-cuerpo">
           {sel.miniatura && <img className="rv-previa" src={sel.miniatura} alt="" />}

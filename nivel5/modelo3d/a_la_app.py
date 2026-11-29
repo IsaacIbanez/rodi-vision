@@ -39,10 +39,19 @@ def publicar(video: str) -> dict:
         (dst / "forma").mkdir(exist_ok=True)
         shutil.copy2(forma / "modelo.glb", dst / "forma" / "modelo.glb")
         shutil.copy2(forma / "pines.json", dst / "forma" / "pines.json")
+    extra = {}
+    if (src / "malla.glb").exists():   # T-183 / D-043: clean base mesh + damages projected by n3 (T-186)
+        shutil.copy2(src / "malla.glb", dst / "malla.glb")
+        extra["malla"] = f"{video}/malla.glb"
+        proy = ROOT / "data" / "rodi" / "nivel5" / "proyeccion" / f"{video}.json"
+        if proy.exists():
+            shutil.copy2(proy, dst / "proyeccion.json")
+            extra["proyeccion"] = f"{video}/proyeccion.json"
     idx_path = APP / "indice.json"
     idx = json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists() else []
     entrada = {"clave": video, "firma": firma(video), "glb": f"{video}/reconstruccion.glb",
                "pines": f"{video}/pines_reconstruccion.json",
+               **extra,
                # T-179: the lofted "forma" mesh is no longer offered in the app (Nil: the point cloud is the view)
                "licencia": doc.get("metodo", "VGGT, research model, demo only")}
     idx = [e for e in idx if e.get("clave") != video] + [entrada]
