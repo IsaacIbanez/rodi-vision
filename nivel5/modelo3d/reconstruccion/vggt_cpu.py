@@ -86,7 +86,7 @@ def _por_angulo(work: Path, todas: list[Path], n: int) -> list[Path] | None:
     return [por_nombre[nombres[i]] for i in elegidos]
 
 
-def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
+def run(video: str, n: int = 20, conf_pct: float = 50.0, por_angulo: bool = False) -> dict:
     import torch
     sys.path.insert(0, str(VGGT_DIR))
     from vggt.models.vggt import VGGT
@@ -98,7 +98,8 @@ def run(video: str, n: int = 20, conf_pct: float = 50.0) -> dict:
     todas = sorted((work / "frames").glob("*.jpg"))
     if not todas:
         raise SystemExit(f"no frames in {work / 'frames'}: run `py -m nivel5.modelo3d.reconstruccion {video} --solo-frames`")
-    sel = _por_angulo(work, todas, n) or [todas[int(i)] for i in np.linspace(0, len(todas) - 1, min(n, len(todas)))]
+    # frames evenly spread in TIME (overlapping neighbours) — picking them by angle gave a distorted car (02:40)
+    sel = (por_angulo and _por_angulo(work, todas, n)) or         [todas[int(i)] for i in np.linspace(0, len(todas) - 1, min(n, len(todas)))]
     # NVIDIA GPU if there is one (seconds instead of ~9 min on CPU), half precision there; CPU float32 otherwise.
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = (torch.bfloat16 if dev == "cuda" and torch.cuda.get_device_capability()[0] >= 8 else torch.float16)         if dev == "cuda" else torch.float32
@@ -144,8 +145,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("video")
     ap.add_argument("--n", type=int, default=20, help="frames fed to VGGT (CPU time grows ~quadratically)")
     ap.add_argument("--conf", type=float, default=50.0, help="keep points above this confidence percentile")
+    ap.add_argument("--por-angulo", action="store_true", help="pick frames by angle (SfM cameras); worse on jordi")
     a = ap.parse_args(argv)
-    print(json.dumps(run(a.video, a.n, a.conf)))
+    print(json.dumps(run(a.video, a.n, a.conf, a.por_angulo)))
     return 0
 
 
