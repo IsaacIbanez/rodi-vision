@@ -68,6 +68,14 @@ wheels with the hubcap from the side, rear lights and the plate "B 7348 TD" from
   damage pinned on the first surface the camera saw at its timestamp). Kept next to Track B's `modelo.glb` /
   `pines.json` (not overwritten) so the backend keeps serving the generic model until someone switches.
 - Not real-time: ~10 min per car on this CPU → an offline "after the reception" step, or a GPU server.
+- **Published (02:20):** jordi re-run with **`facebook/VGGT-1B-Commercial`** (access approved; VGGT licence, commercial
+  use allowed): 20 frames, 565 s on CPU → cropped to the car (inside the camera loop, above the ground, below roof
+  height) + confidence/isolated-point cleanup → `jordi/reconstruccion.glb` (106 k points, 1.7 MB) +
+  `reconstruccion.ply` + `pines_reconstruccion.json` (16 pins). Views: `_trackA/jordi_vggt_coche_vistas.png`.
+  Quick viewer: `py -m http.server 8766 --bind 127.0.0.1` (repo root) →
+  `/nivel5/modelo3d/reconstruccion/visor_nube.html?video=jordi`.
+- **Other videos:** handed to `app` on Didac's laptop (RTX 3050, 4 GB) — task T-168, `vggt_cpu.py` uses CUDA + bf16
+  automatically; start with `--n 12` on 4 GB.
 
 ## Tools and licences
 - three.js r170 (`vendor/three.module.min.js`, `vendor/jsm/{loaders/GLTFLoader.js, controls/OrbitControls.js,
