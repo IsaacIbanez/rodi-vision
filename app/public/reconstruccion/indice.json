@@ -1,17 +1,5 @@
 [
  {
-  "clave": "sergi",
-  "firma": [
-   "puerta_delantera_izquierda@10",
-   "parachoques_delantero@18",
-   "puerta_trasera_derecha@28",
-   "parachoques_trasero@30"
-  ],
-  "glb": "sergi/reconstruccion.glb",
-  "pines": "sergi/pines_reconstruccion.json",
-  "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 11 frames, cuda"
- },
- {
   "clave": "jordi",
   "firma": [
    "puerta_trasera_derecha@0",
@@ -34,5 +22,33 @@
   "glb": "jordi/reconstruccion.glb",
   "pines": "jordi/pines_reconstruccion.json",
   "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
+ },
+ {
+  "clave": "sergi",
+  "firma": [
+   "puerta_delantera_izquierda@10",
+   "parachoques_delantero@18",
+   "puerta_trasera_derecha@28",
+   "parachoques_trasero@30"
+  ],
+  "glb": "sergi/reconstruccion.glb",
+  "pines": "sergi/pines_reconstruccion.json",
+  "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
+ },
+ {
+  "clave": "elisenda",
+  "firma": [
+   "parachoques_delantero@0",
+   "llanta_delantera_izquierda@4",
+   "llanta_trasera_izquierda@15",
+   "aleta_trasera_izquierda@19",
+   "parachoques_trasero@22",
+   "aleta_trasera_derecha@24",
+   "llanta_trasera_derecha@29",
+   "llanta_delantera_derecha@49"
+  ],
+  "glb": "elisenda/reconstruccion.glb",
+  "pines": "elisenda/pines_reconstruccion.json",
+  "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
  }
 ]

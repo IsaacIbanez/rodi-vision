@@ -1,0 +1,237 @@
+{
+ "video": "elisenda.mp4",
+ "origen": "reconstruccion",
+ "unidades": "m",
+ "escala": "normalizada",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "modelo": "reconstruccion.glb",
+ "modelo_bytes": 3630028,
+ "puntos": 121056,
+ "completado": {
+  "simetria_puntos": 101997,
+  "carcasa_generica": true,
+  "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
+ },
+ "metodo": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda",
+ "alineacion": {
+  "frente_por": "frontal",
+  "escala_m_por_unidad": 4.974506378173828,
+  "largo_m": 4.2,
+  "ancho_m": 2.719169855117798,
+  "alto_m": 2.217851161956787
+ },
+ "analisis": null,
+ "matricula": "6494 MGP",
+ "vehiculo": "Toyota Corolla Touring Sports (blanco)",
+ "pines": [
+  {
+   "id": 1,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "golpe",
+   "gravedad": "media",
+   "xyz": [
+    2.258,
+    0.532,
+    0.974
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "frame": "frames/01.jpg",
+   "t": 0.0,
+   "descripcion": "Hundimiento y deformación en la esquina inferior izquierda del parachoques",
+   "xyz_camara": [
+    -0.399,
+    -0.712,
+    0.108
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 2,
+   "pieza": "llanta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    1.308,
+    1.135,
+    0.485
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "frames/02.jpg",
+   "t": 4.0,
+   "descripcion": "Raspadura superficial en el borde de la llanta",
+   "xyz_camara": [
+    1.082,
+    1.15,
+    1.612
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 3,
+   "pieza": "llanta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    -1.405,
+    1.01,
+    0.512
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "frames/03.jpg",
+   "t": 14.8,
+   "descripcion": "Raspadura y arañazos en los radios y borde de la llanta",
+   "xyz_camara": [
+    -1.93,
+    -0.355,
+    0.342
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 4,
+   "pieza": "aleta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "xyz": [
+    -1.447,
+    0.948,
+    0.817
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "frames/04.jpg",
+   "t": 18.6,
+   "descripcion": "Abolladura hundida con deformación en la chapa",
+   "xyz_camara": [
+    -1.93,
+    -0.355,
+    0.342
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 5,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "xyz": [
+    -2.198,
+    0.049,
+    0.63
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "frame": "frames/05.jpg",
+   "t": 21.9,
+   "descripcion": "Hundimiento y deformación leve en la parte baja del paragolpes trasero",
+   "xyz_camara": [
+    -2.872,
+    0.558,
+    1.973
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 6,
+   "pieza": "aleta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "xyz": [
+    -1.447,
+    -1.204,
+    0.817
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "frames/06.jpg",
+   "t": 24.4,
+   "descripcion": "Abolladura en la esquina inferior derecha del paso de rueda",
+   "xyz_camara": [
+    -2.872,
+    0.558,
+    1.973
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 7,
+   "pieza": "llanta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    -1.376,
+    -1.24,
+    0.513
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "frames/07.jpg",
+   "t": 29.4,
+   "descripcion": "Rasguño superficial en el borde de la llanta",
+   "xyz_camara": [
+    -3.068,
+    0.374,
+    2.285
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 8,
+   "pieza": "llanta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    1.266,
+    -1.38,
+    0.494
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "frames/08.jpg",
+   "t": 48.7,
+   "descripcion": "Raspones y arañazos leves en el borde de la llanta de aleación",
+   "xyz_camara": [
+    -1.709,
+    -1.143,
+    0.676
+   ],
+   "ajuste": "pieza"
+  }
+ ],
+ "pines_ajuste": "T-169: part anchor scaled to the reconstruction, snapped to the cloud (xyz_camara = old)"
+}

@@ -1,0 +1,27 @@
+{
+ "video": "bea.mp4",
+ "origen": "reconstruccion",
+ "unidades": "m",
+ "escala": "normalizada",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "modelo": "reconstruccion.glb",
+ "modelo_bytes": 3109184,
+ "puntos": 145215,
+ "completado": {
+  "simetria_puntos": 45285,
+  "carcasa_generica": true,
+  "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
+ },
+ "metodo": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda",
+ "alineacion": {
+  "frente_por": "sin_datos",
+  "escala_m_por_unidad": 3.3393471240997314,
+  "largo_m": 4.2,
+  "ancho_m": 1.9371459484100342,
+  "alto_m": 1.0616899728775024
+ },
+ "analisis": null,
+ "matricula": "8333 MPP",
+ "vehiculo": "Toyota C-HR (gris)",
+ "pines": []
+}
