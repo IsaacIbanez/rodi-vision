@@ -1,0 +1,209 @@
+familia,codigo,ancho,perfil,construccion,llanta,carga,velocidad,extras,notas
+A metric,155/65 R14 75T,155,65,R,14,75,T,,
+A metric,165/70 R14 81T,165,70,R,14,81,T,,
+A metric,175/65 R14 82T,175,65,R,14,82,T,,
+A metric,175/65 R15 84H,175,65,R,15,84,H,,
+A metric,185/60 R15 84H,185,60,R,15,84,H,,
+A metric,185/65 R15 88H,185,65,R,15,88,H,,
+A metric,195/65 R15 91H,195,65,R,15,91,H,,
+A metric,195/55 R16 87V,195,55,R,16,87,V,,
+A metric,205/55 R16 91V,205,55,R,16,91,V,,
+A metric,205/60 R16 92H,205,60,R,16,92,H,,
+A metric,215/55 R16 93V,215,55,R,16,93,V,,
+A metric,215/60 R17 96H,215,60,R,17,96,H,,
+A metric,225/45 R17 91W,225,45,R,17,91,W,,
+A metric,225/50 R17 98Y,225,50,R,17,98,Y,,
+A metric,225/40 R18 92Y,225,40,R,18,92,Y,,
+A metric,235/45 R18 94W,235,45,R,18,94,W,,
+A metric,235/55 R19 101V,235,55,R,19,101,V,,
+A metric,245/40 R18 97Y,245,40,R,18,97,Y,,
+A metric,255/35 R19 96Y,255,35,R,19,96,Y,,
+A metric,215/65 R16 98H,215,65,R,16,98,H,,
+A metric,225/65 R17 102H,225,65,R,17,102,H,,
+A metric,235/60 R18 107V,235,60,R,18,107,V,,
+A metric,195/50 R15 82V,195,50,R,15,82,V,,
+A metric,185/55 R15 82H,185,55,R,15,82,H,,
+A metric,165/65 R15 81T,165,65,R,15,81,T,,
+A metric,205/45 R17 88W,205,45,R,17,88,W,,
+A metric,215/50 R17 95W,215,50,R,17,95,W,,
+A metric,245/45 R18 100Y,245,45,R,18,100,Y,,
+B no spaces,155/65R14 75T,155,65,R,14,75,T,,
+B no spaces,165/70R14 81T,165,70,R,14,81,T,,
+B no spaces,175/65R14 82T,175,65,R,14,82,T,,
+B no spaces,175/65R15 84H,175,65,R,15,84,H,,
+B no spaces,185/60R15 84H,185,60,R,15,84,H,,
+B no spaces,185/65R15 88H,185,65,R,15,88,H,,
+B no spaces,195/65R15 91H,195,65,R,15,91,H,,
+B no spaces,195/55R16 87V,195,55,R,16,87,V,,
+B no spaces,205/55R16 91V,205,55,R,16,91,V,,
+B no spaces,205/60R16 92H,205,60,R,16,92,H,,
+B no spaces,215/55R16 93V,215,55,R,16,93,V,,
+B no spaces,215/60R17 96H,215,60,R,17,96,H,,
+B no spaces,225/45R17 91W,225,45,R,17,91,W,,
+B no spaces,225/50R17 98Y,225,50,R,17,98,Y,,
+B no spaces,225/40R1892Y,225,40,R,18,92,Y,,all stuck together
+B no spaces,235/45R1894W,235,45,R,18,94,W,,all stuck together
+B no spaces,235/55R19101V,235,55,R,19,101,V,,all stuck together
+B no spaces,245/40R1897Y,245,40,R,18,97,Y,,all stuck together
+B no spaces,255/35R1996Y,255,35,R,19,96,Y,,all stuck together
+B no spaces,215/65R1698H,215,65,R,16,98,H,,all stuck together
+B no spaces,225/65R17102H,225,65,R,17,102,H,,all stuck together
+B no spaces,235/60R18107V,235,60,R,18,107,V,,all stuck together
+C case-spacing,155/65r14 75t,155,65,R,14,75,T,,lower case
+C case-spacing,165/70r14 81t,165,70,R,14,81,T,,lower case
+C case-spacing,175/65r14 82t,175,65,R,14,82,T,,lower case
+C case-spacing,175/65r15 84h,175,65,R,15,84,H,,lower case
+C case-spacing,185/60r15 84h,185,60,R,15,84,H,,lower case
+C case-spacing,185/65r15 88h,185,65,R,15,88,H,,lower case
+C case-spacing,195/65r15 91h,195,65,R,15,91,H,,lower case
+C case-spacing,195/55r16 87v,195,55,R,16,87,V,,lower case
+C case-spacing,205 / 55  R 16  91 V,205,55,R,16,91,V,,extra spaces
+C case-spacing,205 / 60  R 16  92 H,205,60,R,16,92,H,,extra spaces
+C case-spacing,215 / 55  R 16  93 V,215,55,R,16,93,V,,extra spaces
+C case-spacing,215 / 60  R 17  96 H,215,60,R,17,96,H,,extra spaces
+C case-spacing,225 / 45  R 17  91 W,225,45,R,17,91,W,,extra spaces
+C case-spacing,225 / 50  R 17  98 Y,225,50,R,17,98,Y,,extra spaces
+C case-spacing,"225/40 R18, 92Y",225,40,R,18,92,Y,,comma
+C case-spacing,"235/45 R18, 94W",235,45,R,18,94,W,,comma
+C case-spacing,"235/55 R19, 101V",235,55,R,19,101,V,,comma
+C case-spacing,"245/40 R18, 97Y",245,40,R,18,97,Y,,comma
+C case-spacing,255/35 R19 - 96Y,255,35,R,19,96,Y,,hyphen
+C case-spacing,215/65 R16 - 98H,215,65,R,16,98,H,,hyphen
+C case-spacing,225/65 R17 - 102H,225,65,R,17,102,H,,hyphen
+C case-spacing,235/60 R18 - 107V,235,60,R,18,107,V,,hyphen
+D ZR,225/45 ZR17 94W,225,45,R,17,94,W,zr,
+D ZR,225/45ZR17 (94W),225,45,R,17,94,W,zr,service in brackets
+D ZR,245/40 ZR18 97Y,245,40,R,18,97,Y,zr,
+D ZR,245/40ZR18 (97Y),245,40,R,18,97,Y,zr,service in brackets
+D ZR,255/35 ZR19 96Y,255,35,R,19,96,Y,zr,
+D ZR,255/35ZR19 (96Y),255,35,R,19,96,Y,zr,service in brackets
+D ZR,225/40 ZR18 92Y,225,40,R,18,92,Y,zr,
+D ZR,225/40ZR18 (92Y),225,40,R,18,92,Y,zr,service in brackets
+D ZR,235/35 ZR19 91Y,235,35,R,19,91,Y,zr,
+D ZR,235/35ZR19 (91Y),235,35,R,19,91,Y,zr,service in brackets
+D ZR,275/35 ZR20 102Y,275,35,R,20,102,Y,zr,
+D ZR,275/35ZR20 (102Y),275,35,R,20,102,Y,zr,service in brackets
+D ZR,255/35ZR18,255,35,R,18,,,zr,ZR without service description
+D ZR,285/30ZR19,285,30,R,19,,,zr,ZR without service description
+D ZR,245/35ZR20,245,35,R,20,,,zr,ZR without service description
+E P-LT-C,P215/65R15 95H,215,65,R,15,95,H,,
+E P-LT-C,P225/60R16 97T,225,60,R,16,97,T,,
+E P-LT-C,P265/70R17 113S,265,70,R,17,113,S,,
+E P-LT-C,LT245/75R16 120/116S,245,75,R,16,120,S,dual=116,
+E P-LT-C,LT265/70R17 121/118R,265,70,R,17,121,R,dual=118,
+E P-LT-C,LT235/85R16 120/116Q,235,85,R,16,120,Q,dual=116,
+E P-LT-C,195/70 R15C 104/102R,195,70,R,15,104,R,dual=102,
+E P-LT-C,215/65R16C 109/107T,215,65,R,16,109,T,dual=107,
+E P-LT-C,225/75 R16C 121/120R,225,75,R,16,121,R,dual=120,
+E P-LT-C,205/65R16C 107/105T,205,65,R,16,107,T,dual=105,
+E P-LT-C,235/65 R16 C 115/113R,235,65,R,16,115,R,dual=113,space before C
+E P-LT-C,185R14C 102/100R,185,,R,14,102,R,dual=100,no aspect ratio (80 series)
+E P-LT-C,195R14C 106/104R,195,,R,14,106,R,dual=104,no aspect ratio (80 series)
+E P-LT-C,215/75 R17.5 126/124M,215,75,R,17.5,126,M,dual=124,truck 17.5 rim
+E P-LT-C,235/75R17.5 132/130M,235,75,R,17.5,132,M,dual=130,truck 17.5 rim
+F extras,205/55 R16 94V XL,205,55,R,16,94,V,xl,
+F extras,225/45 R17 94W XL,225,45,R,17,94,W,xl,
+F extras,235/40 R18 95Y EXTRA LOAD,235,40,R,18,95,Y,xl,
+F extras,205/55 R16 91H REINFORCED,205,55,R,16,91,H,xl,
+F extras,225/45 R17 91W RFT,225,45,R,17,91,W,runflat,
+F extras,225/40 R18 92Y XL ROF,225,40,R,18,92,Y,xl;runflat,
+F extras,245/40R18 97Y XL RUN FLAT,245,40,R,18,97,Y,xl;runflat,
+F extras,205/55 R16 91V SSR,205,55,R,16,91,V,runflat,
+F extras,205/55 R16 91H M+S,205,55,R,16,91,H,ms,
+F extras,195/65 R15 91T M+S 3PMSF,195,65,R,15,91,T,ms,
+F extras,215/65R16 102H XL M+S,215,65,R,16,102,H,xl;ms,
+F extras,225/50 R17 98V XL 3PMSF,225,50,R,17,98,V,xl,
+F extras,185/65 R15 88T M&S,185,65,R,15,88,T,ms,
+F extras,205/60 R16 96H XL M/S,205,60,R,16,96,H,xl;ms,
+F extras,TUBELESS 205/55 R16 91V RADIAL,205,55,R,16,91,V,,sidewall words around
+F extras,MICHELIN PRIMACY 4 205/55 R16 91V,205,55,R,16,91,V,,brand and model before
+G DOT,155/65 R14 75T DOT EJ8J 3RT1 0518,155,65,R,14,75,T,dot=0518,
+G DOT,165/70 R14 81T DOT EJ8J 3RT1 0919,165,70,R,14,81,T,dot=0919,
+G DOT,175/65 R14 82T DOT EJ8J 3RT1 1320,175,65,R,14,82,T,dot=1320,
+G DOT,175/65 R15 84H DOT EJ8J 3RT1 1721,175,65,R,15,84,H,dot=1721,
+G DOT,185/60 R15 84H DOT EJ8J 3RT1 2122,185,60,R,15,84,H,dot=2122,
+G DOT,185/65 R15 88H DOT EJ8J 3RT1 2523,185,65,R,15,88,H,dot=2523,
+G DOT,195/65 R15 91H DOT EJ8J 3RT1 2924,195,65,R,15,91,H,dot=2924,
+G DOT,195/55 R16 87V DOT EJ8J 3RT1 3318,195,55,R,16,87,V,dot=3318,
+G DOT,205/55 R16 91V DOT EJ8J 3RT1 3719,205,55,R,16,91,V,dot=3719,
+G DOT,205/60 R16 92H DOT EJ8J 3RT1 4120,205,60,R,16,92,H,dot=4120,
+G DOT,DOT XB 2C 4521 225/45 R17 91W,225,45,R,17,91,W,dot=4521,DOT before the size
+G DOT,205/55R16 91V DOT:0922,205,55,R,16,91,V,dot=0922,
+H flotation,31x10.50R15LT 109Q,267,,R,15,109,Q,,width 10.50 in → 267 mm
+H flotation,33X12.50R20LT 114Q,318,,R,20,114,Q,,width 12.50 in → 318 mm
+H flotation,35x12.50R17LT 121Q,318,,R,17,121,Q,,width 12.50 in → 318 mm
+H flotation,30x9.50R15 104S,241,,R,15,104,S,,width 9.50 in → 241 mm
+I motorbike,120/70 ZR17 58W,120,70,R,17,58,W,zr,
+I motorbike,180/55ZR17 73W,180,55,R,17,73,W,zr,
+I motorbike,190/50 ZR17 (73W),190,50,R,17,73,W,zr,
+I motorbike,110/70 R17 54H,110,70,R,17,54,H,,
+I motorbike,130/70-12 56P,130,70,D,12,56,P,,diagonal (hyphen)
+J OCR noise,2O5/55 R16 91V,205,55,R,16,91,V,,O for 0 in width
+J OCR noise,205/5S R16 91V,205,55,R,16,91,V,,S for 5 in profile
+J OCR noise,205/55 RI6 91V,205,55,R,16,91,V,,I for 1 in rim
+J OCR noise,205/55 Rl6 91V,205,55,R,16,91,V,,l for 1 in rim
+J OCR noise,205/55 R16 9lV,205,55,R,16,91,V,,l for 1 in load index
+J OCR noise,225/45 R1B 91W,225,45,R,18,91,W,,B for 8 in rim
+J OCR noise,205155R16 91V,205,55,R,16,91,V,,/ read as 1
+J OCR noise,205155 R16 91V,205,55,R,16,91,V,,"/ read as 1, space"
+J OCR noise,205 55 R16 91V,205,55,R,16,91,V,,/ read as space
+J OCR noise,205/55R1691V,205,55,R,16,91,V,,rim stuck to load index
+J OCR noise,2O5/55R16 9IV,205,55,R,16,91,V,,two confusions
+J OCR noise,195/65 R15 9IH,195,65,R,15,91,H,,I for 1 in load index
+J OCR noise,185/6S R15 88H,185,65,R,15,88,H,,S for 5 in profile
+J OCR noise,225/4O R18 92Y,225,40,R,18,92,Y,,O for 0 in profile
+J OCR noise,205|55 R16 91V,205,55,R,16,91,V,,/ read as |
+J OCR noise,215/6O R16 99V,215,60,R,16,99,V,,O for 0 in profile
+J OCR noise,2O5/55 R16 91V DOT 3423,205,55,R,16,91,V,dot=3423,O for 0 + DOT
+J OCR noise,205/55 R 16 91 V,205,55,R,16,91,V,,R and V split
+J OCR noise,205/55  R16  91V  XL,205,55,R,16,91,V,xl,double spaces + XL
+J OCR noise,205 / 55 R 16,205,55,R,16,,,,size only
+J OCR noise,155/6S R14 75T,155,65,R,14,75,T,,systematic confusions
+J OCR noise,165/7O R14 8IT,165,70,R,14,81,T,,systematic confusions
+J OCR noise,175/6S R14 82T,175,65,R,14,82,T,,systematic confusions
+J OCR noise,175/6S R15 84H,175,65,R,15,84,H,,systematic confusions
+J OCR noise,185/6O R15 84H,185,60,R,15,84,H,,systematic confusions
+J OCR noise,185/6S R15 88H,185,65,R,15,88,H,,systematic confusions
+J OCR noise,195/6S R15 9IH,195,65,R,15,91,H,,systematic confusions
+J OCR noise,195/S5 R16 87V,195,55,R,16,87,V,,systematic confusions
+J OCR noise,2O5/S5 R16 9IV,205,55,R,16,91,V,,systematic confusions
+J OCR noise,2O5/6O R16 92H,205,60,R,16,92,H,,systematic confusions
+J OCR noise,215/S5 R16 93V,215,55,R,16,93,V,,systematic confusions
+J OCR noise,215/6O R17 96H,215,60,R,17,96,H,,systematic confusions
+J OCR noise,225/4S R17 9IW,225,45,R,17,91,W,,systematic confusions
+J OCR noise,225/S0 R17 98Y,225,50,R,17,98,Y,,systematic confusions
+L old notation,195/65 HR15,195,65,R,15,,H,,speed H in the size
+L old notation,205/60 VR15,205,60,R,15,,V,,speed V in the size
+L old notation,205/60VR15 91V,205,60,R,15,91,V,,VR + service: service wins
+L old notation,225/50 ZR16,225,50,R,16,,,zr,"ZR alone: > 240 km/h, no symbol"
+M catalogue+DOT,215/55R16 93V XL DOT 0319,215,55,R,16,93,V,xl;dot=0319,
+M catalogue+DOT,215/60R17 96H DOT 0520,215,60,R,17,96,H,dot=0520,
+M catalogue+DOT,225/45R17 91W DOT 0721,225,45,R,17,91,W,dot=0721,
+M catalogue+DOT,225/50R17 98Y XL DOT 0922,225,50,R,17,98,Y,xl;dot=0922,
+M catalogue+DOT,225/40R18 92Y DOT 1123,225,40,R,18,92,Y,dot=1123,
+M catalogue+DOT,235/45R18 94W DOT 1324,235,45,R,18,94,W,dot=1324,
+M catalogue+DOT,235/55R19 101V XL DOT 1519,235,55,R,19,101,V,xl;dot=1519,
+M catalogue+DOT,245/40R18 97Y DOT 1720,245,40,R,18,97,Y,dot=1720,
+M catalogue+DOT,255/35R19 96Y DOT 1921,255,35,R,19,96,Y,dot=1921,
+M catalogue+DOT,215/65R16 98H XL DOT 2122,215,65,R,16,98,H,xl;dot=2122,
+M catalogue+DOT,225/65R17 102H DOT 2323,225,65,R,17,102,H,dot=2323,
+M catalogue+DOT,235/60R18 107V DOT 2524,235,60,R,18,107,V,dot=2524,
+M catalogue+DOT,195/50R15 82V XL DOT 2719,195,50,R,15,82,V,xl;dot=2719,
+M catalogue+DOT,185/55R15 82H DOT 2920,185,55,R,15,82,H,dot=2920,
+M catalogue+DOT,165/65R15 81T DOT 3121,165,65,R,15,81,T,dot=3121,
+M catalogue+DOT,205/45R17 88W XL DOT 3322,205,45,R,17,88,W,xl;dot=3322,
+M catalogue+DOT,215/50R17 95W DOT 3523,215,50,R,17,95,W,dot=3523,
+M catalogue+DOT,245/45R18 100Y DOT 3724,245,45,R,18,100,Y,dot=3724,
+K malformed,205/55 R16 91X,205,55,R,16,,,,X is not a speed symbol → no service
+K malformed,205/55 R16 300V,205,55,R,16,,,,load index 300 does not exist
+K malformed,999/55 R16 91V,,55,R,16,91,V,,width 999 impossible
+K malformed,205/57 R16 91V,205,,R,16,91,V,,profile 57 does not exist
+K malformed,205/55 R31 91V,205,55,R,,91,V,,rim 31 impossible for a car
+K malformed,205/5 R16 91V,,,,,91,V,,profile cut by OCR → no size
+K malformed,R16 91V,,,,,91,V,,no width/profile
+K malformed,this is not a tyre,,,,,,,,junk
+K malformed,,,,,,,,,empty
+K malformed,205/55 R16,205,55,R,16,,,,"no service description (valid, partial)"
+K malformed,91V,,,,,91,V,,service only
+K malformed,205/55 R16 91V DOT 6023,205,55,R,16,91,V,,week 60 impossible → no dot
+K malformed,205/55 R16 91V DOT 019,205,55,R,16,91,V,,"pre-2000 3-digit date → no dot, warning"

@@ -52,6 +52,15 @@ _RE_SERVICE = re.compile(
     r"(?<![\d/])\(?(\d{2,3})(?:\s*/\s*(\d{2,3}))?\s*(A[1-8]|[B-HJ-NP-WYZ])\)?(?![A-Z0-9])",
     re.I,
 )
+# T-149: size without aspect ratio (old radial / commercial "80 series"): 185R14C 102/100R, 175R14
+_RE_SIZE_NO_PROFILE = re.compile(r"(?<![\d/.])(\d{3})\s*R\s*(\d{2})(?:\s*C)?(?![\d.])")
+# T-149: flotation size in inches: 31x10.50R15LT, 33X12.50R20, 30x9.50R15
+_RE_SIZE_FLOTATION = re.compile(r"(?<![\d.])(\d{2})\s*X\s*(\d{1,2}[.,]\d{1,2})\s*R\s*(\d{2})(?:\s*LT)?(?![\d.])")
+# T-149: OCR letter-for-digit confusions, only inside a size / service description (never in words)
+_OCR_DIGIT = str.maketrans({"O": "0", "S": "5", "I": "1", "L": "1", "|": "1", "B": "8"})
+_RE_NOISY_SIZE = re.compile(r"(?<![A-Z0-9])([0-9OSIL|B]{3})\s*/\s*([0-9OSIL|B]{2})\s*(Z?R|-)\s*([0-9OSIL|B]{2})(?![0-9])")
+_RE_NOISY_SERVICE = re.compile(r"(?<![A-Z0-9/])((?=[0-9ILO]*[0-9])(?=[0-9]*[ILO])[0-9ILO]{2,3})\s?([A-HJ-NP-WYZ])(?![A-Z0-9])")
+
 # DOT: "DOT XXXX XXXX 3423", the date code is the last 4 digits of the DOT block.
 _RE_DOT = re.compile(r"DOT\b[\s:.\-]*([A-Z0-9 ]{0,24}?)(\d{4})(?![\dA-Z])", re.I)
 _RE_LONE_DATE = re.compile(r"(?<![\dA-Z])(\d{4})(?![\dA-Z])")
@@ -84,8 +93,18 @@ def _normalise(texto: str) -> str:
                 return f"{m.group(1)}/{m.group(2)} {m.group(3)}"
             return m.group(0)
         t = re.sub(r"(?<!\d)(\d{3})(?:[1LI|]| )(\d{2}) ?((?:Z?R|-) ?\d{2})", _slash, t, count=1)
-    # OCR: rim stuck to the load index ("R1691V" -> "R16 91V").
-    t = re.sub(r"(?<![A-Z0-9])(Z?R) ?(\d{2})(\d{2,3}) ?([A-HJ-NP-WYZ])(?![A-Z0-9])", r"\1\2 \3\4", t)
+    # OCR: letters read for digits inside the size ("205/5S RI6" -> "205/55 R16"), kept only if plausible.
+    def _size_digits(m: re.Match) -> str:
+        w, p, c, r = (g.translate(_OCR_DIGIT) if g not in ("R", "ZR", "-") else g for g in m.groups())
+        if w.isdigit() and p.isdigit() and r.isdigit() and 105 <= int(w) <= 395 and 20 <= int(p) <= 95 \
+                and 10 <= int(r) <= 24:
+            return f"{w}/{p} {c}{r}"
+        return m.group(0)
+    t = _RE_NOISY_SIZE.sub(_size_digits, t, count=1)
+    # OCR: rim stuck to the load index ("R1691V" -> "R16 91V"), also right after the profile ("55R1691V").
+    t = re.sub(r"(?<![A-Z])(Z?R) ?(\d{2})(\d{2,3}) ?([A-HJ-NP-WYZ])(?![A-Z0-9])", r"\1\2 \3\4", t)
+    # OCR: letters in the load index ("9IV", "8IT" -> "91V", "81T").
+    t = _RE_NOISY_SERVICE.sub(lambda m: m.group(1).translate(_OCR_DIGIT) + m.group(2), t)
     return t
 
 
@@ -120,6 +139,7 @@ def interpretar(texto, hoy: Optional[_dt.date] = None) -> dict:
     if m:
         ancho, perfil, cons, llanta = int(m.group(1)), int(m.group(2)), m.group(3), m.group(4)
         cons = (cons or "R").upper()
+        cons_raw = cons
         if cons == "-":
             cons = "D"
         elif cons in ("ZR", "VR", "HR"):
@@ -129,16 +149,34 @@ def interpretar(texto, hoy: Optional[_dt.date] = None) -> dict:
             ancho_mm=ancho, perfil_pct=perfil, construccion=cons,
             llanta_pulgadas=int(llanta_n) if llanta_n.is_integer() else llanta_n,
         )
+        # T-149: an impossible value is never returned as if it were right: null + warning.
         if not 105 <= ancho <= 395:
-            avisos.append(f"Ancho {ancho} mm poco habitual, revisar")
+            avisos.append(f"Ancho {ancho} mm imposible: revisar la medida")
+            out["ancho_mm"] = None
         if not 20 <= perfil <= 95 or perfil % 5:
-            avisos.append(f"Perfil {perfil} % poco habitual, revisar")
+            avisos.append(f"Perfil {perfil} % no existe: revisar la medida")
+            out["perfil_pct"] = None
         if not 10 <= llanta_n <= 24:
-            avisos.append(f"Llanta {llanta} pulgadas poco habitual, revisar")
+            avisos.append(f"Llanta {llanta} pulgadas imposible: revisar la medida")
+            out["llanta_pulgadas"] = None
+        if cons_raw in ("VR", "HR"):  # old notation: speed category inside the size (195/65 HR15)
+            out["_vel_medida"] = cons_raw[0]
         if m.group(3) and m.group(3).upper() == "ZR":
             out["zr"] = True
         found += 1
         resto = t[: m.start()] + " " + t[m.end():]
+    elif (f := _RE_SIZE_FLOTATION.search(t)):
+        pulgadas = float(f.group(2).replace(",", "."))
+        out.update(ancho_mm=round(pulgadas * 25.4), perfil_pct=None, construccion="R", llanta_pulgadas=int(f.group(3)))
+        avisos.append(f"Medida en pulgadas ({f.group(1)}x{f.group(2)}): ancho {pulgadas:g}\" = {round(pulgadas * 25.4)} mm, "
+                      "sin perfil")
+        found += 1
+        resto = t[: f.start()] + " " + t[f.end():]
+    elif (n := _RE_SIZE_NO_PROFILE.search(t)):
+        out.update(ancho_mm=int(n.group(1)), perfil_pct=None, construccion="R", llanta_pulgadas=int(n.group(2)))
+        avisos.append("Medida sin perfil (serie 80, comercial): perfil no indicado")
+        found += 1
+        resto = t[: n.start()] + " " + t[n.end():]
     else:
         avisos.append("No se encuentra la medida (ej. 205/55 R16)")
 
@@ -163,6 +201,10 @@ def interpretar(texto, hoy: Optional[_dt.date] = None) -> dict:
         if vel == "Z":
             avisos.append("Código Z: velocidad > 240 km/h")
         found += 1
+    elif out.get("_vel_medida"):
+        vel = out["_vel_medida"]
+        out.update(codigo_velocidad=vel, velocidad_kmh=VELOCIDAD_KMH.get(vel))
+        avisos.append(f"Notación antigua: velocidad {vel} en la medida, sin índice de carga")
     else:
         avisos.append("No se encuentra el índice de carga y velocidad (ej. 91V)")
 
@@ -205,4 +247,5 @@ def interpretar(texto, hoy: Optional[_dt.date] = None) -> dict:
     revisar = sum("revisar" in a or "confirmar" in a for a in avisos)
     conf = found / (expected - 1) - 0.1 * revisar
     out["confianza"] = round(max(0.0, min(1.0, conf)), 2)
+    out.pop("_vel_medida", None)
     return out
