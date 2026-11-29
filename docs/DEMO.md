@@ -172,6 +172,30 @@ en cada arranque): generarlo con el túnel de la demo.
   coche mojado u oscuro. Por eso la ficha es editable y el recepcionista confirma.
 - **¿Dónde se guardan las fichas?** → prototipo: en el navegador del móvil del taller; en producción, en su sistema de gestión.
 
+## Freeze check through the tunnel (T-203, 2026-11-29 07:10-07:20, Didac's laptop, `main` after the freeze)
+Demo server of record: `scripts\demo.ps1` on Didac's laptop, rebuilt `app/dist` + backend restarted on `main` at 07:09
+(T-194, T-197, T-199, n3's 3D at 90k points). Whole new flow in Chrome on the public tunnel URL, real files from the repo:
+
+| Step | Time through the tunnel | Result |
+|---|---|---|
+| N2 one sidewall photo alone (`auto`, 2.6-3.6 MB JPEG) | **10-11 s** | `didac_04`/`_05` ✅ |
+| N2 4 sidewall photos sent at the same instant | 10, 16, 37, 45 s | they queue on the server; in the real flow the photos are ~20-30 s apart (walk to the next wheel), so each one is ready before the next is taken |
+| N5 `sergi.mp4` (8 MB) 360° | **15 s** (upload 2.6 s), 23 s from the app's file input to the sheet | plate 8958 NBR, 4 damages ✅ |
+| N5 `xsara_salida.mp4` (17 MB, Isaac's street car) | 23 s (upload 3.4 s) | plate 5024 BXN, 11 damages |
+| Entry/exit comparison from the start-screen link | ~3 s | same video twice → "no new damages" ✅ |
+| 3D assets (mesh, projection, reconstruction, pins) of the 5 Rodi cars + xsara entry/exit | — | 28/28 → 200 |
+
+Checked in ca and es: start (plate + "Lliurament del cotxe" link + Començar) → each wheel opens the in-app camera
+straight away (desktop/Android; on iPhone one tap on "Foto del flanc", iOS does not allow opening it by itself) →
+after the sidewall: Face ID button (iPhone) or the "this phone has no Face ID scan" notice (Android) → review →
+360° recorder opens by itself (no time limit, small "use the phone camera" link) → sheet in 2D/3D ("Cotxe
+similar") → report (ca/es) → comparison link end to end. **0 app console errors** (only the browser extension's own).
+Fixed during the pass (app): the wheel bar said "skip this tyre" after the sidewall was read → "next tyre (no
+depth)"; review showed four empty "Falta" depth cards on phones without Face ID → hidden; report still showed
+"revisió en 3 min 10 s" (stopwatch removed, D-046) → only the date; "1 anys"/"0 anys" → "1 any"/"menys d'1 any".
+Seen, not app: the report summary says "Hem revisat 0 dels seus 4 pneumàtics… punts a atendre amb prioritat" when no
+tyre has depth (N4 text); N2 warnings and N5 damage descriptions come in Spanish on the Catalan screens.
+
 ## Ensayo cronometrado (T-094, 2026-11-28 ~21:30)
 Contra el servidor de demo (portátil de Didac, `main` al día, 5 niveles reales, `rapidocr` 3.10), con las mismas
 llamadas que hace la app y datos reales del repo. El móvil no se pudo usar (de noche, sin humanos): falta el
