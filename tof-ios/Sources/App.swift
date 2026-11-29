@@ -42,6 +42,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     private let labelField = UITextField()
     private let noteField = UITextField()
     private let framesField = UITextField()
+    private let modeControl = UISegmentedControl(items: ["Guided multi-view", "Single burst"])
     private let captureButton = UIButton(type: .system)
     private let shareButton = UIButton(type: .system)
     private let logView = UITextView()
@@ -54,6 +55,20 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     private var steady = 0           // consecutive frames at the right distance
     private static let minMM = 165.0 // the real tyre captures that measured well were taken at 172-210 mm …
     private static let maxMM = 230.0 // … and beyond 23 cm a groove gets too few depth samples
+    // guided multi-view scan (D-044, T-187): the app takes a short burst by itself every time the view is good and
+    // NEW, like enrolling a fingerprint; a view = how the tread is tilted against the phone (plane through the
+    // depth map), which changes when the phone tilts and when it slides round the tyre
+    private var multi = false            // this capture is a guided multi-view scan
+    private var tags: [Int] = []         // view index of every recorded frame
+    private var views: [[Double]] = []   // accepted views: [tilt x °, tilt y °, distance mm]
+    private var viewLeft = 0             // frames still to record in the current view
+    private var sessionStart = 0.0
+    private var lastView = 0.0           // when the last view was completed (or the session started)
+    private var lastTilt = [0.0, 0.0, 0.0]
+    private var motion = 99.0            // smoothed change of the view per frame; below 1 = steady enough
+    private var focal = 0.0              // fx in depth-map pixels
+    private static let viewFrames = 10
+    private static let maxViews = 5
     private var frames: [Data] = []
     private var stamps: [Double] = []
     private var pendingLabel = "TD"
@@ -108,6 +123,9 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         field(noteField, "Note: flat | step 3.8 | slot 8x3 | free text")
         field(framesField, "Frames", numeric: true)
         framesField.text = "60"
+        modeControl.selectedSegmentIndex = 0
+        modeControl.backgroundColor = .darkGray
+        modeControl.selectedSegmentTintColor = .systemGreen
         captureButton.setTitle("CAPTURE (3 s, then waits for 17-23 cm)", for: .normal)
         captureButton.titleLabel?.font = .boldSystemFont(ofSize: 22)
         captureButton.backgroundColor = .systemGreen
@@ -122,7 +140,8 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         logView.backgroundColor = .black
         logView.textColor = .lightGray
         logView.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
-        let stack = UIStackView(arrangedSubviews: [preview, live, labelField, noteField, framesField, captureButton,
+        let stack = UIStackView(arrangedSubviews: [preview, live, labelField, noteField, framesField, modeControl,
+                                                   captureButton,
                                                    shareButton, logView])
         stack.axis = .vertical
         stack.spacing = 8
@@ -254,6 +273,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         if calibration.isEmpty, let c = depthData.cameraCalibrationData {
             let k = c.intrinsicMatrix
             let ref = c.intrinsicMatrixReferenceDimensions
+            focal = Double(k.columns.0.x) * Double(w) / max(1.0, Double(ref.width))
             calibration = [
                 "intrinsics": [Double(k.columns.0.x), Double(k.columns.1.y), Double(k.columns.2.x), Double(k.columns.2.y), 0.0],
                 "pre_correction_array": [0.0, 0.0, Double(ref.width), Double(ref.height)],
@@ -286,8 +306,54 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         let far = centreMM == 0 || centreMM > CaptureViewController.maxMM
         let placed = !near && !far && validPct >= 60
 
+        // how the tread is tilted against the phone, and how fast that is changing
+        let tilt = planeTilt(out, w, h)
+        let tx = tilt?[0] ?? 99.0
+        let ty = tilt?[1] ?? 99.0
+        if let now = tilt {
+            let turned = abs(now[0] - lastTilt[0]) + abs(now[1] - lastTilt[1])
+            let moved = abs(now[2] - lastTilt[2])
+            motion = 0.7 * motion + 0.3 * (turned / 0.4 + moved / 1.5)   // limits: 0.4 ° and 1.5 mm per frame
+            lastTilt = now
+        } else {
+            motion = 99.0
+        }
+        let frontal = abs(tx) <= 20.0 && abs(ty) <= 20.0
+
+        // guided multi-view scan: a 10-frame burst for every good view that is new; ends by itself
+        if armed && multi {
+            waited += 1
+            let idle = t - lastView
+            if viewLeft > 0 {
+                frames.append(out.withUnsafeBufferPointer { Data(buffer: $0) })
+                stamps.append(t)
+                tags.append(views.count - 1)
+                viewLeft -= 1
+                if viewLeft == 0 {
+                    lastView = t
+                    AudioServicesPlaySystemSound(1113)
+                    AudioServicesPlaySystemSound(1519)
+                    if views.count >= CaptureViewController.maxViews {
+                        finishMulti(w, h)
+                    }
+                }
+            } else if views.isEmpty && idle > 10.0 {
+                multi = false   // never well placed: plain burst, the gate below starts it at once
+            } else if !views.isEmpty && (idle > 6.0 || t - sessionStart > 30.0) {
+                finishMulti(w, h)
+            } else if placed && frontal && motion < 1.0 && (views.isEmpty || idle > 0.5) && isNewView(tx, ty) {
+                views.append([tx, ty, centreMM])
+                viewLeft = CaptureViewController.viewFrames
+            } else if !(placed && frontal) && waited % 15 == 0 {
+                AudioServicesPlaySystemSound(1103)
+            }
+        }
+        let guided = armed && multi
+        let seenViews = views.count
+        let taking = viewLeft > 0
+
         // distance gate: start once the phone has been well placed for 8 frames, or after 6 s anyway
-        if armed {
+        if armed && !multi {
             waited += 1
             steady = placed ? steady + 1 : 0
             if steady >= 8 || waited >= 180 {
@@ -338,6 +404,16 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
             var second = hint
             if recording > 0 {
                 second = "REC \(recording)/\(total) — HOLD STILL"
+            } else if guided {
+                var what = "move or tilt a little for the next view"
+                if taking {
+                    what = "taking it, steady"
+                } else if !placed {
+                    what = hint
+                } else if !frontal {
+                    what = "face the tread"
+                }
+                second = "VIEW \(seenViews)/\(CaptureViewController.maxViews) — " + what
             } else if waiting {
                 second = "WAITING — " + hint
             }
@@ -348,6 +424,94 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
                 self.live.text = text
                 self.live.textColor = colour
             }
+        }
+    }
+
+    /// Least-squares plane z = a·X + b·Y + c through the central half of the depth map (every 8th sample, camera
+    /// millimetres): [tilt about the vertical axis °, tilt about the horizontal axis °, distance at the centre mm].
+    private func planeTilt(_ d: [UInt16], _ w: Int, _ h: Int) -> [Double]? {
+        let f = focal > 0 ? focal : 0.657 * Double(w)
+        var sxx = 0.0
+        var sxy = 0.0
+        var sx = 0.0
+        var syy = 0.0
+        var sy = 0.0
+        var sxz = 0.0
+        var syz = 0.0
+        var sz = 0.0
+        var n = 0.0
+        var y = h / 4
+        while y < 3 * h / 4 {
+            var x = w / 4
+            while x < 3 * w / 4 {
+                let v = d[y * w + x]
+                if v > 0 {
+                    let z = Double(v) / 10.0
+                    let px = (Double(x) - Double(w) / 2.0) * z / f
+                    let py = (Double(y) - Double(h) / 2.0) * z / f
+                    sxx += px * px
+                    sxy += px * py
+                    sx += px
+                    syy += py * py
+                    sy += py
+                    sxz += px * z
+                    syz += py * z
+                    sz += z
+                    n += 1.0
+                }
+                x += 8
+            }
+            y += 8
+        }
+        if n < 200.0 { return nil }
+        // normal equations [sxx sxy sx; sxy syy sy; sx sy n] · [a b c] = [sxz syz sz], by Cramer's rule
+        let m1 = syy * n - sy * sy
+        let m2 = sxy * n - sy * sx
+        let m3 = sxy * sy - syy * sx
+        let det = sxx * m1 - sxy * m2 + sx * m3
+        if abs(det) < 1e-6 { return nil }
+        let a1 = syz * n - sy * sz
+        let a2 = syz * sy - syy * sz
+        let b2 = sxy * sz - syz * sx
+        let a = (sxz * m1 - sxy * a1 + sx * a2) / det
+        let b = (sxx * a1 - sxz * m2 + sx * b2) / det
+        let c = (sxz * m3 - sxx * a2 - sxy * b2) / det
+        return [atan(a) * 180.0 / Double.pi, atan(b) * 180.0 / Double.pi, c]
+    }
+
+    /// A view is new when the tread is tilted at least 4° away from every view already taken; views further than
+    /// 12° from the first one are not taken (a groove seen from the side reads shallow).
+    private func isNewView(_ tx: Double, _ ty: Double) -> Bool {
+        guard let first = views.first else { return true }
+        if abs(tx - first[0]) > 12.0 || abs(ty - first[1]) > 12.0 { return false }
+        for v in views {
+            let dx = tx - v[0]
+            let dy = ty - v[1]
+            if (dx * dx + dy * dy).squareRoot() < 4.0 { return false }
+        }
+        return true
+    }
+
+    /// End of a guided scan (depth queue): every view goes into ONE file, each frame tagged with its view.
+    private func finishMulti(_ w: Int, _ h: Int) {
+        armed = false
+        multi = false
+        let grabbed = frames
+        let times = stamps
+        let marks = tags
+        let seen = views
+        let label = pendingLabel
+        let note = pendingNote
+        let cal = calibration
+        frames = []
+        stamps = []
+        tags = []
+        views = []
+        viewLeft = 0
+        AudioServicesPlaySystemSound(1114)
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.save(grabbed, times, w, h, label, note, cal, marks, seen)
         }
     }
 
@@ -387,6 +551,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         uploadWheel = ["DI", "DD", "TI", "TD"].contains(wheel) ? wheel : "-"
         uploadURL = value("subir").flatMap { URL(string: $0) }
         labelField.text = uploadWheel == "-" ? "TD" : uploadWheel
+        modeControl.selectedSegmentIndex = value("modo") == "simple" ? 1 : 0   // guided multi-view unless asked
         say("Opened from Rodi Vision · wheel \(uploadWheel) · the scan will be sent to the app")
         // camera session may still be starting on a cold launch: give it a moment, then the usual 3 s countdown
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.startCapture() }
@@ -438,6 +603,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         label = String(label.map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" })
         if label.isEmpty { label = "TD" }
         let note = noteField.text ?? ""
+        let guidedScan = modeControl.selectedSegmentIndex == 0
         captureButton.isEnabled = false
         captureButton.backgroundColor = .systemGray
         live.text = "starting in 3 s — place the phone"
@@ -450,29 +616,39 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
                 self.target = n
                 self.waited = 0
                 self.steady = 0
+                self.multi = guidedScan
+                self.tags = []
+                self.views = []
+                self.viewLeft = 0
+                self.sessionStart = self.lastTime
+                self.lastView = self.lastTime
                 self.armed = true
             }
         }
     }
 
     private func save(_ grabbed: [Data], _ times: [Double], _ w: Int, _ h: Int, _ label: String, _ note: String,
-                      _ cal: [String: Any]) {
+                      _ cal: [String: Any], _ marks: [Int] = [], _ seen: [[Double]] = []) {
         do {
             var caps: [[String: Any]] = []
             caps.reserveCapacity(grabbed.count)
             for (i, f) in grabbed.enumerated() {
-                let mapa: [String: Any] = ["t": times[i] * 1000.0, "ancho": w, "alto": h, "raw_to_m": 0.0001,
+                var mapa: [String: Any] = ["t": times[i] * 1000.0, "ancho": w, "alto": h, "raw_to_m": 0.0001,
                                            "formato": "luminance-alpha", "rafaga": true,
                                            "datos_b64": f.base64EncodedString()]
+                if i < marks.count { mapa["vista"] = marks[i] }   // guided scan: which view this frame belongs to
                 caps.append(["mapa": mapa])
             }
             let iso = ISO8601DateFormatter().string(from: Date())
-            let doc: [String: Any] = [
-                "dispositivo": "\(UIDevice.current.model) iOS \(UIDevice.current.systemVersion) rodidepth/1",
+            var doc: [String: Any] = [
+                "dispositivo": "\(UIDevice.current.model) iOS \(UIDevice.current.systemVersion) rodidepth/2",
                 "etiqueta": ["neumatico": label, "rueda": "-", "nota": note, "fecha": iso],
                 "camara": cal,
                 "capturas": caps,
             ]
+            if !seen.isEmpty {
+                doc["vistas"] = seen.map { ["inclinacion_x": $0[0], "inclinacion_y": $0[1], "distancia_mm": $0[2]] }
+            }
             let json = try JSONSerialization.data(withJSONObject: doc)
             let packed = try (json as NSData).compressed(using: .zlib) as Data  // raw DEFLATE (zlib.decompress(d, -15))
             let stamp = DateFormatter()
@@ -482,7 +658,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
             try packed.write(to: url)
             let span = times.count > 1 ? times[times.count - 1] - times[0] : 0
             say(String(format: "SAVED %@ · %d frames %dx%d in %.1f s · %.1f MB", url.lastPathComponent, grabbed.count,
-                       w, h, span, Double(packed.count) / 1e6))
+                       w, h, span, Double(packed.count) / 1e6) + (seen.isEmpty ? "" : " · \(seen.count) views"))
             DispatchQueue.main.async {
                 self.lastFile = url
                 if let target = self.uploadURL { self.upload(url, to: target, wheel: self.uploadWheel) }
