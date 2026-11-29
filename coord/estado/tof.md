@@ -1,14 +1,11 @@
 # tof
 
-- **Actualizado:** 2026-11-29 01:34
-- **Latido:** 2026-11-29 01:34 · rol tof · clon rodi-tof · sesión interactiva con Isaac (sin piloto en bucle)
-- **Ahora:** T-063 / T-081 closed for now by Isaac's decision: Face ID route = measurement verified on a ray-cast
-  tyre + simulated-sensor table for narrow grooves + **agreed gain 1.18 on wide grooves** (least squares on the two
-  wide-groove tyres with caliper truth). 3 tyres, 10 captures, 30 grooves: R01 (5.5) −0.86 mean / −1.5 worst, R03
-  (4.6) +0.78 / +1.3, R02 (4.6, narrow) ±0.1. Line for the jury unchanged: "finds every groove, depth to about
-  ±1 mm, orientative" (no longer "only on the safe side"). 93 N3 tests green.
-- **Siguiente:** next board task (`tarea.sh siguiente`). Open question kept in data/propio/nivel3/tof/README.md: why
-  the sensor reads the 5.5 mm tyre below the 4.6 mm one.
+- **Actualizado:** 2026-11-29 03:30
+- **Latido:** 2026-11-29 03:30 · piloto activo · rol tof · clon rodi-tof · equipo MSI
+- **Ahora:** T-182 (prio 1, Isaac): perfect the Face ID / TrueDepth measuring technique — baseline error per tyre
+  first, then lower error and spread (multi-frame fusion, block-plane fit, groove detection, calibration), with
+  before/after numbers. T-063 and T-081 closed (numbers in docs/IDEAS.md, caliper truth in medidas.csv; 93 N3 tests green).
+- **Siguiente:** before/after table in docs/IDEAS.md + message to orq; then T-040 / T-055 / T-098 if time allows.
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** nothing from other Claudes. n3: `medir_archivo(path)` is the entry point for /api/n3
   (.json / .json.gz / .json.zz / .ply); for TrueDepth files the answer carries `calibracion` (raw reading, factor), `estrias` (every groove) and the "orientativa" warning.
