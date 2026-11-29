@@ -13,6 +13,11 @@ export type DanoFicha = Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Dano
   sin_confirmar?: boolean   // T-197: seen only at the exit, but that place is not clear in the entry video
 }
 const CLASE_MARCA = { nuevo: '', agravado: ' peor', ya: ' ya' } as const
+/** orq 07:30: two laps of the same car often differ by one severity level (leve→media) by chance → a one-level rise is
+ *  "to check", only a two-level rise (leve→grave) is "worse". */
+const NIVEL: Record<string, number> = { leve: 0, media: 1, grave: 2 }
+export const soloRevisar = (d: { marca?: string; gravedad?: string; gravedad_antes?: string }) =>
+  d.marca === 'agravado' && (NIVEL[d.gravedad ?? ''] ?? 0) - (NIVEL[d.gravedad_antes ?? ''] ?? 0) < 2
 
 // Coordenadas en un coche de 300×144 con el frontal a la DERECHA (x=300).
 // x a lo largo del coche según la pieza (lista cerrada de n12 en nivel5/README.md).
@@ -128,7 +133,7 @@ export function ListaDanos({ danos, onBorrar }: { danos: DanoFicha[]; onBorrar?:
         {(d.miniatura || d.frame) && <img className="rv-dano-foto" src={d.miniatura ?? '/' + d.frame} alt=""
           onError={e => { const im = e.currentTarget; if (d.frame && d.miniatura && !im.src.endsWith(d.frame)) im.src = '/' + d.frame; else im.style.display = 'none' }} />}
         <span className="rv-dano-txt">
-          {d.marca && d.marca !== 'ya' && <span className={'rv-chip ' + (d.marca === 'nuevo' && !d.sin_confirmar ? 'nuevo' : 'peor')}>{t(d.marca === 'nuevo' ? (d.sin_confirmar ? 'marcaConfirmar' : 'marcaNuevo') : 'marcaAgravado')}</span>}
+          {d.marca && d.marca !== 'ya' && <span className={'rv-chip ' + (d.marca === 'nuevo' && !d.sin_confirmar ? 'nuevo' : 'peor')}>{t(d.marca === 'nuevo' ? (d.sin_confirmar ? 'marcaConfirmar' : 'marcaNuevo') : soloRevisar(d) ? 'marcaRevisar' : 'marcaAgravado')}</span>}
           {d.pieza && d.pieza !== 'otra' && <b className="rv-dano-pieza">{nombrePieza(d.pieza)}: </b>}
           {textoDano(d).linea}
           {d.gravedad && <> <span className={'rv-chip' + (d.gravedad === 'grave' ? ' baja' : d.gravedad === 'media' ? ' media' : '')}>{t(d.gravedad)}</span></>}
