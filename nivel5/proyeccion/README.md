@@ -26,3 +26,11 @@ footprint, wheels on z = 0 (VGGT width/height are too noisy to stretch it). Only
   (the frame Gemini chose shows the damage, usually near the centre). A `box_2d` ([ymin, xmin, ymax, xmax], 0–1000,
   Gemini's native format) in the detection is used automatically when present.
 - The camera pose at the damage time is interpolated (centre linear, rotation slerp) between the 20 VGGT frames.
+
+## Sanity check (T-191)
+Every run adds `revision` to the JSON and prints it: a damage is "in its zone" when it sits on the side its part
+name says (`…_izquierda` → y > 0.15 m, `…_derecha` → y < −0.15 m, plus `lado`), at the right end for front/rear
+parts and inside the coarse region of its part. 2026-11-29 05:00: sergi 4/4, jordi 16/16, elisenda 8/8 (bea and
+angel have no damages). Fixed on the way: jordi's two headlights had landed on the centre of the grille
+(|y| < 0.1 m, side only checked through `lado` with a 0.1 m margin) → the part name is now checked too; a wing
+(`aleta`) can no longer land on the end face of the car.

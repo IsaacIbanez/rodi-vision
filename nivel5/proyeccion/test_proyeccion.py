@@ -79,3 +79,12 @@ def test_part_search_puts_a_wheel_damage_low():
     r = proyectar([d], [cam], tris, (518, 518), 4.2)[0]
     assert r["punto_2d_origen"] == "busqueda_por_pieza"
     assert r["xyz"][2] < 0.42 * 1.45 < centro["xyz"][2] and r["xyz"][0] > 0.18 * 4.2 and r["xyz"][1] > 0.8
+
+
+def test_revision_flags_a_left_part_on_the_right():
+    from nivel5.proyeccion import revision
+    tris = malla_provisional()
+    bien = {"id": 1, "pieza": "faro_delantero_izquierdo", "lado": "izquierda", "xyz": [2.1, 0.5, 0.6]}
+    mal = {"id": 2, "pieza": "faro_delantero_izquierdo", "lado": "izquierda", "xyz": [2.1, -0.05, 0.6]}
+    r = revision([bien, mal], tris, 4.2)
+    assert r["en_su_zona"] == 1 and r["fuera"][0]["id"] == 2 and r["fuera"][0]["motivo"] == "lado_o_extremo"

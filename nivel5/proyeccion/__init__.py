@@ -215,6 +215,11 @@ def coherente(d: dict, p: np.ndarray, largo: float) -> bool:
         return False
     if lado.startswith("der") and p[1] > 0.1:
         return False
+    # T-191: the part NAME is stricter than `lado` (jordi's headlights landed on the centre of the grille)
+    if "izquierd" in pieza and p[1] < 0.15:
+        return False
+    if "derech" in pieza and p[1] > -0.15:
+        return False
     if any(pieza.startswith(f) for f in FRONT) and p[0] < 0.1 * largo:
         return False
     if any(pieza.startswith(r) for r in REAR) and p[0] > -0.1 * largo:
@@ -254,7 +259,7 @@ def encaje(pieza: str, p: np.ndarray, L: float, W: float, H: float) -> float:
         (("faro_delantero", "rejilla", "matricula_delantera"), x > 0.4 and 0.25 < z < 0.7),
         (("piloto_trasero", "matricula_trasera"), x < -0.4 and 0.25 < z < 0.75),
         (("puerta", "maneta", "ventanilla"), abs(x) < 0.3 and 0.25 < z < 0.85 and y > 0.35),
-        (("aleta",), abs(x) > 0.22 and 0.25 < z < 0.75 and y > 0.3),
+        (("aleta",), 0.22 < abs(x) < 0.47 and 0.25 < z < 0.75 and y > 0.3),
         (("retrovisor",), 0.0 < x < 0.25 and 0.5 < z < 0.85 and y > 0.35),
         (("estribo", "talonera", "bajo"), abs(x) < 0.3 and z < 0.35 and y > 0.35),
         (("parabrisas",), 0.05 < x < 0.3 and z > 0.65),
@@ -397,6 +402,25 @@ def _con_nombre(rgb: np.ndarray, nombre: str | None) -> np.ndarray:
     return ref * (lum / max(float(ref @ [0.299, 0.587, 0.114]), 1e-6))
 
 
+def revision(danos: list[dict], tris: np.ndarray, largo: float) -> dict:
+    """T-191 sanity check: is every projected damage in the zone its part label says (side from the part name /
+    `lado`, end for front/rear parts, coarse part region)? Returns counts + the mismatches."""
+    ext = tris.reshape(-1, 3)
+    W, H = float(np.ptp(ext[:, 1])), float(ext[:, 2].max())
+    malos = []
+    for d in danos:
+        if d.get("xyz") is None:
+            malos.append({"id": d.get("id"), "pieza": d.get("pieza"), "motivo": "sin_impacto"})
+            continue
+        p = np.array(d["xyz"])
+        if not coherente(d, p, largo):
+            malos.append({"id": d.get("id"), "pieza": d.get("pieza"), "motivo": "lado_o_extremo", "xyz": d["xyz"]})
+        elif encaje(d.get("pieza"), p, largo, W, H) < 0.5:
+            malos.append({"id": d.get("id"), "pieza": d.get("pieza"), "motivo": "fuera_de_la_zona_de_la_pieza",
+                          "xyz": d["xyz"]})
+    return {"danos": len(danos), "en_su_zona": len(danos) - len(malos), "fuera": malos}
+
+
 def build(video: str, malla: str | None = None, out_dir: Path = OUT) -> dict:
     z = np.load(CACHE / video / "vggt.npz")
     det_path = AUDIT / f"{video}_deteccion.json"
@@ -428,7 +452,7 @@ def build(video: str, malla: str | None = None, out_dir: Path = OUT) -> dict:
                    "centre-cropped). Damages: ray from the camera at the damage time through its 2D point, first mesh "
                    "hit; metodo 'pieza' = hit was on the wrong side/end for the part, so the part-snapped pin of "
                    "Track A was dropped onto the mesh instead.",
-           "camaras": cams, "danos": res}
+           "camaras": cams, "danos": res, "revision": revision(res, tris, largo)}
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{video}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     return doc

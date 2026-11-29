@@ -16,7 +16,9 @@ def main(argv=None) -> int:
         res = {}
         for d in doc["danos"]:
             res[d["metodo"]] = res.get(d["metodo"], 0) + 1
-        print(v, json.dumps({"malla": doc["malla"], "medidas_m": doc["medidas_m"], "danos": res}, ensure_ascii=False))
+        print(v, json.dumps({"malla": doc["malla"], "medidas_m": doc["medidas_m"], "danos": res,
+                             "en_su_zona": f"{doc['revision']['en_su_zona']}/{doc['revision']['danos']}",
+                             "fuera": doc["revision"]["fuera"]}, ensure_ascii=False))
     return 0
 
 
