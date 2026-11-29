@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 
 _MOTOR = None  # (name, function(img_bgr) -> [(text, conf, (x, y))])
-LADO_MAX = 3200  # T-181: whole-wheel photos keep their detail (1600 → 3200 px: 42 → 47/80 fields locally, +1 s)
+LADO_MAX = 1600  # T-181: tried 3200 on the full-res crop: the local leg got WORSE (52 → 48/80); the model gets full res
 
 
 def _cv():

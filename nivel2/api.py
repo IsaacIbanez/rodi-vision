@@ -228,7 +228,8 @@ def _cost(model: Optional[str], calls: int) -> float:
 def _local_reads(path: Path) -> tuple[list, list]:
     """The local OCR already tries its own variants (crop, CLAHE, raking light, polar):
     a single call with the tyre crop (~2-9 s on CPU)."""
-    read, err = _read(preproceso.recortar(path, lado_max=LADO_RECORTE) or path, PROMPT_A, "local", None)
+    # local leg: crop at 2000 px (T-155 tuned the OCR passes for it; at full res it read 48/80 instead of 52/80)
+    read, err = _read(preproceso.recortar(path) or path, PROMPT_A, "local", None)
     if read is None:
         return [], [err]
     return [(read, _parse(read))], []
