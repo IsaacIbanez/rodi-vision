@@ -15,7 +15,7 @@ import { CapturaN3 } from './capturaN3'
 import { MedidaN3 } from './medidaN3'
 import { borrarSesion, cargar, guardar } from './sesion'
 import { lanzarN5, olvidarN5, useFusionN5, useSegundos, type TrabajoN5 } from './fondoN5'
-import { Aviso, Barra, Cabecera, Estado, Icono, Pasos, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
+import { Aviso, Barra, Cabecera, Esquina, Estado, Icono, Pasos, Planta, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
 import { Visor, puedeVisor, type DatosVisor } from './visor'
 import './styles.css'
 
@@ -388,6 +388,7 @@ function PasoRevision({ neums, cambiar, onOk, onFlancoDe }: { neums: Neums; camb
   const modelo = POSICIONES.map(p => neums[p].datos).find(d => d && medidaTexto(d))
   const sinMedida = POSICIONES.filter(p => !neums[p].datos || !medidaTexto(neums[p].datos!))
   const faltan = POSICIONES.filter(p => minMm(neums[p].prof) == null)
+  const peor = peorDe(neums)
   return <>
     <section className="rv-seccion">
       <span className="rv-etiqueta">{t('revisa')}</span>
@@ -399,9 +400,28 @@ function PasoRevision({ neums, cambiar, onOk, onFlancoDe }: { neums: Neums; camb
       {modelo && sinMedida.length > 0 && sinMedida.length < 4 &&
         <button className="rv-boton secundario" onClick={() => sinMedida.forEach(p => cambiar(p, { datos: { ...modelo, dot: null, origen: 'manual', avisos: [], confianza: 1 } }))}>
           {t('copiarMedida')} ({medidaTexto(modelo)})</button>}
-      {POSICIONES.map(p => editando === p
-        ? <Editor key={p} pos={p} n={neums[p]} onGuardar={c => { cambiar(p, c); setEditando(undefined) }} onCancelar={() => setEditando(undefined)} />
-        : <TarjetaNeum key={p} pos={p} n={neums[p]} onEditar={() => setEditando(p)} />)}
+      {/* T-167 "Tarjeta": car from above in the middle, one card per tyre in its own corner (name, mm, state,
+          the three zones); the worst tyre's card is solid in its state colour. Tapping a card opens its editor. */}
+      <div className="rv-resultado">
+        {POSICIONES.map(p => {
+          const n = neums[p]
+          return <Esquina key={p} pos={p} nombre={nombrePos(p)} mm={minMm(n.prof)} estado={estadoNeum(n)}
+            zonas={n.prof?.profundidad_mm} peor={peor?.pos === p}
+            pendiente={n.procProf === 'pend' ? <Procesando>{t('midiendo')}</Procesando> : <span className="rv-ayuda">{t('falta')}</span>}
+            onTocar={() => setEditando(p)} />
+        })}
+        <div className="rv-resultado-coche">
+          <Planta estados={Object.fromEntries(POSICIONES.map(p => [p, estadoNeum(neums[p])])) as Record<Posicion, TEstado | null>}
+            peor={peor?.pos} etiqueta={t('revisaTitulo')} />
+        </div>
+      </div>
+      <p className="rv-leyenda-minimo">{t('rayaMinimo')}</p>
+      {/* Below: one row per tyre with what was read on the sidewall (size, DOT, confidence) and the pencil. */}
+      <div className="rv-filas">
+        {POSICIONES.map(p => editando === p
+          ? <Editor key={p} pos={p} n={neums[p]} onGuardar={c => { cambiar(p, c); setEditando(undefined) }} onCancelar={() => setEditando(undefined)} />
+          : <TarjetaNeum key={p} pos={p} n={neums[p]} onEditar={() => setEditando(p)} />)}
+      </div>
     </section>
     <Barra><button className="rv-boton principal" disabled={!!editando} onClick={onOk}>{t('continuar360')}<Icono n="flecha" /></button></Barra>
   </>
@@ -414,37 +434,29 @@ function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: (
   const codigo = n.datos ? medidaTexto(n.datos) : ''
   const calculando = n.procDatos === 'pend' || n.procProf === 'pend'
   return (
-    <article className="rv-tarjeta rv-tocable" aria-busy={calculando || undefined} onClick={onEditar}>
-      <div className="rv-neumatico-cab">
+    <article className="rv-fila-neum" aria-busy={calculando || undefined} onClick={onEditar}>
+      <div className="rv-fila-neum-cab">
         <span className="rv-pos">{pos}</span>
-        <span className="rv-neumatico-nombre">{nombrePos(pos)}</span>
-        {est ? <Estado estado={est} mm={mm} />
-          : n.procProf === 'pend' ? <Procesando>{t('midiendo')}</Procesando>
-          : <span className="rv-estado">{t('falta')}</span>}
+        <span className="rv-fila-neum-txt">
+          <span className="rv-neumatico-nombre">{nombrePos(pos)}</span>
+          {n.procDatos === 'pend' ? <Procesando>{t('leyendo')}</Procesando>
+            : codigo ? <span className="rv-codigo">{codigo}{n.datos?.dot?.anyo ? ` · DOT ${dotTexto(n.datos)}` : ''}</span>
+            : <span className="rv-ayuda">{t('sinMedida')}</span>}
+        </span>
+        <button className="rv-icono-boton" aria-label={t('editar')} onClick={e => { e.stopPropagation(); onEditar() }}><Icono n="lapiz" /></button>
       </div>
       <div className="rv-linea">
-        {n.procDatos === 'pend' ? <Procesando>{t('leyendo')}</Procesando>
-          : codigo ? <span className="rv-codigo">{codigo}{n.datos?.dot?.anyo ? ` · DOT ${dotTexto(n.datos)}` : ''}</span>
-          : <span className="rv-ayuda">{t('sinMedida')}</span>}
         {n.datos && n.procDatos !== 'pend' && <Confianza c={n.datos.confianza} origen={n.datos.origen} />}
+        {n.prof ? <><span className="rv-ayuda rv-capital">{t('dibujo')}</span><Confianza c={n.prof.confianza} origen={n.prof.origen} /></>
+          : n.procProf !== 'pend' && <span className="rv-ayuda">{t('sinDibujo')}</span>}
       </div>
-      {n.prof
-        ? <>
-          <Zonas mm={n.prof.profundidad_mm} compacta />
-          <div className="rv-linea"><span className="rv-ayuda rv-capital">{t('dibujo')}</span><Confianza c={n.prof.confianza} origen={n.prof.origen} /></div>
-        </>
-        : n.procProf === 'pend' ? <div className="rv-esqueleto rv-esqueleto-zonas" />
-        : <span className="rv-ayuda">{t('sinDibujo')}</span>}
       {n.prof && <Anotada p={n.prof} />}
       {(n.procDatos === 'error' || n.procProf === 'error') && <Aviso tipo="error">{t('errorRed')}</Aviso>}
       {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
-      <div className="rv-tarjeta-pie">
-        {n.datos?.motor_usado
-          ? <button className="rv-icono-boton" aria-expanded={verMotor} aria-label={t('verMotor')}
-              onClick={e => { e.stopPropagation(); setVerMotor(v => !v) }}><Icono n="info" /></button>
-          : <span />}
-        <button className="rv-boton enlace" onClick={e => { e.stopPropagation(); onEditar() }}><Icono n="lapiz" t="s" />{t('editar')}</button>
-      </div>
+      {n.datos?.motor_usado && <div className="rv-tarjeta-pie">
+        <button className="rv-icono-boton" aria-expanded={verMotor} aria-label={t('verMotor')}
+          onClick={e => { e.stopPropagation(); setVerMotor(v => !v) }}><Icono n="info" /></button>
+      </div>}
       {verMotor && n.datos?.motor_usado && <div className="rv-linea"><MotorInsignia d={n.datos} /></div>}
     </article>
   )
