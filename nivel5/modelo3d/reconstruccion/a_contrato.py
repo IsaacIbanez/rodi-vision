@@ -308,7 +308,7 @@ def _metodo(video: str) -> str:
 
 
 def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_puntos: int = 150_000,
-          out_dir: Path = OUT, conf_pct: float = 10.0, completar: bool = True) -> dict:
+          out_dir: Path = OUT, conf_pct: float = 10.0, completar: bool = True, con_simetria: bool = False) -> dict:
     z = np.load(CACHE / video / "vggt.npz")
     det_path = Path(deteccion) if deteccion else AUDIT / f"{video}_deteccion.json"
     det = json.loads(det_path.read_text(encoding="utf-8")) if det_path.is_file() else {"danos": []}
@@ -329,11 +329,9 @@ def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_punt
     _vistas(xyz[coche], z["rgb"][coche], cams_c, CACHE / video / "coche_vistas.png")
     pts, cols = _voxel(xyz[coche], z["rgb"][coche], max_puntos)
     vox = info["largo_m"] / 140  # ≈ 3 cm cells to decide where the video saw nothing
-    if completar:
-        sim_xyz, sim_rgb = simetria(pts, cols, vox)
-        shell = carcasa(info["largo_m"], info["ancho_m"], info["alto_m"])
-    else:
-        sim_xyz, sim_rgb, shell = np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), None
+    # Symmetry fill is OFF by default (Nil, 04:00: "it does not work well"); reference body stays on.
+    sim_xyz, sim_rgb = simetria(pts, cols, vox) if (completar and con_simetria) else         (np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8))
+    shell = carcasa(info["largo_m"], info["ancho_m"], info["alto_m"]) if completar else None
     size = write_glb_completo(folder / "reconstruccion.glb", (pts, cols), (sim_xyz, sim_rgb), shell)
     _ply(folder / "reconstruccion.ply", np.vstack([pts, sim_xyz]).astype(np.float32),
          np.vstack([cols, sim_rgb]).astype(np.uint8))  # real + paled symmetric points, for visor_nube.html
@@ -357,10 +355,11 @@ def main(argv=None) -> int:
     ap.add_argument("--deteccion")
     ap.add_argument("--largo", type=float, default=4.2)
     ap.add_argument("--max-puntos", type=int, default=150_000)
-    ap.add_argument("--sin-completar", action="store_true", help="no symmetry completion, no reference body")
+    ap.add_argument("--sin-completar", action="store_true", help="no reference body (and no symmetry)")
+    ap.add_argument("--simetria", action="store_true", help="also mirror-fill what the video did not see (off: looked wrong)")
     ap.add_argument("--conf", type=float, default=10.0, help="drop the lowest N %% confidence of the car points")
     a = ap.parse_args(argv)
-    doc = build(a.video, a.deteccion, a.largo, a.max_puntos, conf_pct=a.conf, completar=not a.sin_completar)
+    doc = build(a.video, a.deteccion, a.largo, a.max_puntos, conf_pct=a.conf, completar=not a.sin_completar, con_simetria=a.simetria)
     print(json.dumps({k: v for k, v in doc.items() if k != "pines"}, ensure_ascii=False))
     print(len(doc["pines"]), "pins")
     return 0
