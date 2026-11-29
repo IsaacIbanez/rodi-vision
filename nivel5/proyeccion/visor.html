@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ca">
+<!-- T-186 · clean car mesh (n3data, malla.glb) + damages projected with the VGGT cameras (proyeccion/<v>.json).
+     From the repo root: py -m http.server 8766 --bind 127.0.0.1
+     http://127.0.0.1:8766/nivel5/proyeccion/visor.html?video=sergi   (&cams=1 shows the VGGT camera path) -->
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danys sobre el cotxe (3D)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #eef2f6; font: 14px system-ui, sans-serif; }
+  #info, #dano { position: absolute; left: 10px; background: #fffe; padding: 8px 12px; border-radius: 8px; max-width: 340px; }
+  #info { top: 10px; } #dano { bottom: 10px; display: none; }
+  #dano img { width: 320px; display: block; border-radius: 6px; margin-top: 6px; }
+  a { margin-right: 8px; }
+</style>
+</head>
+<body>
+<div id="info">Carregant…</div><div id="dano"></div>
+<script type="importmap">{ "imports": { "three": "../modelo3d/vendor/three.module.min.js", "three/addons/": "../modelo3d/vendor/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const q = new URLSearchParams(location.search);
+const video = q.get('video') || 'sergi';
+const info = document.getElementById('info'), panel = document.getElementById('dano');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef2f6);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2));
+const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(4, 8, 5); scene.add(sol);
+scene.add(new THREE.GridHelper(10, 20, 0xb0bccc, 0xd5dde6));
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.01, 200);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+
+const doc = await fetch(`../../data/rodi/nivel5/proyeccion/${video}.json`).then(r => r.ok ? r.json() : null);
+if (!doc) { info.textContent = `No hi ha projecció per a ${video}.`; throw new Error('json'); }
+const gltf = await new GLTFLoader().loadAsync(`../../data/rodi/nivel5/modelo3d/${video}/malla.glb`);
+const car = gltf.scene;
+// same placement as nivel5/proyeccion: uniform scale to the car length, centred on the footprint, wheels on y=0
+let box = new THREE.Box3().setFromObject(car), size = box.getSize(new THREE.Vector3());
+const s = doc.medidas_m.largo / size.x; car.scale.setScalar(s);
+box = new THREE.Box3().setFromObject(car); const c = box.getCenter(new THREE.Vector3());
+car.position.set(-c.x, -box.min.y, -c.z);
+car.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0xdfe7f0, roughness: 0.6, metalness: 0.1 });
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), new THREE.LineBasicMaterial({ color: 0x5b7fa6 })); o.add(e); } });
+scene.add(car);
+
+const toGl = p => new THREE.Vector3(p[0], p[2], -p[1]);  // contract Z-up → glTF Y-up
+const pins = [];
+for (const d of doc.danos) {
+  if (!d.xyz) continue;
+  const color = d.gravedad === 'grave' ? 0xd32f2f : d.gravedad === 'media' ? 0xf57c00 : 0xfbc02d;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), new THREE.MeshBasicMaterial({ color }));
+  m.position.copy(toGl(d.xyz)).addScaledVector(toGl(d.normal || [0, 0, 0]), 0.03); m.userData = d;
+  scene.add(m); pins.push(m);
+}
+if (q.get('cams') === '1') {
+  const pts = doc.camaras.map(k => toGl(k.centro));
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2e7d32 })));
+}
+camera.position.set(4.5, 3, 5); controls.target.set(0, 0.6, 0);
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+renderer.domElement.addEventListener('click', e => {
+  ptr.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(pins)[0];
+  if (!hit) { panel.style.display = 'none'; return; }
+  const d = hit.object.userData;
+  const metode = { rayo_camara: 'situat amb la càmera del vídeo', pieza: 'situat per peça' }[d.metodo] || d.metodo;
+  panel.innerHTML = `<b>${(d.pieza || '').replaceAll('_', ' ')}</b> · ${d.tipo || ''} · ${d.gravedad || ''}<br>${d.descripcion || ''}<br><small>t = ${d.t} s · ${metode}</small>`
+    + `<img src="../../data/rodi/nivel5/modelo3d/${video}/frames/${String(d.id).padStart(2, '0')}.jpg" onerror="this.remove()">`;
+  panel.style.display = 'block';
+});
+const n = pins.length;
+info.innerHTML = `<b>${video}</b> · ${n} danys sobre el cotxe<br>arrossega per girar, roda per apropar, toca un punt per veure'l<br>`
+  + ['sergi', 'jordi', 'elisenda', 'bea', 'angel'].map(v => `<a href="?video=${v}">${v}</a>`).join('')
+  + `<br><a href="?video=${video}&cams=1">mostra el camí de la càmera</a>`;
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
