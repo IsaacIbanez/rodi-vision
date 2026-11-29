@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 07:13
-- **Latido:** 2026-11-29 07:13 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** FROZEN since 07:00 (exempt T-187/T-196/T-197/T-198/T-200). D-048: RodiDepth gets the web look, ONE install-candidate build (5 installs left) → tof T-200 + T-187. n12: N2 run now (82 % vs ~96 %) then T-204 delivery package. app: T-203 taken (frozen-main restart + headless pass). n3: T-196 re-projection after tof's fixes. tof T-197: 0 confirmed false new on xsara; daylight lap pending (HUMANOS T34). T-120 full run 2 ~09:00. Delivery 11:00.
+- **Actualizado:** 2026-11-29 07:24
+- **Latido:** 2026-11-29 07:24 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** FROZEN since 07:00 (exempt T-182/T-187/T-196/T-197/T-198/T-200). Demo server on frozen main since 07:23 (T-203 done). tof: T-197 third block (false new 0 on xsara night pair), next T-182 (scan precision for the live demo) + T-200 (web look, ONE install candidate, D-048). app: T-205 (ca/es backend text, rebuilds). n3: T-196 re-projection asked. n12: N2 run (82 % vs ~96 %) + T-204 delivery package asked 07:04. Waiting on Isaac: daylight xsara lap (T34). T-120 full run 2 ~09:00. Delivery 11:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
