@@ -36,6 +36,41 @@ export const GRABADO = {
    "tiempo_s": 44.8
   },
   {
+   "confianza": 0.0,
+   "origen": "auto",
+   "avisos": [
+    "Acerca el móvil al código del flanco (30-40 cm, que ocupe media foto) y repite la foto",
+    "No se ha podido leer carga/velocidad: introdúcelo a mano",
+    "No se ha podido leer la fecha DOT: introdúcelo a mano",
+    "Lectura dudosa: El OCR local no reconoce medida ni DOT en el texto leído."
+   ],
+   "ancho_mm": null,
+   "perfil_pct": null,
+   "construccion": null,
+   "llanta_pulgadas": null,
+   "indice_carga": null,
+   "carga_kg": null,
+   "codigo_velocidad": null,
+   "velocidad_kmh": null,
+   "dot": null,
+   "texto_leido": "R",
+   "dot_completo": null,
+   "dot_fecha": null,
+   "lecturas": 1,
+   "acuerdo": {
+    "medida": "nada",
+    "servicio": "nada",
+    "dot": "nada"
+   },
+   "repetir": true,
+   "motivo_repetir": "demasiado_lejos",
+   "altura_texto_px": 31,
+   "motor_usado": "local",
+   "coste_estimado_eur": 0.0,
+   "tiempo_s": 6.7,
+   "_segundos": 6.703
+  },
+  {
    "ancho_mm": 225,
    "perfil_pct": 50,
    "construccion": "R",
@@ -585,9 +620,9 @@ export const GRABADO = {
   }
  },
  "fuentes": {
-  "n2": "data/propio/nivel2/didac_01/03/05/10.jpg (motor auto, 2026-11-28 17:05)",
+  "n2": "data/propio/nivel2/didac_01/06/03/05/10.jpg — didac_06 = real unreadable photo (motor local, T-150 `repetir: demasiado_lejos`, 2026-11-29): the 2nd wheel asks for a retake, the retake gets the next recording",
   "n3": "DI: Face ID scan data/propio/nivel3/tof/R03_C_td_r1.json.zz · DD/TI/TD: data/propio/nivel3/nil/F01/F02/F05.jpg (wear-indicator path, local)",
   "n4": "nivel4 local templates, ca + es",
   "n5": "data/rodi/nivel5/elisenda.mp4 from the committed cache bundle (nivel5.cache_demo, D-037 fields)"
  }
-}
+} as const

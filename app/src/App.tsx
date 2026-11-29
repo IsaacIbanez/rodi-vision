@@ -194,9 +194,9 @@ function Asistente() {
         </section>
         <Barra><button className="rv-boton principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}<Icono n="flecha" /></button></Barra>
       </>}
-      {recepcion && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]}
+      {recepcion && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]} neums={neums} onFlancoDe={lanzarFlanco}
         onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={(f, t, e, x, a) => lanzarBanda(paso.pos, f, t, e, x, a)} onSiguiente={avanzar} />}
-      {recepcion && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} />}
+      {recepcion && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} onFlancoDe={lanzarFlanco} />}
       {recepcion && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
       {recepcion && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} n5={n5} onNueva={nueva} onIdioma={cambiarIdioma} />}
     </div>
@@ -204,6 +204,25 @@ function Asistente() {
 }
 
 const estadoNeum = (n: Neum) => estadoPorMm(minMm(n.prof))
+
+// T-151: the sidewall photo gave no size and Level 2 asks for a retake (T-150). A manual entry closes it.
+const pideRepetir = (n: Neum) => n.procDatos !== 'pend' && !!n.datos?.repetir && n.datos.origen !== 'manual' && !medidaTexto(n.datos)
+const MOTIVO_REPETIR = { demasiado_lejos: 'repLejos', borrosa: 'repBorrosa', oscura: 'repOscura', sin_texto: 'repSinTexto' } as const
+const textoRepetir = (n: Neum) => {
+  const m = n.datos?.motivo_repetir
+  return m && MOTIVO_REPETIR[m] ? t(MOTIVO_REPETIR[m]) : n.datos?.avisos?.[0] ?? t('repLejos')
+}
+/** Retake prompts for the sidewall photos that came back unreadable, on any wheel (results arrive in the background). */
+function AvisosRepetir({ neums, posiciones, onFlanco }: { neums: Neums; posiciones: Posicion[]; onFlanco: (p: Posicion, f: File) => void }) {
+  const lista = posiciones.filter(p => pideRepetir(neums[p]))
+  if (!lista.length) return null
+  return <>{lista.map(p =>
+    <Aviso key={p} tipo="error" icono="camara">
+      <p><b>{p} · {nombrePos(p)}</b>: {textoRepetir(neums[p])}</p>
+      <Foto className="rv-boton secundario" texto={<><Icono n="camara" />{t('repetirFlanco')}</>} onFoto={f => onFlanco(p, f)} />
+      <p className="rv-ayuda">{t('repManual')}</p>
+    </Aviso>)}</>
+}
 
 // ---------------------------------------------------------------- ajustes (D-019)
 const IDIOMAS: [Idioma, string][] = [['ca', 'Català'], ['es', 'Castellano']]
@@ -285,16 +304,16 @@ const dotTexto = (d: DatosNeumatico) =>
   d.dot?.semana && d.dot.anyo ? `${String(d.dot.semana).padStart(2, '0')}${String(d.dot.anyo % 100).padStart(2, '0')}` : ''
 
 // ---------------------------------------------------------------- captura (1 pantalla por neumático)
-function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
-  pos: Posicion; n: Neum; onFlanco: (f: File) => void; onBanda: (fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => void; onSiguiente: () => void
+function PasoCaptura({ pos, n, neums, onFlancoDe, onFlanco, onBanda, onSiguiente }: {
+  pos: Posicion; n: Neum; neums: Neums; onFlancoDe: (p: Posicion, f: File) => void; onFlanco: (f: File) => void; onBanda: (fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => void; onSiguiente: () => void
 }) {
   const [hecho, setHecho] = useState({ flanco: !!n.fotoFlanco || n.procDatos === 'ok', banda: n.fotosBanda > 0 || n.procProf === 'ok' })
   // Autoavance: con las dos fotos hechas, pasa solo al siguiente neumático.
   useEffect(() => {
-    if (!(hecho.flanco && hecho.banda)) return
+    if (!(hecho.flanco && hecho.banda) || pideRepetir(n)) return   // T-151: stay while a retake is asked
     const tm = setTimeout(onSiguiente, 700)
     return () => clearTimeout(tm)
-  }, [hecho.flanco, hecho.banda])
+  }, [hecho.flanco, hecho.banda, pideRepetir(n)])
   const leido = n.datos ? medidaTexto(n.datos) : ''
   return <>
     <section className="rv-seccion">
@@ -306,16 +325,19 @@ function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
           <span>{t('fotoFlanco')}
             <small>{!hecho.flanco ? t('ayudaFlancoCorta')
               : n.procDatos === 'pend' ? <Procesando>{t('leyendo')}</Procesando>
-              : leido ? <span className="rv-codigo">{leido}</span> : t('ayudaFlancoCorta')}</small>
+              : leido ? <span className="rv-codigo">{leido}</span> : pideRepetir(n) ? <b>{t('repetirFlanco')}</b> : t('ayudaFlancoCorta')}</small>
           </span>
         </>} />
+      <AvisosRepetir neums={neums} posiciones={[pos, ...POSICIONES.filter(p => p !== pos)]} onFlanco={onFlancoDe} />
       <h3 className="rv-subtitulo">{t('dibujoTitulo')}</h3>
       {hecho.banda
         ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
         : <CapturaN3 Foto={Foto} destacar={hecho.flanco} rueda={pos} onFotos={(fs, testigo, estria, escaneo, apoyado) => { onBanda(fs, testigo, estria, escaneo, apoyado); setHecho(h => ({ ...h, banda: true })) }} />}
     </section>
     <Barra>
-      {hecho.flanco && hecho.banda
+      {hecho.flanco && hecho.banda && pideRepetir(n)
+        ? <button className="rv-boton" onClick={onSiguiente}>{t('repSeguir')}</button>
+        : hecho.flanco && hecho.banda
         ? <Procesando>{t('siguienteNeum')}</Procesando>
         : <button className="rv-boton" onClick={onSiguiente}>{t('saltarNeum')}</button>}
     </Barra>
@@ -323,7 +345,7 @@ function PasoCaptura({ pos, n, onFlanco, onBanda, onSiguiente }: {
 }
 
 // ---------------------------------------------------------------- revisión de los 4 neumáticos
-function PasoRevision({ neums, cambiar, onOk }: { neums: Neums; cambiar: (p: Posicion, c: Partial<Neum>) => void; onOk: () => void }) {
+function PasoRevision({ neums, cambiar, onOk, onFlancoDe }: { neums: Neums; cambiar: (p: Posicion, c: Partial<Neum>) => void; onOk: () => void; onFlancoDe: (p: Posicion, f: File) => void }) {
   const [editando, setEditando] = useState<Posicion>()
   const pendientes = POSICIONES.filter(p => neums[p].procDatos === 'pend' || neums[p].procProf === 'pend').length
   const modelo = POSICIONES.map(p => neums[p].datos).find(d => d && medidaTexto(d))
@@ -336,6 +358,7 @@ function PasoRevision({ neums, cambiar, onOk }: { neums: Neums; cambiar: (p: Pos
       <p className="rv-ayuda">{t('revisaAyuda')}</p>
       {pendientes > 0 && <Procesando>{t('procesando')} ({pendientes})…</Procesando>}
       {faltan.length > 0 && !pendientes && <Aviso tipo="error">{t('faltanDatos')} {faltan.join(', ')}</Aviso>}
+      <AvisosRepetir neums={neums} posiciones={POSICIONES} onFlanco={onFlancoDe} />
       {modelo && sinMedida.length > 0 && sinMedida.length < 4 &&
         <button className="rv-boton secundario" onClick={() => sinMedida.forEach(p => cambiar(p, { datos: { ...modelo, dot: null, origen: 'manual', avisos: [], confianza: 1 } }))}>
           {t('copiarMedida')} ({medidaTexto(modelo)})</button>}

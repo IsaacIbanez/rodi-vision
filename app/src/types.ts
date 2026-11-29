@@ -16,6 +16,10 @@ export interface DatosNeumatico {
   texto_leido?: string           // N2: "205/55 R16 91V · DOT EJ8J 3RT1 3423 · fecha 3423"
   // ---- N2 extras (optional; see nivel2/api.py) ----
   motor_usado?: string           // D-014: local | barato | local+barato | completo | ninguno
+  // T-150: a read happened but no valid size came out → the photo must be retaken (avisos[0] says how)
+  repetir?: boolean
+  motivo_repetir?: 'demasiado_lejos' | 'borrosa' | 'oscura' | 'sin_texto'
+  altura_texto_px?: number
   coste_estimado_eur?: number    // 0 when local
   tiempo_s?: number              // seconds leer_flanco took
   /** @deprecated old name of tiempo_s */
