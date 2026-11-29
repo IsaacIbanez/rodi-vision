@@ -64,7 +64,7 @@ const ES = {
   vueltaSalida: 'Vuelta de salida', comparar: 'Comparar con la entrada', comparando: 'Comparando…',
   entradaDel: 'Entrada:', salidaDel: 'salida:', danoNuevo1: 'daño nuevo: revisar con el cliente', danoNuevoN: 'daños nuevos: revisar con el cliente',
   agravadosN: 'daños han empeorado', sinNuevos: 'Sin daños nuevos respecto a la entrada',
-  marcaNuevo: 'NUEVO', marcaAgravado: 'PEOR', marcaYa: 'ya estaba', comparadoLocal: 'Comparado en el móvil (por pieza y lado).',
+  marcaNuevo: 'NUEVO', marcaAgravado: 'PEOR', marcaConfirmar: 'POR CONFIRMAR', porConfirmarN: 'por confirmar: la zona no se ve bien en la entrada, mirarlo con el cliente', marcaYa: 'ya estaba', comparadoLocal: 'Comparado en el móvil (por pieza y lado).',
   consejoGrabar: 'Empieza mirando el FRONTAL y da una vuelta completa a ritmo constante (20-40 s).',
   ayudaCaptura: 'Flanco y 3 fotos del dibujo; pasa solo al siguiente. La lectura se hace mientras sigues.',
   ayudaFlancoCorta: 'Toda la rueda en la foto, con la medida a la vista. Sin flash', ayudaBandaCorta: 'Dibujo, de frente',
@@ -150,7 +150,7 @@ const CA: Record<Clave, string> = {
   vueltaSalida: 'Volta de sortida', comparar: "Comparar amb l'entrada", comparando: 'Comparant…',
   entradaDel: 'Entrada:', salidaDel: 'sortida:', danoNuevo1: 'dany nou: revisar-ho amb el client', danoNuevoN: 'danys nous: revisar-ho amb el client',
   agravadosN: 'danys han empitjorat', sinNuevos: "Sense danys nous respecte a l'entrada",
-  marcaNuevo: 'NOU', marcaAgravado: 'PITJOR', marcaYa: 'ja hi era', comparadoLocal: 'Comparat al mòbil (per peça i costat).',
+  marcaNuevo: 'NOU', marcaAgravado: 'PITJOR', marcaConfirmar: 'PER CONFIRMAR', porConfirmarN: "per confirmar: la zona no es veu bé a l'entrada, mirar-ho amb el client", marcaYa: 'ja hi era', comparadoLocal: 'Comparat al mòbil (per peça i costat).',
   consejoGrabar: 'Comença mirant el FRONTAL i fes una volta completa a ritme constant (20-40 s).',
   ayudaCaptura: 'Flanc i 3 fotos del dibuix; passa sol al següent. La lectura es fa mentre continues.',
   ayudaFlancoCorta: 'Tota la roda a la foto, amb la mida a la vista. Sense flaix', ayudaBandaCorta: 'Dibuix, de cara',
@@ -206,4 +206,65 @@ export function nombrePieza(pieza?: string): string {
   const base = m ? m[1] : p
   const nombre = PIEZA[base]?.[k] ?? (base.charAt(0).toUpperCase() + base.slice(1)).replace(/_/g, ' ')
   return m ? `${nombre} ${LADO_PIEZA[m[2]][k]}` : nombre
+}
+
+// T-205: the backend writes its warnings in Spanish (D-028 exception). On Catalan screens the known ones are
+// translated here by pattern (the variable part is kept); an unknown warning is shown as it came, never dropped.
+const AVISOS_CA: [RegExp, string][] = [
+  [/^Acerca el móvil al código del flanco \(30-40 cm, que ocupe media foto\) y repite la foto$/, "Apropa el mòbil al codi del flanc (30-40 cm, que ocupi mitja foto) i repeteix la foto"],
+  [/^La foto está muy oscura: busca luz \(de lado si puedes, sin flash\) y repite la foto$/, 'La foto és molt fosca: busca llum (de costat si pots, sense flaix) i repeteix la foto'],
+  [/^La foto ha salido movida: apoya el móvil, acércate al código \(30-40 cm\) y repite la foto$/, "La foto ha sortit moguda: recolza el mòbil, apropa't al codi (30-40 cm) i repeteix la foto"],
+  [/^No se lee el código del flanco: acércate a la medida \(30-40 cm, sin flash\) y repite la foto$/, "No es llegeix el codi del flanc: apropa't a la mida (30-40 cm, sense flaix) i repeteix la foto"],
+  [/^No se ve la fecha DOT en esta foto.*$/, "No es veu la data DOT en aquesta foto (pot ser a l'altra cara del pneumàtic): fes una foto de prop del codi DOT o escriu-la a mà"],
+  [/^Fecha DOT dudosa: haz una foto de cerca del código DOT para confirmarla$/, 'Data DOT dubtosa: fes una foto de prop del codi DOT per confirmar-la'],
+  [/^No se ha podido leer la medida: introdúcelo a mano$/, "No s'ha pogut llegir la mida: escriu-la a mà"],
+  [/^No se ha podido leer carga\/velocidad: introdúcelo a mano$/, "No s'ha pogut llegir la càrrega/velocitat: escriu-la a mà"],
+  [/^No se ha podido leer la fecha DOT: introdúcelo a mano$/, "No s'ha pogut llegir la data DOT: escriu-la a mà"],
+  [/^La medida solo se ha leído una vez: comprobar$/, "La mida només s'ha llegit una vegada: comprovar"],
+  [/^Carga\/velocidad solo se ha leído una vez: comprobar$/, "La càrrega/velocitat només s'ha llegit una vegada: comprovar"],
+  [/^La fecha DOT solo se ha leído una vez: comprobar$/, "La data DOT només s'ha llegit una vegada: comprovar"],
+  [/^Lectura dudosa: último dígito del DOT dudoso$/, "Lectura dubtosa: l'últim dígit del DOT és dubtós"],
+  [/^Lectura dudosa(.*)$/, 'Lectura dubtosa$1'],
+  [/^No se pudo leer el flanco \((.*)\): repite la foto o introduce el código a mano$/, "No s'ha pogut llegir el flanc ($1): repeteix la foto o escriu el codi a mà"],
+  [/^No se encuentra la medida \(ej\. 205\/55 R16\)$/, 'No es troba la mida (ex. 205/55 R16)'],
+  [/^No se encuentra el índice de carga y velocidad \(ej\. 91V\)$/, "No es troba l'índex de càrrega i velocitat (ex. 91V)"],
+  [/^No se encuentra el DOT \(fecha de fabricación\)$/, 'No es troba el DOT (data de fabricació)'],
+  [/^DOT sin código de fecha de 4 dígitos$/, 'DOT sense codi de data de 4 xifres'],
+  [/^Fecha '(.*)' leída sin la palabra DOT, confirmar$/, "Data '$1' llegida sense la paraula DOT: confirmar"],
+  [/^Neumático de (\S+) años: comprobar envejecimiento$/, 'Pneumàtic de $1 anys: comprovar-ne l\'envelliment'],
+  [/^Neumático de (\S+) años: sustituir$/, 'Pneumàtic de $1 anys: substituir'],
+  [/^DOT '(.*)': fecha en el futuro, revisar$/, "DOT '$1': data en el futur, revisar"],
+  [/^DOT '(.*)': semana (\S+) no válida$/, "DOT '$1': setmana $2 no vàlida"],
+  [/^Código Z: velocidad > 240 km\/h$/, 'Codi Z: velocitat > 240 km/h'],
+  [/^El OCR local no reconoce medida ni DOT en el texto leído\.$/, "L'OCR local no reconeix ni la mida ni el DOT en el text llegit."],
+  [/^(\d+) daño\(s\) nuevo\(s\) respecto a la entrada: revisar con el cliente$/, "$1 dany(s) nou(s) respecte a l'entrada: revisar-ho amb el client"],
+  [/^(\d+) de ellos sin confirmar: esa zona no se ve bien en el vídeo de entrada$/, "$1 sense confirmar: aquella zona no es veu bé al vídeo d'entrada"],
+  [/^entrada: (.*)$/, 'entrada: $1'], [/^salida: (.*)$/, 'sortida: $1'],
+]
+/** A backend warning in the screen's language (Catalan: known patterns translated, the rest as it came). */
+export function traducirAviso(s: string): string {
+  if (actual !== 'ca' || !s) return s
+  for (const [re, ca] of AVISOS_CA) if (re.test(s)) {
+    const r = s.replace(re, ca)
+    return /^(entrada|sortida): /.test(r) ? r.replace(/: (.*)$/, (_, x) => ': ' + traducirAviso(x)) : r
+  }
+  return s
+}
+
+// T-205: Level 5 damage type names (TipoDano), [es, ca]: the Catalan line is built from part + type, never from
+// the model's Spanish sentence.
+const TIPO_DANO: Record<string, [string, string]> = {
+  rayon: ['rayón', 'ratllada'], golpe: ['golpe', 'cop'], abolladura: ['abolladura', 'bony'], rotura: ['rotura', 'trencament'],
+  llanta_rascada: ['llanta rascada', 'llanta rascada'], picotazo: ['impactos de piedra', 'impactes de pedra'],
+  pintura: ['daño en la pintura', 'dany a la pintura'], optica_opaca: ['óptica opaca', 'òptica opaca'],
+  falta_pieza: ['falta una pieza', 'falta una peça'], otro: ['otro daño', 'altre dany'],
+}
+export const nombreTipoDano = (tipo?: string) => (tipo && TIPO_DANO[tipo]?.[actual === 'ca' ? 1 : 0]) || ''
+
+/** T-205: the damage line from the translated enum (type) instead of the model's Spanish sentence; the sentence
+ *  stays as secondary text in Spanish only. A typed-by-hand damage ('otro'/no type) keeps its own words. */
+export function textoDano(d: { tipo?: string; descripcion: string }): { linea: string; detalle?: string } {
+  const tipo = d.tipo && d.tipo !== 'otro' ? nombreTipoDano(d.tipo) : ''
+  if (!tipo) return { linea: d.descripcion }
+  return { linea: tipo, detalle: actual === 'es' && d.descripcion ? d.descripcion : undefined }
 }

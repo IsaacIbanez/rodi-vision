@@ -3,13 +3,14 @@
 // (fotograma en `timestamp_s`), sin pedir nada más al backend.
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react'
 import type { Dano } from './types'
-import { nombrePieza, t } from './i18n'
+import { idioma, nombrePieza, t, textoDano } from './i18n'
 import { Icono } from './ui'
 
 export type DanoFicha = Pick<Dano, 'id' | 'lado' | 'descripcion'> & Partial<Dano> & {
   miniatura?: string
   marca?: 'nuevo' | 'agravado' | 'ya'   // comparación entrada/salida
   gravedad_antes?: string
+  sin_confirmar?: boolean   // T-197: seen only at the exit, but that place is not clear in the entry video
 }
 const CLASE_MARCA = { nuevo: '', agravado: ' peor', ya: ' ya' } as const
 
@@ -127,14 +128,16 @@ export function ListaDanos({ danos, onBorrar }: { danos: DanoFicha[]; onBorrar?:
         {(d.miniatura || d.frame) && <img className="rv-dano-foto" src={d.miniatura ?? '/' + d.frame} alt=""
           onError={e => { const im = e.currentTarget; if (d.frame && d.miniatura && !im.src.endsWith(d.frame)) im.src = '/' + d.frame; else im.style.display = 'none' }} />}
         <span className="rv-dano-txt">
-          {d.marca && d.marca !== 'ya' && <span className={'rv-chip ' + (d.marca === 'nuevo' ? 'nuevo' : 'peor')}>{t(d.marca === 'nuevo' ? 'marcaNuevo' : 'marcaAgravado')}</span>}
+          {d.marca && d.marca !== 'ya' && <span className={'rv-chip ' + (d.marca === 'nuevo' && !d.sin_confirmar ? 'nuevo' : 'peor')}>{t(d.marca === 'nuevo' ? (d.sin_confirmar ? 'marcaConfirmar' : 'marcaNuevo') : 'marcaAgravado')}</span>}
           {d.pieza && d.pieza !== 'otra' && <b className="rv-dano-pieza">{nombrePieza(d.pieza)}: </b>}
-          {d.descripcion}
+          {textoDano(d).linea}
           {d.gravedad && <> <span className={'rv-chip' + (d.gravedad === 'grave' ? ' baja' : d.gravedad === 'media' ? ' media' : '')}>{t(d.gravedad)}</span></>}
           {d.confianza != null && d.confianza < 1 && <small className="rv-ayuda"> · {Math.round(d.confianza * 100)}%</small>}
           {/* Columns of Rodi's sheet (D-012): where on the car and where in the video */}
-          {(d.zona || d.donde_se_ve) && <small className="rv-ayuda" style={{ display: 'block' }}>
-            {[d.zona, d.donde_se_ve && `${t('dondeSeVe')} ${d.donde_se_ve}`].filter(Boolean).join(' · ')}
+          {textoDano(d).detalle && <small className="rv-ayuda" style={{ display: 'block' }}>{textoDano(d).detalle}</small>}
+          {/* zona is the model's free Spanish text: shown in Spanish only (T-205) */}
+          {((idioma() === 'es' && d.zona) || d.donde_se_ve) && <small className="rv-ayuda" style={{ display: 'block' }}>
+            {[idioma() === 'es' && d.zona, d.donde_se_ve && `${t('dondeSeVe')} ${d.donde_se_ve}`].filter(Boolean).join(' · ')}
           </small>}
         </span>
         {onBorrar && <button className="rv-dano-x" onClick={() => onBorrar(d.id)} aria-label={`${t('quitarDano')} ${d.id}`}><Icono n="x" t="s" /></button>}

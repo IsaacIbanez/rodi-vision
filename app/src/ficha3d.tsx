@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { DanoFicha } from './ficha'
-import { idioma, nombrePieza, t } from './i18n'
+import { idioma, nombrePieza, t, textoDano } from './i18n'
 
 type Mat = 'carroceria' | 'plastico' | 'faro' | 'piloto' | 'cristal'
 type Caja = [number, number, number, number, number, number, Mat, [number, number, number] | null]
@@ -391,7 +391,8 @@ export default function Ficha3D({ danos, matricula }: { danos: DanoFicha[]; matr
         <div className="rv-aviso-cuerpo">
           {sel.miniatura && <img className="rv-previa" src={sel.miniatura} alt="" />}
           <p><b>{sel.id}. {nombrePieza(sel.pieza)}</b>{sel.gravedad && ` · ${t(sel.gravedad as 'leve')}`}</p>
-          <p>{sel.descripcion}</p>
+          <p>{textoDano(sel).linea}</p>
+          {textoDano(sel).detalle && <p className="rv-ayuda">{textoDano(sel).detalle}</p>}
         </div>
       </div>}
     </div>

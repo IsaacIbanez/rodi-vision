@@ -57,7 +57,9 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
 
   if (fase === 'resultado') {
     if (!resultado) return <section className="rv-seccion"><Procesando>{t('comparando')}</Procesando></section>
-    const nuevos = resultado.danos.filter(d => d.marca === 'nuevo').length
+    // T-205: a 'new' damage flagged sin_confirmar (that place is not clear in the entry video) is 'to confirm', not 'new'
+    const nuevos = resultado.danos.filter(d => d.marca === 'nuevo' && !d.sin_confirmar).length
+    const porConfirmar = resultado.danos.filter(d => d.marca === 'nuevo' && d.sin_confirmar).length
     const agravados = resultado.danos.filter(d => d.marca === 'agravado').length
     // D-037: without a complete analysis of the exit video, "no new damage" cannot be claimed
     const sinAnalisis = !n5?.listo || !!n5.error || n5.analisis === 'no_disponible'
@@ -66,9 +68,9 @@ export function Salida({ onSalir }: { onSalir: () => void }) {
         <span className="rv-etiqueta">{t('salida')}</span>
         <h2 className="rv-titulo rv-matricula-titulo">{matricula}</h2>
         <p className="rv-ayuda">{t('entradaDel')} {entrada ? fecha(entrada.fecha) : '—'} · {t('salidaDel')} {fecha(new Date().toISOString())}</p>
-        <div className={'rv-veredicto ' + (nuevos ? 'malo' : agravados || sinAnalisis ? 'medio' : 'bueno')}>
-          <Icono n={nuevos || agravados || sinAnalisis ? 'alerta' : 'check'} t="l" />
-          {nuevos ? `${nuevos} ${t(nuevos === 1 ? 'danoNuevo1' : 'danoNuevoN')}` : agravados ? `${agravados} ${t('agravadosN')}` : sinAnalisis ? t('n5SinVeredicto') : t('sinNuevos')}
+        <div className={'rv-veredicto ' + (nuevos ? 'malo' : agravados || porConfirmar || sinAnalisis ? 'medio' : 'bueno')}>
+          <Icono n={nuevos || agravados || porConfirmar || sinAnalisis ? 'alerta' : 'check'} t="l" />
+          {nuevos ? `${nuevos} ${t(nuevos === 1 ? 'danoNuevo1' : 'danoNuevoN')}` : agravados ? `${agravados} ${t('agravadosN')}` : porConfirmar ? `${porConfirmar} ${t('porConfirmarN')}` : sinAnalisis ? t('n5SinVeredicto') : t('sinNuevos')}
         </div>
         {n5?.analisis === 'parcial' && <Aviso>{t('n5ParcialInforme')}</Aviso>}
         <Coche danos={resultado.danos} />

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as api from './api'
 import { estadoPorMm, minMm } from './reglas'
 import { POSICIONES, ZONAS } from './types'
-import { idioma, nombrePos, setIdioma, t, textoEstado, type Idioma } from './i18n'
+import { idioma, nombrePos, setIdioma, t, textoEstado, traducirAviso, type Idioma } from './i18n'
 import type { DatosNeumatico, Estado as TEstado, Informe, Posicion, Profundidad, Vehiculo, Zona } from './types'
 import { analizarSeguro, type Calidad } from './calidad'
 import QRCode from 'qrcode'
@@ -253,7 +253,7 @@ const pideRepetir = (n: Neum) => n.procDatos !== 'pend' && !!n.datos?.repetir &&
 const MOTIVO_REPETIR = { demasiado_lejos: 'repLejos', borrosa: 'repBorrosa', oscura: 'repOscura', sin_texto: 'repSinTexto' } as const
 const textoRepetir = (n: Neum) => {
   const m = n.datos?.motivo_repetir
-  return m && MOTIVO_REPETIR[m] ? t(MOTIVO_REPETIR[m]) : n.datos?.avisos?.[0] ?? t('repLejos')
+  return m && MOTIVO_REPETIR[m] ? t(MOTIVO_REPETIR[m]) : n.datos?.avisos?.[0] ? traducirAviso(n.datos.avisos[0]) : t('repLejos')
 }
 /** Retake prompts for the sidewall photos that came back unreadable, on any wheel (results arrive in the background). */
 function AvisosRepetir({ neums, posiciones, onFlanco }: { neums: Neums; posiciones: Posicion[]; onFlanco: (p: Posicion, f: File) => void }) {
@@ -328,7 +328,7 @@ function Confianza({ c, origen }: { c: number; origen: string }) {
 }
 /** Avisos de una lectura o del informe, uno debajo de otro. */
 export function Avisos({ a }: { a: string[] }) {
-  return a.length ? <ul className="rv-notas">{a.map(x => <li key={x}><Icono n="alerta" t="s" /><span>{x}</span></li>)}</ul> : null
+  return a.length ? <ul className="rv-notas">{a.map(x => <li key={x}><Icono n="alerta" t="s" /><span>{traducirAviso(x)}</span></li>)}</ul> : null
 }
 /** Botón que abre la cámara. Comprueba la calidad de la foto en el móvil antes de darla por buena. */
 export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro', visor, auto }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string; visor?: DatosVisor; auto?: boolean }) {
@@ -626,7 +626,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
   useEffect(() => {
     if (!tr?.listo) return
     if (tr.error) setError(`${textoError(tr.error)} ${t('errVideo')}`)
-    else if (tr.analisis === 'no_disponible') setError(`${tr.avisos?.[0] ?? t('n5NoDisponible')} ${t('errVideo')}`)
+    else if (tr.analisis === 'no_disponible') setError(`${tr.avisos?.[0] ? traducirAviso(tr.avisos[0]) : t('n5NoDisponible')} ${t('errVideo')}`)
     else setAvisos(tr.avisos ?? [])
   }, [tr?.listo, tr?.inicio])
   const video = (f: File) => {
