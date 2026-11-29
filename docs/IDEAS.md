@@ -433,3 +433,16 @@
     groove `dispersion_mm` and `angulo_grados`; confidence −0.1 for a side view (> 20°) or > 23 cm.
   - **Verdict unchanged:** "finds every groove, depth to about ±1 mm, orientative". With 3 scans the random part
     drops to ±0.15 mm; the ±0.8 mm that remains is calibration and needs truth, not code.
+
+### (tof) Face ID — the wear indicators as a built-in 1.6 mm reference: seen, but too noisy alone, 2026-11-29 04:20 (T-182)
+- Idea: every main groove has wear-indicator bars (TWI, 1.6 mm above the floor) in one row across the tread. If the
+  scan sees the floor rise by `s` mm at that row, the gain of that tyre is `1.6 / s` and the depth is
+  `1.6 · floor / s` — a per-scan calibration with no caliper, which would settle the R01 / R03 disagreement.
+- Checked on the 10 real captures (6 frames averaged in the rectified map, floor profile along each groove, ±1 mm
+  across, 6 mm box): R03_C r2 and R01 r7 show a dip at the same along-groove position in all three grooves
+  (steps 0.6-1.3 mm raw, 5-10 mm long), i.e. what a TWI row looks like. But the floor itself varies along the groove
+  with sd 0.40-0.55 mm at that 6 mm scale, so the deepest joint dip is only 1.1-3.3 robust sigmas from the rest and a
+  blind search picks noise as often as a bar: step per groove ±0.5 mm → gain ±30 %. Not usable automatically.
+- What would make it usable: knowing where the row is (the mechanic centres it, HUMANOS T31d) and several views
+  (3 captures × 3 grooves → step ±0.15 mm → gain ±10 %, ≈ ±0.5 mm on the depth). Not in the code until those captures
+  exist.
