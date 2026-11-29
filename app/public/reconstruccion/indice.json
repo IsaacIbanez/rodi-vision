@@ -1,1 +1,26 @@
-[]
+[
+ {
+  "clave": "jordi",
+  "firma": [
+   "puerta_trasera_derecha@0",
+   "techo@6",
+   "puerta_delantera_derecha@10",
+   "retrovisor_derecho@12",
+   "parachoques_delantero@18",
+   "faro_delantero_izquierdo@24",
+   "capo@26",
+   "faro_delantero_derecho@29",
+   "aleta_delantera_izquierda@33",
+   "llanta_delantera_izquierda@38",
+   "puerta_trasera_izquierda@49",
+   "techo@53",
+   "maletero@61",
+   "parachoques_trasero@62",
+   "aleta_trasera_derecha@72",
+   "aleta_trasera_izquierda@72"
+  ],
+  "glb": "jordi/reconstruccion.glb",
+  "pines": "jordi/pines_reconstruccion.json",
+  "licencia": "VGGT-1B-Commercial (VGGT licence), research model, demo only"
+ }
+]

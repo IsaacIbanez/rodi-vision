@@ -155,16 +155,17 @@ async function cocheReal(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha
   scene.add(raiz)
   raiz.updateMatrixWorld(true)
   const caja = new THREE.Box3().setFromObject(raiz)
-  const centro = caja.getCenter(new THREE.Vector3())
-  const escala = Math.max(0.3, caja.getSize(new THREE.Vector3()).length() / 5)   // pins sized to the cloud
+  const escala = 1   // the cloud is normalised to a 4.2 m car: same pin size as the generic body
   const lista: PinDoc[] = Array.isArray(doc) ? doc : doc.pines ?? []
+  // Pin xyz/normal are in the Z-up contract frame (like Track B): same −90° X group as the GLB root node
+  const grupo = new THREE.Group(); grupo.rotation.x = -Math.PI / 2; scene.add(grupo)
   for (const p of lista) {
     // the phone's damage (thumbnail, description) for this pin: same part, nearest second
     const d = danos.filter(x => x.pieza === p.pieza)
       .sort((a, b) => Math.abs((a.timestamp_s ?? 0) - (p.t ?? 0)) - Math.abs((b.timestamp_s ?? 0) - (p.t ?? 0)))[0]
       ?? ({ id: p.id ?? 0, pieza: p.pieza, lado: 'delante', descripcion: '' } as unknown as DanoFicha)
-    const n = p.normal ?? (new THREE.Vector3(...p.xyz).sub(centro).normalize().toArray() as V3)
-    pin(scene, golpeables, d, p.xyz, n, escala)
+    const n = p.normal ?? ([p.xyz[0], p.xyz[1], p.xyz[2] - 0.6] as V3)   // fallback: away from the car's centre
+    pin(grupo, golpeables, d, p.xyz, n, escala)
   }
   return caja
 }
