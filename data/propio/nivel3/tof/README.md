@@ -98,3 +98,17 @@ python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves 
   to that label and made R03 read 6.4-7.3 mm. Settled only by measuring R01 again or by the card-slot targets.
 - The route errs on the safe side by construction (it cannot read deeper than the groove is, apart from +0.4 mm
   of noise bias on wide grooves).
+
+### Update 2026-11-29 01:34 — agreed gain for wide grooves (Isaac)
+R01 was captured twice more (7 captures in all, label 5.5 mm confirmed): it always reads 3.3-4.8 (mean 3.95). With
+both labels firm the sensor reads the 5.5 mm tyre below the 4.6 mm one, so the wide-groove factor is now the
+least-squares gain of those two tyres, **1.18** (a floor on the simulated table; narrow grooves unchanged):
+
+| tyre | caliper | captures | mean error | worst groove |
+|---|---|---|---|---|
+| R01 (wide) | 5.5 | 7 | -0.86 | -1.5 |
+| R03 (wide) | 4.6 | 2 | +0.78 | +1.3 |
+| R02 (narrow) | 4.6 | 1 | +0.03 | 0.1 |
+
+Published accuracy stays "about ±1 mm, orientative". Why the two wide-groove tyres read in the wrong order is still
+unknown; a real fix needs a cue the depth map does not have (or the card-slot targets to see the sensor's response).

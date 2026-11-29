@@ -31,14 +31,19 @@ MAX_PLAUSIBLE_MM = 9.0
 # grooves of known width and depth, seen hand-held through a Gaussian blur of 2.25 mm and 1.3 mm of static speckle
 # (the noise and the minimum profile width, 6.5 mm, of the real captures), run through this same pipeline
 # (test_profundidad_xr.py::_tyre_burst). With an ideal sensor the reading IS the depth (±0.15 mm, any pose).
-#   real = P · k(FWHM): a wide groove (>= ~9 mm at half depth) is read almost directly, a narrow one is smoothed
+#   real = P · k(FWHM), table TRUEDEPTH_K_SIM: a wide groove (>= ~9 mm at half depth) is read almost directly, a narrow one is smoothed
 #   away and needs a large k; at FWHM <= 6.5 mm the width is no longer identifiable (k between 1.6 and 2.0).
-# Real tyres with caliper truth (2026-11-29): R02 (4.6 mm, narrow) → 4.4-4.8; R03 (4.6 mm, wide, 2 captures) →
-# 4.7-5.4; R01 (5.5 mm by caliper, wide, 5 captures) → 3.7-4.7, i.e. 1.3 mm BELOW its label: open (see
-# data/propio/nivel3/tof/README.md). The sensor can smooth a groove but cannot invent depth, so this errs on the
-# safe side; the previous empirical gain (fitted to R01's label) read R03 at 6.4-7.3 mm.
+# Real tyres with caliper truth (2026-11-29, labels confirmed by Isaac): the simulated table is right for R02
+# (4.6 mm, narrow → 4.5-4.7) and R03 (4.6 mm, wide, 2 captures → +0.4), but tyre R01 (5.5 mm, wide, 7 captures) reads
+# 3.3-4.8 (mean 3.95), 1.3 mm below its label, for a reason the depth map does not show. The sensor reads the 5.5 mm
+# tyre LOWER than the 4.6 mm one (R03: mean 4.55), so no correction can be right on both.
+# DECISION (Isaac, 2026-11-29 01:30): on wide grooves use the least-squares gain of those two tyres, 1.18, as a
+# floor of the table → R01 −0.8 mm, R03 +0.8 mm on average (per groove up to ±1.5), R02 unchanged. Trade-off
+# accepted: the route no longer errs only on the safe side. Published accuracy: about ±1 mm, orientative.
 # Re-check with `python -m nivel3.profundidad_xr --gain data/propio/nivel3/tof`.
-TRUEDEPTH_K = ((6.5, 1.78), (7.1, 1.50), (7.5, 1.33), (8.1, 1.17), (8.8, 1.12), (9.8, 1.09), (11.2, 1.04), (12.7, 1.04))
+TRUEDEPTH_K_SIM = ((6.5, 1.78), (7.1, 1.50), (7.5, 1.33), (8.1, 1.17), (8.8, 1.12), (9.8, 1.09), (11.2, 1.04), (12.7, 1.04))
+TRUEDEPTH_K_MIN = 1.18
+TRUEDEPTH_K = tuple((w, max(k, TRUEDEPTH_K_MIN)) for w, k in TRUEDEPTH_K_SIM)
 TRUEDEPTH_TYRES = 2  # real tyres whose caliper truth agrees with the result: < 3 → flagged as orientative
 TRUEDEPTH_MAX_FRAMES = 8  # frames measured one by one (the noise is a static pattern: more frames add nothing)
 
