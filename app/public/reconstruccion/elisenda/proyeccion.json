@@ -3,6 +3,7 @@
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "unidades": "m",
  "malla": "data/rodi/nivel5/modelo3d/elisenda/malla.glb",
+ "color_real": "#e1dcdc",
  "medidas_m": {
   "largo": 4.2,
   "ancho": 2.704,

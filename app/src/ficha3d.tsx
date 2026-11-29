@@ -191,39 +191,27 @@ async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, dano
 const TXT_MALLA = { ca: ['Cotxe similar', 'núvol de punts d’un cotxe similar del mateix tipus; danys projectats des de les càmeres del vídeo'],
   es: ['Coche similar', 'nube de puntos de un coche similar del mismo tipo; daños proyectados desde las cámaras del vídeo'] }
 const txtMalla = () => (TXT_MALLA as Record<string, string[]>)[idioma()] ?? TXT_MALLA.es
-type Proyeccion = { danos?: (PinDoc & { id?: number; t?: number })[] }
+type Proyeccion = { color_real?: string; danos?: (PinDoc & { id?: number; t?: number })[] }
 
-/** Mesh surface → coloured points, area-weighted, colour from the texture at the sampled UV (same as n3's
- *  nivel5/proyeccion/visor.html "dotted" style), with a slight grain like a scanned cloud. World coordinates. */
-function puntear(mallas: THREE.Mesh[], n: number, pintura?: number[]): THREE.Points {
-  type Tri = { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; uv?: number[][]; tx?: (u: number, v: number) => number[]; base: THREE.Color }
-  const texel = (map?: THREE.Texture | null) => {
-    const img = map?.image as (CanvasImageSource & { width: number; height: number }) | undefined
-    if (!img?.width) return undefined
-    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height
-    const cx = cv.getContext('2d')!; cx.drawImage(img, 0, 0)
-    const px = cx.getImageData(0, 0, img.width, img.height).data
-    return (u: number, v: number) => {
-      const x = Math.min(img.width - 1, Math.max(0, Math.floor((u - Math.floor(u)) * img.width)))
-      const y = Math.min(img.height - 1, Math.max(0, Math.floor((v - Math.floor(v)) * img.height)))
-      const i = 4 * (y * img.width + x); return [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255]
-    }
-  }
-  const tris: Tri[] = [], cum: number[] = []
+/** Mesh surface → points, area-weighted (n3's nivel5/proyeccion/visor.html "dotted" style). Nil 04:35-04:36: one colour
+ *  for the whole car — the REAL paint (proyeccion.json color_real) — shaded by |face normal · light| 0.6..1.1, opaque.
+ *  World coordinates. */
+function puntear(mallas: THREE.Mesh[], n: number, pintura: THREE.Color): THREE.Points {
+  const tris: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; luz: number }[] = [], cum: number[] = []
   let acc = 0
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3()
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3()
+  const L = new THREE.Vector3(0.45, 0.8, 0.4).normalize()
   for (const m of mallas) {
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry
-    const pos = g.attributes.position, uv = g.attributes.uv
-    const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial
-    const tx = texel(mat.map), base = mat.color ?? new THREE.Color(0xcccccc)
+    const pos = g.attributes.position
     for (let i = 0; i + 2 < pos.count; i += 3) {
       A.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); B.fromBufferAttribute(pos, i + 1).applyMatrix4(m.matrixWorld)
       C.fromBufferAttribute(pos, i + 2).applyMatrix4(m.matrixWorld)
-      const area = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).length() / 2
+      N.subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A))
+      const area = N.length() / 2
       if (!(area > 0)) continue
       acc += area; cum.push(acc)
-      tris.push({ a: A.clone(), b: B.clone(), c: C.clone(), uv: uv ? [i, i + 1, i + 2].map(q => [uv.getX(q), uv.getY(q)]) : undefined, tx, base })
+      tris.push({ a: A.clone(), b: B.clone(), c: C.clone(), luz: 0.6 + 0.5 * Math.abs(N.normalize().dot(L)) })
     }
   }
   const P = new Float32Array(n * 3), Cc = new Float32Array(n * 3)
@@ -233,20 +221,12 @@ function puntear(mallas: THREE.Mesh[], n: number, pintura?: number[]): THREE.Poi
     const t = tris[lo]; let r1 = Math.random(), r2 = Math.random(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2 }
     const w0 = 1 - r1 - r2
     P[3 * q] = w0 * t.a.x + r1 * t.b.x + r2 * t.c.x; P[3 * q + 1] = w0 * t.a.y + r1 * t.b.y + r2 * t.c.y; P[3 * q + 2] = w0 * t.a.z + r1 * t.b.z + r2 * t.c.z
-    let c = [t.base.r, t.base.g, t.base.b]
-    if (t.tx && t.uv) {
-      const tc = t.tx(w0 * t.uv[0][0] + r1 * t.uv[1][0] + r2 * t.uv[2][0], w0 * t.uv[0][1] + r1 * t.uv[1][1] + r2 * t.uv[2][1])
-      c = [tc[0] * c[0], tc[1] * c[1], tc[2] * c[2]]
-    }
-    // the kit's toy body colour (the only saturated one) → the real car's paint from the detection
-    if (pintura && Math.max(...c) - Math.min(...c) > 0.25) c = pintura.map(x => Math.min(x, 0.86))
-    const j = 0.92 + 0.16 * Math.random()
-    Cc[3 * q] = Math.min(1, c[0] * j); Cc[3 * q + 1] = Math.min(1, c[1] * j); Cc[3 * q + 2] = Math.min(1, c[2] * j)
+    const k = t.luz * (0.95 + 0.1 * Math.random())   // slight grain, like a scanned cloud
+    Cc[3 * q] = Math.min(1, pintura.r * k); Cc[3 * q + 1] = Math.min(1, pintura.g * k); Cc[3 * q + 2] = Math.min(1, pintura.b * k)
   }
   const gp = new THREE.BufferGeometry()
   gp.setAttribute('position', new THREE.BufferAttribute(P, 3)); gp.setAttribute('color', new THREE.BufferAttribute(Cc, 3))
-  const mat = new THREE.PointsMaterial({ vertexColors: true, size: 0.022, sizeAttenuation: true, map: disco(), alphaTest: 0.45 })
-  return new THREE.Points(gp, mat)
+  return new THREE.Points(gp, new THREE.PointsMaterial({ vertexColors: true, size: 0.02, sizeAttenuation: true, map: disco(), alphaTest: 0.3 }))
 }
 
 async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
@@ -263,9 +243,14 @@ async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFich
   raiz.position.set(-k * (b0.min.x + b0.max.x) / 2, -k * b0.min.y, -k * (b0.min.z + b0.max.z) / 2)
   scene.add(raiz)
   raiz.updateMatrixWorld(true)
-  scene.add(puntear(mallas, 120000, r.pintura))   // Nil 04:35: the dotted point-cloud look, on the similar-car mesh
+  // paint: n3's colour measured on the doors of the VGGT cloud > the sheet's colour word > slate blue
+  const pintura = new THREE.Color(0x334455)
+  if (proy?.color_real) pintura.set(proy.color_real); else if (r.pintura) pintura.setRGB(r.pintura[0], r.pintura[1], r.pintura[2], THREE.SRGBColorSpace)
+  scene.add(puntear(mallas, 240000, pintura))
+  const clara = pintura.getHSL({ h: 0, s: 0, l: 0 }).l > 0.45   // light paint → dark backdrop, dark paint → light one
+  scene.background = new THREE.Color(clara ? 0x252b34 : 0xeef1f5)   // Nil 04:35: the dotted point-cloud look, on the similar-car mesh
   for (const m of mallas) m.visible = false
-  const suelo = new THREE.Mesh(new THREE.CircleGeometry(3.15, 48), new THREE.MeshStandardMaterial({ color: 0xdfe3e8 }))
+  const suelo = new THREE.Mesh(new THREE.CircleGeometry(3.15, 48), new THREE.MeshStandardMaterial({ color: clara ? 0x3a414c : 0xdfe3e8 }))
   suelo.rotation.x = -Math.PI / 2; suelo.position.y = -0.002; scene.add(suelo)
   raiz.updateMatrixWorld(true)
   const caja = new THREE.Box3().setFromObject(raiz)
