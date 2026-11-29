@@ -27,6 +27,45 @@ const postJson = <T>(ruta: string, body: unknown) =>
   enviar<T>(ruta, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, TIEMPO.json)
 const postForm = <T>(ruta: string, fd: FormData, ms = TIEMPO.foto) => enviar<T>(ruta, { body: fd }, ms)
 
+// T-159: photos and videos go as background jobs (D-017: `asincrono=1` → 202 {id}, then GET /api/trabajo/{id}).
+// Since T-144 the server runs the heavy levels one at a time, so the 4th sidewall of a reception may wait in the
+// queue; a synchronous request would then exceed the app timeout or the tunnel's ~100 s limit (524) although the
+// server is fine. With a job every HTTP call is short: the upload, then a poll every 1.5 s.
+const SONDEO_MS = 1_500
+const ESPERA_TRABAJO_MS = 10 * 60_000   // queue + compute; the reception never waits on it (D-017)
+
+type Trabajo<T> = { id?: string; estado?: 'pendiente' | 'hecho' | 'error'; codigo?: number; resultado?: T }
+
+async function postTrabajo<T>(ruta: string, fd: FormData, subidaMs: number): Promise<T> {
+  fd.append('asincrono', '1')
+  let r: Response
+  try { r = await fetch(BASE + ruta, { method: 'POST', body: fd, signal: AbortSignal.timeout(subidaMs) }) }
+  catch (e) { throw new Error((e as Error).name === 'TimeoutError' ? 'timeout' : 'red') }
+  if (r.status === 413) throw new Error('grande')
+  if (!r.ok) throw new Error(`http ${r.status}`)
+  const primera = await r.json() as T & Trabajo<T>
+  if (r.status !== 202 || !primera.id) return primera   // a server without jobs answered directly
+  const fin = Date.now() + ESPERA_TRABAJO_MS
+  let fallos = 0
+  while (Date.now() < fin) {
+    await espera(SONDEO_MS)
+    let j: Trabajo<T>
+    try {
+      const g = await fetch(`${BASE}/api/trabajo/${primera.id}`, { signal: AbortSignal.timeout(15_000) })
+      if (g.status === 404) throw new Error('red')   // server restarted: the job is gone
+      if (!g.ok) throw new Error(`http ${g.status}`)
+      j = await g.json()
+      fallos = 0
+    } catch (e) {
+      if ((e as Error).message === 'red' || ++fallos >= 8) throw new Error('red')  // ~12 s without the server
+      continue
+    }
+    if (j.estado === 'hecho' && j.resultado) return j.resultado
+    if (j.estado === 'error') throw new Error(`http ${j.codigo ?? 500}`)
+  }
+  throw new Error('timeout')
+}
+
 /** The free Cloudflare tunnel cuts requests larger than 100 MB. */
 export const MAX_VIDEO_MB = 90
 
@@ -120,7 +159,7 @@ export async function leerFlanco(imagen: File): Promise<DatosNeumatico> {
   if (demo.ACTIVO) return demo.leerFlanco()
   if (MOCK) { const d = mockFlanco(); await espera((d.tiempo_s ?? 1) * 300); return d }
   const fd = new FormData(); fd.append('imagen', imagen); fd.append('motor', motorN2())
-  return postForm('/api/n2', fd)
+  return postTrabajo('/api/n2', fd, TIEMPO.foto)
 }
 
 /** N3 response plus the optional wear-indicator check (D-024/D-025). */
@@ -142,7 +181,7 @@ export async function medir(imagenes: File[], posicion: Posicion, testigo?: File
   if (testigo && apoyado) fd.append('apoyado', '1')  // TWI photo taken with the phone resting on the tread (T-084)
   if (escaneo instanceof File) fd.append('escaneo', escaneo, escaneo.name)
   else if (escaneo) fd.append('capturas_xr', new Blob([JSON.stringify(escaneo)], { type: 'application/json' }), 'escaneo.json')
-  return postForm('/api/n3', fd)
+  return postTrabajo('/api/n3', fd, TIEMPO.foto)
 }
 
 export async function informe(v: Vehiculo): Promise<Informe> {
@@ -183,7 +222,7 @@ export async function detectarDanos(video: File): Promise<RespuestaN5> {
     }
   }
   const fd = new FormData(); fd.append('video', video)
-  return postForm('/api/n5', fd, TIEMPO.video)
+  return postTrabajo('/api/n5', fd, TIEMPO.video)
 }
 
 /** Entry/exit comparison in the backend (nivel5.api.comparar). Throws 'noexiste' if the endpoint is missing. */

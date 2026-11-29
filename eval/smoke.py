@@ -171,6 +171,15 @@ const D = (...p) => path.join(repo, ...p)
     await p.waitForFunction(() => document.querySelectorAll('input[type=file][capture]').length >= 2, { timeout: 30000 })
     ins = await p.$$('input[type=file][capture]')
     await ins[ins.length - 1].uploadFile(D('data', 'propio', 'nivel3', 'nil', tw[k]))
+    // T-151: an unreadable sidewall stops the auto-advance with a retake prompt -> "Continuar sense repetir"
+    const next = k < 3 ? `${['DI', 'DD', 'TI', 'TD'][k + 1]} · ${k + 2}/4` : 'Continuar: volta de 360'
+    for (let tries = 0; tries < 3; tries++) {
+      await p.waitForFunction(n => document.body.innerText.includes(n) ||
+        [...document.querySelectorAll('button')].some(b => b.innerText.includes('Continuar sense repetir')), { timeout: 180000 }, next)
+      const skipped = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(b => b.innerText.includes('Continuar sense repetir')); if (b) b.click(); return !!b })
+      if (!skipped) break
+      await new Promise(r => setTimeout(r, 300))
+    }
   }
   await waitText('Continuar: volta de 360', 180000)
   await p.waitForFunction(() => !document.querySelector('[class*="procesando"]'), { timeout: 180000 }).catch(() => {})
