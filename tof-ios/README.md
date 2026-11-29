@@ -23,6 +23,24 @@ changes (or by hand: `gh workflow run tof-ios`). Download it with `gh run downlo
    beeps and vibrates. If the distance is never right it starts anyway after 6 s (T-182).
 3. **Share last file** → send `<label>_td_<time>.json.zz` to the laptop → `data/propio/nivel3/tof/`.
 
+## Guided multi-view scan (default, D-044 / T-187) — like enrolling a fingerprint
+The speckle of ONE view does not average out over its frames (one groove varies ±0.3 mm from one placement of the
+phone to the next), so the app takes several views in one go, by itself:
+1. Tap **CAPTURE** (or come from the web app) and aim the screen at the tread, 17-23 cm away, roughly frontal.
+   A short tick every half second = not well placed (too close / too far / not facing the tread).
+2. **Beep + tap of the haptic engine = one view taken** (a 10-frame burst, 0.3 s). Now **tilt the phone a little
+   or slide it a few centimetres round the tyre** and hold it for a moment: the next beep comes when the view is
+   steady and at least 4° different from the ones already taken (the "view" is the tilt of the tread against the
+   phone, read from the depth map itself; views more than 12° away from the first one are not taken).
+3. It ends by itself — double beep + vibration — at **5 views**, or 6 s after the last view if no new one comes
+   (so holding still gives a 1-view scan, as before). If the phone was never well placed for 10 s it falls back
+   to the plain single burst.
+One file is saved / uploaded: every frame carries `vista` (its view) and the document a `vistas` list (tilt and
+distance of each view). `nivel3.profundidad_xr.medir_truedepth` measures each view on its own, matches the grooves
+across views and averages the views that agree; the answer carries `vistas` and `vistas_dispersion_mm`.
+The switch **Guided multi-view | Single burst** above the button (or `&modo=simple` in the link) gives the old
+single burst back.
+
 ## Opened from the Rodi Vision web app (no file sharing needed)
 In the web app (N3 / each wheel of the reception) the **"Escaneig 3D (Face ID)"** button opens this app with
 `rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token>`. The app fills the wheel, starts the capture
