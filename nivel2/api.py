@@ -178,10 +178,41 @@ CHEAP_MODEL = os.getenv("RODI_MODELO_BARATO", "gemini-3.5-flash-lite")
 # ESTIMATED cost per call (1 image ~1,300 input tokens + ~200 output tokens).
 COST_PER_CALL_EUR = {"lite": 0.0002, "flash": 0.0008, "otro": 0.002}
 AUTO_THRESHOLD = 0.7
-# D-032 (local-first): by default `auto` only calls the cloud when the local OCR is missing or unsure.
-# RODI_N2_CONFIRM=1 makes the cheap model also confirm confident local reads (T-027): on Didac's real photos
-# that fixes didac_04 (84 % -> 86 % of fields) at ~0.0002 EUR per photo, but it always uses the network.
-CONFIRM = os.getenv("RODI_N2_CONFIRM", "0") == "1"
+# D-039 (Isaac, 2026-11-29; replaces D-032 for Level 2 only): with a key, `auto` reads EVERY photo with the local
+# OCR and the cheap model at the same time and votes (T-027: 86 % of fields on Didac's 14 real photos vs 65 % local
+# only). RODI_N2_CONFIRM=0 goes back to local-first (cloud only when the local read does not validate). Without key,
+# quota or network the local read is the answer, labelled in `respaldo_local`.
+CONFIRM = os.getenv("RODI_N2_CONFIRM", "1") == "1"
+# T-165: image side sent to the model. 1024 px read 55/80 fields vs 53/80 at 1600 px on the 14 real photos with
+# gemini-3.5-flash-lite (fewer tokens, ~2 s per call).
+LADO_LLM = int(os.getenv("RODI_N2_LADO_LLM", "1024"))
+_RESPALDO = {"LLMNoDisponible": "sin_clave", "TimeoutError": "tiempo"}
+_MSG_RESPALDO = {  # user-facing (Spanish, D-028)
+    "sin_clave": "Lectura solo local: no hay clave de la IA en la nube",
+    "tiempo": "Lectura solo local: la IA en la nube no ha respondido a tiempo",
+    "sin_respuesta": "Lectura solo local: la IA en la nube no responde (sin red o sin cuota)",
+}
+
+
+def _llm_img(path: Path) -> Path:
+    """Copy of `path` with its longest side ≤ LADO_LLM px for the model call (T-165); the same bytes every time,
+    so core.llm's disk cache keeps working."""
+    try:
+        import cv2
+        img = preproceso._load(path)
+        if img is None:
+            return path
+        h, w = img.shape[:2]
+        e = LADO_LLM / max(h, w)
+        if e >= 1:
+            return path
+        out = preproceso._target(path, f"llm{LADO_LLM}")
+        if not out.exists():
+            small = cv2.resize(img, (int(w * e), int(h * e)), interpolation=cv2.INTER_AREA)
+            cv2.imwrite(str(out), small, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        return out
+    except Exception:  # noqa: BLE001 — resizing is an optimisation, never a failure
+        return path
 
 
 def _cost(model: Optional[str], calls: int) -> float:
@@ -204,6 +235,7 @@ def _llm_reads(path: Path, provider: str, model: Optional[str],
     """Reads A (crop) and B (CLAHE); C (unwrapped) if they disagree. -> (reads, errors, calls)"""
     crop = preproceso.recortar(path) or path
     enhanced = preproceso.realzar(crop) or crop
+    crop, enhanced = _llm_img(Path(crop)), _llm_img(Path(enhanced))
     reads, errors, calls = [], [], 0
     for img, prompt in ((crop, PROMPT_A), (enhanced, PROMPT_B)):
         read, err = _read(img, prompt, provider, model)
@@ -366,34 +398,50 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
 
     reads, errors, calls, used = [], [], 0, []
     llm_model = None
-    if motor in ("local", "auto"):
+    respaldo = None  # why the cloud was not used when `auto` wanted it (D-039)
+    if motor == "auto" and CONFIRM:
+        # D-039: the cheap model reads the photo IN PARALLEL with the local OCR (read A, resized crop); if the two
+        # agree on every group we are done (2 reads); otherwise reads B (+C) of the model break the tie, A coming
+        # from core.llm's cache. Every read is validated by the N1 rules before the vote, so a size that does not
+        # validate never wins.
+        llm_model = modelo or CHEAP_MODEL
+        crop_llm = _llm_img(Path(preproceso.recortar(path) or path))
+        box: dict = {}
+        hilo = threading.Thread(target=lambda: box.update(r=_read(crop_llm, PROMPT_A, "gemini", llm_model)),
+                                daemon=True)
+        hilo.start()
         r, err = _local_reads(path)
         reads += r
         errors += err
         used.append("local")
-    if motor == "auto" and reads:
+        hilo.join(LLM_TIMEOUT_S + 2)
+        read, err = box.get("r", (None, "TimeoutError"))
+        if read is None:
+            errors.append(err)
+            respaldo = _RESPALDO.get(err or "", "sin_respuesta")
+            llm_model = None
+        else:
+            calls += 1
+            reads.append((read, _parse(read)))
+            used.append("barato")
+            if not all(a == "unanime" for a in _vote(reads)[1].values()):
+                reads.pop()
+                calls -= 1
+                r2, err2, n2 = _llm_reads(path, "gemini", llm_model, desempate)
+                reads += r2
+                errors += err2
+                calls += n2
+        motor = "hecho"
+    elif motor in ("local", "auto"):
+        r, err = _local_reads(path)
+        reads += r
+        errors += err
+        used.append("local")
+    if motor == "auto" and reads:  # RODI_N2_CONFIRM=0: D-032 local-first, cloud only if the local read fails
         prov = _compose(reads, local_only=True)
         local_ok = prov["confianza"] >= AUTO_THRESHOLD and all(a != "nada" for a in prov["acuerdo"].values())
-        if local_ok and not CONFIRM:
-            motor = "local"  # D-032 local-first: the cloud is only a fallback
-        elif local_ok:
-            # The local read looks confident, but on real photos its confidence misleads (T-027): one cheap call
-            # confirms it. If they agree, done; if not, full cheap read and vote. Offline (call fails): local wins.
-            crop = preproceso.recortar(path) or path
-            read, err = _read(crop, PROMPT_A, "gemini", modelo or CHEAP_MODEL)
-            if read is None:
-                motor = "local"
-                errors.append(err)
-            else:
-                calls += 1
-                reads.append((read, _parse(read)))
-                if all(a == "unanime" for a in _vote(reads)[1].values()):
-                    motor = "local"  # confirmed: nothing more needed
-                    llm_model = modelo or CHEAP_MODEL
-                    used.append("barato")
-                else:
-                    reads.pop()  # read A is repeated (from the cache) inside the full read
-                    calls -= 1
+        if local_ok:
+            motor = "local"
     if motor in ("barato", "auto", "completo"):
         cheap = motor in ("barato", "auto")
         llm_model = modelo or (CHEAP_MODEL if cheap else None)
@@ -411,9 +459,12 @@ def leer_flanco(ruta_imagen: str, motor: str = "auto", modelo: str | None = None
         out = _compose(reads, local_only=(used == ["local"]))
         if used == ["local", "barato"] and calls == 1:
             out["confirmado"] = True  # the cheap model confirmed the local read
-    if "TimeoutError" in errors:
+    if "TimeoutError" in errors and respaldo != "tiempo":
         out["avisos"].append(f"La IA en la nube tarda más de {LLM_TIMEOUT_S:.0f} s (límite de peticiones): "
                              "se usa lo leído hasta ahora; revisa la medida")
+    if respaldo and reads:  # D-039: the local read is the answer because the cloud could not be used — say so
+        out["respaldo_local"] = respaldo
+        out["avisos"].append(_MSG_RESPALDO[respaldo])
     if reads and _group_value(out, "medida") is None:  # read, but no size: retake (not on engine failure)
         _marcar_repetir(path, out)
     out["motor_usado"] = "+".join(used)

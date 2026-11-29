@@ -141,3 +141,24 @@ the photos that raise it.
   (`185R14C 102/100R` → perfil null + warning); flotation inches (`31x10.50R15LT` → 267 mm, perfil null);
   old `HR15`/`VR15` → speed from the size; impossible width/profile/rim (999, 57, R31) → **null + warning**
   instead of a confident wrong value. N2 local on the 14 real photos unchanged (42/80), no regression.
+
+## Level 2 — cheap model on every photo (D-039, T-165, 2026-11-29 ~02:20, Isaac's laptop)
+Didac's 14 real whole-wheel sidewall photos (truth `data/propio/nivel2/etiquetas.csv`, 80 fields). Model calls with
+the free-tier key, LLM disk cache ON (one pass each); "local" = RapidOCR on the laptop CPU after T-155.
+
+| Engine | Fields / 80 | Photos fully right | s / photo | € / photo (estimate) |
+|---|---|---|---|---|
+| Local OCR only (`motor=local`, offline) | 52 (65 %) | 5 | ~8 | 0 |
+| gemini-3.5-flash-lite, 1 read, crop at 1600 px | 53 (66 %) | 3 | 2.4 | 0.0002 |
+| **gemini-3.5-flash-lite, 1 read, crop at 1024 px** | **55 (69 %)** | 3 | ~2 | 0.0002 |
+| gemini-3.1-flash-lite, 1 read, 1600 px | 54 (68 %) | 3 | 2.4 | 0.0002 |
+| gemini-3.6-flash, 1 read, 1600 px | — | — | > 20 s cap on 13/14 (free tier, 20 req/day) | 0.0008 |
+| **`auto` default (D-039): local + flash-lite 3.5 @1024 in parallel, B/C reads on disagreement, N1-validated vote** | **65 (81 %)** | **7** | 13.6 (max 19, in the background, D-017) | 0.0006 |
+
+Default chosen: `motor="auto"` with a key = local OCR and **gemini-3.5-flash-lite** on every photo, the crop sent at
+**1024 px** (`RODI_N2_LADO_LLM`), read A started in parallel with the local OCR; when the two disagree, reads B
+(enhanced) and C (unwrapped) of the model break the tie; every read goes through the N1 rules before the vote, so a
+size that does not validate never wins. `RODI_N2_CONFIRM=0` = old local-first. Without key / quota / network /
+within the 20 s cap: the local read is the answer, `motor_usado: "local"` + `respaldo_local` (`sin_clave`, `tiempo`,
+`sin_respuesta`) + a Spanish warning. What leaves the laptop: the cropped sidewall photo (≤ 1024 px), nothing else.
+**Number to quote for Level 2: 81 % of fields on 14 real whole-wheel photos (local + cheap model), 65 % fully offline.**

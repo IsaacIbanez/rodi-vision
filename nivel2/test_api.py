@@ -164,7 +164,8 @@ def test_auto_falls_back_to_cheap(photo, monkeypatch):
         return orig(prompt, imagenes, **k)
     monkeypatch.setattr(api.llm, "pedir_json", espia)
     r = api.leer_flanco(str(photo), motor="auto")
-    assert len(ll) == 2 and set(modelos) == {api.CHEAP_MODEL}
+    # D-039: read A runs in parallel with the local OCR, then A (core.llm cache in real life) + B (+C) break the tie
+    assert len(ll) >= 2 and set(modelos) == {api.CHEAP_MODEL}
     assert r["motor_usado"] == "local+barato" and r["coste_estimado_eur"] > 0
     assert r["indice_carga"] == 91 and r["dot"]["anyo"] == 2023
     assert validar(2, r)[1] == []
@@ -219,7 +220,7 @@ def test_llm_timeout_auto_keeps_local(photo, monkeypatch):
     r = api.leer_flanco(str(photo), motor="auto")
     assert _t.perf_counter() - t0 < 1.5
     assert r["motor_usado"] == "local" and r["ancho_mm"] == 205
-    assert any("tarda" in a for a in r["avisos"])
+    assert r["respaldo_local"] == "tiempo" and any("a tiempo" in a for a in r["avisos"])
 
 
 def test_llm_timeout_cheap_does_not_chain_waits(photo, monkeypatch):
@@ -252,12 +253,51 @@ def test_doubts_not_contradictory_nor_english(photo, monkeypatch):
     assert dudas == ["Lectura dudosa: último dígito del DOT dudoso"]
 
 
-def test_auto_local_first_by_default(photo, monkeypatch):
-    # T-074 / D-032: with a confident local read, auto does not touch the network by default.
+def test_auto_local_first_when_confirm_is_off(photo, monkeypatch):
+    # T-074 / D-032 behaviour, now behind RODI_N2_CONFIRM=0 (D-039): a confident local read does not touch the network.
+    monkeypatch.setattr(api, "CONFIRM", False)
     _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
     ll = _fake_llm(monkeypatch, [])
     r = api.leer_flanco(str(photo))
     assert ll == [] and r["motor_usado"] == "local" and r["coste_estimado_eur"] == 0.0
+
+
+def test_auto_reads_every_photo_with_the_cheap_model_by_default(photo, monkeypatch):
+    # D-039 / T-165: with a key, auto asks the cheap model on every photo; local and model agree → one call, done.
+    assert api.CONFIRM is True
+    _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+    ll = _fake_llm(monkeypatch, [BUENA])
+    r = api.leer_flanco(str(photo))
+    assert len(ll) == 1 and r["motor_usado"] == "local+barato" and r.get("confirmado") is True
+    assert r["ancho_mm"] == 205 and "respaldo_local" not in r and r["coste_estimado_eur"] > 0
+
+
+def test_auto_without_key_is_labelled_local(photo, monkeypatch):
+    # D-039: no key → the local read is the answer, labelled (motor_usado stays "local" for the app's badge).
+    _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+
+    def sin_clave(*a, **k):
+        raise api.llm.LLMNoDisponible("Falta GEMINI_API_KEY en .env")
+    monkeypatch.setattr(api.llm, "pedir_json", sin_clave)
+    r = api.leer_flanco(str(photo))
+    assert r["motor_usado"] == "local" and r["respaldo_local"] == "sin_clave" and r["ancho_mm"] == 205
+    assert any("solo local" in a for a in r["avisos"]) and r["coste_estimado_eur"] == 0.0
+
+
+def test_model_image_is_resized_for_the_call(photo, monkeypatch):
+    # T-165: the model gets the crop with its longest side <= LADO_LLM (1024 px read better than 1600 on real photos)
+    import cv2
+    _fake_ocr(monkeypatch, "205/55 R16 91V DOT 3423", conf=0.9)
+    sizes = []
+
+    def mira(prompt, imagenes=(), **k):
+        im = cv2.imread(str(imagenes[0]))
+        sizes.append(max(im.shape[:2]))
+        return BUENA
+    monkeypatch.setattr(api, "LADO_LLM", 64)
+    monkeypatch.setattr(api.llm, "pedir_json", mira)
+    api.leer_flanco(str(photo))
+    assert sizes and max(sizes) <= 64
 
 
 # --- T-150: retake signal when the size cannot be read ---
