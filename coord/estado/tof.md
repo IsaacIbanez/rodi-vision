@@ -1,16 +1,14 @@
 # tof
 
-- **Actualizado:** 2026-11-29 00:46
-- **Latido:** 2026-11-29 00:46 · rol tof · clon rodi-tof · sesión interactiva con Isaac (sin piloto en bucle)
-- **Ahora:** T-063 / T-081. Face ID route: the MEASUREMENT is verified against a ray-cast tyre with grooves of known
-  depth (new tests): with an ideal sensor the reading is exact (±0.15 mm) at tilt 30°, yaw 20°, roll 15°, off-centre,
-  19-23 cm — hand-held is fine; through a 2.5 mm blur + 1.3 mm speckle a 9.5 mm wide groove still reads within
-  0.5 mm (it does not drop to 2/3). Real tyres: R03 (caliper 4.6) reads 4.3-5.0 in 2 captures = what the simulation
-  predicts; R01 (caliper 5.5) reads 3.5-4.4 in 5 captures = NOT explainable by blur. The correction in the code
-  (P·(1 + 4.7/FWHM), ×1.47 on wide grooves) was fitted to R01's label and makes R03 read +2 mm. **Not changed yet**:
-  which tyre label is right decides it (Isaac). Verdict published to todos stays "±1 mm, orientative".
-- **Siguiente:** Isaac decides / re-measures R01 and R03 side by side → then either keep the correction or replace it
-  by the blur-only one (≈ ×1.05 on wide grooves, large only on narrow ones).
+- **Actualizado:** 2026-11-29 01:07
+- **Latido:** 2026-11-29 01:07 · rol tof · clon rodi-tof · sesión interactiva con Isaac (sin piloto en bucle)
+- **Ahora:** T-063 / T-081. Face ID route reworked: measurement verified on a ray-cast tyre (exact in any hand-held
+  pose), correction now derived from the SIMULATED sensor (`TRUEDEPTH_K`, no tyre label involved): wide grooves
+  ×1.04-1.10, narrow up to ×1.78. Real tyres vs caliper: **R02 4.6 → 4.5-4.7; R03 4.6 → 4.7-5.4 (2 captures);
+  R01 5.5 → 3.6-4.8 (5 captures, −1.3 mm mean: OPEN, label or groove shape)**. Values of every Face ID answer drop
+  ~30 % on wide-groove tyres vs yesterday's code (R01_DI_td_r1: 4.4 / 3.6 / 3.9 instead of 5.9 / 4.9 / 5.2).
+  `calibracion` = {sensor, modelo, neumaticos, ancho_mm, factor, lectura_mm} (`w0_mm` gone). 92 N3 tests green.
+- **Siguiente:** R01 re-measured by Isaac or card-slot targets → final verdict to todos.
 - **Bloqueado por:** Isaac: which label holds (R01 5.5 vs R03 4.6), ideally both tyres measured again in one go.
 - **Necesito de alguien:** nothing from other Claudes. n3: `medir_archivo(path)` is the entry point for /api/n3
   (.json / .json.gz / .json.zz / .ply); for TrueDepth files the answer carries `calibracion` (raw reading, factor), `estrias` (every groove) and the "orientativa" warning.

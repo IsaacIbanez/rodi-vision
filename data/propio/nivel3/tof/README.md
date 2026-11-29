@@ -79,3 +79,22 @@ python -m nivel3.profundidad_xr  data/propio/nivel3/tof      # tyres: 3 grooves 
   reading of R03 is repeatable (2 captures: 4.3-5.0) against R01 (5 captures: 3.5-4.4). The sensor ranks R03 ~0.5 mm
   DEEPER than R01; the caliper labels say 0.9 mm shallower (4.6 vs 5.5). With the labels swapped one gain of ~1.18
   would fit both wide-groove tyres within ~0.4 mm — to be settled by measuring both tyres again, one after the other.
+
+## Where the Face ID route stands (2026-11-29 01:07) — read this, the history above is superseded
+- **Measurement verified on a ray-cast tyre** (grooves of known depth, tests in `nivel3/test_profundidad_xr.py`): with
+  an ideal sensor the reading is the depth (±0.15 mm) at tilt 30°, yaw 20°, roll 15°, 19-23 cm. Hand-held is fine.
+- **Correction now comes from the simulated sensor, not from tyre labels** (`TRUEDEPTH_K`): blur 2.25 mm + 1.3 mm
+  speckle; wide grooves ×1.04-1.10, narrow ones up to ×1.78 (flagged, confidence 0.4).
+- **Real tyres, caliper truth:**
+
+  | tyre | caliper | captures | result | error |
+  |---|---|---|---|---|
+  | R02 (narrow grooves) | 4.6 | 1 | 4.5-4.7 | -0.1 … +0.1 |
+  | R03 (wide) | 4.6 | 2 | 4.7-5.4 | +0.1 … +0.8 (mean +0.4) |
+  | R01 (wide) | 5.5 | 5 | 3.6-4.8 | **-0.7 … -1.9 (mean -1.3)** |
+- **R01 is open.** A 5.5 mm groove of that width would read ~5.2 through this sensor; R01 reads 3.5-4.4 in every
+  capture. Either its label is not the scanned tread (a vernier misread of exactly 1 mm would do it) or its grooves
+  have something the sensor does not see (a narrow channel at the bottom). The previous empirical gain was fitted
+  to that label and made R03 read 6.4-7.3 mm. Settled only by measuring R01 again or by the card-slot targets.
+- The route errs on the safe side by construction (it cannot read deeper than the groove is, apart from +0.4 mm
+  of noise bias on wide grooves).

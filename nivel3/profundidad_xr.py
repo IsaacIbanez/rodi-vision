@@ -26,18 +26,20 @@ import numpy as np
 
 ZONES = ("interior", "centro", "exterior")
 MAX_PLAUSIBLE_MM = 9.0
-# iPhone TrueDepth (structured light) reads a tyre groove SHALLOWER than it is, and the narrower the groove the
-# more: the groove is located to the mm and the reading repeats, but its floor comes out at 55-70 % of the real
-# depth (a concave, black, 6-12 mm wide slot; it is not our stacking: grooves stay aligned within ±1 mm along
-# 150 mm, and a plain Gaussian-blur model does not explain the wide grooves). Empirical 1-parameter correction on
-# the two things the sensor does give well, the peak P of the across-tread profile and its width at half depth:
-#     real = P · (1 + W0 / FWHM)      (FWHM = median over the grooves of the tyre: per groove it is too noisy)
-# Recompute with `python -m nivel3.profundidad_xr --gain data/propio/nivel3/tof` (prints leave-one-tyre-out error).
-# 2026-11-28: 2 tyres (R01 DI: 5.5 mm, grooves ~11 mm wide at half depth, 4 captures; R02: 4.6 mm, ~6.5 mm, 1 capture).
-# A fixed gain fitted on R01 (×1.44) read R02 at 3.4 mm (−1.2 mm): the width term is what makes it transfer.
-# Fit: W0 4.73, 15 grooves, MAE 0.28 mm, worst 0.98 mm; leave-one-tyre-out MAE 0.35 (R01) / 0.24 mm (R02).
-TRUEDEPTH_W0 = 4.7
-TRUEDEPTH_TYRES = 2  # tyres behind W0: < 3 → the result is flagged as orientative
+# iPhone TrueDepth (structured light): how the READING (peak P of the across-tread profile, rib-relative) relates to
+# the real groove depth. Calibrated on a SIMULATED sensor, not on tyre labels: a ray-cast tyre with rectangular
+# grooves of known width and depth, seen hand-held through a Gaussian blur of 2.25 mm and 1.3 mm of static speckle
+# (the noise and the minimum profile width, 6.5 mm, of the real captures), run through this same pipeline
+# (test_profundidad_xr.py::_tyre_burst). With an ideal sensor the reading IS the depth (±0.15 mm, any pose).
+#   real = P · k(FWHM): a wide groove (>= ~9 mm at half depth) is read almost directly, a narrow one is smoothed
+#   away and needs a large k; at FWHM <= 6.5 mm the width is no longer identifiable (k between 1.6 and 2.0).
+# Real tyres with caliper truth (2026-11-29): R02 (4.6 mm, narrow) → 4.4-4.8; R03 (4.6 mm, wide, 2 captures) →
+# 4.7-5.4; R01 (5.5 mm by caliper, wide, 5 captures) → 3.7-4.7, i.e. 1.3 mm BELOW its label: open (see
+# data/propio/nivel3/tof/README.md). The sensor can smooth a groove but cannot invent depth, so this errs on the
+# safe side; the previous empirical gain (fitted to R01's label) read R03 at 6.4-7.3 mm.
+# Re-check with `python -m nivel3.profundidad_xr --gain data/propio/nivel3/tof`.
+TRUEDEPTH_K = ((6.5, 1.78), (7.1, 1.50), (7.5, 1.33), (8.1, 1.17), (8.8, 1.12), (9.8, 1.09), (11.2, 1.04), (12.7, 1.04))
+TRUEDEPTH_TYRES = 2  # real tyres whose caliper truth agrees with the result: < 3 → flagged as orientative
 TRUEDEPTH_MAX_FRAMES = 8  # frames measured one by one (the noise is a static pattern: more frames add nothing)
 
 
@@ -46,17 +48,25 @@ def read_doc(path):
     """JSON document of a capture file: escaneo.html `.json`, tof-android `.json.gz`, tof-ios `.json.zz`
     (raw DEFLATE, what NSData.compressed(using: .zlib) writes)."""
     path = Path(path)
+    limit = 500 * 1024 * 1024  # a 60-frame burst inflates to ~50 MB; refuse decompression bombs
+
+    def inflate(raw: bytes, wbits: int) -> bytes:
+        import zlib
+        d = zlib.decompressobj(wbits)
+        out = d.decompress(raw, limit)
+        if d.unconsumed_tail:
+            raise ValueError("capture file too large once decompressed")
+        return out
+
     if path.suffix == ".zz":
         import zlib
         raw = path.read_bytes()
         try:
-            return json.loads(zlib.decompress(raw, -15))
+            return json.loads(inflate(raw, -15))
         except zlib.error:
-            return json.loads(zlib.decompress(raw))
+            return json.loads(inflate(raw, 15))
     if path.suffix == ".gz":
-        import gzip
-        with gzip.open(path, "rt", encoding="utf-8") as f:
-            return json.load(f)
+        return json.loads(inflate(path.read_bytes(), 31))
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
@@ -486,6 +496,12 @@ def truedepth_grooves(u: np.ndarray, depth: np.ndarray, bin_mm: float = 0.5) -> 
     return found, {"u_mm": cen.tolist(), "depth_mm": np.nan_to_num(prof).tolist()}
 
 
+def truedepth_factor(fwhm: float) -> float:
+    """real depth / reading for a tyre whose grooves are `fwhm` mm wide at half depth (table TRUEDEPTH_K)."""
+    w, k = zip(*TRUEDEPTH_K)
+    return float(np.interp(fwhm, w, k))
+
+
 def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
     """Same groove across frames. u is relative to each frame's own plane, so frames are shifted against each
     other by a few mm (more if the phone moved): find the shift to the reference frame, then nearest groove."""
@@ -515,7 +531,7 @@ def _match_frames(per: list[list[dict]]) -> list[list[dict]]:
 def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: bool = True) -> dict:
     """iPhone TrueDepth burst (tof-ios). Each frame is measured on its own (no fusing: robust to a phone that moved,
     and the noise is a static pattern anyway) and the per-groove median over frames is corrected for the sensor's
-    width-dependent attenuation (`TRUEDEPTH_W0`). Any number of grooves: interior = first, exterior = last,
+    smoothing (`truedepth_factor`: ~1 for wide grooves, large for narrow ones). Any number of grooves: interior = first, exterior = last,
     centro = the shallowest of the ones in between; all of them in `estrias`."""
     frames = len(caps)
     pick = sorted({int(round(i)) for i in np.linspace(0, frames - 1, min(frames, TRUEDEPTH_MAX_FRAMES))})
@@ -536,7 +552,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
             warnings.append(f"Captura descartada ({type(e).__name__}).")
     groups = _match_frames(per) if any(per) else []
     width = float(np.median([np.median([q["fwhm_mm"] for q in g]) for g in groups])) if groups else 0.0
-    factor = 1.0 + TRUEDEPTH_W0 / width if corregir and width > 0 else 1.0
+    factor = truedepth_factor(width) if corregir and width > 0 else 1.0
     gs = []
     for g in groups:
         vals = factor * np.array([q["peak_mm"] for q in g])
@@ -576,12 +592,15 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
            "estrias": [{"profundidad_mm": round(q["depth"], 1), "lectura_mm": round(q["peak"], 1),
                         "ancho_mm": round(q["fwhm"], 1)} for q in gs]}
     if corregir:
-        out["calibracion"] = {"sensor": "truedepth", "w0_mm": TRUEDEPTH_W0, "neumaticos": TRUEDEPTH_TYRES,
+        out["calibracion"] = {"sensor": "truedepth", "modelo": "simulacion", "neumaticos": TRUEDEPTH_TYRES,
                               "ancho_mm": round(width, 1), "factor": round(factor, 2), "lectura_mm": raw}
-        if TRUEDEPTH_TYRES < 3:
+        if factor > 1.25:
+            out["confianza"] = min(out["confianza"], 0.4)
+            out["avisos"].append(f"Estrías estrechas (~{width:.0f} mm): el sensor Face ID las suaviza y la corrección "
+                                 f"es grande (×{factor:.2f}); medida orientativa.".replace(".", ",", 1))
+        else:
             out["confianza"] = min(out["confianza"], 0.5)
-            out["avisos"].append("Profundidad corregida con la calibración del sensor del iPhone (ajustada con "
-                                 f"{TRUEDEPTH_TYRES} neumáticos): orientativa.")
+            out["avisos"].append("Medida con el sensor de profundidad Face ID del iPhone: orientativa (±1 mm).")
     try:
         zones = [z for z in ZONES if final[z] is not None]
         fr = next(i for i in pick if all(i in chosen[z]["members"] for z in zones))  # a frame with all of them
@@ -942,8 +961,8 @@ def medir_archivo(path, exterior_right: bool = True, corregir: bool = True) -> d
 
 
 def truedepth_gain(folder) -> dict:
-    """Fit `TRUEDEPTH_W0` (real = P · (1 + W0 / FWHM)) on every TrueDepth capture in `folder` with caliper/gauge truth
-    in `medidas.csv`; every tyre weighs the same. With >= 2 tyres: leave-one-tyre-out error (W0 fitted without it)."""
+    """Error of the TrueDepth route on every capture of `folder` with caliper/gauge truth in `medidas.csv`
+    (nothing is fitted: the correction comes from the simulated sensor, see TRUEDEPTH_K). Per tyre: MAE and bias."""
     import csv
     folder = Path(folder)
     truth: dict = {}
@@ -956,7 +975,7 @@ def truedepth_gain(folder) -> dict:
                         float(str(row["mm_real"]).replace(",", ".")))
                 except ValueError:
                     pass
-    data = []  # (tyre, peak, fwhm, real)
+    errs: dict = {}
     for f in sorted(folder.iterdir()):
         t = truth.get(_stem(f.name))
         if not t or not f.name.endswith(CAPTURE_EXT):
@@ -964,40 +983,17 @@ def truedepth_gain(folder) -> dict:
         caps = load_captures(f)
         if not (is_truedepth(caps) and is_burst(caps)):
             continue
-        r = medir_truedepth(caps, corregir=False)
-        tyre = _stem(f.name).split("_")[0]
+        r = medir_truedepth(caps)
         real = float(np.median(t))  # every groove of these tyres has the same manual depth
-        gs = r.get("estrias", [])
-        width = float(np.median([g["ancho_mm"] for g in gs])) if gs else 0.0
-        for g in gs:
-            data.append((tyre, g["lectura_mm"], width, real))
-            print(f"{f.name:<28} read {g['lectura_mm']:.1f}  width {width:>4.1f}  real {real:.1f}  "
-                  f"now {g['lectura_mm'] * (1 + TRUEDEPTH_W0 / width) - real:+.2f}")
-    if not data:
-        print("no TrueDepth capture with truth")
-        return {}
-    tyres = sorted({q[0] for q in data})
-    P, W, R = (np.array([q[i] for q in data]) for i in (1, 2, 3))
-    T = np.array([q[0] for q in data])
-    wt = np.array([1.0 / (T == t).sum() for t in T])
-
-    def fit(m):  # weighted least squares of real - P = W0 · P / FWHM
-        x = P[m] / W[m]
-        return float((wt[m] * x * (R[m] - P[m])).sum() / (wt[m] * x * x).sum())
-
-    w0 = fit(np.ones(len(P), bool))
-    err = P * (1 + w0 / W) - R
-    out = {"w0": round(w0, 2), "tyres": len(tyres), "grooves": len(P), "mae_fit_mm": round(float(np.abs(err).mean()), 2),
-           "worst_mm": round(float(np.abs(err).max()), 2)}
-    if len(tyres) >= 2:
-        loo = np.zeros(len(P))
-        for t in tyres:
-            m = T == t
-            loo[m] = P[m] * (1 + fit(~m) / W[m]) - R[m]
-        out["leave_one_tyre_out"] = {t: {"mae_mm": round(float(np.abs(loo[T == t]).mean()), 2),
-                                         "bias_mm": round(float(loo[T == t].mean()), 2),
-                                         "worst_mm": round(float(np.abs(loo[T == t]).max()), 2)} for t in tyres}
-    print(out)
+        k = (r.get("calibracion") or {}).get("factor", 1.0)
+        for g in r.get("estrias", []):
+            errs.setdefault(_stem(f.name).split("_")[0], []).append(g["profundidad_mm"] - real)
+            print(f"{f.name:<26} read {g['lectura_mm']:.1f} x{k:.2f} = {g['profundidad_mm']:.1f}   caliper {real:.1f}   "
+                  f"error {g['profundidad_mm'] - real:+.1f}")
+    out = {t: {"grooves": len(e), "mae_mm": round(float(np.mean(np.abs(e))), 2), "bias_mm": round(float(np.mean(e)), 2),
+               "worst_mm": round(float(np.max(np.abs(e))), 2)} for t, e in errs.items()}
+    for t, v in out.items():
+        print(t, v)
     return out
 
 
