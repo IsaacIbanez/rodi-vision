@@ -1,0 +1,188 @@
+{
+ "video": "elisenda.mp4",
+ "analisis": null,
+ "matricula": "6494 MGP",
+ "vehiculo": "Toyota Corolla Touring Sports (blanco)",
+ "origen": "forma",
+ "unidades": "m",
+ "modelo": "modelo.glb",
+ "modelo_bytes": 155556,
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "metodo": "T-175: semi-abstract body fitted to the VGGT point cloud (height and width profiles per slice, symmetry-completed), real dimensions of the model, not a scan",
+ "dimensiones_m": {
+  "largo": 4.65,
+  "ancho": 1.79,
+  "alto": 1.46,
+  "fuente": "ficha del modelo"
+ },
+ "perfil": {
+  "maletero": 0.5,
+  "fin_luna_trasera": -0.46,
+  "inicio_techo": -0.34,
+  "fin_techo": -0.05,
+  "fin_parabrisas": 0.36,
+  "capo": 0.612
+ },
+ "pines": [
+  {
+   "id": 1,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "golpe",
+   "gravedad": "media",
+   "xyz": [
+    2.335,
+    0.0,
+    0.406
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "frame": "../frames/01.jpg",
+   "t": 0.0,
+   "descripcion": "Hundimiento y deformación en la esquina inferior izquierda del parachoques"
+  },
+  {
+   "id": 2,
+   "pieza": "llanta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    1.439,
+    0.878,
+    0.324
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "../frames/02.jpg",
+   "t": 4.0,
+   "descripcion": "Raspadura superficial en el borde de la llanta"
+  },
+  {
+   "id": 3,
+   "pieza": "llanta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    -1.439,
+    0.825,
+    0.324
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "../frames/03.jpg",
+   "t": 14.8,
+   "descripcion": "Raspadura y arañazos en los radios y borde de la llanta"
+  },
+  {
+   "id": 4,
+   "pieza": "aleta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "xyz": [
+    -1.633,
+    0.903,
+    0.608
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "../frames/04.jpg",
+   "t": 18.6,
+   "descripcion": "Abolladura hundida con deformación en la chapa"
+  },
+  {
+   "id": 5,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "xyz": [
+    -2.335,
+    0.0,
+    0.406
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "frame": "../frames/05.jpg",
+   "t": 21.9,
+   "descripcion": "Hundimiento y deformación leve en la parte baja del paragolpes trasero"
+  },
+  {
+   "id": 6,
+   "pieza": "aleta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "abolladura",
+   "gravedad": "media",
+   "xyz": [
+    -1.633,
+    -0.903,
+    0.608
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "../frames/06.jpg",
+   "t": 24.4,
+   "descripcion": "Abolladura en la esquina inferior derecha del paso de rueda"
+  },
+  {
+   "id": 7,
+   "pieza": "llanta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    -1.439,
+    -0.825,
+    0.324
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "../frames/07.jpg",
+   "t": 29.4,
+   "descripcion": "Rasguño superficial en el borde de la llanta"
+  },
+  {
+   "id": 8,
+   "pieza": "llanta_delantera_derecha",
+   "lado": "derecha",
+   "tipo": "llanta_rascada",
+   "gravedad": "leve",
+   "xyz": [
+    1.439,
+    -0.878,
+    0.324
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "../frames/08.jpg",
+   "t": 48.7,
+   "descripcion": "Raspones y arañazos leves en el borde de la llanta de aleación"
+  }
+ ]
+}

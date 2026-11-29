@@ -34,10 +34,18 @@ def publicar(video: str) -> dict:
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src / "reconstruccion.glb", dst / "reconstruccion.glb")
     shutil.copy2(src / "pines_reconstruccion.json", dst / "pines_reconstruccion.json")
+    forma = src / "forma"   # T-175/T-176: app's semi-abstract shape (Track B contract)
+    if (forma / "modelo.glb").exists():
+        (dst / "forma").mkdir(exist_ok=True)
+        shutil.copy2(forma / "modelo.glb", dst / "forma" / "modelo.glb")
+        shutil.copy2(forma / "pines.json", dst / "forma" / "pines.json")
     idx_path = APP / "indice.json"
     idx = json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists() else []
     entrada = {"clave": video, "firma": firma(video), "glb": f"{video}/reconstruccion.glb",
-               "pines": f"{video}/pines_reconstruccion.json", "licencia": doc.get("metodo", "VGGT, research model, demo only")}
+               "pines": f"{video}/pines_reconstruccion.json",
+               **({"forma": f"{video}/forma/modelo.glb", "forma_pines": f"{video}/forma/pines.json"}
+                  if (dst / "forma" / "modelo.glb").exists() else {}),
+               "licencia": doc.get("metodo", "VGGT, research model, demo only")}
     idx = [e for e in idx if e.get("clave") != video] + [entrada]
     idx_path.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
     qa = pines_reales.qa(doc)
