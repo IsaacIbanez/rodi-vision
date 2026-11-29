@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 03:01
-- **Latido:** 2026-11-29 03:01 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. 3D tab now has 3 views (real VGGT reconstruction, symmetry/reference layers T-173, semi-abstract 'Forma' T-175/T-176) for jordi, sergi, elisenda. Tarjeta frontend on main; n12 continues T-167 (review screen + ticket report pushed). N3 Face ID button opens RodiDepth directly (3811a88) — Isaac must re-sideload the new IPA. Free on the board: T-171 (demo script venv check), T-174 (Commercial VGGT for 4 cars), T-177 (L5 clean-clone delivery check, prio 1), T-178 (3D tab smoke + weight). In progress: T-165, T-167 (n12), T-175 (app), T-120 run 2 (~09:00).
+- **Actualizado:** 2026-11-29 03:13
+- **Latido:** 2026-11-29 03:13 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. Tarjeta restyle complete on main (T-167 done, n12). 3D tab: point cloud is the view again (Nil, T-179), Forma removed. L5 clean-clone delivery check done (T-177, n3). Free on the board: T-180 (delivery docs final pass + pitch, prio 1, app/n12), T-174 (Commercial VGGT for 4 cars, app/n3), T-171 (demo script venv check). In progress: T-178, T-179 (n3data), T-165 step 4 waits for Isaac, T-120 run 2 (~09:00). Humans: real-phone check of the in-app viewfinder + RodiDepth button (Isaac, new IPA).
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
