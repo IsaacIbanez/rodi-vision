@@ -118,5 +118,10 @@ Opcionales por daño (estilo ficha de Rodi, D-012): `zona`, `seguridad` (`alta|m
   clean car), with `parcial` some frame batches failed and `danos` holds what was found.
 - `motivo` (only when `analisis` is not `completo`): `sin_cuota | sin_clave | sin_conexion | video_ilegible | error`.
 - `motor_usado`: provider/model that answered (`ninguno` when nothing ran) · `tiempo_s`: seconds spent.
+- `modelo3d` (T-154/T-156): `{glb, pines, origen}` — URLs relative to the server (like `frame`) of a rotatable car
+  model and the damage pins (`pines.json`: `[{id, pieza, lado, tipo, gravedad, xyz, normal, frame, t,
+  descripcion}]`, metres, +X front, +Y car's left, +Z up; thumbnails relative to that folder). `origen: "generico"`
+  = a generic car body with the real damages placed by part + side (not a scan of this car); `"reconstruccion"`
+  if a real reconstruction exists. Present also with 0 damages; absent when `analisis` is `no_disponible`.
 - `pieza` uses the canonical vocabulary of `nivel5/postproceso.py` (one name per part; the example above is
   illustrative).

@@ -482,3 +482,6 @@
   optional retake signal `repetir` / `motivo_repetir` / `altura_texto_px` when no valid size was read; the Level 3
   Face ID `calibracion` block is now `{sensor, modelo, neumaticos, ancho_mm, factor, lectura_mm}` (all optional).
   Both written in `docs/CONTRATOS.md`. Additive: nothing existing changes.
+- **Addendum 2026-11-29 01:24 (orq, D-037; requested by `n3data` T-156):** Level 5 may return the optional root
+  field `modelo3d` `{glb, pines, origen}` (3D car model + damage pins, Isaac's idea, T-154). Written in
+  `docs/CONTRATOS.md`. Additive.
