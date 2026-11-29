@@ -122,23 +122,6 @@
   },
   {
    "id": 8,
-   "pieza": "llanta_delantera_derecha",
-   "lado": "derecha",
-   "tipo": "llanta_rascada",
-   "gravedad": "leve",
-   "descripcion": "rozaduras en el borde de la llanta",
-   "zona": "borde exterior",
-   "timestamp_s": 17.3,
-   "t_ini": 17.3,
-   "t_fin": 18.1,
-   "frame": "frames/03a86a35c3b4/08_0173.jpg",
-   "confianza": 0.9,
-   "seguridad": "alta",
-   "vistas": 2,
-   "donde_se_ve": "0:17-0:18"
-  },
-  {
-   "id": 9,
    "pieza": "faro_delantero_derecho",
    "lado": "derecha",
    "tipo": "optica_opaca",
@@ -155,7 +138,7 @@
    "donde_se_ve": "0:20-0:25"
   },
   {
-   "id": 10,
+   "id": 9,
    "pieza": "parachoques_delantero",
    "lado": "delante",
    "tipo": "rayon",
@@ -176,7 +159,7 @@
    "verificacion": "La zona presenta una deformación visual causada por el reflejo de la luz y la curvatura natural del diseño del parachoques, no hay evidencia de daño estructural."
   },
   {
-   "id": 11,
+   "id": 10,
    "pieza": "faro_delantero_izquierdo",
    "lado": "izquierda",
    "tipo": "optica_opaca",
@@ -220,5 +203,5 @@
    "t_fin": 27.0
   }
  ],
- "tiempo_s": 25.8
+ "tiempo_s": 37.5
 }

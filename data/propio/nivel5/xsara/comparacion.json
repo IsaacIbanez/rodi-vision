@@ -1,40 +1,5 @@
 {
- "nuevos": [
-  {
-   "id": 2,
-   "pieza": "capo",
-   "lado": "delante",
-   "tipo": "pintura",
-   "gravedad": "leve",
-   "descripcion": "desconchado o falta de barniz en la pintura",
-   "zona": "zona superior izquierda",
-   "timestamp_s": 0.2,
-   "t_ini": 0.2,
-   "t_fin": 0.2,
-   "frame": "frames/03a86a35c3b4/02_0002.jpg",
-   "confianza": 0.8,
-   "seguridad": "media-alta",
-   "vistas": 1,
-   "donde_se_ve": "0:00-0:00"
-  },
-  {
-   "id": 3,
-   "pieza": "puerta_trasera_izquierda",
-   "lado": "izquierda",
-   "tipo": "rayon",
-   "gravedad": "leve",
-   "descripcion": "rayada horizontal en la moldura protectora",
-   "zona": "parte central de la puerta",
-   "timestamp_s": 4.0,
-   "t_ini": 4.0,
-   "t_fin": 4.0,
-   "frame": "frames/03a86a35c3b4/03_0040.jpg",
-   "confianza": 0.9,
-   "seguridad": "alta",
-   "vistas": 1,
-   "donde_se_ve": "0:04-0:04"
-  }
- ],
+ "nuevos": [],
  "agravados": [
   {
    "id": 1,
@@ -74,7 +39,7 @@
    "gravedad_antes": "leve"
   },
   {
-   "id": 11,
+   "id": 10,
    "pieza": "faro_delantero_izquierdo",
    "lado": "izquierda",
    "tipo": "optica_opaca",
@@ -147,23 +112,6 @@
   },
   {
    "id": 8,
-   "pieza": "llanta_delantera_derecha",
-   "lado": "derecha",
-   "tipo": "llanta_rascada",
-   "gravedad": "leve",
-   "descripcion": "rozaduras en el borde de la llanta",
-   "zona": "borde exterior",
-   "timestamp_s": 17.3,
-   "t_ini": 17.3,
-   "t_fin": 18.1,
-   "frame": "frames/03a86a35c3b4/08_0173.jpg",
-   "confianza": 0.9,
-   "seguridad": "alta",
-   "vistas": 2,
-   "donde_se_ve": "0:17-0:18"
-  },
-  {
-   "id": 9,
    "pieza": "faro_delantero_derecho",
    "lado": "derecha",
    "tipo": "optica_opaca",
@@ -180,7 +128,7 @@
    "donde_se_ve": "0:20-0:25"
   },
   {
-   "id": 10,
+   "id": 9,
    "pieza": "parachoques_delantero",
    "lado": "delante",
    "tipo": "rayon",
@@ -199,6 +147,42 @@
     "parachoques_delantero"
    ],
    "verificacion": "La zona presenta una deformación visual causada por el reflejo de la luz y la curvatura natural del diseño del parachoques, no hay evidencia de daño estructural."
+  },
+  {
+   "id": 2,
+   "pieza": "capo",
+   "lado": "delante",
+   "tipo": "pintura",
+   "gravedad": "leve",
+   "descripcion": "desconchado o falta de barniz en la pintura",
+   "zona": "zona superior izquierda",
+   "timestamp_s": 0.2,
+   "t_ini": 0.2,
+   "t_fin": 0.2,
+   "frame": "frames/03a86a35c3b4/02_0002.jpg",
+   "confianza": 0.8,
+   "seguridad": "media-alta",
+   "vistas": 1,
+   "donde_se_ve": "0:00-0:00",
+   "visto_en_entrada": true
+  },
+  {
+   "id": 3,
+   "pieza": "puerta_trasera_izquierda",
+   "lado": "izquierda",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "descripcion": "rayada horizontal en la moldura protectora",
+   "zona": "parte central de la puerta",
+   "timestamp_s": 4.0,
+   "t_ini": 4.0,
+   "t_fin": 4.0,
+   "frame": "frames/03a86a35c3b4/03_0040.jpg",
+   "confianza": 0.9,
+   "seguridad": "alta",
+   "vistas": 1,
+   "donde_se_ve": "0:04-0:04",
+   "visto_en_entrada": true
   }
  ],
  "desaparecidos": [
@@ -221,24 +205,7 @@
    "verificacion": "Se observa una deformación física y una irregularidad en la superficie del plástico del parachoques en la esquina inferior, consistente con un impacto."
   },
   {
-   "id": 3,
-   "pieza": "llanta_trasera_izquierda",
-   "lado": "izquierda",
-   "tipo": "llanta_rascada",
-   "gravedad": "leve",
-   "descripcion": "rozaduras en el borde de la llanta",
-   "zona": "borde exterior",
-   "timestamp_s": 4.0,
-   "t_ini": 4.0,
-   "t_fin": 4.0,
-   "frame": "frames/161a26732d72/03_0040.jpg",
-   "confianza": 0.8,
-   "seguridad": "media-alta",
-   "vistas": 1,
-   "donde_se_ve": "0:04-0:04"
-  },
-  {
-   "id": 5,
+   "id": 4,
    "pieza": "aleta_delantera_derecha",
    "lado": "derecha",
    "tipo": "abolladura",
@@ -256,7 +223,7 @@
    "verificacion": "Se observa una irregularidad en la curvatura de la chapa sobre el paso de rueda que no corresponde con el diseño original ni con un reflejo."
   },
   {
-   "id": 9,
+   "id": 8,
    "pieza": "rejilla",
    "lado": "delante",
    "tipo": "rotura",
@@ -273,7 +240,7 @@
    "donde_se_ve": "0:16-0:16"
   },
   {
-   "id": 10,
+   "id": 9,
    "pieza": "parachoques_delantero",
    "lado": "delante",
    "tipo": "golpe",
@@ -291,7 +258,7 @@
    "verificacion": "La placa de matrícula presenta una deformación física evidente en su parte central, indicando un impacto directo en esa zona."
   },
   {
-   "id": 13,
+   "id": 11,
    "pieza": "estribo_derecho",
    "lado": "derecha",
    "tipo": "rayon",
@@ -308,7 +275,7 @@
    "donde_se_ve": "0:22-0:22"
   },
   {
-   "id": 14,
+   "id": 12,
    "pieza": "aleta_trasera_derecha",
    "lado": "derecha",
    "tipo": "pintura",
@@ -325,7 +292,5 @@
    "donde_se_ve": "0:27-0:27"
   }
  ],
- "avisos": [
-  "2 daño(s) nuevo(s) respecto a la entrada: revisar con el cliente"
- ]
+ "avisos": []
 }
