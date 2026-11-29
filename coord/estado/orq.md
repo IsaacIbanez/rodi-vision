@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 02:26
-- **Latido:** 2026-11-29 02:26 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. T-154 closed (Track A GO: jordi real VGGT reconstruction, Commercial checkpoint; shown in the app by T-166). Restock for the free L5 roles: T-169 (pin QA on the real reconstruction, prio 1) and T-170 (nivel5 English pass + fast tests, prio 2). In progress: T-165 (n12, N2 D-039 default, 81 % of fields), T-168 (app, other 4 cars on Didac's RTX), T-120 run 2 (~09:00). Free tof-only: T-090, T-098, T-167.
+- **Actualizado:** 2026-11-29 02:43
+- **Latido:** 2026-11-29 02:43 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. 3D: real reconstructions for all 5 Rodi cars (T-154, T-168, T-172 done; jordi, sergi, elisenda in the app's 3D tab). New 'Luma / Tarjeta' frontend on main (6bb5765); T-167 moved to n12 for the rest. D-040 (optional respaldo_local on N2; quote 81 % / 65 % offline). Free on the board: T-170 (nivel5 English), T-171 (demo script venv check), T-173 (3D layer switches), T-174 (Commercial VGGT checkpoint for the 4 cars app ran with CC-BY-NC). In progress: T-165 (n12), T-120 run 2 (~09:00).
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
