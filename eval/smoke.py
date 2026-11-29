@@ -155,7 +155,9 @@ const D = (...p) => path.join(repo, ...p)
   // N2 local only (zero LLM calls), Catalan, N3 guide already seen
   await p.evaluateOnNewDocument(() => { localStorage.setItem('idioma', 'ca'); localStorage.setItem('rodi-guiaN3', '1'); localStorage.setItem('rodi-motorN2', 'local') })
   p.on('pageerror', e => errors.push(e.message))
+  p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 160)) })
   await p.goto(url, { waitUntil: 'networkidle0', timeout: 60000 })
+  const btn = (txt) => p.evaluate(t => { const b = [...document.querySelectorAll('button')].find(b => b.innerText.trim() === t); if (b) b.click(); return !!b }, txt)
   const waitText = (s, ms) => p.waitForFunction(s => document.body.innerText.includes(s), { timeout: ms }, s)
   const principal = () => p.evaluate(() => [...document.querySelectorAll('button.rv-boton.principal')].pop().click())
   await p.type('.rv-matricula input', '1234ABC'); await principal()
@@ -187,12 +189,37 @@ const D = (...p) => path.join(repo, ...p)
   await p.waitForSelector('input[type=file][accept="video/*"]', { timeout: 30000 })
   await (await p.$('input[type=file][accept="video/*"]')).uploadFile(D('data', 'rodi', 'nivel5', VID[run % VID.length]))
   await p.waitForFunction(() => /Fitxa d/.test(document.body.innerText) || /no disponible/i.test(document.body.innerText), { timeout: 240000 }).catch(() => {})
+  // T-162: the 3D tab of the damage sheet (T-157): open it, tap a pin, screenshot, back to the 2D plan
+  let vista3d = 'skip: no damage sheet'
+  if (/Fitxa d/.test(await p.evaluate(() => document.body.innerText))) {
+    if (!(await btn('Vista 3D'))) vista3d = 'nowebgl'
+    else {
+      try {
+        await p.waitForSelector('.rv-ficha3d canvas', { timeout: 30000 })
+        await p.evaluate(() => document.querySelector('.rv-ficha3d canvas').scrollIntoView({ block: 'center' }))   // taps off-screen are lost
+        await new Promise(r => setTimeout(r, 1500))
+        const bb = await (await p.$('.rv-ficha3d canvas')).boundingBox()
+        let hit = false
+        for (let gy = 0.2; gy <= 0.85 && !hit; gy += 0.025)          // pins are ~20 px: a ~9 px grid
+          for (let gx = 0.05; gx <= 0.95 && !hit; gx += 0.025) {
+            await p.mouse.click(bb.x + bb.width * gx, bb.y + bb.height * gy)
+            hit = !!(await p.$('.rv-ficha3d .rv-aviso'))
+          }
+        vista3d = hit ? 'ok' : 'nopin'
+        await p.evaluate(() => document.querySelectorAll('.rv-barra').forEach(e => { e.style.visibility = 'hidden' }))
+        await (await p.$('.rv-ficha3d')).screenshot({ path: path.join(out, `vista3d${run ? '_' + run : ''}.png`) })
+        await p.evaluate(() => document.querySelectorAll('.rv-barra').forEach(e => { e.style.visibility = '' }))
+        await btn('Pla')
+        await p.waitForFunction(() => !document.querySelector('.rv-ficha3d'), { timeout: 10000 })
+      } catch (e) { vista3d = 'error: ' + e.message }
+    }
+  }
   await principal()
   await waitText('Informe al mòbil', 60000)
   const qr = await p.waitForSelector('img[src^="data:image"], canvas', { timeout: 30000 }).then(() => true, () => false)
   await p.screenshot({ path: path.join(out, `smoke_informe${run ? '_' + run : ''}.png`), fullPage: true })
   await b.close()
-  console.log(JSON.stringify({ ok: qr && errors.length === 0, qr, errors }))
+  console.log(JSON.stringify({ ok: qr && errors.length === 0 && !vista3d.startsWith('error'), qr, errors, vista3d }))
 })().catch(e => { console.log(JSON.stringify({ ok: false, error: e.message })); process.exit(1) })
 """
 
@@ -229,7 +256,8 @@ def _reception_ready() -> Optional[tuple[str, str, Path]]:
 
 def _start_reception(url: str, ready: tuple[str, str, Path], run: int = 0) -> subprocess.Popen:
     node, browser, script = ready
-    return subprocess.Popen([node, str(script), url.rstrip("/") + "/", browser, str(ROOT), str(SMOKE_DIR), str(run)],
+    target = url if "?" in url else url.rstrip("/") + "/"   # e.g. http://host/?demo=1 (offline plan B)
+    return subprocess.Popen([node, str(script), target, browser, str(ROOT), str(SMOKE_DIR), str(run)],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=SMOKE_DIR)
 
 
@@ -257,6 +285,24 @@ def reception(url: str) -> None:
                                                  f"screenshot {SMOKE_DIR / 'smoke_informe.png'}")
     else:
         _line("reception (browser)", "FAIL", secs, res.get("error") or f"page errors {res.get('errors')} qr {res.get('qr')}")
+    _line_3d(res.get("vista3d"))
+
+
+def _line_3d(v: Optional[str]) -> None:
+    """T-162: result of the 3D damage tab inside the same reception."""
+    if v is None:
+        return
+    if v == "ok":
+        _line("3D damage tab", "OK", 0.0, f"Vista 3D → canvas → pin tapped → damage card → back to Pla · "
+                                         f"screenshot {SMOKE_DIR / 'vista3d.png'}")
+    elif v == "nowebgl":
+        _line("3D damage tab", "WARN", 0.0, "no WebGL in this headless browser: the app shows only the 2D plan (by design)")
+    elif v == "nopin":
+        _line("3D damage tab", "WARN", 0.0, "3D view loaded but no pin was hit (0 damages, or pins outside the tap grid)")
+    elif v.startswith("skip"):
+        _line("3D damage tab", "SKIP", 0.0, v)
+    else:
+        _line("3D damage tab", "FAIL", 0.0, v)
 
 
 # ------------------------------------------------------------------ endurance (T-144)
@@ -335,7 +381,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--endurance", type=int, default=0, metavar="N",
                     help="T-144: N full receptions back to back (+ --parallel M); server RAM/folders/jobs after each")
     ap.add_argument("--parallel", type=int, default=2, metavar="M", help="receptions at once after --endurance")
+    ap.add_argument("--solo-recepcion", action="store_true",
+                    help="only the browser reception (+3D tab); e.g. --url http://localhost:8061/?demo=1 on a static app")
     args = ap.parse_args(argv)
+    if args.solo_recepcion:
+        print(f"Rodi Vision smoke test (reception only) → {args.url}")
+        reception(args.url)
+        fails = [r for r in RESULTS if r[1] == "FAIL"]
+        print(f"\nVERDICT: {'FAIL' if fails else 'WARN' if any(r[1] == 'WARN' for r in RESULTS) else 'OK'}")
+        return 1 if fails else 0
     if args.endurance:
         if _is_local(args.url):
             import_cache_bundle()
