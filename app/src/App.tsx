@@ -33,6 +33,7 @@ type Proc = 'pend' | 'ok' | 'error'
 export interface Neum {
   datos?: DatosNeumatico; prof?: Profundidad
   procDatos?: Proc; procProf?: Proc
+  procDot?: Proc | 'sin'   // T-188: second close-up photo of the DOT only
   fotoFlanco?: string; fotosBanda: number
 }
 type Neums = Record<Posicion, Neum>
@@ -74,6 +75,7 @@ function restaurarNeums(n: Neums): Neums {
   return Object.fromEntries(POSICIONES.map(p => {
     const x = { ...n[p] }
     if (x.procDatos === 'pend') { x.procDatos = undefined; x.fotoFlanco = undefined }
+    if (x.procDot === 'pend') x.procDot = undefined
     else if (x.fotoFlanco?.startsWith('blob:')) x.fotoFlanco = 'restaurada'
     if (x.procProf === 'pend') { x.procProf = undefined; x.fotosBanda = 0 }
     return [p, x]
@@ -138,10 +140,28 @@ function Asistente() {
   const vigente = (clave: string, n: number) => peticiones[clave] === n
   const lanzarFlanco = (pos: Posicion, f: File) => {
     const clave = `${pos}:flanco`, n = nuevaPeticion(clave)
-    cambiar(pos, { fotoFlanco: URL.createObjectURL(f), procDatos: 'pend' })
+    cambiar(pos, { fotoFlanco: URL.createObjectURL(f), procDatos: 'pend', procDot: undefined })
     api.leerFlanco(f).then(
       r => { if (vigente(clave, n)) cambiar(pos, { datos: r, procDatos: 'ok' }) },
       e => { console.error(e); if (vigente(clave, n)) cambiar(pos, { procDatos: 'error' }) })
+  }
+  // T-188: close-up DOT photo. Same /api/n2 reading; only the DOT fields are taken, the size already read stays.
+  const lanzarDot = (pos: Posicion, f: File) => {
+    const clave = `${pos}:dot`, n = nuevaPeticion(clave)
+    cambiar(pos, { procDot: 'pend' })
+    api.leerFlanco(f).then(
+      r => {
+        if (!vigente(clave, n)) return
+        setNeums(ns => {
+          const d = ns[pos].datos
+          if (!d || !r.dot?.anyo) return { ...ns, [pos]: { ...ns[pos], procDot: 'sin' } }
+          const avisos = [...(d.avisos ?? []).filter(a => !/DOT/i.test(a)), ...(r.avisos ?? []).filter(a => /años|anys/i.test(a))]
+          const datos = { ...d, dot: r.dot, dot_fecha: r.dot_fecha, dot_completo: r.dot_completo, avisos,
+            acuerdo: d.acuerdo && r.acuerdo ? { ...d.acuerdo, dot: r.acuerdo.dot } : d.acuerdo }
+          return { ...ns, [pos]: { ...ns[pos], datos, procDot: 'ok' } }
+        })
+      },
+      e => { console.error(e); if (vigente(clave, n)) cambiar(pos, { procDot: 'error' }) })
   }
   const fotosBanda = useRef<Partial<Record<Posicion, File[]>>>({}).current
   // D-030: the tread photo is the wear-indicator photo; it is sent as `testigo` with its
@@ -207,9 +227,9 @@ function Asistente() {
         </section>
         <Barra><button className="rv-boton principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}<Icono n="flecha" /></button></Barra>
       </>}
-      {recepcion && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]} neums={neums} onFlancoDe={lanzarFlanco}
+      {recepcion && paso.k === 'captura' && <PasoCaptura key={paso.pos} pos={paso.pos} n={neums[paso.pos]} neums={neums} onFlancoDe={lanzarFlanco} onDotDe={lanzarDot}
         onFlanco={f => lanzarFlanco(paso.pos, f)} onBanda={(f, t, e, x, a) => lanzarBanda(paso.pos, f, t, e, x, a)} onSiguiente={avanzar} />}
-      {recepcion && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} onFlancoDe={lanzarFlanco} />}
+      {recepcion && paso.k === 'revision' && <PasoRevision neums={neums} cambiar={cambiar} onOk={avanzar} onFlancoDe={lanzarFlanco} onDotDe={lanzarDot} />}
       {recepcion && paso.k === 'video' && <PasoVideo onOk={d => { setDanos(d); avanzar() }} />}
       {recepcion && paso.k === 'informe' && <PasoInforme veh={veh} danos={danos} seg={seg} n5={n5} onNueva={nueva} onIdioma={cambiarIdioma} />}
     </div>
@@ -247,6 +267,25 @@ function AvisosRepetir({ neums, posiciones, onFlanco }: { neums: Neums; posicion
         visor={datosVisor(p, t('visorFlanco'), t('ayudaFlancoCorta'))} />
       <p className="rv-ayuda">{t('repManual')}</p>
     </Aviso>)}</>
+}
+
+// T-188: the size was read but not the DOT date. The full DOT (week + year) is stamped on ONE sidewall only,
+// so offer a close-up photo of the DOT (either side); its date is merged into the same wheel.
+const faltaDot = (n: Neum) => n.procDatos === 'ok' && !!n.datos && n.datos.origen !== 'manual' && !!medidaTexto(n.datos) && !n.datos.dot?.anyo
+function AvisosDot({ neums, posiciones, onDot }: { neums: Neums; posiciones: Posicion[]; onDot: (p: Posicion, f: File) => void }) {
+  const lista = posiciones.filter(p => faltaDot(neums[p]) || neums[p].procDot === 'pend')
+  if (!lista.length) return null
+  return <>{lista.map(p => {
+    const n = neums[p]
+    return <Aviso key={p} icono="camara">
+      <p><b>{p} · {nombrePos(p)}</b>: {t('dotFalta')}</p>
+      {n.procDot === 'pend' ? <Procesando>{t('leyendo')}</Procesando> : <>
+        <p className="rv-ayuda">{n.procDot === 'sin' ? t('dotOtraVez') : n.procDot === 'error' ? t('errorRed') : t('dotPista')}</p>
+        <Foto className="rv-boton secundario" texto={<><Icono n="camara" />{t('fotoDot')}</>} onFoto={f => onDot(p, f)}
+          visor={datosVisor(p, t('dotPista'))} />
+      </>}
+    </Aviso>
+  })}</>
 }
 
 // ---------------------------------------------------------------- ajustes (D-019)
@@ -337,8 +376,8 @@ const dotTexto = (d: DatosNeumatico) =>
   d.dot?.semana && d.dot.anyo ? `${String(d.dot.semana).padStart(2, '0')}${String(d.dot.anyo % 100).padStart(2, '0')}` : ''
 
 // ---------------------------------------------------------------- captura (1 pantalla por neumático)
-function PasoCaptura({ pos, n, neums, onFlancoDe, onFlanco, onBanda, onSiguiente }: {
-  pos: Posicion; n: Neum; neums: Neums; onFlancoDe: (p: Posicion, f: File) => void; onFlanco: (f: File) => void; onBanda: (fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => void; onSiguiente: () => void
+function PasoCaptura({ pos, n, neums, onFlancoDe, onDotDe, onFlanco, onBanda, onSiguiente }: {
+  pos: Posicion; n: Neum; neums: Neums; onFlancoDe: (p: Posicion, f: File) => void; onDotDe: (p: Posicion, f: File) => void; onFlanco: (f: File) => void; onBanda: (fs: File[], testigo?: File, estria?: Zona, escaneo?: object, apoyado?: boolean) => void; onSiguiente: () => void
 }) {
   const [hecho, setHecho] = useState({ flanco: !!n.fotoFlanco || n.procDatos === 'ok', banda: n.fotosBanda > 0 || n.procProf === 'ok' })
   // Autoavance: con las dos fotos hechas, pasa solo al siguiente neumático.
@@ -366,6 +405,7 @@ function PasoCaptura({ pos, n, neums, onFlancoDe, onFlanco, onBanda, onSiguiente
           </span>
         </>} />
       <AvisosRepetir neums={neums} posiciones={[pos, ...POSICIONES.filter(p => p !== pos)]} onFlanco={onFlancoDe} />
+      <AvisosDot neums={neums} posiciones={[pos]} onDot={onDotDe} />
       <h3 className="rv-subtitulo">{t('dibujoTitulo')}</h3>
       {hecho.banda
         ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
@@ -382,7 +422,7 @@ function PasoCaptura({ pos, n, neums, onFlancoDe, onFlanco, onBanda, onSiguiente
 }
 
 // ---------------------------------------------------------------- revisión de los 4 neumáticos
-function PasoRevision({ neums, cambiar, onOk, onFlancoDe }: { neums: Neums; cambiar: (p: Posicion, c: Partial<Neum>) => void; onOk: () => void; onFlancoDe: (p: Posicion, f: File) => void }) {
+function PasoRevision({ neums, cambiar, onOk, onFlancoDe, onDotDe }: { neums: Neums; cambiar: (p: Posicion, c: Partial<Neum>) => void; onOk: () => void; onFlancoDe: (p: Posicion, f: File) => void; onDotDe: (p: Posicion, f: File) => void }) {
   const [editando, setEditando] = useState<Posicion>()
   const pendientes = POSICIONES.filter(p => neums[p].procDatos === 'pend' || neums[p].procProf === 'pend').length
   const modelo = POSICIONES.map(p => neums[p].datos).find(d => d && medidaTexto(d))
@@ -397,6 +437,7 @@ function PasoRevision({ neums, cambiar, onOk, onFlancoDe }: { neums: Neums; camb
       {pendientes > 0 && <Procesando>{t('procesando')} ({pendientes})…</Procesando>}
       {faltan.length > 0 && !pendientes && <Aviso tipo="error">{t('faltanDatos')} {faltan.join(', ')}</Aviso>}
       <AvisosRepetir neums={neums} posiciones={POSICIONES} onFlanco={onFlancoDe} />
+      <AvisosDot neums={neums} posiciones={POSICIONES} onDot={onDotDe} />
       {modelo && sinMedida.length > 0 && sinMedida.length < 4 &&
         <button className="rv-boton secundario" onClick={() => sinMedida.forEach(p => cambiar(p, { datos: { ...modelo, dot: null, origen: 'manual', avisos: [], confianza: 1 } }))}>
           {t('copiarMedida')} ({medidaTexto(modelo)})</button>}
