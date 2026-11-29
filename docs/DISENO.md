@@ -22,7 +22,8 @@ Isaac dio el visto bueno a la dirección visual el 28-11 ("de momento; iremos ac
 
 ## Decisiones de diseño
 - El amarillo significa «ahora toca esto»: un solo elemento amarillo tocable por pantalla; la acción
-  principal va en una barra fija abajo (pulgar).
+  principal va en una barra fija abajo (pulgar). **Desde T-167 (2026-11-29) es la píldora negra con el círculo
+  amarillo**, dentro de una cápsula blanca flotante: ver la sección «Luma / Tarjeta» al final.
 - Semáforo de Rodi con color + palabra + icono; rojo y verde oscurecidos para cumplir AA con texto blanco
   (`#c8281e`, `#197a3e`); naranja `#f26a1b` y amarillo con texto oscuro.
 - Fira Sans para todo; Fira Mono solo para lo grabado en el coche (medida, DOT, matrícula, DI/DD/TI/TD).
@@ -56,3 +57,44 @@ Isaac dio el visto bueno a la dirección visual el 28-11 ("de momento; iremos ac
 - Pendiente: probar una recepción completa en un móvil real con cámara (T-022).
 - Diferencias conscientes con el lienzo: la guía de la moneda conserva los 4 pasos de `i18n.ts` (el lienzo
   propone 3 más cortos) y el QR del informe va a 280 px para que se pueda escanear.
+
+## Luma / Tarjeta — new visual language (Isaac, 2026-11-29 · T-167, tof → n12)
+Isaac's brief verbatim, his three decisions and the reference screens: `docs/diseno_tarjeta/BRIEF.md` and
+`docs/diseno_tarjeta/referencia/Tarjeta-{1-Inicio,2-Captura,3-Resultado,4-Informe}.dc.html`. A change of look,
+not of product: functions, steps, texts, rules, the four-state traffic light and ca/es stay. This section
+**supersedes** the older rules above where they disagree (shadows, yellow button, flat background).
+
+**What changed**
+- Background: warm off-white (`--fondo`) with a top colour wash that fades out in the first third (`.rv-lavado`);
+  neutral = light brand yellow; on the review step it takes the worst tyre's state (`data-lavado`).
+- Cards: white, radius 22 / 28 (`--radio-tarjeta[-lg]`), no border, wide soft shadow (`--sombra-tarjeta[-lg]`);
+  small grid tiles use a thin rule (`--filete`) instead of a shadow. *The old "no shadows" rule no longer holds.*
+- Main action: black pill 64-72 px, white bold text on the left, yellow circle with a black arrow on the right;
+  one per screen; on long screens it floats in a translucent white capsule (`.rv-barra`).
+- Secondary actions: 48 px circles (`--circulo`) or icon rows inside one card separated by rules (`.rv-opciones`).
+- Camera (`visor.tsx` photos, `grabadora.tsx` 360° video): full-screen image, dark translucent capsules with blur
+  (`--capsula-oscura`, `--desenfoque`), 96 px yellow shutter (`.rv-disparador`, stop square while recording),
+  3 px white framing border, progress dots.
+- State pills 30-34 px: soft background + same-tone dark text, solid for the gravest; always colour + word + icon.
+
+**Screen ↔ reference**
+| Reference | Project screen | Notes |
+|---|---|---|
+| Tarjeta-1 Inicio | home (`paso.k === 'inicio'`) | the reference's "Hoy" grid has no equivalent: not added |
+| Tarjeta-2 Captura | `visor.tsx` (in-app viewfinder for sidewall / wear-indicator / retake photos) + `grabadora.tsx` | the viewfinder is the one new function Isaac approved; native camera stays one tap away |
+| Tarjeta-3 Resultado | `PasoRevision` | car from above (`<Planta>`) + 4 corner cards (`<Esquina>`, worst one solid) + legend + **one row per tyre below** (size · DOT · confidence · pencil → editor), Isaac's decision 2 |
+| Tarjeta-4 Informe | `VistaInforme` + `PasoInforme` (also the shared report page) | ticket card: header (brand, date, worst-state pill, plate, summary) · cut · one row per tyre · cut · data grid + recommendations; print / open link as 68 px share circles |
+| derived | capture page, 360° step + 2D/3D damage sheet, settings, exit comparison, quick N3 measure, warnings / processing | same tokens and components; checked at 360 and 412 px |
+
+**Departures from the reference (and why)**
+- Four states (ilegal, cambiar, planificar, correcto) with the project's thresholds and words instead of the
+  reference's three; existing colour tokens instead of the reference's hex values.
+- Photos, not video, on the wheel capture: the shutter takes a photo; only the 360° recorder has a timer + stop.
+- No "Hoy" dashboard on the home screen (the project has no such data).
+- Report data grid shows plate, date + review time and tyres measured; the reference's extra fields do not exist.
+- At ≤ 380 px the header (brand + timer) tightens so the timer stays on one line.
+
+**Checked** (headless Edge, phone viewport, ca): full reception end to end (`scripts/smoke.ps1`, incl. the 3D tab),
+`?demo=1` offline, review / report / recorder / derived screens at 360 and 412 px, 0 page or console errors.
+**Not yet checked:** the in-app viewfinder on a real phone (needs HTTPS: the tunnel URL), contrast measured on the
+translucent capsules over a real camera image.

@@ -1,33 +1,21 @@
-# app/src/ui — capa visual (T-009)
+# app/src/ui — visual layer ("Luma / Tarjeta", T-167)
 
-Diseño aprobado en Claude Design: enlaces y decisiones en `docs/DISENO.md`.
+Design decisions, the reference screens and what changed: `docs/DISENO.md` (section "Luma / Tarjeta") and
+`docs/diseno_tarjeta/BRIEF.md`.
 
-| Archivo | Qué es |
+| File | What it is |
 |---|---|
-| `tokens.css` | Los tokens: colores (AA), espaciado, radios, fuentes. **Ningún color suelto fuera de aquí.** |
-| `rv.css` | Los componentes `rv-*` del sistema de diseño (copia de su `bundle.css`). |
-| `../styles.css` | Viste las clases que ya usa la app (`.principal`, `.foto`, `.rev`…) sin tocar su marcado. |
-| `Icono.tsx` | 24 iconos de trazo: `<Icono n="camara" />` (`t="s"` 18 px, `t="l"` 32 px). Sustituyen a los emoji. |
-| `Semaforo.tsx` | `<Estado>` (píldora), `<Semaforo>` (bloque grande), `<Escala>` (0–8 mm), `<Zonas>` (3 surcos). |
+| `tokens.css` | All tokens: brand / traffic-light colours (AA) and their `-suave` / `-tinta` / `-lavado` variants, spacing, radii (`--radio-tarjeta` 22, `--radio-tarjeta-lg` 28, `--pildora`, `--circulo` 48), shadows (`--sombra-tarjeta[-lg]`, `--sombra-capsula`), translucent capsules and circles (`--capsula-{clara,oscura}`, `--circulo-{claro,oscuro}`, `--desenfoque`), fonts. **No loose colour outside this file.** |
+| `rv.css` | Every `rv-*` component: top wash (`.rv-lavado[data-lavado]`), cards, black-pill `.rv-boton.principal`, floating `.rv-barra`, 48 px `.rv-icono-boton`, state pills, capsule zones, review grid (`.rv-resultado`, `.rv-esquina`, `.rv-planta-*`, `.rv-filas`), ticket report (`.rv-entrada-*`, `.rv-informe-*`, `.rv-datos`), share circles (`.rv-compartir`), camera overlay (`.rv-visor*`, `.rv-disparador`, `.rv-puntos`). |
+| `../styles.css` | Only the base (`.app`, `.ayuda`, `.lados`, print). The old un-prefixed classes (`.foto`, `.rev`, `.pill`…) are gone. |
+| `Icono.tsx` | Stroke icons: `<Icono n="camara" />` (`t="s"` 18 px, `t="l"` 32 px), incl. `volver`, `linterna`, `enlace`. |
+| `Semaforo.tsx` | `<Estado>` (pill), `<Semaforo>`, `<Escala>` (0-8 mm), `<Zonas>` (3 capsule grooves; `lado` mirrors the right-hand tyres), `ICONO_ESTADO`, `mmTexto`. |
 | `Estructura.tsx` | `<Cabecera>`, `<Pasos>`, `<Aviso>`, `<Procesando>`, `<Barra>`. |
+| `Resultado.tsx` | `<Planta>` (car from above, tyres in their state colour, mark on the worst), `<Esquina>` (corner tyre card), `<Puntos>` (camera progress dots). |
 
-## Estado
-- Hecho solo con CSS (ya se ve): cabecera, pasos, botones, placa de matrícula, fotos por hacer, guía de la
-  tarjetas de revisión, avisos, ficha de daños, informe, ajustes e icono del motor (D-019).
-- Pendiente de tocar el marcado (archivos de pantalla, no de esta tarea):
-
-| Dónde | Cambio | Componente |
-|---|---|---|
-| `reglas.ts` | `COLOR`: ilegal `#c8281e`, cambiar `#f26a1b`, correcto `#197a3e`; `COLOR_TEXTO`: cambiar y planificar `#1f2023` (AA) | — |
-| `ficha.tsx` | `COLOR_MARCA`: nuevo `#c8281e`, agravado `#f26a1b` (texto `#1f2023`), ya `#5f6167` | — |
-| `App.tsx` cabecera | sustituir `<header>` | `<Cabecera>` |
-| `App.tsx` progreso | sustituir `.progreso` (añade «procesando» con rayas, D-017) | `<Pasos>` |
-| `App.tsx` `TarjetaNeum`, `medidaN3.tsx` | `.pill` → `<Estado>`; texto «6.2 · 5.9 · 4.1» → `<Zonas compacta>`; `.semaforo` + `.n3-mm` → `<Semaforo>` + `<Escala>` + `<Zonas>` | `Semaforo.tsx` |
-| `i18n.ts` y marcado | quitar emoji (📷 🎥 🖨 📱 🚗 📏 ✏️ ⚠ ⏱ ↺ ⚙) y poner `<Icono>` | `Icono.tsx` |
-| pantallas | acción principal dentro de `<Barra>` al final de la pantalla | `<Barra>` |
-
-## Reglas rápidas
-- Un solo elemento amarillo tocable por pantalla: el botón `principal` o la foto que toca.
-- El semáforo lleva siempre color + palabra + icono. mm con coma y un decimal (`mmTexto`).
-- Fira Mono solo para lo grabado en el coche: medida, DOT, matrícula, DI/DD/TI/TD.
-- Todo lo que se toca mide ≥ 44 px; botones y campos, 56 px.
+## Quick rules
+- One main action per screen: the black pill with the yellow circle (or the photo that is due, styled the same).
+- The state is always colour + word + icon. mm with a decimal comma and one decimal (`mmTexto`).
+- Fira Sans everywhere; Fira Mono only for what is engraved or printed on the car: size, DOT, plate, DI/DD/TI/TD.
+- Everything tappable ≥ 44 px; buttons and fields ≥ 56 px; text contrast ≥ 4.5:1, also on translucent capsules.
+- No new animations; respect `prefers-reduced-motion`.
