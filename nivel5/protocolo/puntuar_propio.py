@@ -28,7 +28,10 @@ def _base(p: str) -> str:
 def _matches(truth_row: dict, det: dict) -> bool:
     from nivel5.evaluar import pieza_real
     part, side = pieza_real(truth_row["pieza"], truth_row.get("lado") or "")
-    return _base(det.get("pieza") or "") == _base(part) and (det.get("lado") == side or side is None)
+    # headlights / tail lights: the part list files them under front/rear, limpiar() under the side of their name
+    # (T-197) — the full part name already says which one it is
+    return _base(det.get("pieza") or "") == _base(part) and (det.get("lado") == side or side is None
+                                                            or det.get("pieza") == part)
 
 
 def score(folder: Path, clean: bool = True, detect=None) -> dict:
