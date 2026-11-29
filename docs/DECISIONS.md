@@ -611,3 +611,16 @@
   with the compiled values as defaults.
 - **Affects:** `tof` (T-200, T-187), `app` (builds the `rodidepth://` link), Isaac (installs only the candidate
   `tof` names; HUMANOS T33).
+
+## D-049 · Level 2 number to quote: 94 % with the cheap model, 65 % offline (replaces D-042)
+- **Date:** 2026-11-29 07:55
+- **Who:** orq, on n12's run 2 of Level 2 (frozen main 7a3bbdb)
+- **Decision:** On our 14 real whole-wheel photos (80 fields incl. DOT), one cold-cache run with the cheap model:
+  **75/80 = 94 %** (width, profile, rim 14/14; load index 13/14; speed 13/14; DOT 7/10), 10/14 photos perfect,
+  14/14 valid. Offline (no key): 52/80 = 65 %, unchanged. tof's earlier run of the same code gave 77/80 (96 %): we
+  quote the lower, independently repeated figure. Everywhere (deck, pitch, README, DEVPOST, demo script):
+  **"94 % of the fields with the cheap model, 65 % with no internet"**. Speed: say "about 10 s per photo on the
+  demo server, read in the background while the next wheel is photographed" (grader run, sequential, cold cache:
+  18 s/photo). The weak field is the DOT (7/10): say so if asked. 82 % (D-042) is no longer quoted.
+- **Affects:** `n12` (deck slide 4, `docs/PITCH.md`, `docs/DEVPOST.md`, README — T-204), `app` (`docs/DEMO.md`),
+  humans (pitch).
