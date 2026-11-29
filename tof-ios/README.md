@@ -15,9 +15,12 @@ changes (or by hand: `gh workflow run tof-ios`). Download it with `gh run downlo
    **Developer Mode** → on (reboots).
 
 ## Use (the screen faces AWAY from you: the camera is on the screen side)
-1. Rest the phone on a stand, screen towards the tread, **25-30 cm** away (below ~20 cm TrueDepth returns nothing).
-   Check the live line first: `centre 2xx mm · valid > 80 %`.
-2. Type label + note, tap **CAPTURE**: it starts **3 s later** (beep), records 60 frames (2 s), beeps and vibrates.
+1. Hold or rest the phone with the screen towards the tread, centred on it, **17-23 cm** away (the tyre captures
+   that measured well were taken at 172-210 mm; TrueDepth still returns 80-90 % valid depth there). The live line
+   turns green and says `distance OK` when it is right.
+2. Type label + note, tap **CAPTURE**. After 3 s the app **waits until the tread is at 17-23 cm** — a short tick
+   every half second means "not yet: too close, too far or not on the tread" — then beeps, records 60 frames (2 s),
+   beeps and vibrates. If the distance is never right it starts anyway after 6 s (T-182).
 3. **Share last file** → send `<label>_td_<time>.json.zz` to the laptop → `data/propio/nivel3/tof/`.
 
 ## Opened from the Rodi Vision web app (no file sharing needed)

@@ -7,8 +7,8 @@ import UIKit
 // + the camera calibration as a deflate-compressed JSON (same shape as escaneo.html / tof-android):
 //   {dispositivo, etiqueta, camara:{intrinsics, pre_correction_array, …}, capturas:[{mapa:{ancho, alto, raw_to_m,
 //    formato:"luminance-alpha" (uint16 LE, 0.1 mm units, 0 = no depth), rafaga:true, datos_b64}}]}
-// The screen faces away from the user while scanning, so the capture starts 3 s after the tap and beeps at the
-// start and at the end.
+// The screen faces away from the user while scanning, so the capture is guided by sound: 3 s after the tap it waits
+// until the tread is at 17-23 cm (a tick every half second while it is not, T-182), beeps, records, and beeps again.
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -48,6 +48,12 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
 
     // state owned by the depth queue
     private var wanted = 0
+    private var armed = false        // countdown over: the burst starts as soon as the distance is right
+    private var target = 0           // frames to record once it starts
+    private var waited = 0           // frames spent waiting for the right distance
+    private var steady = 0           // consecutive frames at the right distance
+    private static let minMM = 165.0 // the real tyre captures that measured well were taken at 172-210 mm …
+    private static let maxMM = 230.0 // … and beyond 23 cm a groove gets too few depth samples
     private var frames: [Data] = []
     private var stamps: [Double] = []
     private var pendingLabel = "TD"
@@ -102,7 +108,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         field(noteField, "Note: flat | step 3.8 | slot 8x3 | free text")
         field(framesField, "Frames", numeric: true)
         framesField.text = "60"
-        captureButton.setTitle("CAPTURE (starts in 3 s)", for: .normal)
+        captureButton.setTitle("CAPTURE (3 s, then waits for 17-23 cm)", for: .normal)
         captureButton.titleLabel?.font = .boldSystemFont(ofSize: 22)
         captureButton.backgroundColor = .systemGreen
         captureButton.setTitleColor(.white, for: .normal)
@@ -275,6 +281,27 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         centre.sort()
         let centreMM = centre.isEmpty ? 0.0 : Double(centre[centre.count / 2]) / 10.0
 
+        let validPct = 100 * valid / max(1, w * h)
+        let near = centreMM > 0 && centreMM < CaptureViewController.minMM
+        let far = centreMM == 0 || centreMM > CaptureViewController.maxMM
+        let placed = !near && !far && validPct >= 60
+
+        // distance gate: start once the phone has been well placed for 8 frames, or after 6 s anyway
+        if armed {
+            waited += 1
+            steady = placed ? steady + 1 : 0
+            if steady >= 8 || waited >= 180 {
+                armed = false
+                frames = []
+                stamps = []
+                wanted = target
+                AudioServicesPlaySystemSound(1113)
+            } else if !placed && waited % 15 == 0 {
+                AudioServicesPlaySystemSound(1103)
+            }
+        }
+        let waiting = armed
+
         var recording = 0
         let total = wanted
         if wanted > 0 {
@@ -300,12 +327,26 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
 
         if counter % 3 == 0 || recording > 0 {
             let image = counter % 3 == 0 ? depthImage(out, w, h, centre: centreMM) : nil
-            let validPct = 100 * valid / max(1, w * h)
-            let text = String(format: "centre %.1f mm · valid %d %% · %.0f fps", centreMM, validPct, fps)
-                + (recording > 0 ? "\nREC \(recording)/\(total) — HOLD STILL" : "")
+            var hint = "distance OK (17-23 cm)"
+            if near {
+                hint = "TOO CLOSE: move back to 17-23 cm"
+            } else if far {
+                hint = "TOO FAR: move closer, 17-23 cm"
+            } else if !placed {
+                hint = "aim at the tread"
+            }
+            var second = hint
+            if recording > 0 {
+                second = "REC \(recording)/\(total) — HOLD STILL"
+            } else if waiting {
+                second = "WAITING — " + hint
+            }
+            let text = String(format: "centre %.1f mm · valid %d %% · %.0f fps", centreMM, validPct, fps) + "\n" + second
+            let colour: UIColor = placed ? .systemGreen : .systemOrange
             DispatchQueue.main.async {
                 if let image = image { self.preview.image = image }
                 self.live.text = text
+                self.live.textColor = colour
             }
         }
     }
@@ -401,13 +442,15 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         captureButton.backgroundColor = .systemGray
         live.text = "starting in 3 s — place the phone"
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-            AudioServicesPlaySystemSound(1113)
-            self.queue.async {
+            self.queue.async {   // the start beep sounds when the distance gate opens (depthDataOutput)
                 self.pendingLabel = label
                 self.pendingNote = note
                 self.frames = []
                 self.stamps = []
-                self.wanted = n
+                self.target = n
+                self.waited = 0
+                self.steady = 0
+                self.armed = true
             }
         }
     }
