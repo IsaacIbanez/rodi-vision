@@ -569,3 +569,15 @@
   to the repo, the README, Devpost or the deck. Third-party parts keep their licences; `data/rodi/` stays Rodi's.
   The repo stays private (D-011): for Devpost we give access to the judges or submit a copy without `data/rodi/`.
 - **Affects:** all roles (docs, deck, Devpost text), humans (submission).
+
+## D-046 · Reception flow simplified (Didac's review of the app, commit d5fb24c)
+- **Date:** 2026-11-29 06:50
+- **Who:** Didac (human decision, implemented by `app`), recorded by orq
+- **Decision:** The reception is as clean as possible. Start screen: plate + "Començar" only. No stopwatch. Each
+  wheel: the sidewall camera opens by itself (iPhone: one tap, native camera), then the Face ID scan button; tips
+  behind a small "i". 360°: the in-app recorder opens directly, no 40 s cap. Removed from the visible flow (code
+  kept): the wear-indicator photo/guide, the "measure one tyre" screen and the "car delivery" (exit comparison)
+  entry. Consequences to keep in mind: the wear-indicator photo was the Level 3 fallback when there is no Face ID
+  scan (D-029/D-030), and the entry/exit comparison is part of Level 5 — both must stay reachable for the demo's
+  Plan B and for the jury (T-199). Docs and demo script must describe this flow, not the old one.
+- **Affects:** `app` (T-199), `n12` (deck), humans (demo script, pitch).
