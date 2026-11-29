@@ -172,6 +172,36 @@ en cada arranque): generarlo con el túnel de la demo.
   coche mojado u oscuro. Por eso la ficha es editable y el recepcionista confirma.
 - **¿Dónde se guardan las fichas?** → prototipo: en el navegador del móvil del taller; en producción, en su sistema de gestión.
 
+## Live Face ID scan — the 60 seconds on stage (T-182 F, `tof`, 2026-11-29 09:00)
+For whoever holds the iPhone. RodiDepth 3 installed (HUMANOS T33); this replaces every older Face ID note above.
+
+1. **Before going up:** one full scan of the demo tyre through the reception, so the camera permission is given,
+   the tunnel address is the current one and you have heard the sounds. Volume up: the screen faces the tyre.
+2. **Tap "Escaneig 3D"** on the wheel. Three seconds to place the phone: **screen towards the tread, one hand span
+   away (17-23 cm), top edge of the phone ALONG the grooves**, on a clean stretch (not on the small raised bars
+   inside the grooves — those are the wear indicators and read 1.6 mm shallower).
+3. **Ticks = badly placed** (too close, too far, not facing the tread, moving). **Beep + tap = one view taken**;
+   the screen fills one segment. Tilt the phone a little or slide it two fingers round the tyre, hold, next beep.
+   Five views, about 8 seconds; it ends by itself with a longer sound. If you stop moving it ends 6 s after the
+   last beep with the views it has — still a valid scan, just less sure.
+4. **"Enviat"** → tap **◀ Safari** (top left). The wheel shows the depth of each groove, the traffic light and the
+   **± next to the number**. From the last beep to the number: the upload (about 7 MB) plus 3-8 s of measuring on
+   the laptop — count on 15-20 s on the tunnel; talk over it (line below). Not timed on stage conditions yet.
+5. **If it says "repeteix l'escaneig"** (views disagree, too far, seen from the side): say "it would rather ask
+   again than guess", tap Escaneig 3D again and hold the phone frontal and closer. It did not happen in any of
+   our ten recorded scans. **If RodiDepth does not open or never beeps:** skip the tread of that wheel and type the
+   millimetres in the review (Plan B table above); do not debug on stage.
+
+**What to say while it measures (D-051, word for word):** "The Face ID scan repeats to ±0.2 mm; against a
+caliper it was within 1 mm on the three tyres we measured, 0.6 mm on average, and the app shows the ± next to the
+number." Do not say 0.5 mm, "sub-millimetre", or any accuracy for tyres we have not measured. If asked why not
+better: the sensor reads the floor of a groove mixed with its walls, more in narrow grooves, so the error is a
+bias that changes with the tyre; removing it needs caliper truth per groove on more tyres, not more code.
+
+**The 10-second proof with a known step (two piles of 6 bank cards = 4.6 mm, 10 mm apart): OUT of the script for
+now.** It has not been scanned (HUMANOS T31 c); a proof nobody has rehearsed is a risk, not a proof. It goes in
+only if Isaac scans it before the demo and it reads 4.6 ± 0.3.
+
 ## Freeze check through the tunnel (T-203, 2026-11-29 07:10-07:20, Didac's laptop, `main` after the freeze)
 Demo server of record: `scripts\demo.ps1` on Didac's laptop, rebuilt `app/dist` + backend restarted on `main` at 07:09
 (T-194, T-197, T-199, n3's 3D at 90k points). Whole new flow in Chrome on the public tunnel URL, real files from the repo:
