@@ -26,18 +26,24 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
+    0.515,
+    1.01,
+    0.527
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "frames/01.jpg",
+   "t": 9.5,
+   "descripcion": "raya vertical alargada en la chapa",
+   "xyz_camara": [
     -0.841,
     0.537,
     0.785
    ],
-   "normal": [
-    -0.711,
-    0.644,
-    0.282
-   ],
-   "frame": "frames/01.jpg",
-   "t": 9.5,
-   "descripcion": "raya vertical alargada en la chapa"
+   "ajuste": "pieza"
   },
   {
    "id": 2,
@@ -46,18 +52,24 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
+    2.09,
+    0.0,
+    0.377
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "frame": "frames/02.jpg",
+   "t": 18.4,
+   "descripcion": "Leve rozadura en la esquina izquierda del parachoques",
+   "xyz_camara": [
     2.084,
     -0.11,
     0.632
    ],
-   "normal": [
-    0.923,
-    -0.078,
-    0.377
-   ],
-   "frame": "frames/02.jpg",
-   "t": 18.4,
-   "descripcion": "Leve rozadura en la esquina izquierda del parachoques"
+   "ajuste": "pieza"
   },
   {
    "id": 3,
@@ -66,18 +78,24 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
+    -0.552,
+    -0.981,
+    1.122
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "frames/03.jpg",
+   "t": 27.6,
+   "descripcion": "Leves arañazos y rozaduras",
+   "xyz_camara": [
     0.78,
     -1.189,
     0.983
    ],
-   "normal": [
-    0.71,
-    -0.651,
-    0.269
-   ],
-   "frame": "frames/03.jpg",
-   "t": 27.6,
-   "descripcion": "Leves arañazos y rozaduras"
+   "ajuste": "pieza"
   },
   {
    "id": 4,
@@ -86,18 +104,25 @@
    "tipo": "rayon",
    "gravedad": "leve",
    "xyz": [
+    -2.275,
+    0.105,
+    0.332
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "frame": "frames/04.jpg",
+   "t": 30.1,
+   "descripcion": "Rozadura superficial en la esquina inferior izquierda",
+   "xyz_camara": [
     0.78,
     -1.189,
     0.983
    ],
-   "normal": [
-    0.71,
-    -0.651,
-    0.269
-   ],
-   "frame": "frames/04.jpg",
-   "t": 30.1,
-   "descripcion": "Rozadura superficial en la esquina inferior izquierda"
+   "ajuste": "pieza"
   }
- ]
+ ],
+ "pines_ajuste": "T-169: part anchor scaled to the reconstruction, snapped to the cloud (xyz_camara = old)"
 }

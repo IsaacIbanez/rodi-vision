@@ -1,5 +1,17 @@
 [
  {
+  "clave": "sergi",
+  "firma": [
+   "puerta_delantera_izquierda@10",
+   "parachoques_delantero@18",
+   "puerta_trasera_derecha@28",
+   "parachoques_trasero@30"
+  ],
+  "glb": "sergi/reconstruccion.glb",
+  "pines": "sergi/pines_reconstruccion.json",
+  "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 11 frames, cuda"
+ },
+ {
   "clave": "jordi",
   "firma": [
    "puerta_trasera_derecha@0",
@@ -21,6 +33,6 @@
   ],
   "glb": "jordi/reconstruccion.glb",
   "pines": "jordi/pines_reconstruccion.json",
-  "licencia": "VGGT-1B-Commercial (VGGT licence), research model, demo only"
+  "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
  }
 ]

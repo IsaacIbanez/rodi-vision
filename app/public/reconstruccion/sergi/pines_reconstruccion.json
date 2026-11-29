@@ -1,0 +1,128 @@
+{
+ "video": "sergi.mp4",
+ "origen": "reconstruccion",
+ "unidades": "m",
+ "escala": "normalizada",
+ "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
+ "modelo": "reconstruccion.glb",
+ "modelo_bytes": 1849544,
+ "puntos": 115535,
+ "metodo": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 11 frames, cuda",
+ "alineacion": {
+  "frente_por": "frontal",
+  "escala_m_por_unidad": 5.895222187042236,
+  "largo_m": 4.2,
+  "ancho_m": 2.222048282623291,
+  "alto_m": 1.3196399211883545
+ },
+ "analisis": null,
+ "matricula": "8958 NBR",
+ "vehiculo": "BMW X1 (blanco)",
+ "pines": [
+  {
+   "id": 1,
+   "pieza": "puerta_delantera_izquierda",
+   "lado": "izquierda",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    0.515,
+    1.01,
+    0.527
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "frame": "frames/01.jpg",
+   "t": 9.5,
+   "descripcion": "raya vertical alargada en la chapa",
+   "xyz_camara": [
+    -0.841,
+    0.537,
+    0.785
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 2,
+   "pieza": "parachoques_delantero",
+   "lado": "delante",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    2.09,
+    0.0,
+    0.377
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "frame": "frames/02.jpg",
+   "t": 18.4,
+   "descripcion": "Leve rozadura en la esquina izquierda del parachoques",
+   "xyz_camara": [
+    2.084,
+    -0.11,
+    0.632
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 3,
+   "pieza": "puerta_trasera_derecha",
+   "lado": "derecha",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -0.552,
+    -0.981,
+    1.122
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "frame": "frames/03.jpg",
+   "t": 27.6,
+   "descripcion": "Leves arañazos y rozaduras",
+   "xyz_camara": [
+    0.78,
+    -1.189,
+    0.983
+   ],
+   "ajuste": "pieza"
+  },
+  {
+   "id": 4,
+   "pieza": "parachoques_trasero",
+   "lado": "detras",
+   "tipo": "rayon",
+   "gravedad": "leve",
+   "xyz": [
+    -2.275,
+    0.105,
+    0.332
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "frame": "frames/04.jpg",
+   "t": 30.1,
+   "descripcion": "Rozadura superficial en la esquina inferior izquierda",
+   "xyz_camara": [
+    0.78,
+    -1.189,
+    0.983
+   ],
+   "ajuste": "pieza"
+  }
+ ],
+ "pines_ajuste": "T-169: part anchor scaled to the reconstruction, snapped to the cloud (xyz_camara = old)"
+}
