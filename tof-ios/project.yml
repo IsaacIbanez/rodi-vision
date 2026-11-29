@@ -16,8 +16,13 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Rodi Depth
-        NSCameraUsageDescription: Measures tyre tread depth with the TrueDepth camera.
+        CFBundleDisplayName: Rodi Vision
+        NSCameraUsageDescription: Measures tyre tread depth with the Face ID camera and takes the photos and the video of the reception.
+        # the reception flow runs inside the app (D-050): its 360 video records sound, its pages may pick a photo,
+        # and the demo server may be a laptop on the same Wi-Fi
+        NSMicrophoneUsageDescription: Records the sound of the walk-around video of the car.
+        NSPhotoLibraryUsageDescription: Lets you choose a photo or a video of the car that is already on the phone.
+        NSLocalNetworkUsageDescription: Connects to the Rodi Vision server when it runs on a laptop in the same network.
         UILaunchScreen: {}
         UIUserInterfaceStyle: Light
         UIRequiredDeviceCapabilities: [arm64]
@@ -34,8 +39,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cat.rodi.depth
-        MARKETING_VERSION: "3.0"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "4.0"
+        CURRENT_PROJECT_VERSION: "4"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: "NO"

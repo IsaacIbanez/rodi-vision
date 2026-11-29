@@ -14,6 +14,10 @@ import UIKit
 // not at the right distance, a beep + haptic for every view taken, a longer sound at the end.
 // What is captured and when is decided by ScanGate (Gating.swift) with the values of ScanConfig (Config.swift):
 // every gate, count and timeout comes from the rodidepth:// link, the compiled values are only defaults.
+// The scan is shown by ShellViewController (Shell.swift, D-050): over the web reception when its "3D scan" button
+// is tapped inside the app (origin .inApp: it closes by itself when the scan is sent), from a rodidepth:// link
+// opened in Safari (.safari) or by hand from the server panel (.manual). The camera session only runs while the
+// scan is on screen, so the web page can use the camera the rest of the time.
 // `-mock <state>` (always on in the simulator): no camera, a recorded depth frame is fed through the same gate, so
 // CI can take a screenshot of every screen (states: manual, scan, uploading, done, error, nodepth, denied).
 
@@ -25,7 +29,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.overrideUserInterfaceStyle = .light
-        w.rootViewController = CaptureViewController()
+        w.rootViewController = ShellViewController()
         w.makeKeyAndVisible()
         window = w
         application.isIdleTimerDisabled = true
@@ -34,13 +38,17 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     /// rodidepth://capturar?rueda=DI&subir=<server>/api/escaneo/<token> (from the web app's "Escaneig 3D" button)
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        (window?.rootViewController as? CaptureViewController)?.openedFromWeb(url)
+        (window?.rootViewController as? ShellViewController)?.handle(url, origin: .safari)
         return true
     }
 }
 
 final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDelegate,
                                    AVCaptureVideoDataOutputSampleBufferDelegate, UITextFieldDelegate {
+    enum Origin { case manual, safari, inApp }
+    var origin = Origin.manual
+    var onClose: (() -> Void)?           // set by the shell: leave the scan screen
+
     private let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "cat.rodi.depth")
     private let depthOutput = AVCaptureDepthDataOutput()
@@ -68,6 +76,7 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     private let shareButton = UIButton(type: .system)
     private let logView = UITextView()
     private let status = StatusView()
+    private let closeButton = UIButton(type: .system)
 
     // main-thread state
     private var cfg = ScanConfig()       // the link's values (or the defaults)
@@ -76,6 +85,9 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     private var countingDown = false
     private var guidedNow = true         // the capture on screen is a guided one (segments are shown)
     private var lastFile: URL?
+    private var captureToken = 0         // a countdown started before the screen was closed must not fire
+    private var visible = false
+    private var configured = false       // the camera session is set up (depth queue)
     private var savedName: String?       // manual capture just saved: shown until the next one
 
     // state owned by the depth queue
@@ -123,6 +135,24 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        visible = true
+        closeButton.isHidden = onClose == nil
+        queue.async {
+            if self.configured && !self.session.isRunning { self.session.startRunning() }
+        }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        visible = false
+        queue.async {
+            self.gate.cancel()
+            if self.configured && self.session.isRunning { self.session.stopRunning() }
+        }
+    }
+
     // MARK: screen
 
     private func field(_ f: UITextField) {
@@ -156,7 +186,9 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         chip.backgroundColor = Theme.lightCircle
         let spacer = UIView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let header = UIStackView(arrangedSubviews: [brand, spacer, chip])
+        let gap = UIView()               // room for the close button, which sits above every state of the screen
+        gap.widthAnchor.constraint(equalToConstant: 52).isActive = true
+        let header = UIStackView(arrangedSubviews: [brand, spacer, chip, gap])
         header.axis = .horizontal
         header.alignment = .center
         header.heightAnchor.constraint(equalToConstant: 44).isActive = true
@@ -251,8 +283,21 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         view.addSubview(stack)
         status.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(status)
+        closeButton.setImage(UIImage(systemName: "xmark",
+                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold)),
+                             for: .normal)
+        closeButton.tintColor = Theme.ink
+        closeButton.backgroundColor = Theme.lightCircle
+        closeButton.layer.cornerRadius = 22
+        closeButton.addTarget(self, action: #selector(close), for: .touchUpInside)
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(closeButton)
         let g = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
+            closeButton.widthAnchor.constraint(equalToConstant: 44),
+            closeButton.heightAnchor.constraint(equalToConstant: 44),
+            closeButton.topAnchor.constraint(equalTo: g.topAnchor, constant: 4),
+            closeButton.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -16),
             wash.topAnchor.constraint(equalTo: view.topAnchor),
             wash.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             wash.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -373,7 +418,14 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     }
 
     private func showDone() {
-        if let back = cfg.back {
+        if origin == .inApp {
+            // inside the app: the reception page is right behind this screen and is already polling for the answer
+            status.show(.good, title: tr("sent"), body: tr("sentBody"))
+            let token = captureToken
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                if token == self.captureToken && self.visible { self.close() }
+            }
+        } else if let back = cfg.back {
             status.show(.good, title: tr("sent"), body: tr("sentBody"),
                         primary: tr("back"), onPrimary: { UIApplication.shared.open(back) },
                         secondary: tr("again"), onSecondary: { [weak self] in self?.scanAgain() })
@@ -386,9 +438,15 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
 
     private func showFailed(_ detail: String) {
         say("upload failed: \(detail)")
-        status.show(.bad, title: tr("failed"), body: tr("failedBody"),
-                    primary: tr("retry"), onPrimary: { [weak self] in self?.retryUpload() },
-                    secondary: tr("shareFile"), onSecondary: { [weak self] in self?.shareLast() })
+        if origin == .inApp {
+            status.show(.bad, title: tr("failed"), body: tr("failedBody"),
+                        primary: tr("retry"), onPrimary: { [weak self] in self?.retryUpload() },
+                        secondary: tr("backWeb"), onSecondary: { [weak self] in self?.close() })
+        } else {
+            status.show(.bad, title: tr("failed"), body: tr("failedBody"),
+                        primary: tr("retry"), onPrimary: { [weak self] in self?.retryUpload() },
+                        secondary: tr("shareFile"), onSecondary: { [weak self] in self?.shareLast() })
+        }
     }
 
     private func showNoDepth() {
@@ -404,6 +462,25 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     private func scanAgain() {
         status.hide()
         startCapture()
+    }
+
+    /// Leaves the scan screen (the shell shows the reception again); whatever was being captured is dropped.
+    @objc private func close() {
+        captureToken += 1
+        countingDown = false
+        captureButton.isEnabled = true
+        queue.async { self.gate.cancel() }
+        onClose?()
+    }
+
+    /// Opened by hand from the server panel: the manual capture tool, default values.
+    func openManual() {
+        captureToken += 1
+        cfg = ScanConfig()
+        savedName = nil
+        status.hide()
+        applyTexts()
+        showIdle()
     }
 
     private func retryUpload() {
@@ -467,8 +544,9 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
             }
             say("\(UIDevice.current.model) \(machine()) iOS \(UIDevice.current.systemVersion) · \(deviceName)")
             say("depth formats: " + lines.joined(separator: ", "))
-            session.startRunning()
-            say("streaming (filtering off)")
+            configured = true
+            if visible { session.startRunning() }   // otherwise viewWillAppear starts it
+            say("camera ready (filtering off)")
         } catch {
             say("camera error: \(error.localizedDescription)")
         }
@@ -651,15 +729,22 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
     // MARK: opened from the web app
 
     func openedFromWeb(_ url: URL) {
+        captureToken += 1
         cfg = ScanConfig.parse(url)
         if !cfg.lang.isEmpty { tr = Strings(lang: cfg.lang) }
+        countingDown = false
+        captureButton.isEnabled = true
+        savedName = nil
         status.hide()
         applyTexts()
         showIdle()
         say("link: \(url.absoluteString)")
         guard cfg.upload != nil else { return }   // a link without a drop box only sets the values: manual capture
         // camera session may still be starting on a cold launch: give it a moment, then the countdown
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.startCapture() }
+        let token = captureToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            if token == self.captureToken { self.startCapture() }
+        }
     }
 
     private func upload(_ file: URL, to target: URL, wheel: String) {
@@ -709,7 +794,10 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
         segments.set(total: used.views, done: 0, active: false)
         titleLabel.text = tr("place")
         helpLabel.text = String(format: tr("placeHelp"), distanceText)
+        captureToken += 1
+        let token = captureToken
         DispatchQueue.main.asyncAfter(deadline: .now() + used.countdown) {
+            guard token == self.captureToken else { return }
             self.countingDown = false
             self.queue.async {   // the start beep sounds when the gate opens (ScanGate.feed)
                 self.pendingLabel = label
@@ -826,6 +914,8 @@ final class CaptureViewController: UIViewController, AVCaptureDepthDataOutputDel
                 + "&cuenta=0&pausa=999&total=999&espera=999"
             startMockSource(hold: 2)
             if let url = URL(string: link) { openedFromWeb(url) }
+        case "web", "setup":
+            startMockSource(hold: 5)   // the scan opened inside the shell by the page: a view every second
         default:
             startMockSource(hold: 0)
         }

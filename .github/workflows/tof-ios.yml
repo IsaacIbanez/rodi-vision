@@ -5,7 +5,8 @@
 #   build  = the IPA;
 #   checks = the link parser and the capture gate run on the recorded scans of data/propio/nivel3/tof/ (no phone),
 #            and the app run in the iOS Simulator with a recorded depth frame as the camera: one screenshot per
-#            screen and state, artifact RodiDepth-screens.
+#            screen and state, artifact RodiDepth-screens; plus the in-app round trip of the integrated app (D-050):
+#            a stand-in server page in the web view opens the scan, the scan uploads to it and the page gets it back.
 name: tof-ios
 on:
   workflow_dispatch:
@@ -97,6 +98,7 @@ jobs:
           }
           shot warmup 20 -mock manual -idioma ca
           rm -f shots/warmup.png
+          shot 0_server_ca 6 -mock setup -idioma ca
           shot 1_manual_ca 8 -mock manual -idioma ca
           shot 2_scan_ca 12 -mock scan -idioma ca
           shot 2_scan_es 12 -mock scan -idioma es
@@ -106,6 +108,25 @@ jobs:
           shot 5_error_ca 5 -mock error -idioma ca
           shot 6_nodepth_ca 5 -mock nodepth -idioma ca
           shot 7_denied_ca 5 -mock denied -idioma ca
+          # the integrated app (D-050): a stand-in server page inside the app's web view opens the scan link, the
+          # scan runs in-app on the mock depth source, uploads to that server and gives the screen back to the page
+          python3 Tests/mock_server.py 8765 received.json 2> mock_server.log &
+          sleep 2
+          xcrun simctl launch "$UDID" cat.rodi.depth -mock web -servidor http://127.0.0.1:8765/ -idioma ca
+          sleep 8
+          xcrun simctl io "$UDID" screenshot shots/8_inapp_scan_ca.png
+          for i in $(seq 1 40); do test -f received.json && break; sleep 1; done
+          sleep 5
+          xcrun simctl io "$UDID" screenshot shots/9_back_in_reception_ca.png
+          xcrun simctl terminate "$UDID" cat.rodi.depth || true
+          cat mock_server.log || true
+          test -f received.json || { echo "the scan never reached the server"; exit 1; }
+          cat received.json
+          python3 -c "
+          import json
+          r = json.load(open('received.json'))
+          assert r['frames'] == 18 and r['vistas'] == 3 and r['posicion'] == 'DI' and not r['problemas'], r
+          print('round trip OK:', r['frames'], 'frames,', r['vistas'], 'views,', r['bytes'], 'bytes')"
           ls -l shots
       - uses: actions/upload-artifact@v4
         if: always()
@@ -115,3 +136,5 @@ jobs:
             tof-ios/shots
             tof-ios/gate-tests.log
             tof-ios/sim.log
+            tof-ios/received.json
+            tof-ios/mock_server.log

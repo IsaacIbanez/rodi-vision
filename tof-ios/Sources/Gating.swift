@@ -142,6 +142,13 @@ struct ScanGate {
         armed = true
     }
 
+    /// Drops the capture in progress (the scan screen was closed).
+    mutating func cancel() {
+        armed = false
+        viewLeft = 0
+        burstLeft = 0
+    }
+
     /// Views further than `tiltFan` from the first one are not taken: a groove seen from the side reads shallow.
     func isNewView(_ tx: Double, _ ty: Double) -> Bool {
         guard let first = views.first else { return true }

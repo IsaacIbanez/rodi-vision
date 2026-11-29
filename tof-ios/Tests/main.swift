@@ -70,6 +70,15 @@ func linkTests() {
     check(c.minMM == none.minMM && c.maxMM == none.maxMM, "junk: an empty distance window keeps the default one")
     check(near(c.tiltStep, 0.5) && c.idleEnd == none.idleEnd && c.lang == "" && c.totalEnd == 999
           && c.steady == none.steady, "junk: clamps, empty value, unknown language, nan")
+    // the server address typed in the app's panel or sent by rodidepth://servidor?url=…
+    check(serverURL("utc-alone.trycloudflare.com")?.absoluteString == "https://utc-alone.trycloudflare.com",
+          "server: a bare tunnel host gets https")
+    check(serverURL(" 192.168.1.20:8000 ")?.absoluteString == "http://192.168.1.20:8000",
+          "server: a LAN address with a port gets http, spaces trimmed")
+    check(serverURL("https://x.example.org/app/")?.absoluteString == "https://x.example.org/app/"
+          && serverURL("HTTP://10.0.0.5:8000")?.host == "10.0.0.5", "server: a full URL is kept")
+    check(serverURL("") == nil && serverURL("   ") == nil && serverURL("https://") == nil
+          && serverURL("javascript://x") == nil, "server: empty, no host and other schemes are refused")
     let bare = ScanConfig.parse(URL(string: "rodidepth://capturar")!)
     check(bare == none, "bare link = defaults")
 }
@@ -225,6 +234,31 @@ func syntheticTests() {
         if step.record { early += 1 }
     }
     check(early == 0 && lateSingle.phase == .waiting, "armed before the first frame, single burst: waits for the distance")
+
+    // the scan screen is closed in the middle of a view: nothing more is kept, and a new capture starts clean
+    var closed = ScanGate()
+    closed.cfg = cfg
+    for i in 0..<20 { _ = closed.feed(flat, at: Double(i) / 25.0) }
+    closed.arm()
+    var kept = 0
+    for i in 20..<23 {
+        let step = closed.feed(flat, at: Double(i) / 25.0)
+        if step.record { kept += 1 }
+    }
+    closed.cancel()
+    var after = 0
+    for i in 23..<60 {
+        let step = closed.feed(flat, at: Double(i) / 25.0)
+        if step.record { after += 1 }
+    }
+    check(kept == 2 && after == 0 && closed.phase == .idle, "closed in the middle of a view: nothing more is recorded")
+    closed.arm()
+    var again = 0
+    for i in 60..<80 {
+        let step = closed.feed(flat, at: Double(i) / 25.0)
+        if step.record { again += 1 }
+    }
+    check(closed.views.count == 1 && again == cfg.viewFrames, "after closing: a new capture starts clean")
 
     // shaky hand: the tilt jumps 1 degree every frame — not steady, no view
     let shaky = run(cfg, seconds: 5) { i in stats(200, i % 2 == 0 ? 0 : 1) }

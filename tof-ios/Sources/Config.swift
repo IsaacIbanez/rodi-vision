@@ -25,6 +25,23 @@ import Foundation
 //   pausa       6        seconds without a new view before a guided scan ends
 //   total       30       longest guided scan, seconds
 //   foto        1        1 = also save one colour frame per view (0 = depth only)
+/// The server address as a person types it ("abc.trycloudflare.com", "192.168.1.20:8000", a full URL) as an
+/// http(s) URL, or nil. A bare address with a port or on the LAN is the laptop (http); anything else, the tunnel.
+func serverURL(_ typed: String) -> URL? {
+    var text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.isEmpty { return nil }
+    let lower = text.lowercased()
+    if !lower.hasPrefix("http://") && !lower.hasPrefix("https://") {
+        if lower.contains("://") { return nil }
+        let first = text.split(separator: "/").first.map(String.init) ?? text
+        let local = first.contains(":") || first.hasPrefix("192.168.") || first.hasPrefix("10.")
+            || first.hasPrefix("172.") || first.hasPrefix("localhost") || first.hasSuffix(".local")
+        text = (local ? "http://" : "https://") + text
+    }
+    guard let url = URL(string: text), let host = url.host, !host.isEmpty else { return nil }
+    return url
+}
+
 struct ScanConfig: Equatable {
     var wheel = "-"
     var upload: URL?
