@@ -239,6 +239,10 @@ const AVISOS_CA: [RegExp, string][] = [
   [/^El OCR local no reconoce medida ni DOT en el texto leído\.$/, "L'OCR local no reconeix ni la mida ni el DOT en el text llegit."],
   [/^(\d+) daño\(s\) nuevo\(s\) respecto a la entrada: revisar con el cliente$/, "$1 dany(s) nou(s) respecte a l'entrada: revisar-ho amb el client"],
   [/^(\d+) de ellos sin confirmar: esa zona no se ve bien en el vídeo de entrada$/, "$1 sense confirmar: aquella zona no es veu bé al vídeo d'entrada"],
+  [/^No se han detectado daños en la parte analizada: revisa el resto a mano$/, "No s'han detectat danys a la part analitzada: revisa la resta a mà"],
+  [/^No se han detectado daños: revisa el vídeo por si acaso$/, "No s'han detectat danys: revisa el vídeo per si de cas"],
+  [/^Vídeo muy corto: da la vuelta completa al coche \(20-60 s\)$/, 'Vídeo molt curt: fes la volta completa al cotxe (20-60 s)'],
+  [/^No se pudo leer la matrícula ni el recorrido del vídeo; los daños sí se han analizado\.$/, "No s'ha pogut llegir la matrícula ni el recorregut del vídeo; els danys sí que s'han analitzat."],
   [/^entrada: (.*)$/, 'entrada: $1'], [/^salida: (.*)$/, 'sortida: $1'],
 ]
 /** A backend warning in the screen's language (Catalan: known patterns translated, the rest as it came). */

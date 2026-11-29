@@ -503,7 +503,7 @@ function TarjetaNeum({ pos, n, onEditar }: { pos: Posicion; n: Neum; onEditar: (
       </div>
       {n.prof && <Anotada p={n.prof} />}
       {(n.procDatos === 'error' || n.procProf === 'error') && <Aviso tipo="error">{t('errorRed')}</Aviso>}
-      {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
+      {avisos.map(a => <Aviso key={a}>{traducirAviso(a)}</Aviso>)}
       {n.datos?.motor_usado && <div className="rv-tarjeta-pie">
         <button className="rv-icono-boton" aria-expanded={verMotor} aria-label={t('verMotor')}
           onClick={e => { e.stopPropagation(); setVerMotor(v => !v) }}><Icono n="info" /></button>
@@ -659,7 +659,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) video(f) }} />
       {cargando && <Aviso tipo="info"><Procesando>{t('buscando')} {seg} s</Procesando><p className="rv-ayuda">{t('buscandoAyuda')}</p></Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
+      {avisos.map(a => <Aviso key={a}>{traducirAviso(a)}</Aviso>)}
       {danos && <>
         <h3 className="rv-subtitulo">{t('ficha')}{tr?.analisis === 'parcial' && <> <span className="rv-chip media">{t('n5Parcial')}</span></>}</h3>
         <Coche danos={lista} matricula={tr?.matricula} revelar />

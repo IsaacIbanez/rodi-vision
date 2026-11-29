@@ -167,12 +167,14 @@ export default function Revelar3D({ danos, matricula, onFallo }: { danos: DanoFi
     <div className="rv-ficha3d rv-revelar3d">
       <div style={{ position: 'relative' }}>
         <canvas ref={lienzo} style={{ width: '100%', height: 300, display: 'block', borderRadius: 12, touchAction: 'none' }} />
-        <div style={{ position: 'absolute', left: 12, top: 10, right: 12, pointerEvents: 'none', fontWeight: 700 }} aria-live="polite">
+        {/* app T-208 check: the canvas is dark for light cars and light for dark ones → white text on a dark pill */}
+        <div style={{ position: 'absolute', left: 10, top: 10, pointerEvents: 'none', fontWeight: 700, color: '#fff',
+          background: 'rgba(20,22,28,.72)', borderRadius: 999, padding: '4px 12px' }} aria-live="polite">
           {fase === 'cargando' || fase === 'barrido' ? x.buscando
             : danos.length ? x.trobats(cuenta) : (fase === 'fin' ? x.cap : x.buscando)}
         </div>
       </div>
-      <p className="rv-ayuda">{fase === 'fin' ? (danos.length ? x.toca : '') : x.saltar}{similar ? ` · ${x.similar}` : ` · ${txtMalla()[1]}`}</p>
+      <p className="rv-ayuda">{[fase === 'fin' ? (danos.length ? x.toca : '') : x.saltar, similar ? x.similar : txtMalla()[1]].filter(Boolean).join(' · ')}</p>
       {sel && <div className="rv-aviso" onClick={() => setSel(undefined)}>
         <div className="rv-aviso-cuerpo">
           {sel.miniatura && <img className="rv-previa" src={sel.miniatura} alt="" />}
