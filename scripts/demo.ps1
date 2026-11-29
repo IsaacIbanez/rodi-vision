@@ -27,10 +27,31 @@ New-Item -ItemType Directory -Force $LogDir | Out-Null
 function Write-Info($msg) { Write-Host ("[demo {0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $msg) }
 
 # ---------------------------------------------------------------- python
-$Python = 'python'
-foreach ($cand in @('.venv\Scripts\python.exe', 'venv\Scripts\python.exe')) {
-    if (Test-Path (Join-Path $Root $cand)) { $Python = Join-Path $Root $cand; break }
+# T-171: a half-installed .venv (no uvicorn) made the backend die and restart every 5 s. Use the first Python
+# that can really import the backend's dependencies; if none can, stop with the command that fixes it.
+function Test-PythonDeps($exe) {
+    try { & $exe -c "import uvicorn, fastapi, multipart" 2>$null | Out-Null; return ($LASTEXITCODE -eq 0) } catch { return $false }
 }
+$Python = $null
+$candidates = @()
+foreach ($cand in @('.venv\Scripts\python.exe', 'venv\Scripts\python.exe')) {
+    $full = Join-Path $Root $cand
+    if (Test-Path $full) { $candidates += $full }
+}
+$candidates += 'python'
+foreach ($cand in $candidates) {
+    if (Test-PythonDeps $cand) { $Python = $cand; break }
+    Write-Info "$cand cannot import uvicorn/fastapi (dependencies not installed there)."
+}
+if (-not $Python) {
+    Write-Host ''
+    Write-Host '  The backend dependencies are not installed. Run, from the repo root:' -ForegroundColor Red
+    $first = if ($candidates.Count -gt 1) { $candidates[0] } else { 'python' }
+    Write-Host "    $first -m pip install -r requirements.txt" -ForegroundColor Yellow
+    Write-Host '  then start this script again.' -ForegroundColor Red
+    exit 1
+}
+Write-Info "Python: $Python"
 
 # ---------------------------------------------------------------- 1. build app/dist if stale
 function Test-DistStale {

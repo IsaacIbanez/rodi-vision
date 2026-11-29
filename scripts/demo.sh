@@ -15,9 +15,19 @@ LOG=data/cache/demo
 mkdir -p "$LOG"
 info() { echo "[demo $(date +%H:%M:%S)] $*"; }
 
-PY=python3
-for c in .venv/bin/python venv/bin/python .venv/Scripts/python.exe; do [ -x "$c" ] && { PY="$c"; break; }; done
-command -v "$PY" >/dev/null 2>&1 || PY=python
+# T-171: use the first Python that can import the backend's dependencies (a half-installed .venv used to make the
+# backend die and restart every 5 s); if none can, stop with the command that fixes it.
+PY=""
+for c in .venv/bin/python venv/bin/python .venv/Scripts/python.exe python3 python; do
+  { [ -x "$c" ] || command -v "$c" >/dev/null 2>&1; } || continue
+  if "$c" -c "import uvicorn, fastapi, multipart" >/dev/null 2>&1; then PY="$c"; break; fi
+  info "$c cannot import uvicorn/fastapi (dependencies not installed there)."
+done
+if [ -z "$PY" ]; then
+  echo "  The backend dependencies are not installed. From the repo root run:  python -m pip install -r requirements.txt"
+  exit 1
+fi
+info "Python: $PY"
 
 # 1. build app/dist if missing or older than its sources
 if [ -z "${NO_BUILD:-}" ]; then
