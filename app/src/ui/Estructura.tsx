@@ -19,9 +19,7 @@ export function Cabecera({ seg, objetivoSeg = 180, mock, textos, onInicio, onRei
     <header className="rv-cabecera">
       <button className="rv-marca" aria-label={textos.inicio} onClick={onInicio}><b>RODI</b> VISION</button>
       {mock && <span className="rv-chip peor">MOCK</span>}
-      <span className={'rv-crono' + (seg > objetivoSeg ? ' tarde' : '')}>
-        <Icono n="crono" t="s" />{mmss(seg)}<small>/ {mmss(objetivoSeg)}</small>
-      </span>
+      {/* Didac 06:35: no stopwatch (not required by the challenge) */}
       <span className="rv-cabecera-acciones">
         <button className="rv-icono-boton" aria-label={textos.reiniciar} onClick={onReiniciar}><Icono n="reiniciar" /></button>
         {onAjustes && <button className="rv-icono-boton" aria-label={textos.ajustes} onClick={onAjustes}><Icono n="ajustes" /></button>}

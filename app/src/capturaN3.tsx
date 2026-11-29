@@ -30,11 +30,13 @@ export function EjemploTestigo() {
 /** Per tyre: one side photo of the wear indicator (D-030/D-035; the ToF scan is kept behind TOF_ACTIVO).
  *  The photo is sent both as the main image and as `testigo`, so /api/n3 returns `testigo_mm`.
  *  `destacar` = false leaves the button without the highlight (when another action comes first). */
-export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
+export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-', soloFaceId = false, conFichero = true }: {
   onFotos: (fs: File[], testigo?: File, estria?: Zona, escaneo?: EscaneoXR | File, apoyado?: boolean) => void
   rueda?: string
   Foto: (p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) => JSX.Element
   destacar?: boolean
+  soloFaceId?: boolean   // Didac 06:35: reception = Face ID scan only, no wear-indicator UI
+  conFichero?: boolean   // show the small "choose a scan file" fallback
 }) {
   const [hecha, setHecha] = useState(false)
   const [sinTof, setSinTof] = useState<string>()   // why the ToF scan is not available on this phone
@@ -61,14 +63,15 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
         window.location.href = api.enlaceRodiDepth(token, rueda === '-' ? 'DI' : rueda)
       }}>
         <span className="rv-captura-num"><Icono n="sensor" /></span>
-        <span>{t('n3Escaneo')}<small>{t('n3EscaneoSub')}</small></span>
+        <span>{t('n3Escaneo')}{!soloFaceId && <small>{t('n3EscaneoSub')}</small>}</span>
       </button>}
-      {!hecha && <label className="rv-boton enlace">{t('n3EscaneoFitxer')}
+      {!hecha && conFichero && <label className="rv-boton enlace">{t('n3EscaneoFitxer')}
         <input type="file" hidden onChange={e => {
           const f = e.target.files?.[0]; e.target.value = ''
           if (f) { setHecha(true); onFotos([], undefined, undefined, f) }
         }} />
       </label>}
+      {soloFaceId ? null : <>
       <p className="rv-ayuda">{t('n3SinTof')}</p>
       {verGuia
         ? <div className="rv-guia">
@@ -101,6 +104,7 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-' }: {
           <span>{t('n3Testigo')}<small>{t('n3TestigoSub')}</small></span>
         </>} />
       {!hecha && <p className="ayuda"><b>{t('n3Cerca')}</b></p>}
+      </>}
     </div>
   )
 }

@@ -42,6 +42,9 @@ export function lanzarN5(clave: string, video: File) {
 /** Drops the job (new reception): a late result must not land on the next car. */
 export function olvidarN5(clave: string) { delete trabajos[clave]; subs.forEach(f => f()) }
 
+/** Current job under `clave`, outside React (to decide the first screen state). */
+export const trabajoN5 = (clave: string): TrabajoN5 | undefined => trabajos[clave]
+
 export function useTrabajoN5(clave: string): TrabajoN5 | undefined {
   return useSyncExternalStore(cb => { subs.add(cb); return () => { subs.delete(cb) } }, () => trabajos[clave])
 }

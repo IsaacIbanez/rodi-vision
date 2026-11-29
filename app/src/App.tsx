@@ -14,7 +14,7 @@ import { Salida } from './salida'
 import { CapturaN3 } from './capturaN3'
 import { MedidaN3 } from './medidaN3'
 import { borrarSesion, cargar, guardar } from './sesion'
-import { lanzarN5, olvidarN5, useFusionN5, useSegundos, type TrabajoN5 } from './fondoN5'
+import { lanzarN5, olvidarN5, trabajoN5, useFusionN5, useSegundos, type TrabajoN5 } from './fondoN5'
 import { Aviso, Barra, Cabecera, Esquina, Estado, ICONO_ESTADO, Icono, Pasos, Planta, Procesando, Zonas, mmTexto, type FasePaso } from './ui'
 import { Visor, puedeVisor, type DatosVisor } from './visor'
 import './styles.css'
@@ -218,12 +218,6 @@ function Asistente() {
             <span className="rv-matricula"><input value={matricula} placeholder="1234 ABC" autoCapitalize="characters" autoComplete="off"
               onChange={e => setMatricula(e.target.value.toUpperCase().replace(/\s/g, ''))} /></span>
           </label>
-          <Aviso tipo="info" icono="sensor">{t('n3Preparar')}</Aviso>
-          <div className="rv-separador">{t('o')}</div>
-          <div className="rv-opciones">
-            <button className="rv-boton fila" onClick={() => setModoSalida(true)}><Icono n="coche" /><span>{t('irSalida')}</span><Icono n="chevron" t="s" /></button>
-            <button className="rv-boton fila" onClick={() => setModoN3(true)}><Icono n="regla" /><span>{t('irN3')}</span><Icono n="chevron" t="s" /></button>
-          </div>
         </section>
         <Barra><button className="rv-boton principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}<Icono n="flecha" /></button></Barra>
       </>}
@@ -332,11 +326,12 @@ export function Avisos({ a }: { a: string[] }) {
   return a.length ? <ul className="rv-notas">{a.map(x => <li key={x}><Icono n="alerta" t="s" /><span>{x}</span></li>)}</ul> : null
 }
 /** Botón que abre la cámara. Comprueba la calidad de la foto en el móvil antes de darla por buena. */
-export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro', visor }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string; visor?: DatosVisor }) {
+export function Foto({ texto, onFoto, video, className = 'rv-boton oscuro', visor, auto }: { texto: React.ReactNode; onFoto: (f: File) => void; video?: boolean; className?: string; visor?: DatosVisor; auto?: boolean }) {
   const [revision, setRevision] = useState<{ f: File; c?: Calidad }>()
-  const [abierto, setAbierto] = useState(false)
   const nativa = useRef<HTMLInputElement>(null)
   const conVisor = !!visor && !video && puedeVisor()
+  // `auto`: the in-app camera opens by itself (iPhone has no in-app camera and needs a tap: the button stays)
+  const [abierto, setAbierto] = useState(() => !!auto && conVisor)
   const elegir = async (f: File) => {
     if (video) return onFoto(f)
     setRevision({ f })
@@ -387,29 +382,34 @@ function PasoCaptura({ pos, n, neums, onFlancoDe, onDotDe, onFlanco, onBanda, on
     return () => clearTimeout(tm)
   }, [hecho.flanco, hecho.banda, pideRepetir(n)])
   const leido = n.datos ? medidaTexto(n.datos) : ''
+  const [info, setInfo] = useState(false)   // Didac 06:35: the tips live behind a small "i"
   // Stable component for CapturaN3 (a new function on every render would remount it and lose its state)
   const FotoBanda = useRef((p: { texto: React.ReactNode; onFoto: (f: File) => void; className?: string }) =>
     <Foto {...p} visor={datosVisor(pos, t('visorTestigo'), t('n3Cerca'))} />).current
   return <>
     <section className="rv-seccion">
       <span className="rv-etiqueta">{pos} · {POSICIONES.indexOf(pos) + 1}/4</span>
-      <h2 className="rv-titulo">{nombrePos(pos)}</h2>
-      <Foto className={'rv-captura ' + (hecho.flanco ? 'ok' : 'toca')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
+      <h2 className="rv-titulo rv-titulo-info">{nombrePos(pos)}
+        <button className="rv-icono-boton" aria-label={t('masInfo')} aria-expanded={info} onClick={() => setInfo(v => !v)}><Icono n="info" t="s" /></button></h2>
+      {info && <Aviso tipo="info" icono="info">
+        <p><b>{t('fotoFlanco')}</b>: {t('ayudaFlancoCorta')}</p>
+        <p><b>{t('n3Escaneo')}</b>: {t('n3EscaneoSub')}</p>
+      </Aviso>}
+      <Foto auto={!hecho.flanco} className={'rv-captura ' + (hecho.flanco ? 'ok' : 'toca')} onFoto={f => { onFlanco(f); setHecho(h => ({ ...h, flanco: true })) }}
         visor={datosVisor(pos, t('visorFlanco'), t('ayudaFlancoCorta'))}
         texto={<>
           <span className="rv-captura-num"><Icono n={hecho.flanco ? 'check' : 'camara'} /></span>
           <span>{t('fotoFlanco')}
-            <small>{!hecho.flanco ? t('ayudaFlancoCorta')
+            <small>{!hecho.flanco ? null
               : n.procDatos === 'pend' ? <Procesando>{t('leyendo')}</Procesando>
               : leido ? <span className="rv-codigo">{leido}</span> : pideRepetir(n) ? <b>{t('repetirFlanco')}</b> : t('ayudaFlancoCorta')}</small>
           </span>
         </>} />
       <AvisosRepetir neums={neums} posiciones={[pos, ...POSICIONES.filter(p => p !== pos)]} onFlanco={onFlancoDe} />
       <AvisosDot neums={neums} posiciones={[pos]} onDot={onDotDe} />
-      <h3 className="rv-subtitulo">{t('dibujoTitulo')}</h3>
       {hecho.banda
         ? <Aviso tipo="ok">{t('n3Hecho')}</Aviso>
-        : <CapturaN3 Foto={FotoBanda} destacar={hecho.flanco} rueda={pos} onFotos={(fs, testigo, estria, escaneo, apoyado) => { onBanda(fs, testigo, estria, escaneo, apoyado); setHecho(h => ({ ...h, banda: true })) }} />}
+        : hecho.flanco && <CapturaN3 soloFaceId conFichero={info} Foto={FotoBanda} rueda={pos} onFotos={(fs, testigo, estria, escaneo, apoyado) => { onBanda(fs, testigo, estria, escaneo, apoyado); setHecho(h => ({ ...h, banda: true })) }} />}
     </section>
     <Barra>
       {hecho.flanco && hecho.banda && pideRepetir(n)
@@ -607,7 +607,9 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
   const [nuevo, setNuevo] = useState('')
   const [lado, setLado] = useState<typeof LADOS[number]>('delante')
   const [avisos, setAvisos] = useState<string[]>([])
-  const [grabadora, setGrabadora] = useState(false)
+  // Didac 06:35: the in-app recorder opens directly (no 40 s cap); the phone camera is the small option inside it
+  const [grabadora, setGrabadora] = useState(() => puedeGrabar() && !danos && !trabajoN5(clave))
+  const nativaVideo = useRef<HTMLInputElement>(null)
   // The analysis runs in fondoN5 (T-116): it survives "continue without waiting" and lands in the report
   const tr = useFusionN5(clave, setDanos)
   const cargando = !!tr && !tr.listo
@@ -635,12 +637,15 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
       <h2 className="rv-titulo">{titulo ?? t('vuelta')}</h2>
       <p className="rv-ayuda">{t('ayudaVideo')}</p>
       {grabadora
-        ? <Grabadora onVideo={f => { setGrabadora(false); video(f) }} onCancelar={() => setGrabadora(false)} />
+        ? <Grabadora onVideo={f => { setGrabadora(false); video(f) }} onCancelar={() => setGrabadora(false)}
+            onNativa={() => { setGrabadora(false); nativaVideo.current?.click() }} />
         : <>
           <Foto video className="rv-boton oscuro" texto={<><Icono n="video" />{t('grabar')}</>} onFoto={video} />
           {puedeGrabar() && <button className="rv-boton secundario" onClick={() => setGrabadora(true)}>{t('grabarApp')}</button>}
           {api.MOCK && <button className="rv-boton" onClick={() => video(new File([], 'ejemplo.mp4', { type: 'video/mp4' }))}>{t('datosEjemplo')}</button>}
         </>}
+      <input ref={nativaVideo} type="file" accept="video/*" capture="environment" hidden
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) video(f) }} />
       {cargando && <Aviso tipo="info"><Procesando>{t('buscando')} {seg} s</Procesando><p className="rv-ayuda">{t('buscandoAyuda')}</p></Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}

@@ -45,6 +45,10 @@ button:disabled { opacity: .4; cursor: default; }
 }
 
 /* T-195: viewfinder waiting / stuck state — never a bare black screen */
-.rv-visor-espera { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: rgba(0, 0, 0, .72); text-align: center; font-size: 17px; line-height: 1.35; }
+.rv-visor-espera { position: absolute; inset: calc(76px + env(safe-area-inset-top, 0px)) 0 0 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: rgba(0, 0, 0, .72); text-align: center; font-size: 17px; line-height: 1.35; }
 .rv-visor-espera p { margin: 0; max-width: 320px; }
 .rv-visor-espera .rv-boton { max-width: 320px; }
+
+/* Didac 06:35: no stopwatch in the header → actions to the right; small "i" next to the wheel title */
+.rv-cabecera-acciones { margin-left: auto; }
+.rv-titulo-info { display: flex; align-items: center; justify-content: center; gap: 6px; }
