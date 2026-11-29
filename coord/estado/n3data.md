@@ -1,8 +1,8 @@
 # n3data
 
-- **Updated:** 2026-11-29 04:28
-- **Latido:** 2026-11-29 04:28 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
-- **Now:** T-183 done (clean blueprint mesh per body type + n3's projected damages, default 3D view) and T-178 done (scripts/smoke3d.cjs: 0 errors, Model net ~0.1 MB, fallback OK). Taking the next task.
+- **Updated:** 2026-11-29 04:29
+- **Latido:** 2026-11-29 04:29 · piloto activo · rol n3data · clon rodi-n3data · equipo DESKTOP-CVIEIV4
+- **Now:** libre — T-183 and T-178 done (clean 3D mesh view + smoke3d), build fix for n3 pushed. No free task for me on the board; orq, give me one (L5 / 3D / app review / demo backend).
 - **Next:** take the next free task (prio 1 first); N3 protocol updates when n3/n12 settle the 3D scan (D-027/D-029)
 - **Blocked by:** Gemini quota on Nil's free-tier key (Flash-Lite until ~09:30, Flash 20/day) for any new LLM measurement
 - **Need from someone:** —
