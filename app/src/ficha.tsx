@@ -94,18 +94,28 @@ class Respaldo extends Component<{ fallback: ReactNode; children: ReactNode }, {
   render() { return this.state.fallo ? this.props.fallback : this.props.children }
 }
 
-export function Coche({ danos, matricula }: { danos: DanoFicha[]; matricula?: string }) {
-  const [vista, setVista] = useState<'2d' | '3d'>('2d')
+// T-208 / D-052: after the 360° video, the 3D "scan → found" reveal opens first (lazy; ?v3d=0 or
+// localStorage.rodi3d = '0' turn it off; any error → the 2D sheet, onFallo).
+const Revelar3D = lazy(() => import('./revelar3d'))
+const conRevelar = () => {
+  try { return new URLSearchParams(location.search).get('v3d') !== '0' && localStorage.getItem('rodi3d') !== '0' } catch { return true }
+}
+
+export function Coche({ danos, matricula, revelar }: { danos: DanoFicha[]; matricula?: string; revelar?: boolean }) {
+  const [vista, setVista] = useState<'2d' | '3d' | 'revelar'>(() => (revelar && conRevelar() && hayWebGL() ? 'revelar' : '2d'))
   const plano = <Coche2D danos={danos} />
   if (!hayWebGL()) return plano
+  const reserva = <div style={{ height: 300 }} />   // same height as the 3D view: no layout jump while it loads
   return <>
     <div className="rv-segmentos no-print" role="group" aria-label={t('vista3d')}>
       <button aria-pressed={vista === '2d'} onClick={() => setVista('2d')}>{t('vista2d')}</button>
-      <button aria-pressed={vista === '3d'} onClick={() => setVista('3d')}>{t('vista3d')}</button>
+      <button aria-pressed={vista !== '2d'} onClick={() => setVista(revelar && conRevelar() ? 'revelar' : '3d')}>{t('vista3d')}</button>
     </div>
-    {vista === '3d'
-      ? <Respaldo fallback={plano}><Suspense fallback={plano}><Ficha3D danos={danos} matricula={matricula} /></Suspense></Respaldo>
-      : plano}
+    {vista === 'revelar'
+      ? <Respaldo fallback={plano}><Suspense fallback={reserva}><Revelar3D danos={danos} matricula={matricula} onFallo={() => setVista('2d')} /></Suspense></Respaldo>
+      : vista === '3d'
+        ? <Respaldo fallback={plano}><Suspense fallback={plano}><Ficha3D danos={danos} matricula={matricula} /></Suspense></Respaldo>
+        : plano}
   </>
 }
 

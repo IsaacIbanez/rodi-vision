@@ -78,13 +78,13 @@ export function ancla(pieza = '', lado?: string): [V3, V3] {
   return [[...a] as V3, [...b] as V3]   // copies: the caller shifts the point
 }
 
-const COLOR_GRAV: Record<string, number> = { grave: 0xd62828, media: 0xf77f00, leve: 0xf2c200 }
+export const COLOR_GRAV: Record<string, number> = { grave: 0xd62828, media: 0xf77f00, leve: 0xf2c200 }
 
 // ---------------------------------------------------------------- real reconstruction (T-166, Track A of T-154)
 // public/reconstruccion/indice.json lists the cars with a real 3D reconstruction (research model, demo only):
 // [{clave, firma: ["pieza@segundo", …], glb, pines, licencia}]. The app picks one when the damage list matches it.
 export interface Reconstruccion { clave: string; firma: string[]; glb: string; pines: string; forma?: string; forma_pines?: string; malla?: string; proyeccion?: string; pintura?: number[]; matricula?: string; licencia?: string }
-const BASE = `${import.meta.env.BASE_URL}reconstruccion/`
+export const BASE = `${import.meta.env.BASE_URL}reconstruccion/`
 const firma = (d: DanoFicha) => `${d.pieza}@${Math.round(d.timestamp_s ?? -1)}`
 const placa = (m?: string) => (m ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '')
 /** T-193: the plate read from the video (or typed) also identifies the car — needed for Rodi's cars with no damage. */
@@ -96,7 +96,7 @@ export function coincide(r: Reconstruccion, danos: DanoFicha[], matricula?: stri
   return iguales / Math.max(r.firma.length, mias.size) >= 0.8
 }
 let indice: Promise<Reconstruccion[]> | undefined
-const cargarIndice = () => indice ??= fetch(BASE + 'indice.json').then(r => (r.ok ? r.json() : []), () => [])
+export const cargarIndice = () => indice ??= fetch(BASE + 'indice.json').then(r => (r.ok ? r.json() : []), () => [])
   .then(x => (Array.isArray(x) ? x : []) as Reconstruccion[], () => [])
 
 type PinDoc = { id?: number; pieza?: string; t?: number; xyz: V3; normal?: V3 }
@@ -113,7 +113,9 @@ function pin(parent: THREE.Object3D, golpeables: THREE.Object3D[], d: DanoFicha,
   palo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)
   const zona = new THREE.Mesh(new THREE.SphereGeometry(0.24 * escala, 8, 6), new THREE.MeshBasicMaterial({ visible: false }))   // finger-sized
   zona.position.copy(cabeza.position); zona.userData = d
-  parent.add(cabeza, palo, zona); golpeables.push(zona)
+  // T-208: the three parts of a pin in one group (userData.pin = its damage) so the reveal can drop them one by one
+  const g = new THREE.Group(); g.userData.pin = d; g.add(cabeza, palo, zona)
+  parent.add(g); golpeables.push(zona)
 }
 
 function cocheGenerico(scene: THREE.Scene, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
@@ -193,13 +195,13 @@ async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, dano
 // the footprint on the ground). malla.glb: glTF Y-up, front +X, up +Y, car's left −Z, centred, wheels on y = 0.
 const TXT_MALLA = { ca: ['Cotxe similar', 'núvol de punts d’un cotxe similar del mateix tipus; danys projectats des de les càmeres del vídeo'],
   es: ['Coche similar', 'nube de puntos de un coche similar del mismo tipo; daños proyectados desde las cámaras del vídeo'] }
-const txtMalla = () => (TXT_MALLA as Record<string, string[]>)[idioma()] ?? TXT_MALLA.es
+export const txtMalla = () => (TXT_MALLA as Record<string, string[]>)[idioma()] ?? TXT_MALLA.es
 type Proyeccion = { color_real?: string; danos?: (PinDoc & { id?: number; t?: number })[] }
 
 /** Mesh surface → points, area-weighted (n3's nivel5/proyeccion/visor.html "dotted" style). Nil 04:35-04:36: one colour
  *  for the whole car — the REAL paint (proyeccion.json color_real) — shaded by |face normal · light| 0.6..1.1, opaque.
  *  World coordinates. */
-function puntear(mallas: THREE.Mesh[], n: number, pintura: THREE.Color): THREE.Points {
+export function puntear(mallas: THREE.Mesh[], n: number, pintura: THREE.Color): THREE.Points {
   const tris: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; luz: number }[] = [], cum: number[] = []
   let acc = 0
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3()
@@ -232,7 +234,7 @@ function puntear(mallas: THREE.Mesh[], n: number, pintura: THREE.Color): THREE.P
   return new THREE.Points(gp, new THREE.PointsMaterial({ vertexColors: true, size: 0.02, sizeAttenuation: true, map: disco(), alphaTest: 0.3 }))
 }
 
-async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
+export async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
   const json = (u?: string) => (u ? fetch(BASE + u).then(x => (x.ok ? x.json() : undefined), () => undefined) : Promise.resolve(undefined))
   const [gltf, proy, pines] = await Promise.all([new GLTFLoader().loadAsync(BASE + r.malla!), json(r.proyeccion) as Promise<Proyeccion | undefined>, json(r.pines)])
@@ -279,6 +281,12 @@ async function cocheMalla(scene: THREE.Scene, r: Reconstruccion, danos: DanoFich
     const [pt, n] = ancla(d.pieza, d.lado)   // no projection for this damage: its part, never the opposite side
     const k = vistos[d.pieza ?? ''] = (vistos[d.pieza ?? ''] ?? -1) + 1
     if (k) pt[Math.abs(n[0]) > 0.5 ? 1 : 0] += 0.12 * Math.ceil(k / 2) * (k % 2 ? 1 : -1)
+    // T-208: the anchors belong to the box car; snap them onto THIS mesh (ray from outside along −normal, first hit).
+    // Contract frame (Z-up) ↔ scene (Y-up): (x, y, z) → (x, z, −y).
+    const o = new THREE.Vector3(pt[0] + n[0] * 2, pt[2] + n[2] * 2, -(pt[1] + n[1] * 2))
+    const dir = new THREE.Vector3(-n[0], -n[2], n[1]).normalize()
+    const hit = new THREE.Raycaster(o, dir, 0, 6).intersectObjects(mallas, false)[0]
+    if (hit) { pt[0] = hit.point.x; pt[1] = -hit.point.z; pt[2] = hit.point.y }
     pin(grupo, golpeables, d, pt, n)
   }
   return caja

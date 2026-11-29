@@ -660,7 +660,7 @@ export function PasoVideo({ onOk, titulo, textoOk, clave = 'video' }: { onOk: (d
       {avisos.map(a => <Aviso key={a}>{a}</Aviso>)}
       {danos && <>
         <h3 className="rv-subtitulo">{t('ficha')}{tr?.analisis === 'parcial' && <> <span className="rv-chip media">{t('n5Parcial')}</span></>}</h3>
-        <Coche danos={lista} matricula={tr?.matricula} />
+        <Coche danos={lista} matricula={tr?.matricula} revelar />
         {lista.length === 0 && tr?.analisis !== 'no_disponible' && <p className="rv-ayuda">{t('sinDanos')}</p>}
       </>}
       <ListaDanos danos={lista} onBorrar={id => setDanos(lista.filter(x => x.id !== id))} />
