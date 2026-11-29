@@ -314,7 +314,7 @@ def test_several_scans_of_one_tyre_are_averaged_and_more_repeatable():
     def scan(vals, rep=0.3):
         return {"profundidad_mm": dict(zip(x.ZONES, vals)), "confianza": 0.5, "origen": "auto", "metodo_usado": "tof",
                 "avisos": ["Medida con el sensor de profundidad Face ID del iPhone: orientativa (±1 mm).",
-                           "El móvil estaba a 24 cm de la banda: acércalo a 18-20 cm y repite para afinar."],
+                           "El móvil estaba a 24 cm de la banda: acércalo a 17-23 cm y repite para afinar."],
                 "estrias": [], "calibracion": {"sensor": "truedepth", "repetibilidad_mm": rep, "incertidumbre_mm": 0.9}}
     r = x.combinar_medidas([scan((4.4, 5.0, 4.7)), scan((4.8, 5.2, None)), scan((4.6, 5.4, 4.9))])
     assert r["profundidad_mm"] == {"interior": 4.6, "centro": 5.2, "exterior": 4.8} and r["escaneos"] == 3

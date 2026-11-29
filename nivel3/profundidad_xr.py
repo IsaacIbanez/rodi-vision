@@ -637,7 +637,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     if all(v is None for v in final.values()):
         return {"profundidad_mm": final, "confianza": 0.0, "origen": "auto", "metodo_usado": "tof", "frames": frames,
                 "avisos": ["El sensor de profundidad no distingue las estrías en estas capturas: pon el móvil de "
-                           "frente a la banda, a 18-25 cm, con la banda llenando la pantalla, o usa la foto del "
+                           "frente a la banda, a 17-23 cm, con la banda llenando la pantalla, o usa la foto del "
                            "testigo de desgaste.", *warnings]}
     used = [q for z, q in chosen.items() if final[z] is not None]
     conf = 0.8 if len(per) >= 3 else 0.6
@@ -651,7 +651,7 @@ def medir_truedepth(caps: list[dict], exterior_right: bool = True, corregir: boo
     dist = float(np.median([q["dist"] for q in used]))
     if dist > TRUEDEPTH_MAX_DIST:
         penalty += 0.1
-        warnings.append(f"El móvil estaba a {dist / 10:.0f} cm de la banda: acércalo a 18-20 cm y repite para afinar.")
+        warnings.append(f"El móvil estaba a {dist / 10:.0f} cm de la banda: acércalo a 17-23 cm y repite para afinar.")
     side = max(used, key=lambda q: abs(q["angle"]))
     if abs(side["angle"]) > TRUEDEPTH_MAX_ANGLE:
         penalty += 0.1
