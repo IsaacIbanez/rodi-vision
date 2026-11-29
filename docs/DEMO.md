@@ -65,8 +65,10 @@ use (backend + the 5 `nivelX.api` imported = 47 MB).
 | + N3 (wear-indicator photo) | 187 MB |
 | + N4 | 187 MB |
 
-So the demo laptop needs ~1 GB free for the backend (the peak is the first local-OCR read: do the warm-up read
-before the jury arrives). Close browsers/IDEs/other Claude sessions on that laptop.
+So the demo laptop needs **~1.1 GB free** for the backend (T-144: heavy N2/N3 jobs now run one at a time,
+`RODI_PESADOS=1`, ~1 GB flat; before, one reception peaked at 1.2 GB and two at once at 3.5 GB — what killed Didac's
+laptop). No restart needed during the demo (only if RAM is tight: restart demo.ps1 every ~20 receptions). Do the
+warm-up read before the jury arrives. Close browsers/IDEs/other Claude sessions on that laptop.
 Tested: tunnel `/api/salud` and `/` → 200; killing the backend → back in 3 s.
 **Full reception through the tunnel (T-105, 2026-11-29 00:02, Isaac's laptop, `demo.ps1 -Port 8040`):** emulated
 Android phone (headless Edge, 390×844, touch) on the public `trycloudflare.com` URL, no Vite: plate → 4 wheels
@@ -113,7 +115,7 @@ en cada arranque): generarlo con el túnel de la demo.
 | Falla | Qué hacer (sin parar la demo) |
 |---|---|
 | **Internet** | El N2 sigue: en **⚙ Ajustes**, motor **Local** (OCR en el portátil). La entrada manual, el semáforo y el informe por plantilla también funcionan sin red. Convertirlo en argumento: "esto es lo que pasa en un taller sin cobertura". |
-| Red, IA o backend caídos del todo | Abrir la app con **`?demo=1`** al final de la URL: recorrido completo con respuestas **reales** grabadas antes (4 flancos de Didac, N5 de `elisenda.mp4`, informe ES/CA; N3 de ejemplo). Se queda guardado en el móvil; `?demo=0` lo apaga. Datos regenerados el 29/11 (T-142): una rueda medida con **Face ID** (*orientativa*), tres con el testigo, ficha de `elisenda.mp4` con 8 daños; las fotos de cada daño salen del vídeo que se grabe en ese momento. Detalle en `app/src/demo/README.md`. |
+| Red, IA o backend caídos del todo | Abrir la app con **`?demo=1`** al final de la URL: recorrido completo con respuestas **reales** grabadas antes (4 flancos de Didac, N5 de `elisenda.mp4`, informe ES/CA; N3 de ejemplo). Se queda guardado en el móvil; `?demo=0` lo apaga. Datos regenerados el 29/11 (T-142): una rueda medida con **Face ID** (*orientativa*, 4,7/5,1/4,9 mm frente a 4,6 del pie de rey), tres con el testigo, ficha de `elisenda.mp4` con 8 daños; las fotos de cada daño salen del vídeo que se grabe en ese momento. Detalle en `app/src/demo/README.md`. |
 | Túnel | `cd app && npm run dev:mock` y abrir en el navegador del portátil proyectado. Botón **🧪 Dades d'exemple** en la vuelta 360°. |
 | Gemini (cuota) | `auto` se queda en el OCR local; si no lee, escribir la medida en **Revisió** (el N1 la valida en vivo). |
 | N3 | Escribir los mm en Revisió (lectura del testigo de desgaste / profundímetro): el semáforo y el informe salen igual. |
