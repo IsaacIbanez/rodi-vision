@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 05:24
-- **Latido:** 2026-11-29 05:24 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Dry run 1.5 (T-190) done: no regressions. T-185 DOT pass done by tof (DOT 6/10 -> 8/10). T-194 N2 latency + photos 07/09 (n12 at 05:50). tof: T-187 waits for Isaac's scans. n3data: T-193. Isaac's phone test: max error 0.7. Freeze 07:00, T-120 run 2 ~09:00.
+- **Actualizado:** 2026-11-29 05:29
+- **Latido:** 2026-11-29 05:29 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** n3data about to run out of usage: handoff to n3 requested (n3 covers 3D tab + demo backend/tunnel on Nil's laptop). T-195 camera black-screen bug (app, urgent). T-194 N2 latency (n12 at 05:50). tof: T-187 waits for Isaac's scans. Done: T-190, T-193, T-185 DOT pass. Freeze 07:00, T-120 run 2 ~09:00.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
