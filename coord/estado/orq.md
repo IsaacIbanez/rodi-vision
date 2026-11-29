@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 01:34
-- **Latido:** 2026-11-29 01:34 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. N2 local on the 14 real photos 52 → 65 % (n12 T-155); N1 208/208 (T-149); 3D model: backend done (T-156), app tab T-157 open; app review (T-152) → T-158/T-159/T-160 with narrowed paths. Gemini key set on Isaac's laptop (billed or free unknown → no bulk cold runs). Recommendation changed: demo server on Isaac's laptop (fast) — HUMANOS T25. Human-only: T28 (.env.example, blocked for Claudes), T5, T12, T27, T23, T24.
+- **Actualizado:** 2026-11-29 01:50
+- **Latido:** 2026-11-29 01:50 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. 3D damage sheet DONE end to end (T-154 B, T-156, T-157 by n3data; orq checked npm ci + build green 01:48). App review fixes done (T-158, T-159 async jobs, T-160). Open: T-161 (docs refresh, app), T-162 (smoke covers the 3D tab, n12), T-154 Track A (n3, go/no-go), T-120 run 2 at ~09:00. Human-only: T28 (.env.example), T5, T12, T25, T27, T23, T24; billed-or-free key question.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
