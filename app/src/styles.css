@@ -43,3 +43,8 @@ button:disabled { opacity: .4; cursor: default; }
   .rv-entrada-corte::before, .rv-entrada-corte::after { display: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* T-195: viewfinder waiting / stuck state — never a bare black screen */
+.rv-visor-espera { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: rgba(0, 0, 0, .72); text-align: center; font-size: 17px; line-height: 1.35; }
+.rv-visor-espera p { margin: 0; max-width: 320px; }
+.rv-visor-espera .rv-boton { max-width: 320px; }

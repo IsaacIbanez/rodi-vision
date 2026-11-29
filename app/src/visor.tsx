@@ -11,7 +11,23 @@ import { Icono, Puntos } from './ui'
 // T-181 (Isaac): the photo must be FULL RESOLUTION. Only browsers with ImageCapture (Chrome on Android) can take a
 // full-sensor still from the stream; elsewhere (Safari on iPhone) the viewfinder could only save a video frame, so
 // the native camera (full-resolution photo) is used instead.
-export const puedeVisor = () => !!navigator.mediaDevices?.getUserMedia && window.isSecureContext && 'ImageCapture' in window
+// T-195 (Isaac's iPhone): newer iOS WebKit exposes ImageCapture, but takePhoto() blacks the preview out and never
+// resolves, so the screen stayed black. iPhone/iPad always use the native camera (full-res photo), as intended.
+const esIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+export const puedeVisor = () => !!navigator.mediaDevices?.getUserMedia && window.isSecureContext && 'ImageCapture' in window && !esIOS()
+
+// Safety net: nothing in the viewfinder may wait longer than this; then the native camera is offered instead.
+const LIMITE_MS = 3000
+const conLimite = <T,>(p: Promise<T>, ms = LIMITE_MS) =>
+  Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('tiempo')), ms))])
+// A frame that is (almost) all black is a camera that is not delivering images: never upload it.
+function esNegra(c: HTMLCanvasElement): boolean {
+  const m = document.createElement('canvas'); m.width = 32; m.height = 18
+  const x = m.getContext('2d')!; x.drawImage(c, 0, 0, 32, 18)
+  const d = x.getImageData(0, 0, 32, 18).data
+  let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]
+  return s / (d.length / 4) / 3 < 8
+}
 
 export interface DatosVisor { titulo: string; sub?: string; consejo: string; nota?: string; paso?: number; total?: number }
 
@@ -29,6 +45,7 @@ export function Visor({ datos, onFoto, onNativa, onCerrar }: {
   const [hayLinterna, setHayLinterna] = useState(false)
   const [linterna, setLinterna] = useState(false)
   const [disparando, setDisparando] = useState(false)
+  const [atascada, setAtascada] = useState(false)   // T-195: camera not ready / shot not back in time
 
   useEffect(() => {
     let vivo = true
@@ -42,7 +59,9 @@ export function Visor({ datos, onFoto, onNativa, onCerrar }: {
       setHayLinterna(!!(pista?.getCapabilities?.() as ConLinterna | undefined)?.torch)
       if (vid.current) { vid.current.srcObject = s; vid.current.play().then(() => setLista(true), () => setLista(true)) }
     }, () => { if (vivo) onNativa() })
-    return () => { vivo = false; flujo.current?.getTracks().forEach(tr => tr.stop()) }
+    // the preview must be live within the limit, otherwise offer the native camera (never a black screen)
+    const tm = setTimeout(() => { if (vivo && !(vid.current && vid.current.videoWidth > 0)) setAtascada(true) }, LIMITE_MS)
+    return () => { vivo = false; clearTimeout(tm); flujo.current?.getTracks().forEach(tr => tr.stop()) }
   }, [])
 
   const alternarLinterna = () => {
@@ -65,18 +84,19 @@ export function Visor({ datos, onFoto, onNativa, onCerrar }: {
       if (IC) {
         const ic = new IC(pista)
         // ask for the sensor's maximum resolution (the default may be the preview size)
-        const caps = await ic.getPhotoCapabilities?.().catch(() => undefined)
+        const caps = await conLimite(ic.getPhotoCapabilities?.() ?? Promise.resolve(undefined), 1000).catch(() => undefined)
         const w = caps?.imageWidth?.max, h = caps?.imageHeight?.max
-        blob = await ic.takePhoto(w && h ? { imageWidth: w, imageHeight: h } : undefined).catch(() => ic.takePhoto())
+        blob = await conLimite(ic.takePhoto(w && h ? { imageWidth: w, imageHeight: h } : undefined).catch(() => ic.takePhoto()))
       }
     } catch { blob = null }
-    if (!blob) {
+    if (!blob && v.videoWidth > 0) {
       const c = document.createElement('canvas')
       c.width = v.videoWidth; c.height = v.videoHeight
       c.getContext('2d')!.drawImage(v, 0, 0)
-      blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', 0.92))
+      if (!esNegra(c)) blob = await conLimite(new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', 0.92))).catch(() => null)
     }
     setDisparando(false)
+    if (!blob) { setAtascada(true); return }
     if (blob) onFoto(new File([blob], `foto_${Date.now()}.jpg`, { type: blob.type || 'image/jpeg' }))
   }
 
@@ -89,6 +109,11 @@ export function Visor({ datos, onFoto, onNativa, onCerrar }: {
         {datos.paso != null && <Puntos total={datos.total ?? 4} actual={datos.paso} etiqueta={datos.sub ?? datos.titulo} />}
       </div>
       {datos.nota && <div className="rv-visor-nota"><span>{datos.nota}</span></div>}
+      {disparando && !atascada && <div className="rv-visor-espera" role="status"><span>{t('haciendoFoto')}</span></div>}
+      {atascada && <div className="rv-visor-espera" role="alert">
+        <p>{t('camaraAtascada')}</p>
+        <button className="rv-boton principal" onClick={onNativa}>{t('camaraNativa')}</button>
+      </div>}
       <div className="rv-visor-marco" aria-hidden="true" />
       <div className="rv-visor-pie">
         <p className="rv-visor-consejo" role="status">{datos.consejo}</p>

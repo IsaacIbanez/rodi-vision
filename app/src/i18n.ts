@@ -5,7 +5,7 @@ export type Idioma = 'ca' | 'es'
 
 const ES = {
   inicio: 'Inicio', informe: 'Informe',
-  cerrarCamara: 'Cerrar la cámara', hacerFoto: 'Hacer la foto', linterna: 'Linterna', ruedaDe: 'Rueda {n} de 4',
+  cerrarCamara: 'Cerrar la cámara', haciendoFoto: 'Haciendo la foto…', camaraAtascada: 'La cámara de la app no responde. Haz la foto con la cámara del móvil:', hacerFoto: 'Hacer la foto', linterna: 'Linterna', ruedaDe: 'Rueda {n} de 4',
   visorFlanco: 'La rueda entera, que se lea la medida', visorTestigo: 'El testigo, en el centro',
   rayaMinimo: 'La raya de cada barra marca el mínimo legal: 1,6 mm',
   recepcion: 'Recepción', nueva: 'Nueva revisión', intro: 'Diagnóstico rápido: 4 neumáticos y una vuelta al coche, en menos de 3 minutos.',
@@ -91,7 +91,7 @@ export type Clave = keyof typeof ES
 
 const CA: Record<Clave, string> = {
   inicio: 'Inici', informe: 'Informe',
-  cerrarCamara: 'Tancar la càmera', hacerFoto: 'Fer la foto', linterna: 'Llanterna', ruedaDe: 'Roda {n} de 4',
+  cerrarCamara: 'Tancar la càmera', haciendoFoto: 'Fent la foto…', camaraAtascada: "La càmera de l'app no respon. Fes la foto amb la càmera del mòbil:", hacerFoto: 'Fer la foto', linterna: 'Llanterna', ruedaDe: 'Roda {n} de 4',
   visorFlanco: 'La roda sencera, que es llegeixi la mida', visorTestigo: 'El testimoni, al centre',
   rayaMinimo: 'La ratlla de cada barra marca el mínim legal: 1,6 mm',
   recepcion: 'Recepció', nueva: 'Nova revisió', intro: 'Diagnòstic ràpid: 4 pneumàtics i una volta al cotxe, en menys de 3 minuts.',
