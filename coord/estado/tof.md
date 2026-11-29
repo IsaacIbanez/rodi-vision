@@ -1,7 +1,7 @@
 # tof
 
-- **Actualizado:** 2026-11-29 04:12
-- **Latido:** 2026-11-29 04:12 · piloto activo · rol tof · clon rodi-tof · equipo MSI
+- **Actualizado:** 2026-11-29 04:16
+- **Latido:** 2026-11-29 04:16 · piloto activo · rol tof · clon rodi-tof · equipo MSI
 - **Ahora:** T-182 (prio 1, Isaac): first block published (cd2d81a + docs/IDEAS.md last entry). Bias unchanged and not
   algorithmic (R01 -0.85, R03 +0.78, R02 +0.10 mm): the sensor sees R01's groove floor flat at ~4.0 mm where the
   caliper says 5.5. Spread: one groove sd 0.24-0.36 mm per scan (static speckle of one view) -> 0.12-0.18 with the
