@@ -78,3 +78,43 @@ Types (D-012): rayon, golpe, abolladura, rotura, llanta_rascada, picotazo, pintu
   then `py -3 data/rodi/nivel5/auditoria/puntuar.py` (strict / lenient recall, precision, side).
 - Own videos: record with `nivel5/protocolo/PROTOCOLO_VIDEO.md`, then `py -3 nivel5/protocolo/puntuar_propio.py`
   (per video, plus the entry/exit tape check).
+
+## Isaac's street car (T-197, 2026-11-29): night, street lamps, many real damages
+`data/propio/nivel5/xsara_entrada.mp4` / `xsara_salida.mp4`: two walks round the same silver Xsara, nothing changed
+between them. Truth by eye in `data/propio/nivel5/danos.csv` (9 damages per video: rear bumper scrapes ×2, front
+bumper scrape + bent plate, clear-coat peel on the front-left and rear-right wings, dent on the front-right wing,
+both headlights hazy). Score: `py -3 nivel5/protocolo/puntuar_propio.py`.
+
+| xsara, cheap model | found / truth (entry · exit) | correct / detections | "new" at the exit (must be 0) |
+|---|---|---|---|
+| before | 5/9 · 0/9 | 3/16 · 0/9 | 8 |
+| after | **8/9 · 7/9** | **8/12 · 6/11** | **1, flagged `sin_confirmar`** (0 confirmed) |
+
+What was wrong, in the order it was found:
+1. **Batch answers as a list.** On these videos the model answers every frame batch as a LIST of objects (one per
+   frame, or a list with one object) instead of one object. Read as a bare list of damages, each object became an
+   empty damage on part `otro` and the real damages inside were lost (`_partes_lote`).
+2. **Left / right.** The model's "front of the car on the left / right of the image" is wrong on close night
+   frames, and both videos came out with the sides swapped. The side of a lateral stretch now comes from the
+   **walking direction** — optical flow of the car in the middle of the picture, computed while sampling
+   (`_muestrear(giro=)`; 76-97 % of the frame pairs agree on the sign on 7 videos) — plus the nearest front or
+   rear view, which the model does tell apart: rear → (car slides to the right of the image) → LEFT side → front →
+   RIGHT side, the other way round for the other direction (`_lado_por_giro`). A front/rear view between two
+   lateral batches splits the stretch (they used to merge within 4 s into one side). When the direction is not
+   clear the old vote is used.
+3. **A rejected dent took a real scrape with it.** Same part, same seconds: the scrape was merged into the knock,
+   and the "deformation or reflection?" check then dropped both. The merged damage remembers the scrape
+   (`alternativa`) and becomes it when the dent is rejected.
+4. **"Only at the exit" is not "new".** Two passes over the same car never report the same subset. `comparar`
+   now looks every candidate up in the entry frames of the **same place** (same side, same fraction of the walk,
+   mirrored when the two walks go opposite ways; `tramos.json` next to the sampled frames): seen there → already
+   there (`visto_en_entrada`); clearly absent → new; cannot tell → still new, flagged `sin_confirmar` (nothing is
+   hidden). A strip of tape painted on a door of the exit video is reported as new. Needs both videos' frames in
+   the server's cache and the model; without them `comparar` behaves exactly as before.
+
+Rodi's five videos on the demo cache bundle, old code vs new: strict 9/9, lenient 20/27, sides right 19/20 —
+identical; one duplicate less on jordi (the same missing hubcap reported on both sides). `cache_demo check`: ALL OK.
+Still missed: the dent on the front-right wing (both videos; the model never reports it) and the rear-right peel
+in the darker video. Still invented: rim-edge scuffs on plastic hubcaps (4 of the 9 wrong detections), a door and a
+sill scrape. Fresh model answers on Rodi's undamaged cars (angel, bea) also show rim scuffs (6 detections each
+with an empty cache) — the demo cache hides it; a rim-scuff check like the dent check is the next thing to do.
