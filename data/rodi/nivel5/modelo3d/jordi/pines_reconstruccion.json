@@ -5,8 +5,13 @@
  "escala": "normalizada",
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "modelo": "reconstruccion.glb",
- "modelo_bytes": 1702648,
+ "modelo_bytes": 2508608,
  "puntos": 106354,
+ "completado": {
+  "simetria_puntos": 46610,
+  "carcasa_generica": true,
+  "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
+ },
  "metodo": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu",
  "alineacion": {
   "frente_por": "frontal",

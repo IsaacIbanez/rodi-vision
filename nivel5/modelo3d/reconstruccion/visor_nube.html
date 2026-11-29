@@ -1,35 +1,50 @@
 <!doctype html>
 <html lang="ca">
-<!-- T-154 Track A · quick viewer for the VGGT point cloud (binary PLY: float x,y,z + uchar r,g,b).
+<!-- T-154 Track A · viewer for the real reconstruction (VGGT) with its completions and the damage pins.
      Serve the repo root and open:
        py -m http.server 8766 --bind 127.0.0.1      (from the repo root)
        http://127.0.0.1:8766/nivel5/modelo3d/reconstruccion/visor_nube.html?video=jordi
-     ?ply=<url> overrides the file. Drag = rotate, wheel = zoom, right-drag = pan. three.js r170 vendored (MIT). -->
+     Loads data/rodi/nivel5/modelo3d/<video>/reconstruccion.glb (nodes nube_real, nube_simetria, carcasa_*) +
+     pines_reconstruccion.json. ?bruto=1 = the raw VGGT cloud of this laptop (data/cache, PLY).
+     Drag = rotate, wheel = zoom, right-drag = pan. three.js r170 vendored (MIT). -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reconstrucció 3D (VGGT)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #f4f4f4; font: 14px system-ui, sans-serif; }
-  #info { position: absolute; top: 10px; left: 10px; background: #fffc; padding: 8px 12px; border-radius: 8px; }
-  input { vertical-align: middle; }
+  #info { position: absolute; top: 10px; left: 10px; background: #fffd; padding: 8px 12px; border-radius: 8px; max-width: 340px; }
+  #dano { position: absolute; bottom: 10px; left: 10px; background: #fffd; padding: 8px; border-radius: 8px; display: none; max-width: 340px; }
+  #dano img { width: 320px; display: block; border-radius: 6px; margin-top: 6px; }
+  label { display: block; margin-top: 4px; } input { vertical-align: middle; }
 </style>
 </head>
 <body>
-<div id="info">Carregant el núvol de punts…</div>
+<div id="info">Carregant…</div>
+<div id="dano"></div>
 <script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js", "three/addons/": "../vendor/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const q = new URLSearchParams(location.search);
 const video = q.get('video') || 'jordi';
-// default: the cleaned car (contract frame, Z up) if it exists; ?bruto=1 = the raw VGGT cloud (camera frame, Y down)
-let bruto = q.get('bruto') === '1';
-// default: the cleaned car committed in the repo (data/rodi/nivel5/modelo3d/<video>/reconstruccion.ply)
-const RAW = `../../../data/cache/modelo3d/${video}/vggt_nube.ply`;
-let url = q.get('ply') || (bruto ? RAW : `../../../data/rodi/nivel5/modelo3d/${video}/reconstruccion.ply`);
-const info = document.getElementById('info');
+const bruto = q.get('bruto') === '1';
+const base = `../../../data/rodi/nivel5/modelo3d/${video}/`;
+const info = document.getElementById('info'), panel = document.getElementById('dano');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4f4f4);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.5));
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.01, 1000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+const pointMats = [];
 
 function parsePly(buf) {
   const bytes = new Uint8Array(buf);
@@ -39,47 +54,79 @@ function parsePly(buf) {
   const dv = new DataView(buf, end);
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   for (let i = 0, o = 0; i < n; i++, o += 15) {
-    pos[3 * i] = dv.getFloat32(o, true); pos[3 * i + 1] = dv.getFloat32(o + 4, true); pos[3 * i + 2] = dv.getFloat32(o + 8, true);
-    col[3 * i] = dv.getUint8(o + 12) / 255; col[3 * i + 1] = dv.getUint8(o + 13) / 255; col[3 * i + 2] = dv.getUint8(o + 14) / 255;
+    for (let k = 0; k < 3; k++) pos[3 * i + k] = dv.getFloat32(o + 4 * k, true);
+    for (let k = 0; k < 3; k++) col[3 * i + k] = dv.getUint8(o + 12 + k) / 255;
   }
   return { pos, col, n };
 }
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(devicePixelRatio);
-renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf4f4f4);
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.001, 1000);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-
-const t0 = performance.now();
-let resp = await fetch(url);
-if (!resp.ok && !bruto && !q.get('ply')) {  // cleaned car not built yet → raw VGGT cloud of this laptop
-  bruto = true; url = RAW; resp = await fetch(url);
+let radio = 3, total = 0;
+const capas = {};  // layer name → [objects] for the toggles
+if (bruto) {
+  const r = await fetch(`../../../data/cache/modelo3d/${video}/vggt_nube.ply`);
+  if (!r.ok) { info.textContent = `No trobo el núvol en brut (HTTP ${r.status}).`; throw new Error('ply'); }
+  const { pos, col, n } = parsePly(await r.arrayBuffer());
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.PointsMaterial({ vertexColors: true, size: 0.01 });
+  pointMats.push(m);
+  const p = new THREE.Points(g, m); p.rotation.x = Math.PI; scene.add(p);
+  radio = g.boundingSphere.radius; total = n;
+  controls.target.copy(g.boundingSphere.center.clone().applyEuler(p.rotation));
+} else {
+  let gltf;
+  try { gltf = await new GLTFLoader().loadAsync(base + 'reconstruccion.glb'); }
+  catch (e) { info.innerHTML = `Encara no hi ha reconstrucció per a <b>${video}</b>. Prova <a href="?video=${video}&bruto=1">el núvol en brut</a>.`; throw e; }
+  scene.add(gltf.scene);
+  gltf.scene.traverse(o => {
+    const nom = o.name || '';
+    const capa = nom.startsWith('carcasa') ? 'carcasa' : nom === 'nube_simetria' ? 'simetria' : nom === 'nube_real' ? 'real' : null;
+    if (o.isPoints) {
+      o.material = new THREE.PointsMaterial({ vertexColors: true, size: 0.02, sizeAttenuation: true });
+      pointMats.push(o.material);
+      total += o.geometry.attributes.position.count;
+    }
+    if (o.isMesh) { o.material.transparent = true; o.material.depthWrite = false; }
+    if (capa && (o.isPoints || o.isMesh)) (capas[capa] ||= []).push(o);
+  });
+  // pins (contract frame Z-up → same −90° about X as the GLB root)
+  const doc = await fetch(base + 'pines_reconstruccion.json').then(r => r.ok ? r.json() : { pines: [] });
+  const grupo = new THREE.Group(); grupo.rotation.x = -Math.PI / 2; scene.add(grupo);
+  const geoPin = new THREE.SphereGeometry(0.06, 16, 12);
+  for (const p of doc.pines || []) {
+    const color = p.gravedad === 'grave' ? 0xd32f2f : p.gravedad === 'media' ? 0xf57c00 : 0xfbc02d;
+    const s = new THREE.Mesh(geoPin, new THREE.MeshBasicMaterial({ color }));
+    s.position.set(...p.xyz); s.userData = p; grupo.add(s);
+  }
+  capas.danos = grupo.children;
+  const caja = new THREE.Box3().setFromObject(gltf.scene);
+  radio = caja.getBoundingSphere(new THREE.Sphere()).radius;
+  controls.target.copy(caja.getCenter(new THREE.Vector3()));
+  // tap a pin → its card
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', e => {
+    ptr.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(grupo.children)[0];
+    if (!hit) { panel.style.display = 'none'; return; }
+    const p = hit.object.userData;
+    panel.innerHTML = `<b>${(p.pieza || '').replaceAll('_', ' ')}</b> · ${p.tipo || ''} · ${p.gravedad || ''}<br>${p.descripcion || ''}`
+      + (p.frame ? `<img src="${base}${p.frame}">` : '');
+    panel.style.display = 'block';
+  });
 }
-if (!resp.ok) { info.textContent = `No trobo el núvol de punts (${url}, HTTP ${resp.status}).`; throw new Error(url); }
-const buf = await resp.arrayBuffer();
-const { pos, col, n } = parsePly(buf);
-const geo = new THREE.BufferGeometry();
-geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-geo.computeBoundingSphere();
-const mat = new THREE.PointsMaterial({ size: 0.004, vertexColors: true, sizeAttenuation: true });
-const pts = new THREE.Points(geo, mat);
-pts.rotation.x = bruto ? Math.PI : -Math.PI / 2;  // raw: OpenCV y-down → flip · cleaned: Z-up → three.js Y-up
-scene.add(pts);
-const c = geo.boundingSphere.center.clone().applyEuler(pts.rotation), r = geo.boundingSphere.radius;
-controls.target.copy(c);
-camera.position.copy(c).add(new THREE.Vector3(0, r * 0.4, r * 1.4));
-mat.size = r / 400;
+camera.position.copy(controls.target).add(new THREE.Vector3(radio * 0.9, radio * 0.6, radio * 1.3));
 
-info.innerHTML = `<b>${video}</b>${bruto ? ' (núvol en brut)' : ''} · ${n.toLocaleString('ca')} punts · ${((performance.now() - t0) / 1000).toFixed(1)} s<br>
-  Mida dels punts <input id="s" type="range" min="1" max="20" value="5"> · arrossega per girar, roda per apropar`;
-document.getElementById('s').oninput = e => { mat.size = r / 2000 * e.target.value; };
-mat.size = r / 2000 * 5;
+const etiquetas = { real: 'Punts reals (vídeo)', simetria: 'Completat per simetria', carcasa: 'Carrosseria de referència', danos: 'Danys' };
+info.innerHTML = `<b>${video}</b>${bruto ? ' (núvol en brut)' : ' · reconstrucció 3D (model de recerca VGGT)'}<br>`
+  + `${total.toLocaleString('ca')} punts · arrossega per girar, roda per apropar<br>`
+  + `Mida dels punts <input id="s" type="range" min="1" max="40" value="10">`
+  + Object.keys(capas).map(k => `<label><input type="checkbox" data-capa="${k}" checked> ${etiquetas[k] || k}</label>`).join('');
+document.getElementById('s').oninput = e => pointMats.forEach(m => { m.size = e.target.value / 500; });
+pointMats.forEach(m => { m.size = 10 / 500; });
+info.querySelectorAll('input[data-capa]').forEach(c => c.onchange = () => capas[c.dataset.capa].forEach(o => { o.visible = c.checked; }));
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);

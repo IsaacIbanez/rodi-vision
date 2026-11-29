@@ -152,6 +152,109 @@ def _voxel(xyz, rgb, n_max):
         vox *= 1.25
 
 
+def simetria(xyz: np.ndarray, rgb: np.ndarray, vox: float) -> tuple[np.ndarray, np.ndarray]:
+    """Option 1 (Nil, 02:30): a car is left-right symmetric about its mid-plane (Y ≈ 0 of the contract frame).
+    Mirror every real point (x, y, z) → (x, 2·y0 − y, z) and keep only the mirrored points that land where the video
+    saw NOTHING (no real point in their voxel or its neighbours). Colours are paled towards grey so the completion
+    never looks like data."""
+    if len(xyz) == 0:
+        return xyz, rgb
+    y0 = 0.0  # refine the mid-plane: median of the lateral extremes per slice of X (robust to a lopsided cloud)
+    try:
+        bins = np.digitize(xyz[:, 0], np.linspace(xyz[:, 0].min(), xyz[:, 0].max(), 12))
+        mids = [(np.percentile(xyz[bins == b, 1], 95) + np.percentile(xyz[bins == b, 1], 5)) / 2
+                for b in np.unique(bins) if (bins == b).sum() > 200]
+        y0 = float(np.median(mids)) if mids else 0.0
+    except Exception:  # noqa: BLE001
+        pass
+    real = set(map(tuple, np.floor(xyz / vox).astype(np.int64)))
+    m = xyz.copy()
+    m[:, 1] = 2 * y0 - m[:, 1]
+    k = np.floor(m / vox).astype(np.int64)
+    vecinos = [(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)]
+    libre = np.array([all((x + a, y + b, z + c) not in real for a, b, c in vecinos) for x, y, z in k])
+    pale = (0.45 * rgb[libre] + 0.55 * 170).astype(np.uint8)
+    return m[libre], pale
+
+
+def carcasa(largo: float, ancho: float, alto: float):
+    """Option 2 (Nil, 02:30): Track B's generic body (same contract frame, our own geometry) scaled to the measured
+    car and made translucent, to sit under the real points so the silhouette is always complete."""
+    from nivel5 import modelo3d as gen
+    partes = gen.meshes()
+    todo = np.vstack([q[2][0] for q in partes])
+    lo, hi = todo.min(0), todo.max(0)
+    sx = largo / (hi[0] - lo[0])
+    sy = ancho / (2 * 0.9) if ancho > 0.5 else sx  # generic body width without the mirrors ≈ 1.8 m
+    sz = sx  # a phone at ~1.5 m barely sees the roof: keep the generic proportions in height
+    esc = np.array([sx, sy, sz], np.float32)
+    out = []
+    for nombre, (_mname, _rgba), (pos, nor, idx) in partes:
+        p2 = (pos - np.array([(lo[0] + hi[0]) / 2, 0, 0], np.float32)) * esc
+        n2 = nor / esc
+        n2 = n2 / (np.linalg.norm(n2, axis=1, keepdims=True) + 1e-9)
+        out.append((nombre, p2.astype(np.float32), n2.astype(np.float32), idx))
+    return out
+
+
+def write_glb_completo(path: Path, real, sim, shell) -> int:
+    """One GLB: node `nube_real` (POINTS, colour), `nube_simetria` (POINTS, paled completion), `carcasa_*`
+    (translucent reference body). Same root rotation as Track B (Z-up contract → glTF Y-up)."""
+    blob, views, accessors, meshes, nodes = bytearray(), [], [], [], []
+
+    def add(arr, target, comp, typ, normalized=False, minmax=False):
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": arr.nbytes, "target": target})
+        blob.extend(arr.tobytes())
+        acc = {"bufferView": len(views) - 1, "componentType": comp, "count": int(arr.shape[0]), "type": typ}
+        if normalized:
+            acc["normalized"] = True
+        if minmax:
+            acc["min"], acc["max"] = arr.min(0).tolist(), arr.max(0).tolist()
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    mats = [{"name": "puntos", "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1]},
+             "extras": {"point_size_m": 0.02}},
+            {"name": "puntos_simetria", "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1]},
+             "extras": {"point_size_m": 0.02, "completado": "simetria"}},
+            {"name": "carcasa_referencia", "alphaMode": "BLEND", "doubleSided": True,
+             "pbrMetallicRoughness": {"baseColorFactor": [0.62, 0.66, 0.72, 0.22], "metallicFactor": 0.0,
+                                      "roughnessFactor": 0.8}, "extras": {"completado": "carcasa_generica"}}]
+    for nombre, (xyz, rgb), mat in (("nube_real", real, 0), ("nube_simetria", sim, 1)):
+        if len(xyz) == 0:
+            continue
+        pa = add(np.ascontiguousarray(xyz, dtype="<f4"), 34962, 5126, "VEC3", minmax=True)
+        ca = add(np.ascontiguousarray(np.c_[rgb.astype(np.uint8), np.full(len(rgb), 255, np.uint8)]), 34962, 5121,
+                 "VEC4", normalized=True)
+        meshes.append({"name": nombre, "primitives": [{"attributes": {"POSITION": pa, "COLOR_0": ca}, "mode": 0,
+                                                      "material": mat}]})
+        nodes.append({"name": nombre, "mesh": len(meshes) - 1})
+    for nombre, pos, nor, idx in shell or []:
+        pa = add(np.ascontiguousarray(pos, dtype="<f4"), 34962, 5126, "VEC3", minmax=True)
+        na = add(np.ascontiguousarray(nor, dtype="<f4"), 34962, 5126, "VEC3")
+        ia = add(np.ascontiguousarray(idx, dtype="<u2"), 34963, 5123, "SCALAR")
+        meshes.append({"name": f"carcasa_{nombre}", "primitives": [{"attributes": {"POSITION": pa, "NORMAL": na},
+                                                                    "indices": ia, "material": 2}]})
+        nodes.append({"name": f"carcasa_{nombre}", "mesh": len(meshes) - 1})
+    nodes.append({"name": "coche", "children": list(range(len(nodes))),
+                  "rotation": [-math.sqrt(0.5), 0, 0, math.sqrt(0.5)]})
+    gltf = {"asset": {"version": "2.0", "generator": "rodi nivel5.modelo3d.reconstruccion (T-154, VGGT)"},
+            "scene": 0, "scenes": [{"nodes": [len(nodes) - 1]}], "nodes": nodes, "meshes": meshes,
+            "materials": mats, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    while len(blob) % 4:
+        blob.append(0)
+    total = 12 + 8 + len(js) + 8 + len(blob)
+    data = struct.pack("<III", 0x46546C67, 2, total) + struct.pack("<II", len(js), 0x4E4F534A) + js + \
+        struct.pack("<II", len(blob), 0x004E4942) + bytes(blob)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return len(data)
+
+
 def write_points_glb(path: Path, xyz: np.ndarray, rgb: np.ndarray) -> int:
     """glTF 2.0 binary with one POINTS primitive (POSITION + COLOR_0). Same root rotation as the generic model
     (Z-up contract → glTF Y-up)."""
@@ -195,7 +298,7 @@ def _metodo(video: str) -> str:
 
 
 def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_puntos: int = 150_000,
-          out_dir: Path = OUT, conf_pct: float = 10.0) -> dict:
+          out_dir: Path = OUT, conf_pct: float = 10.0, completar: bool = True) -> dict:
     z = np.load(CACHE / video / "vggt.npz")
     det_path = Path(deteccion) if deteccion else AUDIT / f"{video}_deteccion.json"
     det = json.loads(det_path.read_text(encoding="utf-8")) if det_path.is_file() else {"danos": []}
@@ -215,11 +318,22 @@ def build(video: str, deteccion: str | None = None, largo: float = 4.2, max_punt
     _ply(CACHE / video / "coche.ply", xyz[coche].astype(np.float32), z["rgb"][coche])
     _vistas(xyz[coche], z["rgb"][coche], cams_c, CACHE / video / "coche_vistas.png")
     pts, cols = _voxel(xyz[coche], z["rgb"][coche], max_puntos)
-    size = write_points_glb(folder / "reconstruccion.glb", pts, cols)
-    _ply(folder / "reconstruccion.ply", pts.astype(np.float32), cols)  # same points, for visor_nube.html (in git)
+    vox = info["largo_m"] / 140  # ≈ 3 cm cells to decide where the video saw nothing
+    if completar:
+        sim_xyz, sim_rgb = simetria(pts, cols, vox)
+        shell = carcasa(info["largo_m"], info["ancho_m"], info["alto_m"])
+    else:
+        sim_xyz, sim_rgb, shell = np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), None
+    size = write_glb_completo(folder / "reconstruccion.glb", (pts, cols), (sim_xyz, sim_rgb), shell)
+    _ply(folder / "reconstruccion.ply", np.vstack([pts, sim_xyz]).astype(np.float32),
+         np.vstack([cols, sim_rgb]).astype(np.uint8))  # real + paled symmetric points, for visor_nube.html
     doc = {"video": f"{video}.mp4", "origen": "reconstruccion", "unidades": "m", "escala": "normalizada",
            "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
            "modelo": "reconstruccion.glb", "modelo_bytes": size, "puntos": int(len(pts)),
+           "completado": {"simetria_puntos": int(len(sim_xyz)), "carcasa_generica": bool(shell),
+                          "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what "
+                                  "the video did not see (paled); carcasa_* = generic reference body, translucent. "
+                                  "Damages are pinned on real points only."},
            "metodo": _metodo(video), "alineacion": info,
            "analisis": det.get("analisis"), "matricula": det.get("matricula"), "vehiculo": det.get("vehiculo"),
            "pines": rec}
@@ -233,9 +347,10 @@ def main(argv=None) -> int:
     ap.add_argument("--deteccion")
     ap.add_argument("--largo", type=float, default=4.2)
     ap.add_argument("--max-puntos", type=int, default=150_000)
+    ap.add_argument("--sin-completar", action="store_true", help="no symmetry completion, no reference body")
     ap.add_argument("--conf", type=float, default=10.0, help="drop the lowest N %% confidence of the car points")
     a = ap.parse_args(argv)
-    doc = build(a.video, a.deteccion, a.largo, a.max_puntos, conf_pct=a.conf)
+    doc = build(a.video, a.deteccion, a.largo, a.max_puntos, conf_pct=a.conf, completar=not a.sin_completar)
     print(json.dumps({k: v for k, v in doc.items() if k != "pines"}, ensure_ascii=False))
     print(len(doc["pines"]), "pins")
     return 0
