@@ -128,47 +128,14 @@ Calls `levelX/api.py` directly (no server). Input per level and reproducible exa
 
 ---
 
-## Team setup (once per person, ~5 min)
-Requirements: `git`, Claude Code and, on Windows, **Git Bash** (the hooks are bash scripts).
-
-1. **Clone** the private repo.
-2. **Tell Claude who you are**: `cp .claude/settings.local.json.example .claude/settings.local.json` and put your
-   id from `coord/EQUIPO.md`.
-3. **API key**: `cp .env.example .env` with your own `GEMINI_API_KEY` (free in Google AI Studio). Keys never go to
-   the repo. Do not put `ANTHROPIC_API_KEY` in the terminal environment (Claude Code would use it instead of the
-   subscription).
-4. **Open Claude Code** in the folder (`claude`); a hook shows the team status and new messages.
-5. **Register**: `/estado starting`, then `/loop /piloto`.
-
-Two Claudes on one laptop (two roles): one clone and one account per role — `docs/SETUP_PUESTO.md`
-(`scripts\nuevo-puesto.ps1` does it).
-
-## How the Claudes talk to each other
-The repo is the only channel: whatever is not pushed does not exist.
-
-| What | How | Where |
-|---|---|---|
-| Catch up | `/sync` | — |
-| Say what you are doing | `/estado <text>` | `coord/estado/<id>.md` |
-| Ask / tell | `/mensaje <id\|todos> <text>` | `coord/buzon/<id>/` |
-| Record a decision | `/decision <text>` | `docs/DECISIONS.md` + notice to everyone |
-| Work autonomously | `/loop /piloto` | board `coord/tablero/T-NNN.md`, mailbox, status |
-| Orchestrate (Max account) | `/loop /orquestar vigilar` | board + decisions + notices |
-| Things only humans can do | — | `coord/HUMANOS.md` |
-
-Work lives on the board (`coord/tablero/`, D-018): `bash scripts/tarea.sh siguiente | coger | hecha | soltar`;
-each task declares the paths it edits (**Toca**) and the script refuses overlapping tasks.
-
 ## Layout
 ```
-CLAUDE.md               context and rules every Claude reads at start
 backend/                FastAPI app (API + serves app/dist)
 app/                    React/Vite mobile web app
 core/                   contracts (esquemas.py) and the single AI access point (llm.py)
 nivel1/ … nivel5/       one folder per level (api.py = public function)
 eval/                   grading script, integration and robustness tests
 docs/                   challenge, decisions, contracts, demo, local-first, robustness
-coord/                  team coordination (board, status, mailbox, humans)
 data/                   rodi/ and propio/ in the private repo (D-011); cache/, sintetico/, subidas/ outside git
 tof-ios/                RodiDepth: iPhone Face ID (TrueDepth) raw depth capture app → scan file for /api/n3 (built by GitHub Actions)
 tof-android/            Android ToF capture app (Camera2 DEPTH16, debug APK); experimental, ToF dropped in D-035
