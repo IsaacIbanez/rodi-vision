@@ -5,10 +5,10 @@
  "escala": "normalizada",
  "ejes": "+X front of the car, +Y car's left, +Z up; origin = centre of the car's footprint on the ground",
  "modelo": "reconstruccion.glb",
- "modelo_bytes": 3109184,
+ "modelo_bytes": 2384056,
  "puntos": 145215,
  "completado": {
-  "simetria_puntos": 45285,
+  "simetria_puntos": 0,
   "carcasa_generica": true,
   "nota": "GLB nodes: nube_real = seen in the video; nube_simetria = mirrored to fill what the video did not see (paled); carcasa_* = generic reference body, translucent. Damages are pinned on real points only."
  },
