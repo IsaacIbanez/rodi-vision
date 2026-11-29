@@ -140,6 +140,19 @@ function cocheGenerico(scene: THREE.Scene, danos: DanoFicha[], golpeables: THREE
 }
 
 /** Points glTF of the research reconstruction + its pins (same frame as the glTF scene). Returns its bounding box. */
+let discoTex: THREE.Texture | undefined
+/** 64-px round sprite with a soft edge, shared by every point cloud. */
+function disco(): THREE.Texture {
+  if (discoTex) return discoTex
+  const c = document.createElement('canvas'); c.width = c.height = 64
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.7, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64)
+  discoTex = new THREE.CanvasTexture(c)
+  return discoTex
+}
+
 async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, danos: DanoFicha[], golpeables: THREE.Object3D[]) {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
   const [gltf, doc] = await Promise.all([new GLTFLoader().loadAsync(BASE + glb), fetch(BASE + pinesUrl).then(x => x.json())])
@@ -149,7 +162,9 @@ async function cocheReal(scene: THREE.Scene, glb: string, pinesUrl: string, dano
     const pts = o as THREE.Points
     if (pts.isPoints) {
       const m = pts.material as THREE.PointsMaterial
-      m.size = ext.point_size_m ?? 0.02; m.sizeAttenuation = true; m.vertexColors = !!pts.geometry.getAttribute('color'); m.needsUpdate = true
+      // T-179: round soft points (disc sprite) a bit larger than the voxel size → a dense, painted look instead of squares
+      m.size = (ext.point_size_m ?? 0.02) * 1.5; m.sizeAttenuation = true; m.vertexColors = !!pts.geometry.getAttribute('color')
+      m.map = disco(); m.alphaTest = 0.45; m.transparent = false; m.needsUpdate = true
     }
   })
   scene.add(raiz)
@@ -189,7 +204,7 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
   const [modo, setModo] = useState<'real' | 'forma' | 'generico'>('real')
   const [cargando, setCargando] = useState(false)
   const [fallo, setFallo] = useState(false)
-  const [capas, setCapas] = useState<Capas>({ simetria: true, carcasa: true })
+  const [capas, setCapas] = useState<Capas>({ simetria: true, carcasa: false })   // T-179: the cloud alone by default
   const [hay, setHay] = useState({ simetria: false, carcasa: false })
   const raizRef = useRef<THREE.Object3D>()
   const pintarRef = useRef<() => void>()
@@ -270,7 +285,6 @@ export default function Ficha3D({ danos }: { danos: DanoFicha[] }) {
     <div className="rv-ficha3d">
       {recon && !fallo && <div className="rv-segmentos" role="group" aria-label={t('vista3d')}>
         <button aria-pressed={modo === 'real'} onClick={() => setModo('real')}>{t('real3d')}</button>
-        {recon.forma && <button aria-pressed={modo === 'forma'} onClick={() => setModo('forma')}>{t('forma3d')}</button>}
         <button aria-pressed={modo === 'generico'} onClick={() => setModo('generico')}>{t('modeloGenerico3d')}</button>
       </div>}
       {real && modo === 'real' && (hay.simetria || hay.carcasa) && <div className="rv-segmentos" role="group" aria-label={t('capas3d')}>

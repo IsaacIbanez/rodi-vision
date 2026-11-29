@@ -43,8 +43,7 @@ def publicar(video: str) -> dict:
     idx = json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists() else []
     entrada = {"clave": video, "firma": firma(video), "glb": f"{video}/reconstruccion.glb",
                "pines": f"{video}/pines_reconstruccion.json",
-               **({"forma": f"{video}/forma/modelo.glb", "forma_pines": f"{video}/forma/pines.json"}
-                  if (dst / "forma" / "modelo.glb").exists() else {}),
+               # T-179: the lofted "forma" mesh is no longer offered in the app (Nil: the point cloud is the view)
                "licencia": doc.get("metodo", "VGGT, research model, demo only")}
     idx = [e for e in idx if e.get("clave") != video] + [entrada]
     idx_path.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")

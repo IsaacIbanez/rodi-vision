@@ -21,8 +21,6 @@
   ],
   "glb": "jordi/reconstruccion.glb",
   "pines": "jordi/pines_reconstruccion.json",
-  "forma": "jordi/forma/modelo.glb",
-  "forma_pines": "jordi/forma/pines.json",
   "licencia": "VGGT (facebook/VGGT-1B-Commercial, VGGT licence, commercial use allowed) on 20 frames, cpu"
  },
  {
@@ -35,8 +33,6 @@
   ],
   "glb": "sergi/reconstruccion.glb",
   "pines": "sergi/pines_reconstruccion.json",
-  "forma": "sergi/forma/modelo.glb",
-  "forma_pines": "sergi/forma/pines.json",
   "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
  },
  {
@@ -53,8 +49,6 @@
   ],
   "glb": "elisenda/reconstruccion.glb",
   "pines": "elisenda/pines_reconstruccion.json",
-  "forma": "elisenda/forma/modelo.glb",
-  "forma_pines": "elisenda/forma/pines.json",
   "licencia": "VGGT (facebook/VGGT-1B, CC-BY-NC, hackathon demo only) on 12 frames, cuda"
  }
 ]
