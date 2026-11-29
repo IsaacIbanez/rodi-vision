@@ -8,6 +8,11 @@ import { t } from './i18n'
 import { Icono } from './ui'
 import { ZONAS, type Zona } from './types'
 import { EscaneoToF, type EscaneoXR } from './escaneo/EscaneoToF'
+import { esIOS } from './visor'
+
+// D-047 (Isaac): the wear-indicator photo is OUT of the app (not good enough for now). The reception uses
+// `soloFaceId`; the photo/guide branch below is only reachable from the unlinked MedidaN3 screen and is kept
+// on purpose (not deleted) in case it comes back. /api/n3 and eval still accept the photo.
 
 /** Illustration: the groove seen from the side with the wear indicator in the centre and the phone
  *  flush with the rubber, one hand span away. Depth ≈ 1.6 mm × (groove height / indicator height). */
@@ -56,6 +61,9 @@ export function CapturaN3({ onFotos, Foto, destacar = true, rueda = '-', soloFac
       {/* Face ID scan (Isaac, 2026-11-29): the button opens the RodiDepth iPhone app directly (rodidepth:// link);
           it captures the wheel and uploads the scan to /api/escaneo/<token>, which the app polls (api.medir).
           The plain file picker stays as a small fallback (T-122): no `capture`/`accept`, iOS greys out `.zz`. */}
+      {/* D-047: no Face ID scan on this phone (RodiDepth is an iPhone app) → say so, never a dead end:
+          the wheel is skipped with the bar's button and the review shows it without depth */}
+      {soloFaceId && !hecha && !esIOS() && <p className="rv-aviso"><Icono n="sensor" t="s" /> {t('n3SinFaceId')}</p>}
       {!hecha && <button type="button" className={'rv-captura' + (destacar ? '' : ' espera')} onClick={() => {
         const token = api.nuevoTokenEscaneo()
         setHecha(true)

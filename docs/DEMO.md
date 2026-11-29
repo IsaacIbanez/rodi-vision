@@ -1,4 +1,13 @@
-# Guion de la demo (5–10 min + 3 min de preguntas) · v4
+# Guion de la demo (5–10 min + 3 min de preguntas) · v5
+
+> **v5 (app, 2026-11-29 06:55, T-199, D-046/D-047) — manda sobre lo de abajo.** Recepción limpia (revisión de Didac):
+> inicio = matrícula + *Començar* (sin cronómetro); en cada rueda **se abre sola la cámara del flanco** (iPhone: un
+> toque, cámara del móvil) y después el botón **Escaneig 3D (Face ID)**; los consejos van tras una «i» pequeña; la
+> vuelta 360° abre **directamente la grabación dentro de la app, sin límite de 40 s** (la cámara del móvil queda
+> como opción pequeña). **La foto del testigo de desgaste ya no está en la app (D-047)**: N3 = escaneo Face ID; un
+> móvil sin Face ID lo dice y se salta el dibujo de esa rueda. La **comparación entrada/salida sigue**: enlace pequeño
+> «Lliurament del cotxe: comparar amb l'entrada» bajo la matrícula. Lo que sigue de v4 sobre el testigo o el ⏱ es
+> histórico.
 
 > v4 (app, 2026-11-28 ~23:40, T-117): **N5 en directo** con las cifras auditadas (n3data) y su tiempo (~45 s en frío),
 > **un solo comando de arranque** (`scripts\demo.ps1`, T-105), N3 = foto del testigo de desgaste con un **hueco
@@ -96,19 +105,19 @@ en cada arranque): generarlo con el túnel de la demo.
 |---|---|---|---|
 | 0:00 | Isaac | Portada | "Hoy la recepción se hace a ojo y en papel: el dibujo a ojo, la fecha buscándola en el flanco y los daños apuntados sin foto. *¿Esta ratllada ja hi era?* no tiene respuesta." |
 | 0:40 | Isaac | — | "Con Rodi Vision el recepcionista solo hace fotos; mientras sigue, el portátil del taller lee, mide y redacta. Al acabar, todo está listo." |
-| 1:00 | Didac | **Nova revisió** → matrícula → *Començar* (arranca el ⏱) | "Un paso por pantalla, sin formación." |
-| 1:10 | Didac | **DI**: foto del flanco + foto del testigo de desgaste (de lado o **apoyado en la banda**) → pasa sola a **DD** | Isaac: "Cada foto se sube al momento y se procesa en paralelo (⏳ → ✅): el recepcionista no espera." |
+| 1:00 | Didac | **Nova revisió** → matrícula → *Començar* | "Un paso por pantalla, sin formación." |
+| 1:10 | Didac | **DI**: se abre sola la cámara → **foto de la rueda entera** (flanco) → botón **Escaneig 3D (Face ID)** → RodiDepth escanea la banda (pitidos, acaba solo) y vuelve → pasa sola a **DD** | Isaac: "Cada foto se sube al momento y se procesa en paralelo (⏳ → ✅): el recepcionista no espera." |
 | 1:40 | Didac | Foto mala a propósito (tapando la luz) → **"La foto és massa fosca"** | "Robustez: avisa al momento, no después." |
 | 2:00 | Didac | **DD, TI, TD** rápido | — |
 | 2:30 | Didac | **Revisió**: 4 neumáticos con semáforo, confianza y avisos. **Tocar el icono** junto a la medida leída → "🖥 local · 0 € · ~2 s" | Isaac: "Una sola foto por rueda: la lee un modelo barato (unos 0,0006 € por foto; 82 % de los datos en 14 fotos reales, 65 % sin internet) y el OCR **del portátil** la comprueba; sin internet, el OCR local sigue solo. Lo que escribe la IA lo valida un parser de reglas (N1: 208 de 208 códigos reales)." |
-| 3:00 | Nil | **N3 en 60 s** (rueda gastada): "Mesurar un pneumàtic" → foto del testigo de desgaste (apoyado en la banda) → mm + semáforo + imagen anotada | "El testigo de desgaste mide 1,6 mm: con la proporción entre el surco y el testigo sacamos la profundidad, en el portátil, sin internet y sin accesorios." Si el equipo de Isaac tiene Face ID listo: "y con el sensor 3D del iPhone, el mapa de la banda". (`ENSAYO_DEMO.md` §B) |
-| 4:00 | Didac | **Volta de 360°**: grabar (20-40 s, empezando por cualquier lado) → "Buscant danys…" (**~45 s en frío**) | Isaac rellena la espera: "Mientras el portátil mira el vídeo fotograma a fotograma (Gemini Flash-Lite con el vocabulario de las fichas de Rodi), el informe de las ruedas ya está hecho." |
+| 3:00 | Nil | **N3**: el escaneo Face ID de la rueda gastada ya hecho en la recepción → mm por estría + semáforo | "El sensor de Face ID del iPhone mide la banda en 3D: encuentra cada estría, con un error de un milímetro arriba o abajo; por ahora, orientativo." |
+| 4:00 | Didac | **Volta de 360°**: la grabación se abre sola dentro de la app → grabar una vuelta completa (sin límite de tiempo) → "Buscant danys…" (**~45 s en frío**) | Isaac rellena la espera: "Mientras el portátil mira el vídeo fotograma a fotograma (Gemini Flash-Lite con el vocabulario de las fichas de Rodi), el informe de las ruedas ya está hecho." |
 | 4:45 | Didac | **Ficha de entrada**: coche visto desde arriba con los daños numerados, foto de cada uno, zona y segundo del vídeo; añadir/quitar a mano | Isaac: "En los daños que se ven de verdad en los vídeos de Rodi encontramos **8-9 de 9**; 3 de cada 4 cosas que marcamos son reales; el lado acierta en 19 de 20 (y pillamos dos fichas de referencia con izquierda y derecha cambiadas). Toca **«Vista 3D»**: con los vídeos de Rodi sale **un coche del mismo tipo, a su medida y con el color real medido en el vídeo**, en puntos, con cada daño **proyectado desde la cámara que lo vio** (poses de cámara de VGGT, D-043); gira con el dedo y toca una aguja para ver el daño. Botón «Reconstrucció real»: la nube de puntos del propio vídeo. Con un coche nuevo, carrocería genérica. Ni el coche similar ni la genérica son un escaneo del coche. El recepcionista confirma." |
-| 5:15 | Didac | **Informe** (ya calculado, 1-2 s): ⏱ < 3 min · semáforo por rueda · recomendación · ficha · **ES/CA** | "Las reglas deciden (semáforo de Rodi, DOT > 10 años, ejes, desgaste irregular); la IA solo redacta, y si tarda, sale una plantilla." |
+| 5:15 | Didac | **Informe** (ya calculado, 1-2 s): semáforo por rueda · recomendación · ficha · **ES/CA** | "Las reglas deciden (semáforo de Rodi, DOT > 10 años, ejes, desgaste irregular); la IA solo redacta, y si tarda, sale una plantilla." |
 | 5:45 | Didac | **QR per al client** → escanearlo con otro móvil | "El cliente se lo lleva en el móvil o impreso." |
-| 6:05 | Didac | (opcional) **Lliurament (sortida)** → 2.ª vuelta → **"⚠ 1 dany nou"** | "El extra de Rodi: comparar entrada y salida. Ahora sí sabemos si *ja hi era*." |
-| 6:45 | Isaac | Arquitectura (1 slide) | Móvil = cámara · portátil = FastAPI con trabajos en paralelo · `nivelX/api.py` · N2: OCR local (RapidOCR) + Gemini Flash-Lite + parser N1 · N3: testigo de desgaste (local) [+ Face ID si está] · N4: reglas + plantillas locales · N5: fotogramas + vídeo con Flash-Lite · script de corrección para N1-N5. |
-| 7:15 | Didac | **Logo** → vuelve al inicio · botón **reiniciar** (⏱ y datos a cero) | "Listo para el siguiente coche." |
+| 6:05 | Didac | (opcional) Inicio → enlace **«Lliurament del cotxe: comparar amb l'entrada»** → 2.ª vuelta → **"⚠ 1 dany nou"** | "El extra de Rodi: comparar entrada y salida. Ahora sí sabemos si *ja hi era*." |
+| 6:45 | Isaac | Arquitectura (1 slide) | Móvil = cámara · portátil = FastAPI con trabajos en paralelo · `nivelX/api.py` · N2: OCR local (RapidOCR) + Gemini Flash-Lite + parser N1 · N3: escaneo Face ID (RodiDepth, iPhone) · N4: reglas + plantillas locales · N5: fotogramas + vídeo con Flash-Lite · script de corrección para N1-N5. |
+| 7:15 | Didac | **Logo** → vuelve al inicio · botón **reiniciar** (datos a cero) | "Listo para el siguiente coche." |
 | 7:30 | — | Preguntas | |
 
 ## Plan B (si falla algo en directo)
@@ -118,11 +127,12 @@ en cada arranque): generarlo con el túnel de la demo.
 | Red, IA o backend caídos del todo | Abrir la app con **`?demo=1`** al final de la URL: recorrido completo con respuestas **reales** grabadas antes (4 flancos de Didac, N5 de `elisenda.mp4`, informe ES/CA; N3 de ejemplo). Se queda guardado en el móvil; `?demo=0` lo apaga. Datos regenerados el 29/11 (T-142): una rueda medida con **Face ID** (*orientativa*, 4,7/5,1/4,9 mm frente a 4,6 del pie de rey), tres con el testigo, ficha de `elisenda.mp4` con 8 daños; las fotos de cada daño salen del vídeo que se grabe en ese momento. Detalle en `app/src/demo/README.md`. |
 | Túnel | `cd app && npm run dev:mock` y abrir en el navegador del portátil proyectado. Botón **🧪 Dades d'exemple** en la vuelta 360°. |
 | Gemini (cuota) | `auto` se queda en el OCR local; si no lee, escribir la medida en **Revisió** (el N1 la valida en vivo). |
-| N3 | Escribir los mm en Revisió (lectura del testigo de desgaste / profundímetro): el semáforo y el informe salen igual. |
+| N3 (sin iPhone / sin RodiDepth / escaneo falla) | La app lo dice («Aquest mòbil no té l'escaneig Face ID…») y se salta el dibujo de esa rueda; escribir los mm en **Revisió** (profundímetro): el semáforo y el informe salen igual. La foto del testigo de desgaste ya no está en la app (D-047); `/api/n3` y `eval.corregir --nivel 3` la siguen aceptando. |
+| Comparación entrada/salida | Inicio → enlace pequeño **«Lliurament del cotxe: comparar amb l'entrada»** (bajo la matrícula). |
 | N5 lento o falla | "Continuar sense esperar" (los daños llegan solos al informe) o añadirlos a mano eligiendo el lado; o `?demo=1` (ficha real grabada de `elisenda.mp4`). Si sale "Anàlisi no disponible" no es un coche limpio: la cuota o la red han fallado. |
 | **N5 sin cuota de Gemini** | **Paquete de caché** (T-128): tras clonar e instalar, `py -3 -m nivel5.cache_demo import` y `py -3 -m nivel5.cache_demo check` (debe decir ALL OK). Los 5 vídeos de Rodi (angel/bea/elisenda/jordi/sergi) responden en ~10 s, sin clave, con los daños auditados. Un vídeo NUEVO (la vuelta en directo) sí necesita cuota: si está agotada, enseñar `elisenda.mp4` o `jordi.mp4`. Si `check` dice STALE, re-exportar en el portátil de Nil (`py -3 -m nivel5.cache_demo export`). Detalle: `data/rodi/nivel5/cache_demo/README.md`. |
 | **Vista 3D** (no carga, va lenta o el móvil no tiene WebGL) | Se queda en «Pla» (vista desde arriba con los daños numerados); si hace falta el 3D, enseñar las capturas `docs/img/n5_3d_jordi.png`, `n5_3d_sergi.png`, `n5_3d_elisenda.png`. Solo los 3 vídeos de Rodi con daños tienen coche similar (bea y angel salen sin daños en nuestra detección). |
-| **Face ID guiado** (no arranca, no termina o no da vistas) | En RodiDepth, interruptor **Single burst** (o `&modo=simple` en el enlace): la ráfaga única de antes. Si tampoco, foto del testigo de desgaste. |
+| **Face ID guiado** (no arranca, no termina o no da vistas) | En RodiDepth, interruptor **Single burst** (o `&modo=simple` en el enlace): la ráfaga única de antes. Si tampoco, escribir los mm en Revisió. |
 | Todo | **Vídeo de reserva** de la demo completa (⏳, lo graba Didac; fuera de git). |
 
 ## Preguntas probables (respuesta corta)

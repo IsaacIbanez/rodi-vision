@@ -218,6 +218,8 @@ function Asistente() {
             <span className="rv-matricula"><input value={matricula} placeholder="1234 ABC" autoCapitalize="characters" autoComplete="off"
               onChange={e => setMatricula(e.target.value.toUpperCase().replace(/\s/g, ''))} /></span>
           </label>
+          {/* D-047: entry/exit comparison stays reachable, as a small link (clean start screen, D-046) */}
+          <button className="rv-boton enlace" onClick={() => setModoSalida(true)}>{t('irSalidaCorto')}</button>
         </section>
         <Barra><button className="rv-boton principal" onClick={() => { setInicio(Date.now()); avanzar() }}>{t('empezar')}<Icono n="flecha" /></button></Barra>
       </>}

@@ -13,7 +13,7 @@ import { Icono, Puntos } from './ui'
 // the native camera (full-resolution photo) is used instead.
 // T-195 (Isaac's iPhone): newer iOS WebKit exposes ImageCapture, but takePhoto() blacks the preview out and never
 // resolves, so the screen stayed black. iPhone/iPad always use the native camera (full-res photo), as intended.
-const esIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+export const esIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 export const puedeVisor = () => !!navigator.mediaDevices?.getUserMedia && window.isSecureContext && 'ImageCapture' in window && !esIOS()
 
 // Safety net: nothing in the viewfinder may wait longer than this; then the native camera is offered instead.
