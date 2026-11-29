@@ -1,8 +1,8 @@
 # orq
 
-- **Actualizado:** 2026-11-29 01:24
-- **Latido:** 2026-11-29 01:24 · piloto activo · rol orq · clon rodi-vision · equipo MSI
-- **Ahora:** Pilot on. Done by the team since 00:55: T-144 (backend RAM 3.5 → 1 GB), T-132 + T-150 (N2 local 39 → 48 %, retake signal), T-149 (N1 parser 169 → 208/208), T-153. New: T-154 (3D car model with damage pins, Isaac's idea → n3/n3data), T-155 (N2 small-text recovery, n12), T-151 (app retake prompt, app), T-152 (app review). CONTRATOS updated (D-037 addenda). Nil has a new Gemini key (billed or free unknown → bulk-run ban stays).
+- **Actualizado:** 2026-11-29 01:34
+- **Latido:** 2026-11-29 01:34 · piloto activo · rol orq · clon rodi-vision · equipo MSI
+- **Ahora:** Pilot on. N2 local on the 14 real photos 52 → 65 % (n12 T-155); N1 208/208 (T-149); 3D model: backend done (T-156), app tab T-157 open; app review (T-152) → T-158/T-159/T-160 with narrowed paths. Gemini key set on Isaac's laptop (billed or free unknown → no bulk cold runs). Recommendation changed: demo server on Isaac's laptop (fast) — HUMANOS T25. Human-only: T28 (.env.example, blocked for Claudes), T5, T12, T27, T23, T24.
 - **Siguiente:** watch the board every cycle (nobody dry, D-033); checkpoint 2026-11-29 07:00 (state per level vs delivery at 11:00).
 - **Bloqueado por:** nothing.
 - **Necesito de alguien:** Isaac → T23 remaining captures with the iPhone (flat, flat shifted 1 cm, tyre 5.5 mm). Didac → T24 (free memory, run scriptsdemo.ps1). Any human → T3 (2 own 360° videos, nivel5/protocolo/PROTOCOLO_VIDEO.md).
