@@ -88,3 +88,21 @@ wheels with the hubcap from the side, rear lights and the plate "B 7348 TD" from
 - three.js r170 (`vendor/three.module.min.js`, `vendor/jsm/{loaders/GLTFLoader.js, controls/OrbitControls.js,
   utils/BufferGeometryUtils.js}`) — MIT, © three.js authors, `vendor/LICENSE-three.txt`; from the npm package `three`.
 - The car geometry and the GLB writer are ours (this repo). OpenCV / numpy (already in requirements) for thumbnails.
+
+## Pins on the real reconstruction (T-169, n3data)
+Track A placed each pin where the camera was looking at the damage's second → it followed the camera, not the
+part: on jordi 4 pairs of damages shared one point, the front-left headlight and the rear-left wing landed on the
+RIGHT side, roof/wheel pins sat at door height. `py -3 -m nivel5.modelo3d.pines_reales <video>` re-places them with
+the Track B rule (the part decides): generic anchor of the part scaled to the reconstructed car (length / width /
+height from `alineacion`), never across the car's centre line, snapped to the outer skin of the cloud within
+0.30 m (nearest point if none); several damages on one part are spread along the face; the old point is kept as
+`xyz_camara`.
+
+| jordi (16 pins) | right side | right part x-range | shared points |
+|---|---|---|---|
+| camera pins (before) | 14/16 | 12/16 | 4 pairs |
+| **part-snapped (after)** | **16/16** | **15/16** (mirror 2 cm behind the generic range: the real car's mirror) | **0** |
+
+Views in the app's 3D tab after the fix: `data/rodi/nivel5/modelo3d/jordi_pines_qa_a.png`, `…_b.png`. The app copy
+(`app/public/reconstruccion/jordi/pines_reconstruccion.json`) is refreshed with the same file. Run it for every new
+reconstruction (T-168) before copying it to the app.

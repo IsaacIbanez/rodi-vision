@@ -59,3 +59,36 @@ def test_build_writes_contract(tmp_path):
     p = doc["pines"][0]
     assert set(p) >= {"id", "pieza", "lado", "tipo", "gravedad", "xyz", "normal", "frame", "descripcion"}
     assert p["xyz"][1] < 0 and p["frame"] is None
+
+
+# --- T-169: pins on a real reconstruction follow the part, not the camera ---
+def _nube():
+    import numpy as np
+    rng = np.random.default_rng(0)
+    pts = rng.uniform([-2.1, -0.85, 0.2], [2.1, 0.85, 1.2], (40000, 3)).astype("float32")
+    pts[:, 1] = np.sign(pts[:, 1]) * np.maximum(np.abs(pts[:, 1]), 0.6)   # hollow-ish sides
+    return pts
+
+
+def test_t169_pins_go_to_their_part_side():
+    from nivel5.modelo3d.pines_reales import ajustar, qa
+    doc = {"alineacion": {"largo_m": 4.2, "ancho_m": 1.7, "alto_m": 1.2}, "pines": [
+        {"id": 1, "pieza": "faro_delantero_izquierdo", "lado": "izquierda", "xyz": [1.8, -0.5, 0.6]},   # camera put it right
+        {"id": 2, "pieza": "aleta_trasera_izquierda", "lado": "izquierda", "xyz": [-2.0, -0.46, 0.86]},
+        {"id": 3, "pieza": "aleta_delantera_izquierda", "lado": "izquierda", "xyz": [1.4, 0.9, 0.5]},
+        {"id": 4, "pieza": "llanta_delantera_izquierda", "lado": "izquierda", "xyz": [1.4, 0.9, 0.5]}]}
+    out = ajustar(doc, _nube())
+    assert all(r["lado_ok"] and r["sector_ok"] for r in qa(out))
+    assert out["pines"][2]["xyz"] != out["pines"][3]["xyz"]                      # wing and wheel no longer share a point
+    assert out["pines"][0]["xyz_camara"] == [1.8, -0.5, 0.6]
+
+
+def test_t169_ply_reader(tmp_path):
+    import numpy as np
+    from nivel5.modelo3d.pines_reales import leer_ply
+    v = np.zeros(3, dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1")])
+    v["x"] = [1, 2, 3]
+    head = b"ply\nformat binary_little_endian 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\n" \
+           b"property uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n"
+    (tmp_path / "a.ply").write_bytes(head + v.tobytes())
+    assert leer_ply(tmp_path / "a.ply")[:, 0].tolist() == [1, 2, 3]
