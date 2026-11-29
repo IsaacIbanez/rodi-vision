@@ -50,48 +50,36 @@ scene.add(car); car.updateMatrixWorld(true);
 // "dotted" style (Nil, 04:35: liked the point-cloud look): the mesh surface sampled as coloured points, area-weighted
 const estilo = { punts: [], solid: [] };
 const malles = []; car.traverse(o => { if (o.isMesh) malles.push(o); });
+let areaTotal = 0; const tris = [];
 const LUZ = new THREE.Vector3(0.4, 0.8, 0.45).normalize();
-const COLOR = new THREE.Color(doc.color_real || '#33455c');
-// Nil 07:05: round the curves + fewer points. Smooth vertex normals (face normals summed over vertices that share a
-// position, 2 mm grid) and Phong tessellation of every sample (pulls it towards the tangent planes of the corners),
-// so the low-poly kit car reads as a rounded body; shading uses the interpolated normal.
-const PHONG = 0.75;
-const tris = [], acum = new Map();
-const clau = v => `${Math.round(v.x * 500)},${Math.round(v.y * 500)},${Math.round(v.z * 500)}`;
+const COLOR = new THREE.Color(doc.color_real || '#33455c'); COLOR.convertSRGBToLinear(); COLOR.convertLinearToSRGB();
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 for (const m of malles) {
   const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
   const pos = g.attributes.position;
-  for (let i = 0; i + 2 < pos.count; i += 3) {
-    const v = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(pos, i + k).applyMatrix4(m.matrixWorld));
-    const fn = new THREE.Vector3().subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[2], v[0]));
-    const area = fn.length() / 2;
-    if (!(area > 0)) continue;
-    const ks = v.map(clau);
-    for (const k of ks) { const n = acum.get(k); if (n) n.add(fn); else acum.set(k, fn.clone()); }  // area-weighted
-    tris.push({ v, ks, area });
+  for (let i = 0; i < pos.count; i += 3) {
+    A.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); B.fromBufferAttribute(pos, i + 1).applyMatrix4(m.matrixWorld);
+    C.fromBufferAttribute(pos, i + 2).applyMatrix4(m.matrixWorld);
+    const area = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).length() / 2;
+    if (area <= 0) continue;
+    const nrm = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).normalize();
+    const luz = 0.6 + 0.5 * Math.abs(nrm.dot(LUZ));
+    areaTotal += area;
+    tris.push({ a: A.clone(), b: B.clone(), c: C.clone(), area, luz });
   }
 }
-for (const t of tris) t.n = t.ks.map(k => acum.get(k).clone().normalize());
 const N = +(q.get('punts') || 90000), P = new Float32Array(N * 3), Cc = new Float32Array(N * 3);
 const cum = []; let acc = 0; for (const t of tris) { acc += t.area; cum.push(acc); }
-const p = new THREE.Vector3(), ps = new THREE.Vector3(), pr = new THREE.Vector3(), nn = new THREE.Vector3();
 for (let k = 0; k < N; k++) {
   let lo = 0, hi = cum.length - 1; const r = Math.random() * acc;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid; }
   const t = tris[lo]; let r1 = Math.random(), r2 = Math.random(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
-  const w = [1 - r1 - r2, r1, r2];
-  p.set(0, 0, 0); for (let i = 0; i < 3; i++) p.addScaledVector(t.v[i], w[i]);
-  ps.set(0, 0, 0); nn.set(0, 0, 0);
-  for (let i = 0; i < 3; i++) {  // projection of p on the tangent plane of corner i
-    const d = pr.copy(p).sub(t.v[i]).dot(t.n[i]);
-    pr.copy(p).addScaledVector(t.n[i], -d);
-    ps.addScaledVector(pr, w[i]); nn.addScaledVector(t.n[i], w[i]);
-  }
-  p.multiplyScalar(1 - PHONG).addScaledVector(ps, PHONG); nn.normalize();
-  P[3 * k] = p.x; P[3 * k + 1] = p.y; P[3 * k + 2] = p.z;
-  // the REAL car colour (proyeccion.json color_real), shaded by the smooth normal, slight grain
-  const luz = (0.6 + 0.5 * Math.abs(nn.dot(LUZ))) * (0.95 + 0.1 * Math.random());
-  Cc[3 * k] = Math.min(1, COLOR.r * luz); Cc[3 * k + 1] = Math.min(1, COLOR.g * luz); Cc[3 * k + 2] = Math.min(1, COLOR.b * luz);
+  const w0 = 1 - r1 - r2;
+  P[3 * k] = w0 * t.a.x + r1 * t.b.x + r2 * t.c.x; P[3 * k + 1] = w0 * t.a.y + r1 * t.b.y + r2 * t.c.y; P[3 * k + 2] = w0 * t.a.z + r1 * t.b.z + r2 * t.c.z;
+  // the REAL car colour (proyeccion.json color_real, from the VGGT cloud + the colour in the sheet), shaded by the normal
+  const c = [COLOR.r * t.luz, COLOR.g * t.luz, COLOR.b * t.luz];
+  const j = 0.94 + 0.12 * Math.random();
+  Cc[3 * k] = Math.min(1, c[0] * j); Cc[3 * k + 1] = Math.min(1, c[1] * j); Cc[3 * k + 2] = Math.min(1, c[2] * j);
 }
 const gp = new THREE.BufferGeometry();
 gp.setAttribute('position', new THREE.BufferAttribute(P, 3)); gp.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
